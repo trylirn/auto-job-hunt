@@ -263,6 +263,7 @@ export type Database = {
           content_html: string | null
           content_markdown: string | null
           cover_image_prompt: string | null
+          cover_image_url: string | null
           created_at: string
           excerpt: string | null
           id: string
@@ -282,6 +283,7 @@ export type Database = {
           content_html?: string | null
           content_markdown?: string | null
           cover_image_prompt?: string | null
+          cover_image_url?: string | null
           created_at?: string
           excerpt?: string | null
           id?: string
@@ -300,6 +302,7 @@ export type Database = {
           content_html?: string | null
           content_markdown?: string | null
           cover_image_prompt?: string | null
+          cover_image_url?: string | null
           created_at?: string
           excerpt?: string | null
           id?: string

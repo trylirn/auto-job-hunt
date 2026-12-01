@@ -38,6 +38,9 @@ const PostBody = z
     seo_title: z.string().max(300).optional(),
     meta_description: z.string().max(500).optional(),
     cover_image_prompt: z.string().max(2000).optional(),
+    cover_image_url: z.string().url().max(2000)
+      .refine((value) => /^https?:\/\//i.test(value), "must be an HTTP(S) URL")
+      .nullable().optional(),
     author: z.string().max(120).optional(),
     category: z.string().max(100).optional(),
     published_at: z.string().datetime({ offset: true }).or(z.string().date()).optional(),
@@ -93,6 +96,7 @@ Deno.serve(async (req) => {
     seo_title: pick("seo_title", "meta_title"),
     meta_description: pick("meta_description"),
     cover_image_prompt: pick("cover_image_prompt", "image_prompt"),
+    cover_image_url: obj.cover_image_url === null ? null : pick("cover_image_url"),
     author: pick("author", "author_name", "byline"),
     category: pick("category"),
     published_at: pick("published_at", "date", "date_published"),
@@ -126,6 +130,7 @@ Deno.serve(async (req) => {
     tags: p.tags ?? [],
     citations: p.citations ?? [],
   };
+  if (p.cover_image_url !== undefined) row.cover_image_url = p.cover_image_url;
   if (p.published_at) row.published_at = p.published_at;
 
   const { error } = await supabase.from("posts").upsert(row, { onConflict: "source_id" });
