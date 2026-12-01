@@ -15,6 +15,13 @@
       "when": 1791019065000,
       "tag": "0001_create_articles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796123408207,
+      "tag": "0002_add_posts_cover_image_url",
+      "breakpoints": true
     }
   ]
 }

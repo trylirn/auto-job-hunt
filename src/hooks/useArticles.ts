@@ -27,14 +27,14 @@ export interface Article {
 
 // Blog posts live in the `posts` table (filled by the external publishing tool).
 const COLS =
-  "id,slug,title,excerpt,content_markdown,content_html,seo_title,meta_description,author,category,tags,citations,published_at";
+  "id,slug,title,excerpt,content_markdown,content_html,seo_title,meta_description,cover_image_url,author,category,tags,citations,published_at";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toArticle = (p: any): Article => ({
   ...p,
   content_markdown: p.content_markdown ?? "",
   content_html: p.content_html ?? null,
-  cover_image_url: null,
+  cover_image_url: p.cover_image_url ?? null,
   author_name: p.author ?? null,
 });
 

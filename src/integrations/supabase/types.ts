@@ -20,6 +20,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -50,6 +51,7 @@ export type Database = {
           tags: string[] | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           author_name?: string | null
           category?: string | null
@@ -96,6 +98,7 @@ export type Database = {
           platform: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error?: string | null
@@ -158,6 +161,7 @@ export type Database = {
           updated_at: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           apply_before?: string | null
           apply_before_date?: string | null
@@ -234,6 +238,7 @@ export type Database = {
           id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -254,10 +259,11 @@ export type Database = {
         Row: {
           author: string | null
           category: string | null
-          citations: Json
+          citations: NonNullable<Json>
           content_html: string | null
           content_markdown: string | null
           cover_image_prompt: string | null
+          cover_image_url: string | null
           created_at: string
           excerpt: string | null
           id: string
@@ -269,13 +275,15 @@ export type Database = {
           tags: string[]
           title: string
         }
+        ComputedFields: never
         Insert: {
           author?: string | null
           category?: string | null
-          citations?: Json
+          citations?: NonNullable<Json>
           content_html?: string | null
           content_markdown?: string | null
           cover_image_prompt?: string | null
+          cover_image_url?: string | null
           created_at?: string
           excerpt?: string | null
           id?: string
@@ -290,10 +298,11 @@ export type Database = {
         Update: {
           author?: string | null
           category?: string | null
-          citations?: Json
+          citations?: NonNullable<Json>
           content_html?: string | null
           content_markdown?: string | null
           cover_image_prompt?: string | null
+          cover_image_url?: string | null
           created_at?: string
           excerpt?: string | null
           id?: string
