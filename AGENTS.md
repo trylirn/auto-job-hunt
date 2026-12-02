@@ -1,0 +1,1 @@
+- Keep homepage discovery links in `src/data/homeInternalLinks.ts` and reuse them in React and the Netlify SEO renderer so server- and client-rendered navigation stays consistent.

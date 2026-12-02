@@ -331,6 +331,32 @@ export const REMOTE_CATEGORIES: RemoteCategory[] = [
   },
 ];
 
+/**
+ * Category links for the published career articles. Keep these shared by the
+ * article page and Netlify's crawler-rendered HTML so both show the same links.
+ */
+export const ARTICLE_REMOTE_CATEGORY_SLUGS: Record<string, string[]> = {
+  "remote-hiring-trends-2026-2027": ["software-engineering", "customer-support", "marketing"],
+  "remote-jobs-without-a-degree-2026": ["customer-support", "sales", "operations"],
+  "remote-international-ngo-social-impact-jobs": ["marketing", "operations"],
+  "fully-remote-jobs-2026-return-to-office-strategy": ["operations"],
+  "remote-ngo-nonprofit-jobs-international-development": ["operations", "marketing"],
+  "remote-job-scams-how-to-spot-fake-listings": ["customer-support", "sales"],
+  "how-to-read-remote-job-location-rules": ["operations", "hr-recruiting"],
+  "remote-first-companies-vetting-employers": ["hr-recruiting"],
+  "fully-remote-jobs-hiring-now": ["software-engineering", "customer-support", "marketing", "operations"],
+  "remote-job-salary-transparency-2026": ["finance-legal"],
+  "remote-job-red-flags-verify-fully-remote-listings": ["customer-support", "sales"],
+  "fully-remote-vs-work-from-anywhere-location-restrictions": ["operations", "hr-recruiting"],
+};
+
+export function getArticleRemoteCategories(slug: string): RemoteCategory[] {
+  return (ARTICLE_REMOTE_CATEGORY_SLUGS[slug] ?? []).flatMap((categorySlug) => {
+    const category = REMOTE_CATEGORIES.find((item) => item.slug === categorySlug);
+    return category ? [category] : [];
+  });
+}
+
 export function getRemoteCategory(slug: string): RemoteCategory | undefined {
   return REMOTE_CATEGORIES.find((c) => c.slug === slug);
 }
