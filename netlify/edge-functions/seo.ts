@@ -50,6 +50,13 @@ import { REMOTE_CATEGORIES, getRemoteCategory, type RemoteCategory } from "../..
 import { GUIDES, getGuide } from "../../src/data/guides.ts";
 import { HOME_FAQS } from "../../src/data/homeFaqs.ts";
 import {
+  HOME_LOCATION_SLUGS,
+  HOME_REMOTE_CATEGORY_SLUGS,
+  HOME_TOP_COMPANIES,
+  homeCompanySearchHref,
+} from "../../src/data/homeInternalLinks.ts";
+import { getArticleRemoteCategories } from "../../src/data/remoteCategories.ts";
+import {
   esc,
   liveJobParams,
   markdownToHtml,
@@ -135,13 +142,14 @@ async function listJobs(opts: {
   location?: string;
   titleAny?: string[];
   limit?: number;
+  latest?: boolean;
   withRows: boolean;
 }) {
   const limit = opts.limit ?? PAGE_SIZE;
   const params: [string, string][] = [
     ["select", LIST_COLS],
     ...liveJobParams(),
-    ["order", "is_featured.desc,posted_at.desc.nullslast"],
+    ["order", opts.latest ? "posted_at.desc.nullslast" : "is_featured.desc,posted_at.desc.nullslast"],
     ["limit", String(opts.withRows ? limit : 0)],
     ["offset", String((opts.page - 1) * limit)],
   ];
@@ -367,9 +375,17 @@ async function resolve(url: URL, bot: boolean): Promise<Resolved> {
   if (path === "/") {
     const route = getStaticRoute("/")!;
     const meta = buildMeta({ title: route.title, description: route.description, path: "/" });
+    const homeCategories = HOME_REMOTE_CATEGORY_SLUGS.flatMap((slug) => {
+      const category = getRemoteCategory(slug);
+      return category ? [category] : [];
+    });
+    const homeLocations = HOME_LOCATION_SLUGS.flatMap((slug) => {
+      const hub = getCountryHubBySlug(slug);
+      return hub ? [hub] : [];
+    });
     // Only the crawler body needs the rows; page 2+ needs the total for a 404 check.
     const needData = bot || page > 1;
-    const data = needData ? await listJobs({ page, withRows: bot }) : null;
+    const data = needData ? await listJobs({ page, limit: 20, latest: true, withRows: bot }) : null;
     if (data && page > data.totalPages) return notFound(path);
     return {
       kind: "page",
@@ -377,15 +393,17 @@ async function resolve(url: URL, bot: boolean): Promise<Resolved> {
       meta,
       jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(HOME_FAQS)],
       body: async () =>
-        shell(`<h1>Remote jobs you can do from anywhere</h1>
+        shell(`<h1>Find remote jobs you can do from anywhere</h1>
 <p>Engineering, design, marketing, support, operations, finance and more — fully remote roles only, updated daily. No commute, no relocation. ${data ? `${data.total.toLocaleString("en-US")} live remote jobs.` : ""}</p>
-<h2>Latest remote jobs</h2>
+<h2 id="latest-jobs">Latest remote jobs</h2>
 ${jobList(data?.rows ?? [])}
 ${pager("/", page, data?.totalPages ?? 1)}
-<h2>Remote jobs by type</h2>
-<ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">${esc(c.metaTitle)}</a></li>`).join("")}</ul>
-<h2>Remote jobs by country</h2>
-<ul>${COUNTRY_HUBS.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(hubHeading(h))}</a></li>`).join("")}</ul>
+<h2>Browse by field</h2>
+<ul>${homeCategories.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a></li>`).join("")}</ul>
+<h2>Browse by location</h2>
+<ul>${homeLocations.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.name)}</a></li>`).join("")}</ul>
+<h2>Explore leading employers</h2>
+<ul>${HOME_TOP_COMPANIES.map((company) => `<li><a href="${esc(homeCompanySearchHref(company))}">${esc(company)}</a></li>`).join("")}</ul>
 ${faqHtml(HOME_FAQS)}`),
     };
   }
@@ -551,6 +569,7 @@ ${guide.sections
     const post = await getPost(parts[1]);
     if (!post) return notFound(path);
     const pPath = `/blog/${post.slug}`;
+    const remoteCategories = getArticleRemoteCategories(post.slug);
     const bodyText = stripHtml(post.content_html) || (post.content_markdown || "").replace(/[#*_>`]/g, "");
     const description = post.meta_description || post.excerpt || clampDescription(bodyText);
     const meta = buildMeta({ title: post.seo_title || post.title, description, path: pPath, type: "article" });
@@ -582,6 +601,7 @@ ${guide.sections
 <p>By ${esc(post.author || "Editorial Team")}${post.published_at ? ` · ${esc(post.published_at.slice(0, 10))}` : ""}</p>
 ${post.content_html ? sanitizeHtml(post.content_html) : markdownToHtml(post.content_markdown)}
 </article>
+${remoteCategories.length ? `<section><h2>Explore related remote jobs</h2><ul>${remoteCategories.map((category) => `<li><a href="/remote-jobs/${category.slug}">Remote ${esc(category.name.toLowerCase())} jobs</a></li>`).join("")}</ul></section>` : ""}
 <p><a href="/blog">More career advice</a> · <a href="/">Browse remote jobs</a></p>`),
     };
   }
@@ -638,7 +658,7 @@ ${post.content_html ? sanitizeHtml(post.content_html) : markdownToHtml(post.cont
           [jobPath(live), live.title],
         ])}
 <article>
-<h1>${esc(live.title)} @ ${esc(live.company)}</h1>
+<h1>${esc(live.title)} at ${esc(live.company)}</h1>
 <p>${esc(live.company)} is hiring a remote ${esc(live.title)}${loc ? ` (${esc(loc)})` : ""}.</p>
 <ul>${facts}</ul>
 ${/^(https?:|mailto:)/i.test(applyHref) ? `<p><a href="${esc(applyHref)}" rel="nofollow noopener">Apply on the employer's site</a></p>` : ""}

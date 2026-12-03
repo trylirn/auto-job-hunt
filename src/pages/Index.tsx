@@ -12,6 +12,14 @@ import {
 } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
 import { HOME_FAQS } from "@/data/homeFaqs";
+import { getCountryHubBySlug } from "@/data/countryHubs";
+import { getRemoteCategory } from "@/data/remoteCategories";
+import {
+  HOME_LOCATION_SLUGS,
+  HOME_REMOTE_CATEGORY_SLUGS,
+  HOME_TOP_COMPANIES,
+  homeCompanySearchHref,
+} from "@/data/homeInternalLinks";
 import {
   Accordion,
   AccordionContent,
@@ -25,6 +33,14 @@ const FAQS = HOME_FAQS;
 const Index = () => {
   const { data: stats } = useListingStats();
   const route = getStaticRoute("/")!;
+  const homeCategories = HOME_REMOTE_CATEGORY_SLUGS.flatMap((slug) => {
+    const category = getRemoteCategory(slug);
+    return category ? [category] : [];
+  });
+  const homeLocations = HOME_LOCATION_SLUGS.flatMap((slug) => {
+    const hub = getCountryHubBySlug(slug);
+    return hub ? [hub] : [];
+  });
 
   const meta = buildMeta({
     title: route.title,
@@ -48,7 +64,7 @@ const Index = () => {
                 The remote-only job board
               </p>
               <h1 className="mt-4 max-w-3xl font-display text-4xl leading-[1.05] md:text-6xl">
-                Remote jobs you can do from anywhere
+                Find remote jobs you can do from anywhere
               </h1>
               <p className="mt-5 max-w-xl text-base text-muted-foreground md:text-lg">
                 Engineering, design, marketing, support, operations, finance
@@ -90,7 +106,46 @@ const Index = () => {
         />
       </div>
 
-
+      <section className="border-y border-rule bg-card">
+        <div className="container grid gap-8 py-10 md:grid-cols-3 md:py-12">
+          <div>
+            <h2 className="font-display text-xl">Browse by field</h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              {homeCategories.map((category) => (
+                <li key={category.slug}>
+                  <Link className="text-primary underline underline-offset-2" to={`/remote-jobs/${category.slug}`}>
+                    Remote {category.name.toLowerCase()} jobs
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2 className="font-display text-xl">Browse by location</h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              {homeLocations.map((hub) => (
+                <li key={hub.slug}>
+                  <Link className="text-primary underline underline-offset-2" to={`/jobs/in/${hub.slug}`}>
+                    {hub.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2 className="font-display text-xl">Explore leading employers</h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              {HOME_TOP_COMPANIES.map((company) => (
+                <li key={company}>
+                  <Link className="text-primary underline underline-offset-2" to={homeCompanySearchHref(company)}>
+                    {company}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
 
       {/* FAQ */}
       <section className="border-t border-rule bg-card">

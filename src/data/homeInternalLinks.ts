@@ -21,3 +21,7 @@ export const HOME_TOP_COMPANIES = [
   "MongoDB",
   "Bitpanda",
 ] as const;
+
+export function homeCompanySearchHref(company: string): string {
+  return `/?q=${encodeURIComponent(company)}#latest-jobs`;
+}

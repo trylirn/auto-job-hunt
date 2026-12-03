@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useJobs } from "@/hooks/useJobs";
@@ -28,9 +28,14 @@ export function ListingBrowser({
 }: ListingBrowserProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+  const urlQuery = searchParams.get("q") ?? "";
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(urlQuery);
   const [view, setView] = useState<"grid" | "list">("grid");
+
+  useEffect(() => {
+    setSearch(urlQuery);
+  }, [urlQuery]);
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -126,7 +131,7 @@ export function ListingBrowser({
       />
 
 
-      <section aria-label={heading} className="mt-8">
+      <section id={basePath === "/" ? "latest-jobs" : undefined} aria-label={heading} className="mt-8">
         <h2 className="sr-only">{heading}</h2>
 
         {isLoading ? (

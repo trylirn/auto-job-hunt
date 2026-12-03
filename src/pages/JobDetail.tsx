@@ -389,7 +389,7 @@ const JobDetail = () => {
                 );
               })()}
               <h1 className="font-display text-2xl font-bold md:text-3xl break-words">
-                {job.title} {job.listing_type === "opportunity" ? "·" : "@"}{job.company}
+                {job.title} {job.listing_type === "opportunity" ? "·" : "at"} {job.company}
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 {timeAgo && <span>{timeAgo}</span>}

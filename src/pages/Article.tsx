@@ -8,6 +8,7 @@ import { sanitizeHtml } from "@/lib/sanitize";
 import { useArticle, useArticles, readingTime, normalizeCitations } from "@/hooks/useArticles";
 import { ArticleCover, formatDate } from "@/pages/Blog";
 import { absoluteUrl, breadcrumbJsonLd, buildMeta, clampDescription, SITE_LOGO, SITE_NAME } from "@/lib/seo";
+import { getArticleRemoteCategories } from "@/data/remoteCategories";
 
 const ArticlePage = () => {
   const { slug = "" } = useParams<{ slug: string }>();
@@ -56,6 +57,7 @@ const ArticlePage = () => {
     .filter((a) => a.slug !== article.slug)
     .sort((a, b) => Number(b.category === article.category) - Number(a.category === article.category))
     .slice(0, 3);
+  const remoteCategories = getArticleRemoteCategories(article.slug);
 
   const articleLd = {
     "@context": "https://schema.org",
@@ -124,6 +126,21 @@ const ArticlePage = () => {
           </ReactMarkdown>
           )}
         </div>
+
+        {remoteCategories.length > 0 && (
+          <section className="mt-10 border-t border-rule pt-6">
+            <h2 className="font-display text-xl">Explore related remote jobs</h2>
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              {remoteCategories.map((category) => (
+                <li key={category.slug}>
+                  <Link to={`/remote-jobs/${category.slug}`} className="text-primary underline underline-offset-2">
+                    Remote {category.name.toLowerCase()} jobs
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {(article.tags ?? []).length > 0 && (
           <ul className="mt-8 flex flex-wrap gap-1.5" aria-label="Tags">
