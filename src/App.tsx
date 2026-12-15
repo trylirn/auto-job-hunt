@@ -20,8 +20,9 @@ import Blog from "./pages/Blog";
 import ArticlePage from "./pages/Article";
 import GuidePage from "./pages/Guide";
 import RemoteCategoryPage, { RemoteCategoriesIndex } from "./pages/RemoteCategory";
+import { Companies, CompanyPage } from "./pages/Companies";
+import Faq from "./pages/Faq";
 
-import { WhatsAppBanner } from "./components/WhatsAppBanner";
 import { PostHogPageview } from "./components/PostHogPageview";
 
 const queryClient = new QueryClient();
@@ -62,13 +63,17 @@ const App = () => (
             <Route path="/guides/un-careers" element={<Navigate to="/" replace />} />
             <Route path="/guides/:slug" element={<GuidePage />} />
             <Route path="/remote-jobs" element={<RemoteCategoriesIndex />} />
+            <Route path="/companies" element={<Companies />} />
+            <Route path="/companies/:slug" element={<CompanyPage />} />
+            {/* Legacy alias: middleware 301s full loads to /companies/:slug */}
+            <Route path="/company/:slug" element={<CompanyPage />} />
+            <Route path="/faq" element={<Faq />} />
             <Route path="/remote-jobs/:category" element={<RemoteCategoryPage />} />
             <Route path="/jobs/in/cities/:city" element={<LegacyCityRedirect />} />
             <Route path="/jobs/in/:country" element={<CountryOrLegacyRoute />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
-        <WhatsAppBanner />
       </TooltipProvider>
     </QueryClientProvider>
   </HelmetProvider>

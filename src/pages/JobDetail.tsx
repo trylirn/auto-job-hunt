@@ -1,44 +1,24 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Seo } from "@/components/Seo";
-import { useJobBySlug, useJob, usePrimaryJob } from "@/hooks/useJobs";
+import { useJobBySlug, useJob, usePrimaryJob, useSimilarJobs } from "@/hooks/useJobs";
 import {
-  absoluteUrl,
-  jobIsIndexable,
-  jobMetaDescription,
-  jobPath as buildJobPath,
-  jobPostingJsonLd,
-  jobTitleTag,
+  absoluteUrl, jobIsIndexable, jobMetaDescription,
+  jobPath as buildJobPath, jobPostingJsonLd, jobTitleTag,
 } from "@/lib/seo";
-import { Header } from "@/components/Header";
-import { Badge } from "@/components/ui/badge";
+import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  ArrowLeft,
-  ExternalLink,
-  MapPin,
-  Clock,
-  Building2,
-  DollarSign,
-  Briefcase,
-  Globe,
-  AlertTriangle,
-  CalendarClock,
-  Tag,
-  Sparkles,
-  AlarmClock,
-} from "lucide-react";
+import { ArrowLeft, ExternalLink, Flag, ShieldCheck } from "lucide-react";
 import { getDeadlineInfo } from "@/lib/deadline";
-import { formatLocation } from "@/lib/locationLabel";
-import { Footer } from "@/components/Footer";
+import { slugify } from "@/lib/locationLabel";
 import { ShareButtons } from "@/components/ShareButtons";
 import { SimilarJobs } from "@/components/SimilarJobs";
-import { EmailSubscriber } from "@/components/EmailSubscriber";
+import { NewsletterSignup } from "@/components/NewsletterSignup";
+import { EligibilityBadge, eligibilityOf, relativePosted, sourceLabel } from "@/components/JobRow";
 import { renderDescriptionHtml } from "@/lib/sanitize";
-import { formatDistanceToNow } from "date-fns";
 import { CompanyLogo } from "@/components/CompanyLogo";
+import type { Job } from "@/types/job";
 
 function extractApplyUrl(description: string | null): string | null {
   if (!description) return null;
@@ -47,12 +27,9 @@ function extractApplyUrl(description: string | null): string | null {
   while ((match = regex.exec(description)) !== null) {
     const url = match[1];
     if (
-      url.includes("yeshub.ng") ||
-      url.includes("chatgpt://") ||
-      url.includes("facebook.com/sharer") ||
-      url.includes("twitter.com/intent") ||
-      url.includes("linkedin.com/sharing") ||
-      url.includes("wa.me") ||
+      url.includes("yeshub.ng") || url.includes("chatgpt://") ||
+      url.includes("facebook.com/sharer") || url.includes("twitter.com/intent") ||
+      url.includes("linkedin.com/sharing") || url.includes("wa.me") ||
       url.includes("t.me/share")
     ) continue;
     return url;
@@ -64,180 +41,56 @@ function extractApplyUrl(description: string | null): string | null {
 export const JobIdRedirect = () => {
   const { id } = useParams<{ id: string }>();
   const { data: job, isLoading } = useJob(id ?? "");
-
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <div className="container max-w-3xl py-6 md:py-8 space-y-4 md:space-y-6">
-          <Skeleton className="h-6 w-32" />
-          <Skeleton className="h-10 w-3/4" />
+      <Layout>
+        <div className="container max-w-[720px] space-y-4 py-8">
+          <Skeleton className="h-6 w-32" /><Skeleton className="h-10 w-3/4" />
         </div>
-      </div>
+      </Layout>
     );
   }
-
-  if (!job) {
-    return <Navigate to="/" replace />;
-  }
-
+  if (!job) return <Navigate to="/" replace />;
   return <Navigate to={`/job/${job.slug || job.id}`} replace />;
 };
 
-const JobDetailSidebar = ({
-  job,
-  applyUrl,
-  timeAgo,
-  onApply,
-}: {
-  job: {
-    title: string;
-    company: string;
-    company_logo: string | null;
-    category: string | null;
-    salary: string | null;
-    location: string | null;
-    is_remote: boolean;
-    job_type: string | null;
-    tags: string[] | null;
-    apply_before: string | null;
-    skills: string[] | null;
-    employment_type: string | null;
-  };
-  applyUrl: string | null;
-  timeAgo: string | null;
-  onApply: () => void;
-}) => (
-  <div className="sticky top-6 space-y-4">
-    <Card>
-      <CardContent className="p-5 space-y-4">
-        {/* Company & Title */}
-        <div className="flex flex-col items-center text-center gap-3">
-          <CompanyLogo
-            company={job.company}
-            logo={job.company_logo}
-            size={56}
-            className="h-14 w-14 rounded-xl border bg-card"
-          />
-          <div>
-            <h2 className="font-display font-bold text-base">{job.title}</h2>
-            <p className="text-sm text-muted-foreground">@{job.company}</p>
-          </div>
-        </div>
+function ApplyButton({ applyUrl, isEmailApply, onApply, className }: {
+  applyUrl: string | null; isEmailApply: boolean; onApply: () => void; className?: string;
+}) {
+  if (!applyUrl) {
+    return (
+      <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-center text-[13px] text-muted-foreground">
+        No application link was provided for this role.
+      </p>
+    );
+  }
+  return (
+    <button type="button" onClick={onApply}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 text-base font-bold text-accent-foreground transition-colors hover:bg-[#E06A14] ${className ?? ""}`}>
+      {isEmailApply ? "Apply by email" : "Apply now"}
+      {!isEmailApply && <ExternalLink className="h-4 w-4" aria-hidden="true" />}
+    </button>
+  );
+}
 
-        {/* Category / Tags */}
-        {(job.category || (job.tags && job.tags.length > 0)) && (
-          <div className="flex flex-wrap justify-center gap-1.5">
-            {job.category && (
-              <Badge variant="outline" className="text-xs">{job.category}</Badge>
-            )}
-            {job.tags?.slice(0, 3).map((tag) => (
-              <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
-            ))}
-          </div>
-        )}
-
-        {/* Info Grid */}
-        <div className="grid grid-cols-2 gap-3 border-t border-b py-3">
-          {job.apply_before && (
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Apply Before</p>
-              <p className="text-sm font-medium mt-0.5 flex items-center gap-1">
-                <CalendarClock className="h-3 w-3 text-muted-foreground" />
-                {job.apply_before}
-              </p>
-            </div>
-          )}
-          {job.employment_type && (
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Job Type</p>
-              <p className="text-sm font-medium mt-0.5 flex items-center gap-1">
-                <Briefcase className="h-3 w-3 text-muted-foreground" />
-                {job.employment_type}
-              </p>
-            </div>
-          )}
-          {job.salary && (
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Salary</p>
-              <p className="text-sm font-medium mt-0.5 flex items-center gap-1">
-                <DollarSign className="h-3 w-3 text-muted-foreground" />
-                {job.salary}
-              </p>
-            </div>
-          )}
-          {(job.location || job.is_remote) && (
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                {job.is_remote ? "Remote Location" : "Location"}
-              </p>
-              <p className="text-sm font-medium mt-0.5 flex items-center gap-1">
-                <Globe className="h-3 w-3 text-muted-foreground" />
-                {formatLocation(job.location) || "Remote"}
-              </p>
-            </div>
-          )}
-          {job.job_type && !job.employment_type && (
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Work Mode</p>
-              <p className="text-sm font-medium mt-0.5 flex items-center gap-1">
-                <Briefcase className="h-3 w-3 text-muted-foreground" />
-                {job.job_type}
-              </p>
-            </div>
-          )}
-          {timeAgo && (
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Posted</p>
-              <p className="text-sm font-medium mt-0.5 flex items-center gap-1">
-                <Clock className="h-3 w-3 text-muted-foreground" />
-                {timeAgo}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Skills */}
-        {job.skills && job.skills.length > 0 && (
-          <div>
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1">
-              <Tag className="h-3 w-3" /> Skills
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {job.skills.map((skill) => (
-                <Badge key={skill} variant="secondary" className="text-xs">{skill}</Badge>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Apply Button — only when we actually have a destination */}
-        {applyUrl ? (
-          <Button size="lg" className="gap-2 w-full" onClick={onApply}>
-            {applyUrl.toLowerCase().startsWith("mailto:") ? "Apply by email" : "Apply now"}
-            {!applyUrl.toLowerCase().startsWith("mailto:") && (
-              <ExternalLink className="h-4 w-4" />
-            )}
-          </Button>
-        ) : (
-          <p className="rounded-md border border-dashed px-3 py-2 text-center text-xs text-muted-foreground">
-            No application link was provided for this role.
-          </p>
-        )}
-      </CardContent>
-    </Card>
-
-    {/* Scam Warning */}
-    <Card className="border-destructive/30 bg-destructive/5">
-      <CardContent className="p-4 flex gap-2 text-xs text-muted-foreground">
-        <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
-        <p>
-          <span className="font-semibold text-foreground">Beware of scams!</span> When applying for jobs, you should NEVER have to pay anything. <a href="https://consumer.ftc.gov/articles/job-scams" target="_blank" rel="noopener noreferrer" className="text-primary underline">Learn about job scams.</a>
-        </p>
-      </CardContent>
-    </Card>
-  </div>
-);
+function SafetyPanel({ job }: { job: Job }) {
+  const report = `mailto:hello@eplicant.com?subject=${encodeURIComponent(`Report listing: ${job.title} at ${job.company}`)}&body=${encodeURIComponent(`Listing: https://eplicant.com/job/${job.slug || job.id}\n\nWhat looks wrong:\n`)}`;
+  return (
+    <section className="rounded-[10px] border border-border bg-orange-50/70 p-5" aria-label="Stay safe">
+      <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+        <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />Stay safe
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-ink-2">
+        A real employer will never ask you to pay for equipment, training or an
+        application. If a listing asks for money or moves you to chat apps to
+        “interview”, report it and walk away.
+      </p>
+      <a href={report} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+        <Flag className="h-3.5 w-3.5" aria-hidden="true" />Report this listing
+      </a>
+    </section>
+  );
+}
 
 const JobDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -245,260 +98,247 @@ const JobDetail = () => {
   const location = useLocation();
   const { data: job, isLoading } = useJobBySlug(slug ?? "");
   const { data: primaryJob } = usePrimaryJob(job);
+  const { data: similar } = useSimilarJobs(job);
   const descriptionRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const [showSticky, setShowSticky] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const el = headerRef.current;
+      setShowSticky(!!el && el.getBoundingClientRect().bottom < 60);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [job]);
 
   const goBack = () => {
     const from = (location.state as { from?: string } | null)?.from;
-    if (from) {
-      navigate(from);
-      return;
-    }
-
-    // If user navigated from within the app, go back; else fall back to listing
-    if (window.history.length > 1 && document.referrer && new URL(document.referrer, window.location.origin).origin === window.location.origin) {
+    if (from) { navigate(from); return; }
+    if (window.history.length > 1 && document.referrer &&
+        new URL(document.referrer, window.location.origin).origin === window.location.origin) {
       navigate(-1);
-    } else {
-      navigate("/");
-    }
+    } else navigate("/");
   };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <div className="container max-w-5xl py-6 md:py-8 space-y-4 md:space-y-6">
-          <Skeleton className="h-6 w-32" />
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
-            <div className="space-y-4">
-              <Skeleton className="h-10 w-3/4" />
-              <Skeleton className="h-6 w-1/2" />
-              <Skeleton className="h-64 w-full" />
-            </div>
-            <Skeleton className="h-80 w-full hidden lg:block" />
+      <Layout>
+        <div className="container space-y-4 py-8" aria-busy="true">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-36 w-full rounded-xl" />
+          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+            <Skeleton className="h-96 w-full" />
+            <Skeleton className="hidden h-80 w-full lg:block" />
           </div>
         </div>
-      </div>
+      </Layout>
     );
   }
 
   if (!job) {
     return (
-      <div className="min-h-screen bg-background">
-        <Seo
-          title="Listing no longer available — Eplicant"
+      <Layout>
+        <Seo title="Listing no longer available — Eplicant"
           description="This remote role has been closed or removed. Browse current openings on Eplicant."
-          canonical={absoluteUrl(`/job/${slug ?? ""}`)}
-          noindex
-          statusCode={410}
-        />
-        <Header />
-        <div className="container flex flex-col items-center justify-center py-20 text-center">
-          <h2 className="font-display text-2xl font-semibold">Job not found</h2>
-          <Link to="/">
-            <Button variant="outline" className="mt-4">
-              <ArrowLeft className="mr-2 h-4 w-4" /> Back to jobs
-            </Button>
-          </Link>
+          canonical={absoluteUrl(`/job/${slug ?? ""}`)} noindex statusCode={410} />
+        <div className="container max-w-[720px] py-16 text-center">
+          <h1 className="text-2xl font-bold text-ink">This role is no longer listed</h1>
+          <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground">
+            It has closed or been removed from the employer's hiring system.
+            Browse current openings instead — new roles are checked every 15 minutes.
+          </p>
+          <Button asChild className="mt-6 rounded-lg">
+            <Link to="/"><ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />Back to jobs</Link>
+          </Button>
+          <div className="mt-10 text-left"><NewsletterSignup id="closed-newsletter" /></div>
         </div>
-      </div>
+      </Layout>
     );
   }
 
   const jobPath = job.slug || job.id;
   const jobUrl = `https://eplicant.com/job/${jobPath}`;
-
-  const timeAgo = job.posted_at
-    ? formatDistanceToNow(new Date(job.posted_at), { addSuffix: true })
-    : null;
-
+  const posted = relativePosted(job.posted_at);
   const applyUrl =
     job.apply_url ||
     extractApplyUrl(job.clean_description || job.description) ||
     (job.url && /^(https?:|mailto:)/i.test(job.url) ? job.url : null);
-
-
   const displayDescription = job.clean_description || job.description;
-
-  // Recruiters may collect applications by email only — we store that as a
-  // mailto: link in apply_url so the same Apply button works for both.
   const isEmailApply = !!applyUrl && applyUrl.toLowerCase().startsWith("mailto:");
-  const applyEmail = isEmailApply
-    ? decodeURIComponent(applyUrl!.slice(7).split("?")[0])
-    : null;
+  const applyEmail = isEmailApply ? decodeURIComponent(applyUrl!.slice(7).split("?")[0]) : null;
+  const deadline = getDeadlineInfo(job.apply_before_date);
+  const eligibility = eligibilityOf(job.location);
+  const source = sourceLabel(job.source);
+  const closed = !!job.archived_at;
 
   const handleApply = () => {
-    if (isEmailApply) {
-      window.location.href = applyUrl!;
-    } else if (applyUrl) {
-      window.open(applyUrl, "_blank", "noopener,noreferrer");
-    } else {
-      descriptionRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
+    if (isEmailApply) window.location.href = applyUrl!;
+    else if (applyUrl) window.open(applyUrl, "_blank", "noopener,noreferrer");
+    else descriptionRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // The same role is often imported once per country. All copies point their
-  // canonical at the oldest live copy so Google sees one page, not five.
   const canonicalUrl = absoluteUrl(buildJobPath(primaryJob ?? job));
-  const jobJsonLd = jobPostingJsonLd(job, {
-    descriptionHtml: renderDescriptionHtml(displayDescription),
-  });
+  const jobJsonLd = jobPostingJsonLd(job, { descriptionHtml: renderDescriptionHtml(displayDescription) });
+
+  const glance: { label: string; value: React.ReactNode }[] = [
+    { label: "Eligibility", value: <EligibilityBadge location={job.location} /> },
+    { label: "Employment type", value: job.job_type || "Not stated" },
+    ...(job.category ? [{ label: "Category", value: job.category }] : []),
+    { label: "Salary", value: job.salary
+      ? <span className="tabular-nums">{job.salary} <span className="text-muted-foreground">(stated by employer)</span></span>
+      : "Not stated" },
+    ...(posted && job.posted_at ? [{ label: "Added", value: (
+      <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()}>{posted}</time>
+    ) }] : []),
+    ...(source ? [{ label: "Source", value: source.replace(/^via /, "") }] : []),
+    ...(deadline ? [{ label: "Deadline", value: (
+      <span className={deadline.urgent ? "font-semibold text-orange-700" : undefined}>{deadline.label}</span>
+    ) }] : []),
+  ];
 
   return (
-    <div className="min-h-screen bg-background">
-      <Seo
-        title={jobTitleTag(job)}
-        description={jobMetaDescription(job)}
-        canonical={canonicalUrl}
-        image={job.company_logo || undefined}
-        noindex={!jobIsIndexable(job)}
-        jsonLd={[jobJsonLd]}
-      />
-      <Header />
-      <div className="container max-w-5xl py-4 md:py-8 px-4">
-        <button
-          type="button"
-          onClick={goBack}
-          className="mb-4 md:mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back
-        </button>
+    <Layout>
+      <Seo title={jobTitleTag(job)} description={jobMetaDescription(job)}
+        canonical={canonicalUrl} image={job.company_logo || undefined}
+        noindex={!jobIsIndexable(job)} jsonLd={[jobJsonLd]} />
+      <div className="container py-6 md:py-10">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
+          <button type="button" onClick={goBack}
+            className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />Back
+          </button>
+          <span aria-hidden="true">·</span>
+          <Link to="/" className="hover:text-primary">Home</Link>
+          {job.category && (<><span className="mx-0.5">/</span><span>{job.category}</span></>)}
+          <span className="mx-0.5">/</span>
+          <Link to={`/companies/${slugify(job.company)}`} className="hover:text-primary">{job.company}</Link>
+        </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
-          {/* Main Content - Left Side */}
-          <div>
-            {/* Title Header */}
-            <div className="mb-6">
-              {(() => {
-                const dl = getDeadlineInfo(job.apply_before_date);
-                const featuredActive = job.is_featured && (!job.featured_until || new Date(job.featured_until) > new Date());
-                if (!featuredActive && !dl?.urgent) return null;
-                return (
-                  <div className="mb-3 flex flex-wrap gap-2">
-                    {featuredActive && (
-                      <Badge className="bg-amber-500 hover:bg-amber-500 text-white border-0 gap-1">
-                        <Sparkles className="h-3 w-3" /> Featured
-                      </Badge>
-                    )}
-                    {dl?.urgent && (
-                      <Badge variant="destructive" className="gap-1">
-                        <AlarmClock className="h-3 w-3" /> {dl.label}
-                      </Badge>
-                    )}
-                  </div>
-                );
-              })()}
-              <h1 className="font-display text-2xl font-bold md:text-3xl break-words">
-                {job.title} {job.listing_type === "opportunity" ? "·" : "@"}{job.company}
+        {/* Header card */}
+        <header ref={headerRef} className="mt-4 rounded-xl border border-border bg-card p-6">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+            <CompanyLogo company={job.company} logo={job.company_logo}
+              className="h-14 w-14 shrink-0 rounded-[10px] border border-border bg-white object-contain p-1.5" size={56} />
+            <div className="min-w-0 flex-1">
+              <h1 className="break-words text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold leading-[1.12] text-ink">
+                {job.title}
               </h1>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                {timeAgo && <span>{timeAgo}</span>}
-                {job.company && (
-                  <>
-                    <span>·</span>
-                    <span>
-                      {job.listing_type === "opportunity"
-                        ? `Open application: ${job.title} via ${job.company}`
-                        : `${job.company} is hiring a ${job.is_remote ? "remote " : ""}${job.title}`}
-                    </span>
-                  </>
+              <p className="mt-2 text-[1.0625rem] text-ink-2">
+                <Link to={`/companies/${slugify(job.company)}`} className="font-semibold text-primary hover:underline">
+                  {job.company}
+                </Link>
+                {job.is_remote && " is hiring remotely"}
+              </p>
+              <div className="mt-3.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <EligibilityBadge location={job.location} />
+                {job.job_type && <span className="chip">{job.job_type}</span>}
+                {job.category && <span className="chip">{job.category}</span>}
+                {job.salary && <span className="chip tabular-nums">{job.salary}</span>}
+                {posted && job.posted_at && (
+                  <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()}>
+                    Added {posted}
+                  </time>
                 )}
-                {job.salary && (
-                  <>
-                    <span>·</span>
-                    <span>💸 {job.salary}</span>
-                  </>
-                )}
-                {job.location && (
-                  <>
-                    <span>·</span>
-                    <span>📍 {job.location}</span>
-                  </>
-                )}
+                {source && <span className="font-mono text-[11px]">{source}</span>}
+                <span
+                  title="We re-check employers' hiring feeds every 15 minutes and remove roles that disappear."
+                  className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-primary">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Source checked
+                </span>
               </div>
             </div>
-
-            {/* Description */}
-            {displayDescription && (
-              <div ref={descriptionRef}>
-                <div
-                  className="prose prose-sm max-w-none text-muted-foreground leading-relaxed
-                    prose-headings:text-foreground prose-headings:font-display
-                    prose-p:my-4
-                    prose-a:text-primary prose-a:no-underline hover:prose-a:underline
-                    prose-li:marker:text-muted-foreground
-                    prose-strong:text-foreground
-                    break-words overflow-hidden [overflow-wrap:anywhere]
-                    [word-break:break-word]"
-                  dangerouslySetInnerHTML={{ __html: renderDescriptionHtml(displayDescription) }}
-                />
-              </div>
-            )}
-
-            {/* Share & Apply (mobile) */}
-            <div className="mt-6 border-t pt-4 space-y-4 lg:hidden">
-              {applyUrl ? (
-                <Button size="lg" className="gap-2 w-full" onClick={handleApply}>
-                  {isEmailApply ? "Apply by email" : "Apply for this position"}
-                  {!isEmailApply && <ExternalLink className="h-4 w-4" />}
-                </Button>
+            <div className="shrink-0">
+              {closed ? (
+                <div className="rounded-lg bg-muted px-4 py-3 text-sm text-ink-2">
+                  This role is no longer listed by the employer.
+                </div>
               ) : (
-                <p className="rounded-md border border-dashed px-3 py-2 text-center text-xs text-muted-foreground">
-                  No application link was provided for this role.
-                </p>
+                <>
+                  <ApplyButton applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="w-full sm:w-auto" />
+                  <p className="mt-2 text-center text-xs text-muted-foreground sm:text-right">
+                    {isEmailApply && applyEmail
+                      ? <>Send your application to <a href={applyUrl!} className="font-medium text-primary underline underline-offset-2">{applyEmail}</a></>
+                      : "Apply on the employer's site"}
+                  </p>
+                  {deadline && (
+                    <p className={`mt-1 text-center text-xs sm:text-right ${deadline.urgent ? "font-semibold text-orange-700" : "text-muted-foreground"}`}>
+                      {deadline.label}
+                    </p>
+                  )}
+                </>
               )}
-              {applyEmail && (
-                <p className="text-center text-xs text-muted-foreground">
-                  Send your application to{" "}
-                  <a href={applyUrl!} className="text-primary underline underline-offset-2">
-                    {applyEmail}
-                  </a>
-                </p>
-              )}
-              <ShareButtons
-                title={job.title}
-                company={job.company}
-                jobUrl={jobUrl}
-                location={job.location}
-                jobType={job.job_type}
-                salary={job.salary}
-                cleanDescription={job.clean_description}
-              />
-            </div>
-
-            {/* Share (desktop) */}
-            <div className="mt-6 border-t pt-4 hidden lg:block">
-              <ShareButtons
-                title={job.title}
-                company={job.company}
-                jobUrl={jobUrl}
-                location={job.location}
-                jobType={job.job_type}
-                salary={job.salary}
-                cleanDescription={job.clean_description}
-              />
             </div>
           </div>
+        </header>
 
-          {/* Sidebar - Right Side (desktop) */}
-          <div className="hidden lg:block">
-            <JobDetailSidebar
-              job={job}
-              applyUrl={applyUrl}
-              timeAgo={timeAgo}
-              onApply={handleApply}
-            />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,720px)_320px] lg:justify-between">
+          <div className="min-w-0">
+            {displayDescription && (
+              <div ref={descriptionRef}
+                className="prose prose-sm max-w-none break-words text-[0.9375rem] leading-relaxed text-ink-2 [overflow-wrap:anywhere]
+                  prose-headings:text-ink prose-a:font-medium prose-a:text-primary prose-a:underline-offset-2
+                  prose-strong:text-ink prose-li:marker:text-muted-foreground"
+                dangerouslySetInnerHTML={{ __html: renderDescriptionHtml(displayDescription) }} />
+            )}
+            {(job.skills?.length || job.tags?.length) ? (
+              <div className="mt-8 flex flex-wrap gap-1.5">
+                {[...(job.skills ?? []), ...(job.tags ?? [])].slice(0, 16).map((t) => (
+                  <span key={t} className="chip">{t}</span>
+                ))}
+              </div>
+            ) : null}
+            <div className="mt-8 border-t border-border pt-5">
+              <ShareButtons title={job.title} company={job.company} jobUrl={jobUrl}
+                location={job.location} jobType={job.job_type} salary={job.salary}
+                cleanDescription={job.clean_description} />
+            </div>
+            <div className="mt-8 lg:hidden"><SafetyPanel job={job} /></div>
           </div>
+
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 space-y-4">
+              <section className="rounded-[10px] border border-border bg-card p-5" aria-label="At a glance">
+                <h2 className="text-base font-semibold text-ink">At a glance</h2>
+                <dl className="mt-3 space-y-3 text-sm">
+                  {glance.map((row) => (
+                    <div key={row.label} className="flex items-start justify-between gap-4">
+                      <dt className="shrink-0 text-muted-foreground">{row.label}</dt>
+                      <dd className="text-right font-medium text-ink">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-4 border-t border-border pt-3 text-[13px] leading-relaxed text-muted-foreground">
+                  {eligibility.kind === "worldwide"
+                    ? "Worldwide — as stated by the employer. "
+                    : ""}
+                  Eligibility is taken from the employer's own listing. Always confirm
+                  on the application page before you apply.
+                </p>
+                {!closed && (
+                  <ApplyButton applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="mt-4 w-full" />
+                )}
+              </section>
+              <SafetyPanel job={job} />
+            </div>
+          </aside>
         </div>
 
-        <div className="mt-8">
-          <EmailSubscriber />
-        </div>
-
-        <SimilarJobs job={job} />
+        {similar && similar.length > 0
+          ? <SimilarJobs job={job} />
+          : <div className="mt-12"><NewsletterSignup id="job-newsletter" /></div>}
       </div>
-      <Footer />
-    </div>
+
+      {/* Mobile sticky apply bar */}
+      {!closed && applyUrl && showSticky && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-4 py-3 backdrop-blur [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+          <div className="flex items-center gap-3">
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{job.title}</p>
+            <ApplyButton applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="shrink-0 px-5 py-2.5" />
+          </div>
+        </div>
+      )}
+    </Layout>
   );
 };
 

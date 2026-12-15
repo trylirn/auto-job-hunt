@@ -12,22 +12,34 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!--
-      SEO head tags (title, description, canonical, robots, Open Graph, JSON-LD)
-      are written per page by netlify/edge-functions/seo.ts, which replaces
-      everything between the two seo-head markers. Do NOT add a title tag or
-      a meta description tag anywhere else in this file.
+      SEO head tags (title, description, canonical, robots, Open Graph,
+      Twitter, JSON-LD) are written per route by functions/_middleware.js,
+      which replaces everything between the two seo-head markers. The block
+      below is only the homepage fallback if the middleware fails open.
+      Do NOT add a title tag or a meta description tag anywhere else.
     -->
-    <!--seo-head--><title>Eplicant</title><!--/seo-head-->
+    <!--seo-head--><title>Remote Jobs — Work From Anywhere — Eplicant</title>
+    <meta name="description" content="Browse fully remote jobs across every industry — engineering, design, marketing, support, operations and more. Updated daily, no commute, no relocation." />
+    <link rel="canonical" href="https://eplicant.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:site_name" content="Eplicant" />
+    <meta property="og:title" content="Remote Jobs — Work From Anywhere — Eplicant" />
+    <meta property="og:description" content="Browse fully remote jobs across every industry — engineering, design, marketing, support, operations and more. Updated daily, no commute, no relocation." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://eplicant.com/" />
+    <meta property="og:image" content="https://eplicant.com/logo.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Remote Jobs — Work From Anywhere — Eplicant" />
+    <meta name="twitter:description" content="Browse fully remote jobs across every industry — engineering, design, marketing, support, operations and more. Updated daily, no commute, no relocation." />
+    <meta name="twitter:image" content="https://eplicant.com/logo.png" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Eplicant","url":"https://eplicant.com","logo":"https://eplicant.com/logo.png","description":"A remote-only job board — fully remote jobs across every industry."}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Eplicant","url":"https://eplicant.com","potentialAction":{"@type":"SearchAction","target":"https://eplicant.com/?q={search_term_string}","query-input":"required name=search_term_string"}}</script><!--/seo-head-->
     <meta name="author" content="Eplicant" />
     <meta name="google-site-verification" content="nGINJFU9IGi_Um1rF7gdVTWTgQVdXGg6IWPhhFkQzqQ" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/logo.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/logo.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preload" as="image" href="/logo.png" fetchpriority="high" />
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" />
     
 
 

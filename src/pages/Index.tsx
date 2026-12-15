@@ -1,115 +1,252 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowRight, ArrowUpRight, ExternalLink, Globe2, RefreshCw, Search } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
-import { ListingBrowser } from "@/components/ListingBrowser";
+import { JobBrowser } from "@/components/JobBrowser";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
+import { CompanyLogo } from "@/components/CompanyLogo";
 import { useListingStats } from "@/hooks/useListingStats";
-import {
-  buildMeta,
-  faqJsonLd,
-  organizationJsonLd,
-  websiteJsonLd,
-} from "@/lib/seo";
+import { useCategoryCounts, useCompanies } from "@/hooks/useJobs";
+import { buildMeta, faqJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
+import { slugify } from "@/lib/locationLabel";
 import { HOME_FAQS } from "@/data/homeFaqs";
+import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
+import { HOME_LOCATION_SLUGS, HOME_REMOTE_CATEGORY_SLUGS, HOME_TOP_COMPANIES } from "@/data/homeInternalLinks";
+import { COUNTRY_HUBS } from "@/data/countryHubs";
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
+  Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from "@/components/ui/accordion";
 
-const FAQS = HOME_FAQS;
-
-
 const Index = () => {
-  const { data: stats } = useListingStats();
   const route = getStaticRoute("/")!;
+  const meta = buildMeta({ title: route.title, description: route.description, path: "/" });
+  const { data: stats } = useListingStats();
+  const { data: countsData } = useCategoryCounts(REMOTE_CATEGORIES);
+  const { data: companiesData } = useCompanies();
+  const [params, setParams] = useSearchParams();
+  const [heroQ, setHeroQ] = useState(params.get("q") ?? "");
+  const [heroCat, setHeroCat] = useState(params.get("cat") ?? "");
 
-  const meta = buildMeta({
-    title: route.title,
-    description: route.description,
-    path: "/",
-  });
+  const counts = countsData?.counts ?? {};
+  const liveCategories = REMOTE_CATEGORIES.filter((c) => (counts[c.slug]?.jobs ?? 0) >= 1);
+  const heroCategories = HOME_REMOTE_CATEGORY_SLUGS
+    .map((slug) => REMOTE_CATEGORIES.find((c) => c.slug === slug))
+    .filter((c) => c && (counts[c.slug]?.jobs ?? 0) >= 1);
+  const companies = (companiesData?.companies ?? []).slice(0, 8);
+
+  const freshness: string[] = [];
+  if (stats?.jobs) freshness.push(`${stats.jobs.toLocaleString()} live jobs`);
+  if (stats?.worldwide) freshness.push(`${stats.worldwide.toLocaleString()} worldwide`);
+  if (stats?.companies) freshness.push(`${stats.companies.toLocaleString()} companies`);
+  if (stats?.lastChecked) {
+    const d = new Date(stats.lastChecked.replace(" ", "T") + (stats.lastChecked.endsWith("Z") ? "" : "Z"));
+    if (!isNaN(d.getTime()))
+      freshness.push(`last checked ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`);
+  }
+
+  const submitHero = (e: React.FormEvent) => {
+    e.preventDefault();
+    setParams((prev) => {
+      const n = new URLSearchParams(prev);
+      if (heroQ.trim()) n.set("q", heroQ.trim()); else n.delete("q");
+      if (heroCat) n.set("cat", heroCat); else n.delete("cat");
+      n.delete("page");
+      return n;
+    });
+    document.getElementById("jobs")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const setFilter = (k: string, v: string) => {
+    setParams((prev) => {
+      const n = new URLSearchParams(prev);
+      if (n.get(k) === v) n.delete(k); else n.set(k, v);
+      n.delete("page");
+      return n;
+    });
+    document.getElementById("jobs")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
     <Layout>
-      <Seo
-        {...meta}
-        jsonLd={[organizationJsonLd, websiteJsonLd, faqJsonLd(FAQS)]}
-      />
+      <Seo {...meta} jsonLd={[organizationJsonLd, websiteJsonLd, faqJsonLd(HOME_FAQS)]} />
 
-      {/* Masthead */}
-      <section className="border-b border-rule bg-card">
-        <div className="container py-12 md:py-20">
-          <div className="grid gap-10 md:grid-cols-[1.7fr_1fr] md:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                The remote-only job board
-              </p>
-              <h1 className="mt-4 max-w-3xl font-display text-4xl leading-[1.05] md:text-6xl">
-                Remote jobs you can do from anywhere
-              </h1>
-              <p className="mt-5 max-w-xl text-base text-muted-foreground md:text-lg">
-                Engineering, design, marketing, support, operations, finance
-                and more — fully remote roles only, updated daily. No commute,
-                no relocation.
-              </p>
+      {/* Hero (spec §7.1) */}
+      <section className="border-b border-border bg-card">
+        <div className="container py-10 md:py-16">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-primary">
+            Worldwide-remote jobs, checked every 15 minutes
+          </p>
+          <h1 className="mt-3 max-w-3xl text-[clamp(2.25rem,5vw,3.5rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink">
+            Remote jobs you can actually apply to — from <span className="text-primary">anywhere</span>.
+          </h1>
+          <p className="mt-4 max-w-2xl text-[1.0625rem] leading-relaxed text-ink-2">
+            Eplicant collects live roles from employers' own hiring systems and labels
+            every one by who can apply: worldwide, a named region, or a named country.
+            No guesswork, no stale posts.
+          </p>
+
+          <form onSubmit={submitHero} className="mt-7 flex max-w-3xl flex-col gap-2 sm:flex-row" role="search">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <label htmlFor="hero-search" className="sr-only">Search jobs</label>
+              <input id="hero-search" type="search" value={heroQ} onChange={(e) => setHeroQ(e.target.value)}
+                placeholder="Job title, company or keyword"
+                className="h-14 w-full rounded-xl border border-input bg-card pl-12 pr-4 text-base text-ink placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             </div>
+            <label htmlFor="hero-category" className="sr-only">Category</label>
+            <select id="hero-category" value={heroCat} onChange={(e) => setHeroCat(e.target.value)}
+              className="hidden h-14 rounded-xl border border-input bg-card px-3 text-[15px] font-medium text-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:block">
+              <option value="">All categories</option>
+              {REMOTE_CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+            </select>
+            <button type="submit"
+              className="h-14 shrink-0 rounded-xl bg-primary px-7 text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-[hsl(208_80%_29%)]">
+              Search jobs
+            </button>
+          </form>
 
-            <dl className="flex gap-10 border-l border-rule pl-6 md:flex-col md:gap-5">
-              <div>
-                <dt className="text-xs uppercase tracking-widest text-muted-foreground">
-                  Live remote jobs
-                </dt>
-                <dd className="font-display text-4xl">
-                  {stats ? stats.jobs.toLocaleString() : "—"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-widest text-muted-foreground">
-                  Updated
-                </dt>
-                <dd className="font-display text-4xl">Daily</dd>
-              </div>
-            </dl>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={() => setFilter("where", "worldwide")} aria-pressed={params.get("where") === "worldwide"}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-green-700/40 bg-green-50 px-3.5 text-sm font-semibold text-green-700 transition-colors hover:bg-green-50/70">
+              <Globe2 className="h-4 w-4" aria-hidden="true" />Worldwide only
+            </button>
+            {heroCategories.map((c) => c && (
+              <button key={c.slug} type="button" onClick={() => setFilter("cat", c.slug)} aria-pressed={params.get("cat") === c.slug}
+                className="inline-flex h-9 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-ink">
+                {c.name}
+              </button>
+            ))}
           </div>
+
+          {freshness.length > 0 && (
+            <p className="mt-6 text-sm tabular-nums text-muted-foreground">{freshness.join(" · ")}</p>
+          )}
         </div>
       </section>
 
-      <div className="container pt-8 md:pt-10">
+      {/* Latest jobs */}
+      <div id="jobs" className="container scroll-mt-24 py-10 md:py-12">
+        <JobBrowser heading="Latest jobs" launchEmptyState />
+      </div>
+
+      {/* Browse by category */}
+      {liveCategories.length >= 4 ? (
+        <section className="container py-6 md:py-8" aria-labelledby="browse-categories">
+          <div className="flex items-end justify-between gap-4">
+            <h2 id="browse-categories" className="text-[1.375rem] md:text-[1.625rem]">Browse by category</h2>
+            <Link to="/remote-jobs" className="shrink-0 text-sm font-semibold text-primary hover:underline">
+              All categories →
+            </Link>
+          </div>
+          <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {liveCategories.map((c) => (
+              <li key={c.slug}>
+                <Link to={`/remote-jobs/${c.slug}`}
+                  className="group flex h-full flex-col rounded-[10px] border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-blue-50/60">
+                  <span className="flex items-start justify-between gap-2 font-semibold text-ink group-hover:text-primary">
+                    {c.name}
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
+                  </span>
+                  <span className="mt-1.5 text-[13px] tabular-nums text-muted-foreground">
+                    {counts[c.slug].jobs.toLocaleString()} {counts[c.slug].jobs === 1 ? "job" : "jobs"}
+                    {counts[c.slug].worldwide > 0 && <> · {counts[c.slug].worldwide.toLocaleString()} worldwide</>}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : liveCategories.length > 0 ? (
+        <section className="container py-6" aria-labelledby="browse-categories">
+          <h2 id="browse-categories" className="text-[1.375rem]">Browse by category</h2>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+            {liveCategories.map((c) => (
+              <li key={c.slug}>
+                <Link to={`/remote-jobs/${c.slug}`} className="font-medium text-primary hover:underline">
+                  Remote {c.name.toLowerCase()} jobs
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* Browse by company */}
+      {companies.length >= 6 && (
+        <section className="container py-6 md:py-8" aria-labelledby="browse-companies">
+          <div className="flex items-end justify-between gap-4">
+            <h2 id="browse-companies" className="text-[1.375rem] md:text-[1.625rem]">Companies hiring remotely</h2>
+            <Link to="/companies" className="shrink-0 text-sm font-semibold text-primary hover:underline">
+              All companies →
+            </Link>
+          </div>
+          <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+            {companies.map((co) => (
+              <li key={co.company}>
+                <Link to={`/companies/${slugify(co.company)}`}
+                  className="group flex h-full items-center gap-3 rounded-[10px] border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-blue-50/60">
+                  <CompanyLogo company={co.company} logo={co.company_logo}
+                    className="h-11 w-11 shrink-0 rounded-lg border border-border bg-white object-contain p-1" size={44} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-ink group-hover:text-primary">{co.company}</span>
+                    <span className="block text-[13px] tabular-nums text-muted-foreground">
+                      {co.jobs} open {co.jobs === 1 ? "role" : "roles"}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* How it works */}
+      <section className="container py-10 md:py-12" aria-labelledby="how-it-works">
+        <h2 id="how-it-works" className="text-[1.375rem] md:text-[1.625rem]">How Eplicant works</h2>
+        <ol className="mt-6 grid gap-6 md:grid-cols-3">
+          {[
+            { icon: RefreshCw, title: "We watch employers' hiring systems",
+              body: "Greenhouse, Lever, Ashby and Breezy feeds are re-checked every 15 minutes. New roles appear fast; closed roles are removed." },
+            { icon: Globe2, title: "We label who can apply",
+              body: "Every listing carries an eligibility label taken from the employer's own words — worldwide, a named region, or named countries." },
+            { icon: ExternalLink, title: "You apply with the employer",
+              body: "Apply goes straight to the employer's own site. We never collect applications and never charge job seekers." },
+          ].map((step, i) => (
+            <li key={step.title} className="flex gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-blue-50 text-primary">
+                <step.icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="text-[1.0625rem] text-ink">{i + 1}. {step.title}</h3>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{step.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div className="container pb-4">
         <NewsletterSignup id="home-newsletter" />
       </div>
 
-      <div className="container py-10 md:py-14">
-        <ListingBrowser
-          basePath="/"
-          heading="Latest remote jobs"
-          resultNoun="job"
-          searchPlaceholder="Search remote jobs by title, organisation or keyword"
-        />
-      </div>
-
-
-
       {/* FAQ */}
-      <section className="border-t border-rule bg-card">
-        <div className="container grid gap-8 py-14 md:grid-cols-[1fr_1.6fr] md:py-20">
+      <section className="container py-10 md:py-12" aria-labelledby="home-faq">
+        <div className="grid gap-8 md:grid-cols-[1fr_1.7fr]">
           <div>
-            <h2 className="font-display text-3xl md:text-4xl">
-              Frequently asked questions
-            </h2>
-            <p className="mt-3 max-w-sm text-sm text-muted-foreground">
-              Still curious? Read more <Link to="/about" className="text-primary underline underline-offset-2">about Eplicant</Link>.
-            </p>
+            <h2 id="home-faq" className="text-[1.375rem] md:text-[1.625rem]">Frequently asked questions</h2>
+            <Link to="/about" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+              More about Eplicant <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
-          <Accordion type="single" collapsible className="w-full">
-            {FAQS.map((faq) => (
+          <Accordion type="single" collapsible defaultValue={typeof window !== "undefined" && window.innerWidth >= 768 ? HOME_FAQS[0].question : undefined} className="w-full">
+            {HOME_FAQS.map((faq) => (
               <AccordionItem key={faq.question} value={faq.question}>
-                <AccordionTrigger className="text-left font-display text-lg">
+                <AccordionTrigger className="text-left text-[1.0625rem] font-semibold text-ink">
                   {faq.question}
                 </AccordionTrigger>
-                <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+                <AccordionContent className="text-[15px] leading-relaxed text-muted-foreground">
                   {faq.answer}
                 </AccordionContent>
               </AccordionItem>
@@ -117,6 +254,45 @@ const Index = () => {
           </Accordion>
         </div>
       </section>
+
+      {/* Browse links (homeInternalLinks — shared with SEO renderer) */}
+      <nav aria-label="Browse remote jobs" className="border-t border-border">
+        <div className="container grid gap-8 py-10 text-[13px] sm:grid-cols-3">
+          <div>
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Categories</h2>
+            <ul className="space-y-2">
+              {HOME_REMOTE_CATEGORY_SLUGS.map((slug) => {
+                const c = REMOTE_CATEGORIES.find((r) => r.slug === slug);
+                return c ? (
+                  <li key={slug}><Link to={`/remote-jobs/${slug}`} className="text-muted-foreground hover:text-primary">
+                    Remote {c.name.toLowerCase()} jobs</Link></li>
+                ) : null;
+              })}
+            </ul>
+          </div>
+          <div>
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Countries</h2>
+            <ul className="space-y-2">
+              {HOME_LOCATION_SLUGS.map((slug) => {
+                const hub = COUNTRY_HUBS.find((h) => h.slug === slug);
+                return hub ? (
+                  <li key={slug}><Link to={`/jobs/in/${slug}`} className="text-muted-foreground hover:text-primary">
+                    Remote jobs in {hub.name}</Link></li>
+                ) : null;
+              })}
+            </ul>
+          </div>
+          <div>
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Companies</h2>
+            <ul className="space-y-2">
+              {HOME_TOP_COMPANIES.map((name) => (
+                <li key={name}><Link to={`/companies/${slugify(name)}`} className="text-muted-foreground hover:text-primary">
+                  Remote jobs at {name}</Link></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </nav>
     </Layout>
   );
 };

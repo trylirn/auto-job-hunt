@@ -8,16 +8,9 @@ const SUBSCRIBE_ENDPOINT =
 
 type Status = "idle" | "loading" | "success" | "error";
 
-interface NewsletterSignupProps {
-  /** "panel" = full editorial block; "inline" = compact footer strip. */
-  variant?: "panel" | "inline";
-  id?: string;
-}
-
-export function NewsletterSignup({
-  variant = "panel",
-  id = "newsletter",
-}: NewsletterSignupProps) {
+/** Newsletter block (spec §6.7). variant "panel" = blue-800 block; "bare" = form only. */
+export function NewsletterSignup({ variant = "panel", id = "newsletter" }:
+  { variant?: "panel" | "inline" | "bare"; id?: string }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const inputId = `${id}-email`;
@@ -37,109 +30,58 @@ export function NewsletterSignup({
       setEmail("");
     } catch {
       setStatus("error");
-      setTimeout(() => setStatus("idle"), 4000);
     }
   };
 
-  const form = (
-    <form
-      onSubmit={handleSubmit}
-      className={
-        variant === "panel"
-          ? "flex flex-col gap-2 sm:flex-row"
-          : "flex w-full max-w-sm items-center gap-2"
-      }
-    >
-      <label htmlFor={inputId} className="sr-only">
-        Email address
-      </label>
-      <Input
-        id={inputId}
-        type="email"
-        required
-        autoComplete="email"
-        placeholder="you@organisation.org"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        className={
-          variant === "panel"
-            ? "h-11 flex-1 rounded-sm bg-background"
-            : "h-9 flex-1 rounded-sm bg-background text-sm"
-        }
-      />
-      <Button
-        type="submit"
-        disabled={status === "loading"}
-        className={variant === "panel" ? "h-11 rounded-sm px-6" : "h-9 rounded-sm px-4 text-sm"}
-      >
-        {status === "loading" ? "Joining…" : "Subscribe"}
-      </Button>
-    </form>
-  );
-
-  if (variant === "inline") {
+  if (status === "success") {
     return (
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Weekly digest
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Join over 10,000 subscribers.
-          </p>
-        </div>
-        {status === "success" ? (
-          <p className="flex items-center gap-1.5 text-sm text-primary">
-            <Check className="h-4 w-4" /> You're on the list.
-          </p>
-        ) : (
-          form
-        )}
-        {status === "error" && (
-          <p className="text-sm text-destructive">
-            Something went wrong — please try again.
-          </p>
-        )}
-      </div>
+      <p className="flex items-center justify-center gap-2 py-2 text-[15px] font-medium text-white" role="status">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20">
+          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+        You're in — first digest lands this week.
+      </p>
     );
   }
 
+  const form = (
+    <>
+      <form onSubmit={handleSubmit} className="flex w-full flex-col gap-2 sm:flex-row">
+        <label htmlFor={inputId} className="sr-only">Email address</label>
+        <Input id={inputId} type="email" inputMode="email" required autoComplete="email"
+          placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={status === "error"}
+          className="h-12 flex-1 rounded-lg border-transparent bg-white text-base text-ink placeholder:text-muted-foreground focus-visible:ring-accent" />
+        <Button type="submit" disabled={status === "loading"}
+          className="h-12 shrink-0 rounded-lg bg-accent px-6 text-[15px] font-bold text-accent-foreground hover:bg-[#E06A14]">
+          {status === "loading" ? "Joining…" : "Subscribe"}
+        </Button>
+      </form>
+      {status === "error" && (
+        <p className="mt-2 text-sm text-orange-200" role="alert">
+          That didn't go through — check the email address and try again.
+        </p>
+      )}
+    </>
+  );
+
+  if (variant === "bare" || variant === "inline") return <div>{form}</div>;
+
   return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className="border-y border-rule bg-card px-6 py-8 sm:px-8"
-    >
-      {status === "success" ? (
-        <div className="text-center">
-          <Check className="mx-auto mb-2 h-6 w-6 text-primary" />
-          <h2 id={`${id}-heading`} className="font-display text-2xl">
-            You're subscribed
+    <section aria-labelledby={`${id}-heading`}
+      className="rounded-xl bg-[hsl(208_80%_29%)] px-6 py-8 text-white sm:px-10 md:py-10">
+      <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
+        <div>
+          <h2 id={`${id}-heading`} className="text-2xl text-white md:text-[1.625rem]">
+            New worldwide-remote jobs, once a week.
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            The next digest lands in your inbox on Monday.
+          <p className="mt-2 max-w-md text-[15px] leading-relaxed text-blue-100">
+            One email with the freshest roles you can apply to from anywhere.
+            No spam, unsubscribe in one click.
           </p>
         </div>
-      ) : (
-        <div className="grid items-center gap-5 md:grid-cols-[1fr_auto]">
-          <div>
-            <h2 id={`${id}-heading`} className="font-display text-2xl md:text-3xl">
-              New roles, every week
-            </h2>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              Join over 10,000 subscribers receiving a curated digest of jobs and
-              fully remote roles across every industry.
-            </p>
-          </div>
-          <div className="md:w-[26rem]">
-            {form}
-            {status === "error" && (
-              <p className="mt-2 text-sm text-destructive">
-                Something went wrong — please try again.
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+        <div className="w-full md:w-[26rem]">{form}</div>
+      </div>
     </section>
   );
 }

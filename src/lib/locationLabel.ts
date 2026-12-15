@@ -21,11 +21,16 @@ export function isUsRegion(loc: string | null | undefined): boolean {
   return US_TOKENS.some((t) => v.includes(t));
 }
 
+/** Company name -> /companies/:slug segment. Must match companySlug() in
+ * functions/_middleware.js exactly, or canonical company URLs won't resolve. */
 export function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  return (
+    String(s ?? "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/&/g, " and ")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "company"
+  );
 }

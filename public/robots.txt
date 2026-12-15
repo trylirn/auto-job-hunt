@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
 
 Sitemap: https://eplicant.com/sitemap.xml

@@ -13,13 +13,14 @@ export default {
         lg: "2rem",
       },
       screens: {
-        "2xl": "1400px",
+        "2xl": "1120px",
       },
     },
     extend: {
       fontFamily: {
-        display: ["Space Grotesk", "system-ui", "sans-serif"],
-        body: ["DM Sans", "system-ui", "sans-serif"],
+        display: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "Noto Sans", "sans-serif"],
+        body: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "Noto Sans", "sans-serif"],
+        mono: ["ui-monospace", "SF Mono", "Cascadia Mono", "Consolas", "monospace"],
       },
       maxWidth: {
         prose: "68ch",
@@ -30,6 +31,15 @@ export default {
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         rule: "hsl(var(--rule))",
+        ink: "hsl(var(--ink))",
+        "ink-2": "hsl(var(--ink-2))",
+        "blue-50": "hsl(var(--blue-50))",
+        "orange-700": "hsl(var(--orange-700))",
+        "orange-50": "hsl(var(--orange-50))",
+        "green-700": "hsl(var(--green-700))",
+        "green-50": "hsl(var(--green-50))",
+        "amber-700": "hsl(var(--amber-700))",
+        "amber-50": "hsl(var(--amber-50))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         primary: {

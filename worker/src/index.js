@@ -326,6 +326,9 @@ async function fetchLeverBoards(companies) {
           tags: j.categories?.team ? [String(j.categories.team)] : null,
           company_logo: atsCompanyLogo(c.slug),
           is_remote: /remote/i.test(j.workplaceType || j.categories?.location || ""),
+          // Explicit hybrid/on-site must veto the text-based remote check:
+          // hybrid postings often still say "remote" in the description.
+          workplace_type: strOrNull(j.workplaceType),
         }));
     } catch (e) {
       console.log(`Lever error ${c.slug}: ${e?.message || e}`);
@@ -365,6 +368,7 @@ async function fetchAshbyBoards(companies) {
           tags: j.department ? [String(j.department)] : null,
           company_logo: atsCompanyLogo(c.slug),
           is_remote: j.isRemote === true,
+          workplace_type: strOrNull(j.workplaceType),
         }));
     } catch (e) {
       console.log(`Ashby error ${c.slug}: ${e?.message || e}`);
@@ -427,7 +431,7 @@ async function fetchBreezyDescription(url) {
   }
 }
 
-async function fetchBreezyBoards(companies) {
+async function fetchBreezyBoards(companies, db) {
   const jobs = await mapLimit(companies, CONCURRENCY, async (c) => {
     try {
       const res = await timedFetch(`https://${c.slug}.breezy.hr/json`);
@@ -466,9 +470,47 @@ async function fetchBreezyBoards(companies) {
   });
 
   // Hydrate thin descriptions from each posting page (bounded work per run).
-  const needsDetail = jobs
-    .filter((j) => j.url && (j.description || "").length < 200)
-    .slice(0, 250);
+  // Only remote-likely postings are worth a page fetch, and postings already
+  // in D1 would be INSERT OR IGNOREd anyway — re-hydrating them every hour
+  // was the bulk of this Worker's subrequests.
+  let needsDetail = jobs.filter(
+    (j) =>
+      j.url &&
+      (j.description || "").length < 200 &&
+      (j.is_remote === true ||
+        REMOTE_RE.test(`${j.title ?? ""} ${j.location ?? ""} ${j.description ?? ""}`)) &&
+      !NOT_REMOTE_RE.test(`${j.title ?? ""} ${j.location ?? ""}`)
+  );
+  if (db && needsDetail.length) {
+    try {
+      const known = new Set();
+      for (let i = 0; i < needsDetail.length; i += 50) {
+        const chunk = needsDetail.slice(i, i + 50);
+        const placeholders = chunk.map(() => "?").join(",");
+        const { results } = await db
+          .prepare(
+            `SELECT external_id FROM jobs
+             WHERE source = 'breezy' AND external_id IN (${placeholders})`
+          )
+          .bind(...chunk.map((j) => j.external_id))
+          .all();
+        for (const r of results) known.add(r.external_id);
+      }
+      needsDetail = needsDetail.filter((j) => !known.has(j.external_id));
+    } catch (e) {
+      console.warn("Breezy known-job lookup failed, hydrating anyway:", e?.message || e);
+    }
+  }
+  // Rotate the hydration window hourly so a backlog beyond the cap is
+  // eventually covered instead of the same first postings every run.
+  const HYDRATE_CAP = 60;
+  if (needsDetail.length > HYDRATE_CAP) {
+    const offset = (Math.floor(Date.now() / 3600000) * HYDRATE_CAP) % needsDetail.length;
+    needsDetail = needsDetail
+      .slice(offset)
+      .concat(needsDetail.slice(0, offset))
+      .slice(0, HYDRATE_CAP);
+  }
   await mapLimit(needsDetail, CONCURRENCY, async (j) => {
     const desc = await fetchBreezyDescription(j.url);
     if (desc) j.description = desc;
@@ -491,7 +533,10 @@ function isFresh(postedAt) {
   if (!postedAt) return true; // Unknown date -> treated as new (as before).
   const t = Date.parse(postedAt);
   if (Number.isNaN(t)) return true;
-  return Date.now() - t <= MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+  const ageMs = Date.now() - t;
+  // Allow a day of clock skew, but a posting dated well in the future is a
+  // bad feed date, not a fresh job.
+  return ageMs >= -24 * 60 * 60 * 1000 && ageMs <= MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
 }
 
 /** Publishable = working link + readable content (>=200 chars, >=40 words) + fresh. */
@@ -538,6 +583,19 @@ function insertStatement(db, job, nowIso) {
 
 async function fetchSlice(env, sliceIndex) {
   const db = env.DB;
+  // INSERT OR IGNORE dedupes only via migration 0002's partial unique index
+  // on (source, external_id). Without it every hourly run would duplicate
+  // the whole board, so refuse to fetch until it exists.
+  const indexRow = await db
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'jobs_source_external_id_unique'"
+    )
+    .first();
+  if (!indexRow) {
+    throw new Error(
+      "Dedupe index jobs_source_external_id_unique missing — apply migrations/0002_phase2.sql to eplicant-db before fetching"
+    );
+  }
   const nowIso = new Date().toISOString();
   const slice = (list) => list.filter((_, i) => i % SLICES === sliceIndex);
 
@@ -554,6 +612,9 @@ async function fetchSlice(env, sliceIndex) {
       .filter((j) => {
         const haystack = `${j.title ?? ""} ${j.location ?? ""} ${j.job_type ?? ""} ${j.description ?? ""}`;
         if (NOT_REMOTE_RE.test(`${j.title ?? ""} ${j.location ?? ""}`)) return false;
+        // ATS-declared hybrid/on-site (Lever/Ashby workplaceType) is a veto,
+        // however often the description mentions "remote".
+        if (j.workplace_type && NOT_REMOTE_RE.test(j.workplace_type)) return false;
         // "Remote" mentioned somewhere isn't enough: reject office-day roles.
         if (isOfficeRequired(j)) return false;
         return j.is_remote === true || REMOTE_RE.test(haystack);
@@ -621,7 +682,7 @@ async function fetchSlice(env, sliceIndex) {
   await publish("greenhouse", await fetchGreenhouseBoards(slice(GREENHOUSE_COMPANIES)));
   await publish("lever", await fetchLeverBoards(slice(LEVER_COMPANIES)));
   await publish("ashby", await fetchAshbyBoards(slice(ASHBY_COMPANIES)));
-  await publish("breezy", await fetchBreezyBoards(slice(BREEZY_COMPANIES)));
+  await publish("breezy", await fetchBreezyBoards(slice(BREEZY_COMPANIES), db));
   console.log(`Done: ${inserted} new, ${processed} processed, ${skipped} skipped (of ${fetched} fetched)`);
 
   let indexnow = [];
@@ -942,7 +1003,9 @@ export default {
           await env.DB.prepare("SELECT 1 AS ok").first();
           db = "ok";
         } catch (e) {
-          db = `error: ${e?.message || e}`;
+          // Public endpoint: log the detail, return only a generic status.
+          console.error("Health DB check failed:", e?.message || e);
+          db = "error";
         }
       }
       const ok = db === "ok";
@@ -1006,8 +1069,15 @@ export default {
   async scheduled(event, env, _ctx) {
     try {
       if (event.cron === "17 3 * * *") {
-        await runTask(env, "archive");
-        await runTask(env, "cleanup");
+        // Independent: an archive failure must not skip cleanup (no cron
+        // retry), and vice versa. runTask already logs each run.
+        for (const task of ["archive", "cleanup"]) {
+          try {
+            await runTask(env, task);
+          } catch (e) {
+            console.error(`Scheduled ${task} failed:`, e?.message || e);
+          }
+        }
       } else {
         // "*/15 * * * *": rotating slice from the scheduled minute, so the
         // four slices cover every board once an hour.

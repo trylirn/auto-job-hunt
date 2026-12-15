@@ -110,7 +110,7 @@ export default function LocationPage() {
             <span className="mx-1.5">/</span>
             <span>{hub.displayName}</span>
           </nav>
-          <h1 className="font-display text-2xl font-bold tracking-tight md:text-4xl">
+          <h1 className="text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">
             {heading}
           </h1>
           <p className="mt-3 max-w-3xl text-base text-muted-foreground md:text-lg">
@@ -142,14 +142,14 @@ export default function LocationPage() {
         </div>
 
         {isLoading ? (
-          <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 items-start">
+          <div className="job-list">
             {Array.from({ length: 6 }).map((_, i) => (
               <JobCardSkeleton key={i} />
             ))}
           </div>
         ) : jobs.length ? (
           <>
-            <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 items-start">
+            <div className="job-list">
               {jobs.map((job) => (
                 <JobCard key={job.id} job={job} />
               ))}
@@ -173,7 +173,7 @@ export default function LocationPage() {
               No remote roles for {hub.displayName} right now
             </h3>
             <p className="mt-1 text-muted-foreground">
-              Check back soon — new remote jobs are added daily.
+              Employers' hiring systems are re-checked every 15 minutes — or browse worldwide roles open from anywhere.
             </p>
             <Link to="/" className="mt-4 text-sm text-primary hover:underline">
               Browse all remote jobs →

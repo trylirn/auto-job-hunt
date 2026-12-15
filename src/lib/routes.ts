@@ -18,7 +18,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/",
     title: "Remote Jobs — Work From Anywhere",
     description:
-      "Browse fully remote jobs across every industry — engineering, design, marketing, support, operations and more. Updated daily, no commute, no relocation.",
+      "Live fully remote jobs from employers' own hiring systems, each labelled by who can apply: worldwide, a named region, or a named country. Checked every 15 minutes.",
     indexable: true,
     changefreq: "daily",
     priority: 1.0,
@@ -40,6 +40,24 @@ export const STATIC_ROUTES: StaticRoute[] = [
     indexable: true,
     changefreq: "daily",
     priority: 0.8,
+  },
+  {
+    path: "/companies",
+    title: "Companies Hiring Remotely",
+    description:
+      "Browse companies with live fully remote roles, including how many roles are open to candidates worldwide.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.7,
+  },
+  {
+    path: "/faq",
+    title: "Frequently Asked Questions",
+    description:
+      "How Eplicant works: worldwide eligibility labels, where jobs come from, how fresh listings are, and how to post a remote job.",
+    indexable: true,
+    changefreq: "monthly",
+    priority: 0.4,
   },
   {
     path: "/tools",
@@ -81,7 +99,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/about",
     title: "About",
     description:
-      "Eplicant is a remote-only job board — every listing is a fully remote role you can do from anywhere.",
+      "Eplicant collects live fully remote roles from employers' hiring systems and labels every listing by who can apply, wherever they live.",
     indexable: true,
     changefreq: "yearly",
     priority: 0.4,

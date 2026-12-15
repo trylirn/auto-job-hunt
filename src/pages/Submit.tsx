@@ -1,258 +1,334 @@
 import { useState } from "react";
-import { StaticPageSeo } from "@/components/Seo";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { z } from "zod";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
+import { CheckCircle2 } from "lucide-react";
+import { Layout } from "@/components/Layout";
+import { StaticPageSeo } from "@/components/Seo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api";
-import { toast } from "@/hooks/use-toast";
-import { Briefcase } from "lucide-react";
+import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
 
-const schema = z
-  .object({
-    title: z.string().trim().min(3, "Title is too short").max(200),
-    company: z.string().trim().min(2, "Company name is too short").max(150),
-    location: z.string().trim().min(2, "Location is required").max(150),
-    job_type: z.string().min(1, "Select a job type"),
-    category: z.string().trim().max(100).optional().or(z.literal("")),
-    salary: z.string().trim().max(100).optional().or(z.literal("")),
-    apply_method: z.enum(["url", "email"]),
-    apply_url: z.string().trim().max(500).optional().or(z.literal("")),
-    apply_email: z.string().trim().max(255).optional().or(z.literal("")),
-    description: z.string().trim().min(50, "Please provide at least 50 characters").max(10000),
-    submitter_email: z.string().trim().email("Invalid email").max(255),
-    is_remote: z.literal(true, {
-      errorMap: () => ({ message: "Eplicant only accepts fully remote roles" }),
-    }),
-    listing_type: z.enum(["job", "opportunity"]),
-  })
-  .superRefine((val, ctx) => {
-    if (val.apply_method === "url") {
-      const parsed = z.string().url().safeParse(val.apply_url);
-      if (!parsed.success) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["apply_url"],
-          message: "Enter a valid application URL",
-        });
-      }
-    } else {
-      const parsed = z.string().email().safeParse(val.apply_email);
-      if (!parsed.success) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["apply_email"],
-          message: "Enter a valid application email address",
-        });
-      }
-    }
-  });
+const schema = z.object({
+  title: z.string().trim().min(3, "Job title is too short").max(200),
+  company: z.string().trim().min(2, "Company name is too short").max(150),
+  eligibility: z.enum(["worldwide", "regions", "countries"], {
+    errorMap: () => ({ message: "Tell candidates where they may live" }),
+  }),
+  eligibility_detail: z.string().trim().max(200).optional().or(z.literal("")),
+  job_type: z.string().min(1, "Select an employment type"),
+  category: z.string().trim().max(100).optional().or(z.literal("")),
+  salary: z.string().trim().max(100).optional().or(z.literal("")),
+  apply_method: z.enum(["url", "email"]),
+  apply_url: z.string().trim().max(500).optional().or(z.literal("")),
+  apply_email: z.string().trim().max(255).optional().or(z.literal("")),
+  description: z.string().trim().min(50, "Description needs at least 50 characters").max(10000),
+  submitter_email: z.string().trim().email("Enter a valid email address").max(255),
+  is_remote: z.literal(true, {
+    errorMap: () => ({ message: "Eplicant only accepts fully remote roles" }),
+  }),
+}).superRefine((val, ctx) => {
+  if (val.eligibility !== "worldwide" && !val.eligibility_detail?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom, path: ["eligibility_detail"],
+      message: val.eligibility === "regions"
+        ? "Name the regions candidates may live in (e.g. EMEA, Americas)"
+        : "Name the countries candidates may live in",
+    });
+  }
+  if (val.apply_method === "url" && !z.string().url().safeParse(val.apply_url).success) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["apply_url"], message: "Enter a valid application URL" });
+  }
+  if (val.apply_method === "email" && !z.string().email().safeParse(val.apply_email).success) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["apply_email"], message: "Enter a valid application email address" });
+  }
+});
+
+type FormState = {
+  title: string; company: string;
+  eligibility: "" | "worldwide" | "regions" | "countries";
+  eligibility_detail: string; job_type: string; category: string; salary: string;
+  apply_method: "url" | "email"; apply_url: string; apply_email: string;
+  description: string; submitter_email: string; is_remote: boolean;
+};
 
 const Submit = () => {
-  const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState({
-    title: "",
-    company: "",
-    location: "",
-    job_type: "",
-    category: "",
-    salary: "",
-    apply_method: "url" as "url" | "email",
-    apply_url: "",
-    apply_email: "",
-    description: "",
-    submitter_email: "",
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState("");
+  const [published, setPublished] = useState<{ slug: string; title: string } | null>(null);
+  const [form, setForm] = useState<FormState>({
+    title: "", company: "", eligibility: "", eligibility_detail: "",
+    job_type: "", category: "", salary: "", apply_method: "url",
+    apply_url: "", apply_email: "", description: "", submitter_email: "",
     is_remote: false,
-    listing_type: "job" as "job" | "opportunity",
   });
-
-  const update = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
+  const update = <K extends keyof FormState>(k: K, v: FormState[K]) =>
     setForm((p) => ({ ...p, [k]: v }));
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setServerError("");
     const parsed = schema.safeParse(form);
     if (!parsed.success) {
-      const first = Object.values(parsed.error.flatten().fieldErrors)[0]?.[0];
-      toast({ title: "Please check the form", description: first, variant: "destructive" });
+      const fieldErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "form");
+        if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+      }
+      setErrors(fieldErrors);
+      document.getElementById("form-errors")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-
+    setErrors({});
     setSubmitting(true);
     const d = parsed.data;
-    // Email-only applications are stored as a mailto: link so the Apply
-    // button on the listing works exactly like a normal application URL.
-    const applyTarget =
-      d.apply_method === "email"
-        ? `mailto:${d.apply_email}?subject=${encodeURIComponent(`Application - ${d.title}`)}`
-        : d.apply_url!;
-
-    // Store the description as clean plain text: normalised newlines, no raw
-    // markup, no stray escaped entities — so it renders as readable paragraphs.
+    const location = d.eligibility === "worldwide"
+      ? "Remote — worldwide"
+      : `Remote — ${d.eligibility_detail!.trim()}`;
+    const applyTarget = d.apply_method === "email"
+      ? `mailto:${d.apply_email}?subject=${encodeURIComponent(`Application - ${d.title}`)}`
+      : d.apply_url!;
     const cleanDescription = d.description
-      .replace(/\r\n/g, "\n")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/&amp;/gi, "&")
-      .replace(/<[^>]+>/g, "")
-      .replace(/[ \t]+/g, " ")
-      .replace(/\n{3,}/g, "\n\n")
-      .trim();
-
-    let error:Error|null=null;try{await api("/api/jobs",{method:"POST",body:JSON.stringify({
-      title: d.title,
-      company: d.company,
-      location: d.location,
-      job_type: d.job_type,
-      category: d.category || null,
-      salary: d.salary || null,
-      apply_url: applyTarget,
-      url: applyTarget,
-      description: cleanDescription,
-      submitter_email: d.submitter_email,
-      is_remote: true,
-      listing_type: d.listing_type,
-      source: "user_submission",
-      is_featured: false,
-      payment_status: "free",
-      posted_at: new Date().toISOString(),
-    })})}catch(e){error=e as Error}
-    setSubmitting(false);
-
-    if (error) {
-      toast({ title: "Could not submit", description: error.message, variant: "destructive" });
-      return;
+      .replace(/\r\n/g, "\n").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
+      .replace(/<[^>]+>/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+    try {
+      const res = await api<{ ok: boolean; id: string; slug: string }>("/api/jobs", {
+        method: "POST",
+        body: JSON.stringify({
+          title: d.title, company: d.company, location,
+          job_type: d.job_type, category: d.category || null,
+          salary: d.salary || null, apply_url: applyTarget, url: applyTarget,
+          description: cleanDescription, submitter_email: d.submitter_email,
+          is_remote: true, listing_type: "job",
+        }),
+      });
+      setPublished({ slug: res.slug, title: d.title });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Something went wrong — please try again.");
+    } finally {
+      setSubmitting(false);
     }
-
-    toast({ title: "Job submitted!", description: "Your listing is now live." });
-    navigate("/");
   };
 
-  return (
-    <div className="min-h-screen bg-background">
-      <StaticPageSeo path="/submit" />
-      <Header />
-      <main className="container max-w-2xl py-8 md:py-12">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-            <Briefcase className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <h1 className="font-display text-2xl font-bold md:text-3xl">Post a Remote Job</h1>
-            <p className="text-sm text-muted-foreground">Free for everyone — your listing goes live immediately.</p>
-          </div>
-        </div>
+  const fieldError = (k: string) =>
+    errors[k] ? <p id={`${k}-error`} className="mt-1.5 text-sm font-medium text-destructive" role="alert">{errors[k]}</p> : null;
+  const inputCls = "h-11 rounded-lg text-base";
 
-        <p className="mb-6 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm text-muted-foreground">
-          Eplicant lists <span className="font-medium text-foreground">fully remote roles only</span>.
-          Hybrid and on-site postings are removed.
+  return (
+    <Layout>
+      <StaticPageSeo path="/submit" />
+      <div className="container py-10 md:py-14">
+        <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
+          <Link to="/" className="hover:text-primary">Home</Link><span className="mx-1.5">/</span>Post a job
+        </nav>
+        <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Post a remote job</h1>
+        <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
+          Free, and live immediately. Fully remote roles only — hybrid and on-site
+          postings are removed.
         </p>
 
-        <form onSubmit={onSubmit} className="space-y-5 rounded-xl border bg-card p-5 md:p-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Label htmlFor="title">Job title *</Label>
-              <Input id="title" value={form.title} onChange={(e) => update("title", e.target.value)} placeholder="Programme Officer" required />
-            </div>
-            <div>
-              <Label htmlFor="company">Organisation *</Label>
-              <Input id="company" value={form.company} onChange={(e) => update("company", e.target.value)} placeholder="Acme Foundation" required />
-            </div>
-            <div>
-              <Label htmlFor="location">Candidate location *</Label>
-              <Input id="location" value={form.location} onChange={(e) => update("location", e.target.value)} placeholder="Remote — worldwide, or Remote — Kenya" required />
-            </div>
-            <div>
-              <Label htmlFor="job_type">Type *</Label>
-              <Select value={form.job_type} onValueChange={(v) => update("job_type", v)}>
-                <SelectTrigger id="job_type"><SelectValue placeholder="Select type" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Full-time">Full-time</SelectItem>
-                  <SelectItem value="Part-time">Part-time</SelectItem>
-                  <SelectItem value="Contract">Contract</SelectItem>
-                  <SelectItem value="Internship">Internship</SelectItem>
-                  <SelectItem value="Volunteer">Volunteer</SelectItem>
-                  <SelectItem value="Remote">Remote</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="category">Category</Label>
-              <Input id="category" value={form.category} onChange={(e) => update("category", e.target.value)} placeholder="Public Health" />
-            </div>
-            <div>
-              <Label htmlFor="salary">Salary (optional)</Label>
-              <Input id="salary" value={form.salary} onChange={(e) => update("salary", e.target.value)} placeholder="$60k–$80k" />
-            </div>
-
-            <div className="sm:col-span-2">
-              <Label htmlFor="apply_method">How should people apply? *</Label>
-              <Select
-                value={form.apply_method}
-                onValueChange={(v) => update("apply_method", v as "url" | "email")}
-              >
-                <SelectTrigger id="apply_method"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="url">Through an application link</SelectItem>
-                  <SelectItem value="email">By email only</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {form.apply_method === "url" ? (
-              <div className="sm:col-span-2">
-                <Label htmlFor="apply_url">Application URL *</Label>
-                <Input id="apply_url" type="url" value={form.apply_url} onChange={(e) => update("apply_url", e.target.value)} placeholder="https://..." required />
-              </div>
-            ) : (
-              <div className="sm:col-span-2">
-                <Label htmlFor="apply_email">Application email *</Label>
-                <Input id="apply_email" type="email" value={form.apply_email} onChange={(e) => update("apply_email", e.target.value)} placeholder="jobs@organisation.org" required />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Applicants will see an "Apply by email" button that opens a message to this address.
-                </p>
-              </div>
-            )}
-
-            <div className="sm:col-span-2 flex items-start gap-2">
-              <Checkbox id="is_remote" className="mt-0.5" checked={form.is_remote} onCheckedChange={(v) => update("is_remote", !!v)} />
-              <Label htmlFor="is_remote" className="cursor-pointer font-normal">
-                I confirm this role is fully remote *
-              </Label>
-            </div>
-            <div className="sm:col-span-2">
-              <Label htmlFor="description">Job description *</Label>
-              <Textarea id="description" rows={10} value={form.description} onChange={(e) => update("description", e.target.value)} placeholder={"Describe the role, responsibilities, requirements...\n\nLeave a blank line between paragraphs."} required />
-              <p className="mt-1 text-xs text-muted-foreground">
-                Leave a blank line between paragraphs — your formatting is kept exactly as you type it.
-              </p>
-            </div>
-            <div className="sm:col-span-2">
-              <Label htmlFor="submitter_email">Your email *</Label>
-              <Input id="submitter_email" type="email" value={form.submitter_email} onChange={(e) => update("submitter_email", e.target.value)} placeholder="you@example.com" required />
-              <p className="mt-1 text-xs text-muted-foreground">We'll only use this to contact you about your listing.</p>
+        {published ? (
+          <div className="mt-8 max-w-[640px] rounded-[10px] border border-green-700/30 bg-green-50 p-6" role="status">
+            <CheckCircle2 className="h-8 w-8 text-green-700" aria-hidden="true" />
+            <h2 className="mt-3 text-xl text-ink">Your listing is live</h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
+              “{published.title}” is now published with its eligibility label, and
+              candidates apply through your own link. Share it anywhere:
+            </p>
+            <p className="mt-3 break-all rounded-lg bg-white px-3 py-2.5 font-mono text-sm text-primary">
+              https://eplicant.com/job/{published.slug}
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button asChild className="rounded-lg"><Link to={`/job/${published.slug}`}>View listing</Link></Button>
+              <Button variant="outline" className="rounded-lg" onClick={() => setPublished(null)}>
+                Post another job
+              </Button>
             </div>
           </div>
+        ) : (
+          <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,640px)_1fr]">
+            <form onSubmit={onSubmit} noValidate className="rounded-[10px] border border-border bg-card p-5 md:p-6">
+              {(Object.keys(errors).length > 0 || serverError) && (
+                <div id="form-errors" className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-destructive" role="alert">
+                  <p className="font-semibold">Please fix the following:</p>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-5">
+                    {serverError && <li>{serverError}</li>}
+                    {Object.entries(errors).map(([k, msg]) => (
+                      <li key={k}><a href={`#${k}`} className="underline underline-offset-2">{msg}</a></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <Label htmlFor="title">Job title *</Label>
+                  <Input id="title" value={form.title} onChange={(e) => update("title", e.target.value)}
+                    placeholder="Programme Officer" required aria-invalid={!!errors.title}
+                    aria-describedby={errors.title ? "title-error" : undefined} className={inputCls} />
+                  {fieldError("title")}
+                </div>
+                <div>
+                  <Label htmlFor="company">Company / organisation *</Label>
+                  <Input id="company" value={form.company} onChange={(e) => update("company", e.target.value)}
+                    placeholder="Acme Foundation" required aria-invalid={!!errors.company} className={inputCls} />
+                  {fieldError("company")}
+                </div>
+                <div>
+                  <Label htmlFor="job_type">Employment type *</Label>
+                  <Select value={form.job_type} onValueChange={(v) => update("job_type", v)}>
+                    <SelectTrigger id="job_type" className={inputCls}><SelectValue placeholder="Select type" /></SelectTrigger>
+                    <SelectContent>
+                      {["Full-time", "Part-time", "Contract", "Freelance", "Internship", "Volunteer"].map((t) => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {fieldError("job_type")}
+                </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="eligibility">Where may candidates live? *</Label>
+                  <Select value={form.eligibility}
+                    onValueChange={(v) => update("eligibility", v as FormState["eligibility"])}>
+                    <SelectTrigger id="eligibility" className={inputCls}>
+                      <SelectValue placeholder="Select eligibility" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="worldwide">Worldwide — anywhere</SelectItem>
+                      <SelectItem value="regions">Named regions (e.g. EMEA, Americas)</SelectItem>
+                      <SelectItem value="countries">Named countries</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="mt-1.5 text-[13px] text-muted-foreground">
+                    This becomes the eligibility label on your listing. Roles without
+                    stated eligibility are labelled “eligibility not stated” and get
+                    fewer qualified applicants — stating it is worth it.
+                  </p>
+                  {fieldError("eligibility")}
+                </div>
+                {(form.eligibility === "regions" || form.eligibility === "countries") && (
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="eligibility_detail">
+                      {form.eligibility === "regions" ? "Regions *" : "Countries *"}
+                    </Label>
+                    <Input id="eligibility_detail" value={form.eligibility_detail}
+                      onChange={(e) => update("eligibility_detail", e.target.value)}
+                      placeholder={form.eligibility === "regions" ? "EMEA" : "Kenya, Nigeria, Ghana"}
+                      required aria-invalid={!!errors.eligibility_detail} className={inputCls} />
+                    {fieldError("eligibility_detail")}
+                  </div>
+                )}
+                <div>
+                  <Label htmlFor="category">Category</Label>
+                  <Select value={form.category} onValueChange={(v) => update("category", v)}>
+                    <SelectTrigger id="category" className={inputCls}><SelectValue placeholder="Select category" /></SelectTrigger>
+                    <SelectContent>
+                      {REMOTE_CATEGORIES.map((c) => (
+                        <SelectItem key={c.slug} value={c.name}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="salary">Salary range (optional)</Label>
+                  <Input id="salary" value={form.salary} onChange={(e) => update("salary", e.target.value)}
+                    placeholder="$60k–$80k" className={inputCls} />
+                  <p className="mt-1.5 text-[13px] text-muted-foreground">Include the currency. Listings with salary get more applicants.</p>
+                </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="apply_method">How should people apply? *</Label>
+                  <Select value={form.apply_method}
+                    onValueChange={(v) => update("apply_method", v as "url" | "email")}>
+                    <SelectTrigger id="apply_method" className={inputCls}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="url">Through an application link</SelectItem>
+                      <SelectItem value="email">By email only</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {form.apply_method === "url" ? (
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="apply_url">Application URL *</Label>
+                    <Input id="apply_url" type="url" value={form.apply_url}
+                      onChange={(e) => update("apply_url", e.target.value)}
+                      placeholder="https://…" required aria-invalid={!!errors.apply_url} className={inputCls} />
+                    {fieldError("apply_url")}
+                  </div>
+                ) : (
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="apply_email">Application email *</Label>
+                    <Input id="apply_email" type="email" inputMode="email" value={form.apply_email}
+                      onChange={(e) => update("apply_email", e.target.value)}
+                      placeholder="jobs@organisation.org" required aria-invalid={!!errors.apply_email} className={inputCls} />
+                    <p className="mt-1.5 text-[13px] text-muted-foreground">
+                      Applicants see an “Apply by email” button that opens a message to this address.
+                    </p>
+                    {fieldError("apply_email")}
+                  </div>
+                )}
+                <div className="sm:col-span-2">
+                  <Label htmlFor="description">Job description *</Label>
+                  <Textarea id="description" rows={10} value={form.description}
+                    onChange={(e) => update("description", e.target.value)}
+                    placeholder={"Describe the role, responsibilities and requirements…\n\nLeave a blank line between paragraphs."}
+                    required aria-invalid={!!errors.description} className="rounded-lg text-base" />
+                  <p className="mt-1.5 text-[13px] text-muted-foreground">
+                    Plain text is fine — leave a blank line between paragraphs and your formatting is kept.
+                  </p>
+                  {fieldError("description")}
+                </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="submitter_email">Your email *</Label>
+                  <Input id="submitter_email" type="email" inputMode="email" value={form.submitter_email}
+                    onChange={(e) => update("submitter_email", e.target.value)}
+                    placeholder="you@example.com" required aria-invalid={!!errors.submitter_email} className={inputCls} />
+                  <p className="mt-1.5 text-[13px] text-muted-foreground">
+                    Only used to manage your listing — never shown publicly.
+                  </p>
+                  {fieldError("submitter_email")}
+                </div>
+                <div className="flex items-start gap-2.5 sm:col-span-2">
+                  <Checkbox id="is_remote" className="mt-0.5" checked={form.is_remote}
+                    onCheckedChange={(v) => update("is_remote", !!v)} />
+                  <Label htmlFor="is_remote" className="cursor-pointer font-normal">
+                    I confirm this role is fully remote *
+                  </Label>
+                </div>
+                {fieldError("is_remote")}
+              </div>
+              <Button type="submit" disabled={submitting} className="mt-6 h-12 w-full rounded-lg text-[15px] font-semibold">
+                {submitting ? "Posting…" : "Post job for free"}
+              </Button>
+            </form>
 
-          <Button type="submit" disabled={submitting} className="w-full">
-            {submitting ? "Posting..." : "Post job for free"}
-          </Button>
-        </form>
-      </main>
-      <Footer />
-    </div>
+            <aside className="rounded-[10px] bg-blue-50 p-6" aria-label="What happens next">
+              <h2 className="text-lg text-ink">What happens next</h2>
+              <ol className="mt-4 list-decimal space-y-3 pl-5 text-[15px] leading-relaxed text-ink-2">
+                <li>Your listing goes live immediately, labelled with the eligibility you stated.</li>
+                <li>Candidates apply through your own link or email — Eplicant never sits between you and applicants.</li>
+                <li>Listings are re-checked regularly; hybrid or on-site roles are removed.</li>
+              </ol>
+              <p className="mt-5 border-t border-primary/15 pt-4 text-[15px] leading-relaxed text-ink-2">
+                <strong className="text-ink">Price: free.</strong> Posting costs nothing
+                today. If that ever changes, it will be stated here plainly — not in fine print.
+              </p>
+              <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
+                Hiring through Greenhouse, Lever, Ashby or Breezy? Your roles may
+                already be picked up automatically —{" "}
+                <Link to="/companies" className="font-medium text-primary hover:underline">check the companies list</Link>.
+              </p>
+            </aside>
+          </div>
+        )}
+      </div>
+    </Layout>
   );
 };
 

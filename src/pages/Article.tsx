@@ -2,8 +2,10 @@ import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Layout } from "@/components/Layout";
+import { NewsletterSignup } from "@/components/NewsletterSignup";
+import { JobRow } from "@/components/JobRow";
+import { useJobs } from "@/hooks/useJobs";
 import { Seo } from "@/components/Seo";
-import { Button } from "@/components/ui/button";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { useArticle, useArticles, readingTime, normalizeCitations } from "@/hooks/useArticles";
 import { ArticleCover, formatDate } from "@/pages/Blog";
@@ -13,6 +15,7 @@ const ArticlePage = () => {
   const { slug = "" } = useParams<{ slug: string }>();
   const { data: article, isLoading } = useArticle(slug);
   const { data: all = [] } = useArticles();
+  const { data: latestWorldwide } = useJobs({ pageSize: 3, worldwide: true, listingType: "jobs" });
 
   if (isLoading) {
     return (
@@ -99,10 +102,10 @@ const ArticlePage = () => {
         </p>
 
         {article.cover_image_url && (
-          <ArticleCover src={article.cover_image_url} title={article.title} className="mt-8 aspect-[16/9] rounded-sm" />
+          <ArticleCover src={article.cover_image_url} title={article.title} className="mt-8 aspect-[16/9] rounded-[10px]" />
         )}
 
-        <div className="prose prose-neutral mt-8 max-w-none dark:prose-invert prose-headings:font-display prose-a:text-primary">
+        <div className="prose prose-neutral mt-8 max-w-none prose-headings:font-display prose-a:text-primary">
           {article.content_html ? (
             <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.content_html) }} />
           ) : (
@@ -129,7 +132,7 @@ const ArticlePage = () => {
           <ul className="mt-8 flex flex-wrap gap-1.5" aria-label="Tags">
             {article.tags!.map((t) => (
               <li key={t}>
-                <Link to={`/blog?tag=${encodeURIComponent(t)}`} className="rounded-full border border-rule px-2.5 py-0.5 text-xs text-muted-foreground hover:text-foreground">
+                <Link to={`/blog?tag=${encodeURIComponent(t)}`} className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground hover:text-foreground">
                   #{t}
                 </Link>
               </li>
@@ -138,7 +141,7 @@ const ArticlePage = () => {
         )}
 
         {citations.length > 0 && (
-          <section className="mt-10 border-t border-rule pt-6">
+          <section className="mt-10 border-t border-border pt-6">
             <h2 className="font-display text-xl">Sources</h2>
             <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
               {citations.map((c, i) => {
@@ -159,19 +162,19 @@ const ArticlePage = () => {
           </section>
         )}
 
-        <aside className="mt-10 rounded-sm border border-rule bg-card p-6 md:flex md:items-center md:justify-between md:gap-6">
-          <div>
-            <h2 className="font-display text-2xl">Ready for your next remote role?</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Fully remote jobs from established employers, updated daily.</p>
-          </div>
-          <Button asChild className="mt-4 rounded-sm md:mt-0">
-            <Link to="/">Browse remote jobs</Link>
-          </Button>
-        </aside>
+        {latestWorldwide && latestWorldwide.jobs.length > 0 && (
+          <section className="mt-12" aria-labelledby="latest-worldwide">
+            <h2 id="latest-worldwide" className="text-[1.375rem] text-ink">Latest worldwide jobs</h2>
+            <div className="job-list mt-4">
+              {latestWorldwide.jobs.map((j) => <JobRow key={j.id} job={j} />)}
+            </div>
+          </section>
+        )}
+        <div className="mt-10"><NewsletterSignup id="article-newsletter" /></div>
       </article>
 
       {related.length > 0 && (
-        <section className="border-t border-rule bg-card">
+        <section className="border-t border-border bg-card">
           <div className="container py-10">
             <h2 className="font-display text-2xl">More career advice</h2>
             <ul className="mt-5 grid gap-5 sm:grid-cols-3">

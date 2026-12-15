@@ -1,0 +1,251 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Globe2, Search, X } from "lucide-react";
+import { useJobs } from "@/hooks/useJobs";
+import { useDebounce } from "@/hooks/useDebounce";
+import { JobRow, JobRowSkeleton } from "@/components/JobRow";
+import { NewsletterSignup } from "@/components/NewsletterSignup";
+import { Button } from "@/components/ui/button";
+import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
+import { cn } from "@/lib/utils";
+
+const PAGE_SIZE = 25;
+const TYPES = ["Full-time", "Part-time", "Contract", "Freelance", "Internship", "Volunteer"];
+
+interface Props {
+  /** Fixed title terms (category pages) — hides the category select. */
+  fixedTitleAny?: string[];
+  /** Fixed company (company pages). */
+  fixedCompany?: string;
+  heading?: string;
+  /** Show the zero-jobs launch panel instead of filtered-empty copy. */
+  launchEmptyState?: boolean;
+}
+
+export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptyState }: Props) {
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const cat = params.get("cat") ?? "";
+  const type = params.get("type") ?? "";
+  const worldwide = params.get("where") === "worldwide";
+  const salary = params.get("salary") === "1";
+  const week = params.get("posted") === "week";
+  const sort = params.get("sort") === "closing" ? "closing" : "posted_at";
+  const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
+
+  const [searchInput, setSearchInput] = useState(q);
+  useEffect(() => { setSearchInput(q); }, [q]);
+  const debounced = useDebounce(searchInput, 300);
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    if (debounced === q) return;
+    setParams((prev) => {
+      const n = new URLSearchParams(prev);
+      if (debounced) n.set("q", debounced); else n.delete("q");
+      n.delete("page");
+      return n;
+    }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debounced]);
+
+  const setParam = (k: string, v: string) =>
+    setParams((prev) => {
+      const n = new URLSearchParams(prev);
+      if (v) n.set(k, v); else n.delete(k);
+      if (k !== "page") n.delete("page");
+      return n;
+    });
+
+  const titleAny = fixedTitleAny ?? REMOTE_CATEGORIES.find((c) => c.slug === cat)?.titleTerms ?? [];
+  const query = {
+    search: q, titleAny, jobType: type, page, pageSize: PAGE_SIZE,
+    sortBy: sort as "posted_at" | "closing", listingType: "jobs" as const,
+    dateRange: week ? ("week" as const) : ("" as const),
+    company: fixedCompany ?? "", worldwide, salaryStated: salary,
+  };
+  const { data, isLoading, isError, refetch, isFetching } = useJobs(query);
+  const { data: worldwideData } = useJobs({ ...query, page: 1, pageSize: 1, worldwide: true });
+
+  const jobs = data?.jobs ?? [];
+  const total = data?.totalCount ?? 0;
+  const totalPages = data?.totalPages ?? 1;
+  const worldwideCount = worldwide ? total : worldwideData?.totalCount;
+  const anyFilter = !!(q || cat || type || worldwide || salary || week || sort === "closing");
+  const listTop = useRef<HTMLDivElement>(null);
+
+  const goPage = (p: number) => {
+    setParam("page", p <= 1 ? "" : String(p));
+    listTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const clearAll = () => setParams((prev) => {
+    const n = new URLSearchParams(prev);
+    ["q", "cat", "type", "where", "salary", "posted", "sort", "page"].forEach((k) => n.delete(k));
+    return n;
+  });
+
+  const pageWindow = useMemo(() => {
+    const pages: (number | "…")[] = [];
+    for (let p = 1; p <= totalPages; p++) {
+      if (p === 1 || p === totalPages || Math.abs(p - page) <= 1) pages.push(p);
+      else if (pages[pages.length - 1] !== "…") pages.push("…");
+    }
+    return pages;
+  }, [page, totalPages]);
+
+  const chip = (active: boolean) => cn(
+    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors duration-150",
+    active ? "border-primary bg-primary text-primary-foreground"
+           : "border-border bg-card text-ink-2 hover:border-primary/50 hover:text-ink");
+  const selectCls = "h-9 shrink-0 rounded-full border border-border bg-card px-3 text-sm font-medium text-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+  return (
+    <div ref={listTop} className="scroll-mt-36">
+      {heading && <h2 className="text-[1.375rem] md:text-[1.625rem]">{heading}</h2>}
+
+      {/* Toolbar (spec §6.4) */}
+      <div className="sticky top-[60px] z-40 -mx-4 bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <label htmlFor="job-search" className="sr-only">Search title, company or keyword</label>
+          <input id="job-search" type="search" value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search title, company or keyword"
+            className="h-11 w-full rounded-lg border border-input bg-card pl-10 pr-10 text-base text-ink placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          {searchInput && (
+            <button type="button" aria-label="Clear search" onClick={() => setSearchInput("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-ink">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button type="button" aria-pressed={worldwide}
+            onClick={() => setParam("where", worldwide ? "" : "worldwide")}
+            className={cn(chip(worldwide), worldwide && "border-green-700 bg-green-700 text-white")}>
+            <Globe2 className="h-4 w-4" aria-hidden="true" />Worldwide only
+          </button>
+          {!fixedTitleAny && (
+            <>
+              <label htmlFor="filter-category" className="sr-only">Category</label>
+              <select id="filter-category" value={cat} onChange={(e) => setParam("cat", e.target.value)} className={selectCls}>
+                <option value="">All categories</option>
+                {REMOTE_CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              </select>
+            </>
+          )}
+          <label htmlFor="filter-type" className="sr-only">Employment type</label>
+          <select id="filter-type" value={type} onChange={(e) => setParam("type", e.target.value)} className={selectCls}>
+            <option value="">All types</option>
+            {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <button type="button" aria-pressed={salary} onClick={() => setParam("salary", salary ? "" : "1")} className={chip(salary)}>
+            Salary stated
+          </button>
+          <button type="button" aria-pressed={week} onClick={() => setParam("posted", week ? "" : "week")} className={chip(week)}>
+            Added in last 7 days
+          </button>
+          <label htmlFor="filter-sort" className="sr-only">Sort</label>
+          <select id="filter-sort" value={sort} onChange={(e) => setParam("sort", e.target.value === "closing" ? "closing" : "")} className={selectCls}>
+            <option value="posted_at">Newest first</option>
+            <option value="closing">Closing soon</option>
+          </select>
+          {anyFilter && (
+            <button type="button" onClick={clearAll}
+              className="inline-flex h-9 shrink-0 items-center px-2 text-sm font-medium text-primary underline-offset-2 hover:underline">
+              Clear all filters
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Result count */}
+      {!isLoading && !isError && total > 0 && (
+        <p className="mt-2 text-sm tabular-nums text-muted-foreground" aria-live="polite">
+          <strong className="font-semibold text-ink">{total.toLocaleString()} {total === 1 ? "job" : "jobs"}</strong>
+          {!worldwide && worldwideCount !== undefined && worldwideCount > 0 && (
+            <> · {worldwideCount.toLocaleString()} worldwide</>
+          )}
+          {isFetching && <> · updating…</>}
+        </p>
+      )}
+
+      <div className="mt-3" aria-busy={isLoading}>
+        {isLoading ? (
+          <div className="job-list">{Array.from({ length: 6 }).map((_, i) => <JobRowSkeleton key={i} />)}</div>
+        ) : isError ? (
+          <div className="rounded-[10px] border border-border bg-card px-6 py-10 text-center">
+            <h3 className="text-lg">Jobs couldn't be loaded</h3>
+            <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+              Something went wrong reaching the job list. Your filters are still set — try again in a moment.
+            </p>
+            <Button onClick={() => refetch()} className="mt-5 rounded-lg">Retry</Button>
+          </div>
+        ) : jobs.length === 0 ? (
+          launchEmptyState && !anyFilter ? (
+            <div className="rounded-[10px] border border-border bg-card px-6 py-10 text-center">
+              <h3 className="text-xl">First listings are on their way</h3>
+              <p className="mx-auto mt-2 max-w-md text-[15px] text-muted-foreground">
+                Eplicant re-checks employers' hiring systems every 15 minutes — new roles
+                will appear here as they're found.
+              </p>
+              <div className="mx-auto mt-6 max-w-lg text-left">
+                <NewsletterSignup id="empty-newsletter" />
+              </div>
+              <Button asChild variant="outline" className="mt-5 rounded-lg">
+                <Link to="/submit">Post a job</Link>
+              </Button>
+            </div>
+          ) : (
+            <div className="rounded-[10px] border border-border bg-card px-6 py-10 text-center">
+              <h3 className="text-xl">
+                {q ? <>No jobs match “{q}” yet</> : "No jobs match those filters yet"}
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-[15px] text-muted-foreground">
+                New roles are added as employers publish them. Try widening the search,
+                or browse by category instead.
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {anyFilter && <Button onClick={clearAll} className="rounded-lg">Clear filters</Button>}
+                {worldwide && worldwideCount !== undefined && (
+                  <Button variant="outline" className="rounded-lg" onClick={() => setParam("where", "")}>
+                    Show region-restricted roles too
+                  </Button>
+                )}
+                <Button asChild variant="outline" className="rounded-lg">
+                  <Link to="/remote-jobs">Browse categories</Link>
+                </Button>
+              </div>
+            </div>
+          )
+        ) : (
+          <div className="job-list">
+            {jobs.map((job) => <JobRow key={job.id} job={job} hideCategory={!!fixedTitleAny} />)}
+          </div>
+        )}
+      </div>
+
+      {totalPages > 1 && jobs.length > 0 && (
+        <nav aria-label="Job list pages" className="mt-6 flex items-center justify-center gap-1.5">
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => goPage(page - 1)} className="rounded-lg">
+            Previous
+          </Button>
+          {pageWindow.map((p, i) =>
+            p === "…" ? (
+              <span key={`e${i}`} className="px-1 text-muted-foreground" aria-hidden="true">…</span>
+            ) : (
+              <button key={p} type="button" onClick={() => goPage(p)} aria-current={p === page ? "page" : undefined}
+                className={cn("h-9 min-w-9 rounded-lg px-2 text-sm font-medium tabular-nums transition-colors",
+                  p === page ? "bg-primary text-primary-foreground" : "text-ink-2 hover:bg-muted")}>
+                {p}
+              </button>
+            )
+          )}
+          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => goPage(page + 1)} className="rounded-lg">
+            Next
+          </Button>
+        </nav>
+      )}
+    </div>
+  );
+}

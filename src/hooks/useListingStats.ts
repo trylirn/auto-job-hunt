@@ -1,1 +1,1 @@
-import{useQuery}from"@tanstack/react-query";import{api}from"@/lib/api";export function useListingStats(){return useQuery({queryKey:["listing-stats"],queryFn:()=>api<{jobs:number}>("/api/stats"),staleTime:300000})}
+import{useQuery}from"@tanstack/react-query";import{api}from"@/lib/api";export interface ListingStats{jobs:number;worldwide:number;companies:number;lastChecked:string|null}export function useListingStats(){return useQuery({queryKey:["listing-stats"],queryFn:()=>api<ListingStats>("/api/stats"),staleTime:60000})}

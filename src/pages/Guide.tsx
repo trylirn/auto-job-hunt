@@ -47,7 +47,7 @@ const GuidePage = () => {
         <h1 className="mt-3 font-display text-3xl leading-tight md:text-5xl">{guide.title}</h1>
         <p className="mt-5 text-lg text-muted-foreground">{guide.intro}</p>
 
-        <div className="prose prose-neutral mt-8 max-w-none dark:prose-invert prose-headings:font-display">
+        <div className="prose prose-neutral mt-8 max-w-none prose-headings:font-display">
           {guide.sections.map((s) => (
             <section key={s.heading}>
               <h2>{s.heading}</h2>
@@ -69,7 +69,7 @@ const GuidePage = () => {
         <aside className="mt-10 rounded-sm border border-rule bg-card p-6 md:flex md:items-center md:justify-between md:gap-6">
           <div>
             <h2 className="font-display text-2xl">Ready for your next remote role?</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Fully remote jobs from established employers, updated daily.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Live fully remote jobs, checked against employers' hiring systems every 15 minutes.</p>
           </div>
           <Button asChild className="mt-4 rounded-sm md:mt-0"><Link to="/">Browse remote jobs</Link></Button>
         </aside>

@@ -1,35 +1,40 @@
-// Homepage FAQ copy. Lives in a plain data file (no imports) so the Netlify
-// edge renderer can show the same questions to crawlers as the React page.
+// Homepage/FAQ copy. Lives in a plain data file (no imports) so the SEO
+// renderer can show the same questions to crawlers as the React page.
 
 export const HOME_FAQS: { question: string; answer: string }[] = [
   {
-    question: "What is Eplicant?",
+    question: "What does “worldwide” mean on Eplicant?",
     answer:
-      "Eplicant is a remote-only job board. Every listing is a fully remote role you can do from anywhere — engineering, design, marketing, sales, support, operations, finance and more.",
+      "It means the employer stated in their own listing that the role is open to candidates anywhere in the world. If a role is limited to a region or named countries, the listing is labelled with that restriction instead — we never guess eligibility from the word “remote”.",
   },
   {
-    question: "Are all the jobs really remote?",
+    question: "Where do the jobs come from?",
     answer:
-      "Yes. Eplicant only publishes fully remote roles. Hybrid and on-site positions are filtered out, so everything you see can be done from wherever you are based.",
+      "From employers' own hiring systems — Greenhouse, Lever, Ashby and Breezy. We re-check those feeds every 15 minutes, add new roles as they appear, and remove roles that disappear, so closed jobs don't linger.",
   },
   {
-    question: "How often are jobs updated?",
+    question: "Do I apply through Eplicant?",
     answer:
-      "New remote roles are published every day. Subscribe to the weekly digest if you would rather have them delivered to your inbox.",
+      "No. The Apply button takes you to the employer's own application page, and you apply there. Eplicant never collects applications from job seekers and never asks you for payment to apply.",
   },
   {
-    question: "Are these jobs legitimate?",
+    question: "Why does a job say “eligibility not stated”?",
     answer:
-      "Listings come from established employers hiring remotely. Expired or suspicious postings are removed to keep the board trustworthy.",
+      "Because the employer wrote only “remote” without saying where candidates may live. It may still be open to you — but check the application page before investing time in a full application.",
   },
   {
-    question: "How do I apply for a job?",
+    question: "How fresh are the listings?",
     answer:
-      "Open any listing to read the full details, then use the Apply button to go straight to the employer's application page or application email address. You apply directly to the organisation hiring.",
+      "Each listing shows when it was added, and the board re-checks employer feeds every 15 minutes. When a role vanishes from the employer's feed, it is removed from Eplicant.",
   },
   {
-    question: "Can I post a remote role?",
+    question: "Can I post a job?",
     answer:
-      "Yes — posting is free. Use the Post a remote job link in the header, fill in the details and your role goes live alongside every other listing.",
+      "Yes — posting is free for fully remote roles. State clearly where candidates may live (worldwide, named regions, or named countries) so the right people apply. Use the Post a job link in the header.",
+  },
+  {
+    question: "I found a suspicious listing — what do I do?",
+    answer:
+      "Walk away and report it via the link on the listing page. A real employer will never ask you to pay for equipment, training or an application, or move you to a chat app to “interview”.",
   },
 ];

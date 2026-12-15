@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useArticles, readingTime } from "@/hooks/useArticles";
 import { breadcrumbJsonLd, buildMeta, itemListJsonLd } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+import { NewsletterSignup } from "@/components/NewsletterSignup";
 
 export function formatDate(d: string | null) {
   if (!d) return "";
@@ -21,9 +22,9 @@ export function ArticleCover({ src, title, className }: { src: string | null; ti
   return (
     <div
       aria-hidden="true"
-      className={cn("flex w-full items-end bg-secondary p-4", className)}
+      className={cn("flex w-full items-end bg-blue-50 p-4", className)}
     >
-      <span className="font-display text-lg leading-tight text-secondary-foreground/70 line-clamp-2">
+      <span className="text-lg font-semibold leading-tight text-primary/70 line-clamp-2">
         {title}
       </span>
     </div>
@@ -89,13 +90,13 @@ const Blog = () => {
           ),
         ]}
       />
-      <section className="border-b border-rule bg-card">
+      <section className="border-b border-border bg-card">
         <div className="container py-10 md:py-16">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
             Career Advice
           </p>
           <h1 className="mt-3 max-w-3xl font-display text-4xl leading-tight md:text-5xl">
-            Advice for finding and thriving in remote work
+            Remote work, explained
           </h1>
           <p className="mt-4 max-w-2xl text-muted-foreground">
             Interview tips, salary guides and practical advice for job seekers applying to fully remote roles.
@@ -125,10 +126,10 @@ const Blog = () => {
                     key={c || "all"}
                     onClick={() => setParam("category", c)}
                     className={cn(
-                      "rounded-sm border px-3 py-1.5 text-sm transition-colors",
+                      "h-9 rounded-full border px-3.5 text-sm font-medium transition-colors",
                       category === c
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "border-rule bg-background text-muted-foreground hover:text-foreground"
+                        : "border-border bg-card text-ink-2 hover:border-primary/50 hover:text-ink"
                     )}
                   >
                     {c || "All categories"}
@@ -143,10 +144,10 @@ const Blog = () => {
                     key={t}
                     onClick={() => setParam("tag", tag === t ? "" : t)}
                     className={cn(
-                      "rounded-full border px-2.5 py-0.5 text-xs",
+                      "rounded-full border px-2.5 py-1 text-xs font-medium",
                       tag === t
                         ? "border-primary text-primary"
-                        : "border-rule text-muted-foreground hover:text-foreground"
+                        : "border-border bg-card text-muted-foreground hover:text-ink"
                     )}
                   >
                     #{t}
@@ -160,7 +161,7 @@ const Blog = () => {
         {isLoading ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-72 animate-pulse rounded-sm bg-muted" />
+              <div key={i} className="h-72 animate-pulse rounded-[10px] bg-muted" />
             ))}
           </div>
         ) : filtered.length === 0 ? (
@@ -175,7 +176,7 @@ const Blog = () => {
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((a) => (
-              <article key={a.id} className="group overflow-hidden rounded-sm border border-rule bg-card">
+              <article key={a.id} className="group overflow-hidden rounded-[10px] border border-border bg-card transition-colors hover:border-primary/50">
                 <Link to={`/blog/${a.slug}`} className="block">
                   <ArticleCover src={a.cover_image_url} title={a.title} className="aspect-[16/9]" />
                   <div className="p-5">
@@ -197,6 +198,7 @@ const Blog = () => {
             ))}
           </div>
         )}
+        <div className="mt-12"><NewsletterSignup id="blog-newsletter" /></div>
       </div>
     </Layout>
   );

@@ -1,30 +1,22 @@
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { ArrowUpRight } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
+import { JobBrowser } from "@/components/JobBrowser";
+import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { REMOTE_CATEGORIES, getRemoteCategory } from "@/data/remoteCategories";
 import { useSalaryData } from "@/hooks/useSalaryData";
+import { useCategoryCounts, useJobs } from "@/hooks/useJobs";
 import { computeBenchmarks, formatUsd, LEVELS } from "@/lib/salaryBenchmarks";
 import { breadcrumbJsonLd, buildMeta, faqJsonLd, absoluteUrl } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
 import NotFound from "./NotFound";
 
-interface MiniJob { id: string; slug: string | null; title: string; company: string; salary: string | null }
-
-function useCategoryJobs(terms: string[]) {
-  return useQuery({
-    queryKey: ["category-jobs", terms],
-    queryFn: async () => (await api<{jobs:MiniJob[]}>(`/api/jobs?titleAny=${encodeURIComponent(terms.join("|"))}&pageSize=30&sortBy=created_at`)).jobs,
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
 const RemoteCategoryPage = () => {
   const { category = "" } = useParams<{ category: string }>();
   const cat = getRemoteCategory(category);
-  const { data: jobs = [], isLoading } = useCategoryJobs(cat?.titleTerms ?? []);
+  const { data: listData } = useJobs({ titleAny: cat?.titleTerms ?? [], pageSize: 20, listingType: "jobs" });
   const { data: salary } = useSalaryData();
   const bench = useMemo(
     () => (salary ? computeBenchmarks(salary.rows).benchmarks.filter((b) => b.family === cat?.family) : []),
@@ -35,118 +27,129 @@ const RemoteCategoryPage = () => {
   const path = `/remote-jobs/${cat.slug}`;
   const meta = buildMeta({ title: cat.metaTitle, description: cat.metaDescription, path });
   const rows = LEVELS.map((l) => bench.find((b) => b.level === l)).filter(Boolean) as typeof bench;
+  const salarySample = rows.reduce((n, b) => n + b.count, 0);
+  const jobs = listData?.jobs ?? [];
 
   return (
     <Layout>
-      <Seo
-        {...meta}
-        jsonLd={[
-          breadcrumbJsonLd([
-            { name: "Home", path: "/" },
-            { name: "Remote jobs by type", path: "/remote-jobs" },
-            { name: cat.name, path },
-          ]),
-          {
-            "@context": "https://schema.org",
-            "@type": "ItemList",
-            itemListElement: jobs.slice(0, 20).map((j, i) => ({
-              "@type": "ListItem",
-              position: i + 1,
-              url: absoluteUrl(`/job/${j.slug ?? j.id}`),
-              name: j.title,
-            })),
-          },
-          faqJsonLd(cat.faqs),
-        ]}
-      />
-      <div className="container max-w-4xl py-10 md:py-14">
-        <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
-          <Link to="/" className="hover:text-foreground">Home</Link>
+      <Seo {...meta} jsonLd={[
+        breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Categories", path: "/remote-jobs" },
+          { name: cat.name, path },
+        ]),
+        {
+          "@context": "https://schema.org", "@type": "ItemList",
+          itemListElement: jobs.map((j, i) => ({
+            "@type": "ListItem", position: i + 1,
+            url: absoluteUrl(`/job/${j.slug ?? j.id}`), name: j.title,
+          })),
+        },
+        faqJsonLd(cat.faqs),
+      ]} />
+      <div className="container py-10 md:py-14">
+        <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
+          <Link to="/" className="hover:text-primary">Home</Link>
           <span className="mx-1.5">/</span>
-          <Link to="/remote-jobs" className="hover:text-foreground">Remote jobs by type</Link>
+          <Link to="/remote-jobs" className="hover:text-primary">Categories</Link>
+          <span className="mx-1.5">/</span>{cat.name}
         </nav>
-        <h1 className="mt-4 font-display text-3xl leading-tight md:text-5xl">{cat.metaTitle}</h1>
-        <p className="mt-4 text-lg text-muted-foreground">{cat.intro}</p>
+        <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{cat.metaTitle}</h1>
+        <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
+          Remote {cat.name.toLowerCase()} jobs — worldwide roles labelled in green,
+          region and country restrictions labelled on every listing.
+        </p>
 
-        <section className="mt-10">
-          <h2 className="font-display text-2xl">Latest remote {cat.name.toLowerCase()} jobs</h2>
-          {isLoading ? (
-            <p className="mt-4 text-sm text-muted-foreground">Loading jobs…</p>
-          ) : jobs.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">No live roles right now — <Link to="/" className="text-primary underline">browse all remote jobs</Link>.</p>
-          ) : (
-            <ul className="mt-4 divide-y divide-rule border-y border-rule">
-              {jobs.map((j) => (
-                <li key={j.id}>
-                  <Link to={`/job/${j.slug ?? j.id}`} className="flex flex-col gap-0.5 py-3 hover:text-primary sm:flex-row sm:items-baseline sm:justify-between">
-                    <span className="font-medium">{j.title}</span>
-                    <span className="text-sm text-muted-foreground">{j.company}{j.salary ? ` · ${j.salary}` : ""}</span>
-                  </Link>
-                </li>
+        <div className="mt-8">
+          <JobBrowser fixedTitleAny={cat.titleTerms} heading={`Latest remote ${cat.name.toLowerCase()} jobs`} />
+        </div>
+
+        <div className="mt-12 max-w-[720px]">
+          <p className="text-[15px] leading-relaxed text-muted-foreground">{cat.intro}</p>
+
+          <section className="mt-10">
+            <h2 className="text-[1.375rem] text-ink">Common remote roles</h2>
+            <dl className="mt-4 space-y-4">
+              {cat.roles.map((r) => (
+                <div key={r.name}>
+                  <dt className="font-semibold text-ink">{r.name}</dt>
+                  <dd className="mt-0.5 text-[15px] leading-relaxed text-muted-foreground">{r.summary}</dd>
+                </div>
               ))}
+            </dl>
+          </section>
+
+          <section className="mt-10">
+            <h2 className="text-[1.375rem] text-ink">Skills employers ask for</h2>
+            <ul className="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-muted-foreground">
+              {cat.skills.map((s) => <li key={s}>{s}</li>)}
             </ul>
-          )}
-        </section>
+          </section>
 
-        <section className="mt-12">
-          <h2 className="font-display text-2xl">Common remote roles</h2>
-          <dl className="mt-4 space-y-4">
-            {cat.roles.map((r) => (
-              <div key={r.name}>
-                <dt className="font-semibold">{r.name}</dt>
-                <dd className="text-muted-foreground">{r.summary}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <section className="mt-12">
-          <h2 className="font-display text-2xl">Skills employers ask for</h2>
-          <ul className="mt-4 list-disc space-y-2 pl-5 text-muted-foreground">{cat.skills.map((s) => <li key={s}>{s}</li>)}</ul>
-        </section>
-
-        <section className="mt-12">
-          <h2 className="font-display text-2xl">What these roles pay</h2>
-          {rows.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">Not enough published salary ranges yet. See <Link to="/tools" className="text-primary underline">salary insights</Link>.</p>
-          ) : (
-            <>
-              <p className="mt-2 text-sm text-muted-foreground">Annual USD, from salary ranges published on live listings.</p>
-              <table className="mt-4 w-full text-sm">
-                <thead><tr className="border-b border-rule text-left"><th className="py-2">Level</th><th>Low</th><th>Median</th><th>High</th><th>Listings</th></tr></thead>
-                <tbody>
-                  {rows.map((b) => (
-                    <tr key={b.level} className="border-b border-rule">
-                      <td className="py-2">{b.level}</td><td>{formatUsd(b.low)}</td><td>{formatUsd(b.median)}</td><td>{formatUsd(b.high)}</td><td>{b.count}</td>
+          {salarySample >= 3 && (
+            <section className="mt-10">
+              <h2 className="text-[1.375rem] text-ink">What these roles pay</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Annual USD, based on {salarySample} live listings that state a salary range.
+              </p>
+              <div className="mt-4 overflow-x-auto rounded-[10px] border border-border bg-card">
+                <table className="w-full min-w-[28rem] text-sm tabular-nums">
+                  <thead>
+                    <tr className="border-b border-border text-left text-muted-foreground">
+                      <th className="px-4 py-2.5 font-medium">Level</th><th className="px-4 py-2.5 font-medium">Low</th>
+                      <th className="px-4 py-2.5 font-medium">Median</th><th className="px-4 py-2.5 font-medium">High</th>
+                      <th className="px-4 py-2.5 font-medium">Listings</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
+                  </thead>
+                  <tbody>
+                    {rows.map((b) => (
+                      <tr key={b.level} className="border-b border-border last:border-0">
+                        <td className="px-4 py-2.5 font-medium text-ink">{b.level}</td>
+                        <td className="px-4 py-2.5">{formatUsd(b.low)}</td>
+                        <td className="px-4 py-2.5">{formatUsd(b.median)}</td>
+                        <td className="px-4 py-2.5">{formatUsd(b.high)}</td>
+                        <td className="px-4 py-2.5">{b.count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           )}
-        </section>
 
-        <section className="mt-12">
-          <h2 className="font-display text-2xl">Tips for applying</h2>
-          <ul className="mt-4 list-disc space-y-2 pl-5 text-muted-foreground">{cat.tips.map((t) => <li key={t}>{t}</li>)}</ul>
-        </section>
+          <section className="mt-10">
+            <h2 className="text-[1.375rem] text-ink">Tips for applying</h2>
+            <ul className="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-muted-foreground">
+              {cat.tips.map((t) => <li key={t}>{t}</li>)}
+            </ul>
+          </section>
 
-        <section className="mt-12">
-          <h2 className="font-display text-2xl">Frequently asked questions</h2>
-          <div className="mt-4 space-y-5">
-            {cat.faqs.map((f) => (
-              <div key={f.question}><h3 className="font-semibold">{f.question}</h3><p className="mt-1 text-muted-foreground">{f.answer}</p></div>
-            ))}
-          </div>
-        </section>
+          <section className="mt-10">
+            <h2 className="text-[1.375rem] text-ink">Frequently asked questions</h2>
+            <div className="mt-4 space-y-5">
+              {cat.faqs.map((f) => (
+                <div key={f.question}>
+                  <h3 className="font-semibold text-ink">{f.question}</h3>
+                  <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{f.answer}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
 
-        <section className="mt-12 border-t border-rule pt-6">
-          <h2 className="font-display text-xl">Other remote job types</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
+        <section className="mt-12 border-t border-border pt-8">
+          <h2 className="text-xl text-ink">Other categories</h2>
+          <ul className="mt-4 flex flex-wrap gap-2">
             {REMOTE_CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => (
-              <li key={c.slug}><Link to={`/remote-jobs/${c.slug}`} className="inline-block rounded-full border border-rule px-3 py-1 text-sm hover:text-primary">Remote {c.name.toLowerCase()} jobs</Link></li>
+              <li key={c.slug}>
+                <Link to={`/remote-jobs/${c.slug}`}
+                  className="inline-flex h-9 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
+                  Remote {c.name.toLowerCase()} jobs
+                </Link>
+              </li>
             ))}
           </ul>
+          <div className="mt-10"><NewsletterSignup id="category-newsletter" /></div>
         </section>
       </div>
     </Layout>
@@ -156,20 +159,62 @@ const RemoteCategoryPage = () => {
 export const RemoteCategoriesIndex = () => {
   const route = getStaticRoute("/remote-jobs")!;
   const meta = buildMeta({ title: route.title, description: route.description, path: "/remote-jobs" });
+  const { data } = useCategoryCounts(REMOTE_CATEGORIES);
+  const counts = data?.counts;
+  const live = REMOTE_CATEGORIES.filter((c) => !counts || (counts[c.slug]?.jobs ?? 0) >= 1);
+  const empty = counts ? REMOTE_CATEGORIES.filter((c) => (counts[c.slug]?.jobs ?? 0) < 1) : [];
+
   return (
     <Layout>
-      <Seo {...meta} jsonLd={[breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Remote jobs by type", path: "/remote-jobs" }])]} />
-      <div className="container max-w-4xl py-10 md:py-14">
-        <h1 className="font-display text-3xl md:text-5xl">Remote jobs by type</h1>
-        <p className="mt-4 text-lg text-muted-foreground">Pick a field to see live remote roles, typical pay and advice on getting hired.</p>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-          {REMOTE_CATEGORIES.map((c) => (
-            <li key={c.slug} className="rounded-sm border border-rule bg-card p-5">
-              <Link to={`/remote-jobs/${c.slug}`} className="font-display text-xl hover:text-primary">Remote {c.name.toLowerCase()} jobs</Link>
-              <p className="mt-1 text-sm text-muted-foreground">{c.metaDescription}</p>
-            </li>
-          ))}
-        </ul>
+      <Seo {...meta} jsonLd={[breadcrumbJsonLd([
+        { name: "Home", path: "/" }, { name: "Categories", path: "/remote-jobs" },
+      ])]} />
+      <div className="container py-10 md:py-14">
+        <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
+          <Link to="/" className="hover:text-primary">Home</Link><span className="mx-1.5">/</span>Categories
+        </nav>
+        <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Remote jobs by category</h1>
+        <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
+          Pick a field to see live fully remote roles, with worldwide eligibility
+          labelled on every listing.
+        </p>
+
+        {live.length > 0 ? (
+          <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {live.map((c) => (
+              <li key={c.slug}>
+                <Link to={`/remote-jobs/${c.slug}`}
+                  className="group flex h-full flex-col rounded-[10px] border border-border bg-card p-5 transition-colors hover:border-primary/50 hover:bg-blue-50/60">
+                  <span className="flex items-start justify-between gap-2 text-lg font-semibold text-ink group-hover:text-primary">
+                    {c.name}
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
+                  </span>
+                  <span className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{c.metaDescription}</span>
+                  {counts?.[c.slug] && (
+                    <span className="mt-3 text-[13px] font-medium tabular-nums text-ink-2">
+                      {counts[c.slug].jobs.toLocaleString()} {counts[c.slug].jobs === 1 ? "job" : "jobs"}
+                      {counts[c.slug].worldwide > 0 && <> · {counts[c.slug].worldwide.toLocaleString()} worldwide</>}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-8 rounded-[10px] border border-border bg-card px-6 py-10 text-center">
+            <h2 className="text-xl">Categories fill as roles arrive</h2>
+            <p className="mx-auto mt-2 max-w-md text-[15px] text-muted-foreground">
+              Employers' hiring systems are re-checked every 15 minutes — categories
+              appear here as soon as they have live roles.
+            </p>
+          </div>
+        )}
+
+        {empty.length > 0 && (
+          <p className="mt-8 text-sm text-muted-foreground">
+            No live roles yet in: {empty.map((c) => c.name).join(", ")}.
+          </p>
+        )}
       </div>
     </Layout>
   );
