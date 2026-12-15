@@ -4,5 +4,13 @@ compatibility_date="2026-12-15"
 [[d1_databases]]
 binding="DB"
 database_name="eplicant-db"
-database_id="REPLACE_AFTER_D1_CREATE"
+database_id="2e0a8f28-1515-40b7-a5a7-19f48c60fbac"
 migrations_dir="migrations"
+
+
+
+
+
+
+
+
