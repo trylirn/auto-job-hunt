@@ -28,6 +28,15 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
   ]},
 ];
 
+const BADGES: { href: string; src: string; alt: string }[] = [
+  { href: "https://twelve.tools", src: "https://twelve.tools/badge0-white.svg", alt: "Featured on Twelve Tools" },
+  { href: "https://saaslineup.com/product/eplicant?ref=badge", src: "https://saaslineup.com/badge/eplicant.svg", alt: "Featured on SaaS Lineup" },
+  { href: "https://thedevtoolsdir.com/product/eplicant?ref=badge", src: "https://thedevtoolsdir.com/badge/eplicant.svg", alt: "Featured on The Dev Tools Dir" },
+  { href: "https://themicrosaasdir.com/product/eplicant?ref=badge", src: "https://themicrosaasdir.com/badge/eplicant.svg", alt: "Featured on The Micro SaaS Dir" },
+  { href: "https://tooldirs.com", src: "https://tooldirs.com/badge/badge_dark.svg", alt: "Featured on ToolDirs" },
+  { href: "https://saascubes.com", src: "https://saascubes.com/images/badges/badge-light.png", alt: "Featured on SaaS Cubes" },
+];
+
 export function Footer() {
   return (
     <footer className="mt-20 bg-ink text-[#B9CCDD]">
@@ -55,7 +64,17 @@ export function Footer() {
             ))}
           </div>
         </div>
-        <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-[13px] text-[#8FA9BE] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 border-t border-white/10 pt-6">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-white">Featured on</p>
+          <div className="flex flex-wrap items-center gap-3">
+            {BADGES.map((b) => (
+              <a key={b.href} href={b.href} target="_blank" rel="dofollow">
+                <img src={b.src} alt={b.alt} height={40} loading="lazy" className="h-10 w-auto" />
+              </a>
+            ))}
+          </div>
+        </div>
+        <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-6 text-[13px] text-[#8FA9BE] sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Eplicant</p>
           <p>Apply on the employer's own site — Eplicant never asks for payment to apply.</p>
         </div>
