@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StaticPageSeo } from "@/components/Seo";
 import { Header } from "@/components/Header";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/lib/api";
 import { Newspaper, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
@@ -13,17 +13,7 @@ const Newsletter = () => {
 
   const { data: newsletter, isLoading } = useQuery({
     queryKey: ["newsletter"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("newsletters")
-        .select("*")
-        .gte("expires_at", new Date().toISOString())
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => api<any>("/api/newsletter"),
   });
 
   const handleCopy = async () => {

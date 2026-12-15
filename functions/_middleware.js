@@ -1,0 +1,959 @@
+// Cloudflare Pages middleware: SEO renderer + dynamic sitemaps/robots/llms.
+// Port of netlify/edge-functions/seo.ts + sitemap.ts (data from D1 env.DB
+// instead of Supabase REST; static route/hub/category/guide data from the
+// generated functions/_shared/seo-data.js).
+//
+// For every GET/HEAD HTML route it writes the page's own title, description,
+// canonical, robots, Open Graph/Twitter and JSON-LD into index.html, sends
+// the right status (200 / 301 legacy+trailing-slash+www / 404 unknown /
+// 410 gone job), and for search bots fills <div id="root"> with real content.
+// /api/* and static assets pass through (except robots/llms/sitemaps, which
+// are generated here). Any unexpected error fails open to context.next() —
+// except sitemaps, which return 503 so crawlers retry instead of caching junk.
+
+import {
+  STATIC_ROUTES, COUNTRY_HUBS, LEGACY_CITY_REDIRECTS, REMOTE_CATEGORIES,
+  GUIDES, HOME_FAQS, HOME_REMOTE_CATEGORY_SLUGS, HOME_LOCATION_SLUGS,
+  HOME_TOP_COMPANIES,
+} from "./_shared/seo-data.js";
+import { esc, safeJson, sanitizeHtml, markdownToHtml, stripHtml } from "./_shared/html.js";
+import {
+  SITE_URL, SITE_NAME, SITE_LOGO, HUB_MIN_JOBS, absoluteUrl, applyQueryToMeta,
+  articleJsonLd, breadcrumbJsonLd, buildMeta, clampDescription, faqJsonLd,
+  isBot, jobIsIndexable, jobLocationLabel, jobMetaDescription, jobPath,
+  jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
+  jobDuplicateKey,
+} from "./_shared/seo.js";
+
+const PAGE_SIZE = 24;
+const SITEMAP_PATHS = new Set([
+  "/sitemap.xml", "/sitemap-pages.xml", "/sitemap-jobs.xml", "/sitemap-blog.xml",
+]);
+
+const hubBySlug = new Map(COUNTRY_HUBS.map((h) => [h.slug, h]));
+const categoryBySlug = new Map(REMOTE_CATEGORIES.map((c) => [c.slug, c]));
+const guideBySlug = new Map(GUIDES.map((g) => [g.slug, g]));
+const staticByPath = new Map(STATIC_ROUTES.map((r) => [r.path, r]));
+
+/* ------------------------------------------------------------ D1 access */
+
+// Live public jobs: not archived, hidden source excluded, opportunities excluded.
+const LIVE_SQL =
+  "archived_at IS NULL AND (source IS NULL OR source <> 'himalayas') " +
+  "AND (listing_type IS NULL OR listing_type <> 'opportunity')";
+const NOT_EXPIRED_SQL = "(apply_before_date IS NULL OR apply_before_date >= date('now'))";
+
+const JOB_COLS =
+  "id,slug,title,company,company_logo,location,is_remote,job_type,employment_type," +
+  "category,salary,posted_at,created_at,apply_before_date,apply_url,url," +
+  "clean_description,description,archived_at,listing_type,source";
+const LIST_COLS = "id,slug,title,company,location,salary,posted_at";
+const POST_COLS =
+  "slug,title,seo_title,meta_description,excerpt,content_html,content_markdown," +
+  "cover_image_url,author,published_at";
+
+function db(env) {
+  if (!env?.DB) throw new Error("D1 binding DB not configured");
+  return env.DB;
+}
+
+const likePattern = (v) => `%${String(v).replace(/[%_\\]/g, "\\$&")}%`;
+
+async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, withRows = true } = {}) {
+  const where = [LIVE_SQL];
+  const args = [];
+  if (location) {
+    where.push("location LIKE ? ESCAPE '\\'");
+    args.push(likePattern(location));
+  }
+  if (titleAny?.length) {
+    where.push(`(${titleAny.map(() => "title LIKE ? ESCAPE '\\'").join(" OR ")})`);
+    for (const t of titleAny) args.push(likePattern(t));
+  }
+  const whereSql = where.join(" AND ");
+  const countStmt = db(env).prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${whereSql}`).bind(...args);
+  if (!withRows) {
+    const row = await countStmt.first();
+    const total = row?.n ?? 0;
+    return { rows: [], total, totalPages: Math.max(1, Math.ceil(total / limit)) };
+  }
+  const rowsStmt = db(env)
+    .prepare(
+      `SELECT ${LIST_COLS} FROM jobs WHERE ${whereSql}
+       ORDER BY is_featured DESC, posted_at IS NULL ASC, posted_at DESC, id ASC
+       LIMIT ? OFFSET ?`
+    )
+    .bind(...args, limit, (page - 1) * limit);
+  const [countRes, rowsRes] = await db(env).batch([countStmt, rowsStmt]);
+  const total = countRes.results?.[0]?.n ?? 0;
+  return {
+    rows: rowsRes.results ?? [],
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
+}
+
+async function getJob(env, column, value) {
+  return db(env)
+    .prepare(`SELECT ${JOB_COLS} FROM jobs WHERE ${column} = ? LIMIT 1`)
+    .bind(value)
+    .first();
+}
+
+/** Oldest live copy of the same company + title — the canonical duplicate. */
+async function getPrimaryJob(env, job) {
+  return db(env)
+    .prepare(
+      `SELECT id, slug FROM jobs
+       WHERE company = ? AND title = ? AND ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
+       ORDER BY created_at ASC, id ASC LIMIT 1`
+    )
+    .bind(job.company, job.title)
+    .first();
+}
+
+async function getSimilarJobs(env, job) {
+  const cat = categoryForTitle(job.title);
+  const where = [LIVE_SQL, "id <> ?"];
+  const args = [job.id];
+  if (cat) {
+    where.push(`(${cat.titleTerms.map(() => "title LIKE ? ESCAPE '\\'").join(" OR ")})`);
+    for (const t of cat.titleTerms) args.push(likePattern(t));
+  }
+  const { results } = await db(env)
+    .prepare(
+      `SELECT ${LIST_COLS} FROM jobs WHERE ${where.join(" AND ")}
+       ORDER BY posted_at IS NULL ASC, posted_at DESC LIMIT 6`
+    )
+    .bind(...args)
+    .all();
+  return results ?? [];
+}
+
+async function getPost(env, slug) {
+  return db(env)
+    .prepare(`SELECT ${POST_COLS} FROM posts WHERE slug = ? LIMIT 1`)
+    .bind(slug)
+    .first();
+}
+
+async function listPosts(env, limit = 50) {
+  const { results } = await db(env)
+    .prepare(
+      `SELECT slug,title,excerpt,published_at FROM posts
+       WHERE published_at IS NOT NULL AND published_at <= ?
+       ORDER BY published_at DESC LIMIT ?`
+    )
+    .bind(new Date().toISOString(), limit)
+    .all();
+  return results ?? [];
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+function isGone(job) {
+  if (!job) return true;
+  if (job.archived_at) return true;
+  if (job.apply_before_date && job.apply_before_date.slice(0, 10) < today()) return true;
+  return false;
+}
+
+function categoryForTitle(title) {
+  const t = String(title).toLowerCase();
+  return REMOTE_CATEGORIES.find((c) =>
+    c.titleTerms.some((term) => t.includes(term.toLowerCase()))
+  );
+}
+
+function hubForLocation(location) {
+  if (!location) return undefined;
+  const l = String(location).toLowerCase();
+  return COUNTRY_HUBS.find((h) => l.includes(h.locationQuery.toLowerCase()));
+}
+
+/* ----------------------------------------------------------- HTML pieces */
+
+function headHtml(meta, jsonLd) {
+  const title = esc(meta.title);
+  const desc = esc(meta.description);
+  const url = esc(meta.canonical);
+  const image = esc(meta.image || SITE_LOGO);
+  const robots = meta.noindex ? "noindex, follow" : "index, follow, max-image-preview:large";
+  // data-rh="true" lets react-helmet-async replace these once React loads.
+  return [
+    `<title data-rh="true">${title}</title>`,
+    `<meta data-rh="true" name="description" content="${desc}">`,
+    `<link data-rh="true" rel="canonical" href="${url}">`,
+    `<meta data-rh="true" name="robots" content="${robots}">`,
+    `<meta data-rh="true" property="og:site_name" content="${SITE_NAME}">`,
+    `<meta data-rh="true" property="og:title" content="${title}">`,
+    `<meta data-rh="true" property="og:description" content="${desc}">`,
+    `<meta data-rh="true" property="og:type" content="${meta.type || "website"}">`,
+    `<meta data-rh="true" property="og:url" content="${url}">`,
+    `<meta data-rh="true" property="og:image" content="${image}">`,
+    `<meta data-rh="true" name="twitter:card" content="summary_large_image">`,
+    `<meta data-rh="true" name="twitter:title" content="${title}">`,
+    `<meta data-rh="true" name="twitter:description" content="${desc}">`,
+    `<meta data-rh="true" name="twitter:image" content="${image}">`,
+    ...jsonLd.map((b) => `<script data-rh="true" type="application/ld+json">${safeJson(b)}</script>`),
+  ].join("\n    ");
+}
+
+const NAV = [
+  ["/", "Jobs"],
+  ["/jobs/in", "Remote jobs by country"],
+  ["/remote-jobs", "Remote jobs by type"],
+  ["/tools", "Salary tools"],
+  ["/blog", "Career advice"],
+  ["/submit", "Post a remote job"],
+];
+
+function pageShell(main) {
+  const topHubs = ["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya", "europe"]
+    .map((s) => hubBySlug.get(s))
+    .filter(Boolean);
+  return `<div class="ssr" style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:960px;margin:0 auto;padding:16px;line-height:1.55;color:#111">
+<header><nav aria-label="Main"><a href="/"><strong>Eplicant</strong></a> · ${NAV.map(([h, l]) => `<a href="${h}">${esc(l)}</a>`).join(" · ")}</nav></header>
+<main>
+${main}
+</main>
+<footer style="margin-top:40px;border-top:1px solid #ddd;padding-top:16px;font-size:14px">
+<nav aria-label="Remote jobs by type"><strong>Remote jobs by type:</strong> ${REMOTE_CATEGORIES.map((c) => `<a href="/remote-jobs/${c.slug}">${esc(c.name)}</a>`).join(" · ")}</nav>
+<nav aria-label="Remote jobs by country"><strong>By country:</strong> ${topHubs.map((h) => `<a href="/jobs/in/${h.slug}">${esc(h.name)}</a>`).join(" · ")}</nav>
+<nav aria-label="Guides"><strong>Guides:</strong> ${GUIDES.map((g) => `<a href="/guides/${g.slug}">${esc(g.title)}</a>`).join(" · ")}</nav>
+<nav aria-label="Company"><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/newsletter">Newsletter</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></nav>
+<p>© ${new Date().getUTCFullYear()} ${SITE_NAME}</p>
+</footer>
+</div>`;
+}
+
+function crumbs(items) {
+  return `<nav aria-label="Breadcrumb">${items
+    .map(([href, label], i) => (i === items.length - 1 ? esc(label) : `<a href="${href}">${esc(label)}</a>`))
+    .join(" / ")}</nav>`;
+}
+
+function jobList(rows) {
+  if (!rows?.length) return "<p>No live roles right now — new remote jobs are added every day.</p>";
+  return `<ul>${rows
+    .map((j) => {
+      const loc = jobLocationLabel(j.location);
+      const bits = [esc(j.company), loc ? esc(loc) : "Remote", j.salary ? esc(j.salary) : ""].filter(Boolean);
+      return `<li><a href="${jobPath(j)}">${esc(j.title)}</a> — ${bits.join(" · ")}</li>`;
+    })
+    .join("\n")}</ul>`;
+}
+
+function pager(basePath, page, totalPages) {
+  if (totalPages <= 1) return "";
+  const href = (p) => (p <= 1 ? basePath : `${basePath}?page=${p}`);
+  const links = [];
+  if (page > 1) links.push(`<a href="${href(page - 1)}" rel="prev">← Previous</a>`);
+  const start = Math.max(1, page - 2);
+  const end = Math.min(totalPages, page + 2);
+  for (let p = start; p <= end; p++) {
+    links.push(p === page ? `<strong>${p}</strong>` : `<a href="${href(p)}">${p}</a>`);
+  }
+  if (page < totalPages) links.push(`<a href="${href(page + 1)}" rel="next">Next →</a>`);
+  return `<nav aria-label="Pagination">Page ${page} of ${totalPages}: ${links.join(" ")}</nav>`;
+}
+
+function faqHtml(faqs) {
+  if (!faqs?.length) return "";
+  return `<h2>Frequently asked questions</h2><dl>${faqs
+    .map((f) => `<dt><strong>${esc(f.question)}</strong></dt><dd>${esc(f.answer)}</dd>`)
+    .join("")}</dl>`;
+}
+
+function goneHtml(path) {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>Listing no longer available — Eplicant</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fafafa;color:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px}.card{max-width:520px;text-align:center}h1{font-size:22px;margin:0 0 12px}p{color:#555;line-height:1.5;margin:0 0 20px}a.btn{display:inline-block;background:#111;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:500;margin:4px}</style>
+</head><body><div class="card"><h1>This listing is no longer available</h1>
+<p>The role at <code>${esc(path)}</code> has been closed or removed. Browse current openings on Eplicant.</p>
+<a class="btn" href="/">All remote jobs</a> <a class="btn" href="/remote-jobs">Jobs by type</a> <a class="btn" href="/jobs/in">Jobs by country</a></div></body></html>`;
+}
+
+/* ----------------------------------------------------------------- routes */
+
+function notFound(path) {
+  return {
+    kind: "page",
+    status: 404,
+    meta: {
+      title: `Page not found — ${SITE_NAME}`,
+      description: "This page doesn't exist. Browse current fully remote jobs on Eplicant.",
+      canonical: absoluteUrl(path),
+      noindex: true,
+    },
+    jsonLd: [],
+    body: async () =>
+      pageShell(`<h1>Page not found</h1><p>This page doesn't exist.</p><p><a href="/">Browse all remote jobs</a></p>`),
+  };
+}
+
+const decodePart = (s) => {
+  try { return decodeURIComponent(s); } catch { return s; }
+};
+
+async function resolve(env, url, bot) {
+  const path = url.pathname;
+  const parts = path.split("/").filter(Boolean).map(decodePart);
+  const page = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1);
+
+  /* --- legacy redirects (were client-side <Navigate>, now real 301s) --- */
+  if (path === "/opportunities" || parts[0] === "opportunity") return { kind: "redirect", to: "/" };
+  if (path === "/guides/un-careers") return { kind: "redirect", to: "/" };
+  if (parts[0] === "jobs" && parts[1] === "in" && parts[2] === "cities") {
+    return { kind: "redirect", to: LEGACY_CITY_REDIRECTS[(parts[3] || "").toLowerCase()] || "/jobs/in" };
+  }
+
+  /* --- homepage --- */
+  if (path === "/") {
+    const route = staticByPath.get("/");
+    const meta = buildMeta({ title: route.title, description: route.description, path: "/" });
+    // Only the crawler body needs the rows; page 2+ needs the total for a 404 check.
+    let data = null;
+    if (bot || page > 1) {
+      try {
+        data = await listJobs(env, { page, withRows: bot });
+      } catch (e) {
+        if (page > 1) throw e; // can't tell if the page exists: fail open
+        console.error("home job list failed:", e);
+      }
+    }
+    if (data && page > data.totalPages) return notFound(path);
+    // Homepage discovery links: same slugs/companies as React
+    // (src/data/homeInternalLinks.ts, via generated seo-data.js).
+    const homeCategories = HOME_REMOTE_CATEGORY_SLUGS.map((s) => categoryBySlug.get(s)).filter(Boolean);
+    const homeHubs = HOME_LOCATION_SLUGS.map((s) => hubBySlug.get(s)).filter(Boolean);
+    return {
+      kind: "page",
+      status: 200,
+      meta,
+      jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(HOME_FAQS)],
+      body: async () =>
+        pageShell(`<h1>Remote jobs you can do from anywhere</h1>
+<p>Engineering, design, marketing, support, operations, finance and more — fully remote roles only, updated daily. No commute, no relocation. ${data ? `${data.total.toLocaleString("en-US")} live remote jobs.` : ""}</p>
+<h2>Latest remote jobs</h2>
+${jobList(data?.rows ?? [])}
+${pager("/", page, data?.totalPages ?? 1)}
+<h2>Remote jobs by type</h2>
+<ul>${homeCategories.map((c) => `<li><a href="/remote-jobs/${c.slug}">${esc(c.metaTitle)}</a></li>`).join("")}</ul>
+<h2>Remote jobs by country</h2>
+<ul>${homeHubs.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>
+<h2>Top companies hiring remotely</h2>
+<ul>${HOME_TOP_COMPANIES.map((name) => `<li><a href="/?q=${encodeURIComponent(name)}">${esc(name)}</a></li>`).join("")}</ul>
+${faqHtml(HOME_FAQS)}`),
+    };
+  }
+
+  /* --- /jobs/in and country hubs --- */
+  if (parts[0] === "jobs" && parts[1] === "in") {
+    if (parts.length === 2) {
+      const route = staticByPath.get("/jobs/in");
+      return {
+        kind: "page",
+        status: 200,
+        meta: buildMeta({ title: route.title, description: route.description, path: "/jobs/in" }),
+        jsonLd: [breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Remote jobs by country", path: "/jobs/in" }])],
+        body: async () =>
+          pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"]])}
+<h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>
+<ul>${COUNTRY_HUBS.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>`),
+      };
+    }
+    if (parts.length === 3) {
+      const slug = parts[2].toLowerCase();
+      const hub = hubBySlug.get(slug);
+      if (!hub) return { kind: "redirect", to: LEGACY_CITY_REDIRECTS[slug] || "/jobs/in" };
+      const hubPath = `/jobs/in/${hub.slug}`;
+      const data = await listJobs(env, { page, location: hub.locationQuery, withRows: bot });
+      if (page > data.totalPages) return notFound(path);
+      const meta = buildMeta({
+        title: hub.heading,
+        description: hub.blurb,
+        path: hubPath,
+        noindex: data.total < HUB_MIN_JOBS,
+      });
+      return {
+        kind: "page",
+        status: 200,
+        meta,
+        jsonLd: [
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Remote jobs by country", path: "/jobs/in" },
+            { name: hub.name, path: hubPath },
+          ]),
+        ],
+        body: async () =>
+          pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"], [hubPath, hub.name]])}
+<h1>${esc(hub.heading)}</h1><p>${esc(hub.blurb)}</p>
+<p>${data.total.toLocaleString("en-US")} jobs found.</p>
+${jobList(data.rows)}
+${pager(hubPath, page, data.totalPages)}
+<h2>Other locations</h2>
+<ul>${COUNTRY_HUBS.filter((h) => h.slug !== hub.slug).slice(0, 12).map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.name)}</a></li>`).join("")}</ul>`),
+      };
+    }
+    return notFound(path);
+  }
+
+  /* --- /remote-jobs and categories --- */
+  if (parts[0] === "remote-jobs") {
+    if (parts.length === 1) {
+      const route = staticByPath.get("/remote-jobs");
+      return {
+        kind: "page",
+        status: 200,
+        meta: buildMeta({ title: route.title, description: route.description, path: "/remote-jobs" }),
+        jsonLd: [breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Remote jobs by type", path: "/remote-jobs" }])],
+        body: async () =>
+          pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"]])}
+<h1>Remote jobs by type</h1><p>Pick a field to see live remote roles, typical pay and advice on getting hired.</p>
+<ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a> — ${esc(c.metaDescription)}</li>`).join("")}</ul>`),
+      };
+    }
+    const cat = parts.length === 2 ? categoryBySlug.get(parts[1]) : undefined;
+    if (!cat) return notFound(path);
+    const catPath = `/remote-jobs/${cat.slug}`;
+    return {
+      kind: "page",
+      status: 200,
+      meta: buildMeta({ title: cat.metaTitle, description: cat.metaDescription, path: catPath }),
+      jsonLd: [
+        breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Remote jobs by type", path: "/remote-jobs" },
+          { name: cat.name, path: catPath },
+        ]),
+        faqJsonLd(cat.faqs),
+      ],
+      body: async () => {
+        const data = await listJobs(env, { page: 1, titleAny: cat.titleTerms, limit: 30, withRows: true });
+        return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [catPath, cat.name]])}
+<h1>${esc(cat.metaTitle)}</h1><p>${esc(cat.intro)}</p>
+<h2>Live remote ${esc(cat.name.toLowerCase())} jobs</h2>
+${jobList(data.rows)}
+<h2>Common remote roles</h2>
+<ul>${cat.roles.map((r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.summary)}</li>`).join("")}</ul>
+<h2>Skills employers look for</h2>
+<ul>${cat.skills.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+<h2>Tips for getting hired</h2>
+<ul>${cat.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+${faqHtml(cat.faqs)}
+<h2>Other fields</h2>
+<ul>${REMOTE_CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => `<li><a href="/remote-jobs/${c.slug}">${esc(c.metaTitle)}</a></li>`).join("")}</ul>`);
+      },
+    };
+  }
+
+  /* --- guides --- */
+  if (parts[0] === "guides") {
+    const guide = parts.length === 2 ? guideBySlug.get(parts[1]) : undefined;
+    if (!guide) return notFound(path);
+    const gPath = `/guides/${guide.slug}`;
+    const meta = buildMeta({ title: guide.metaTitle, description: guide.metaDescription, path: gPath, type: "article" });
+    return {
+      kind: "page",
+      status: 200,
+      meta,
+      jsonLd: [
+        articleJsonLd({ headline: guide.title, description: meta.description, path: gPath }),
+        breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Guides", path: "/blog" },
+          { name: guide.title, path: gPath },
+        ]),
+      ],
+      body: async () =>
+        pageShell(`${crumbs([["/", "Home"], ["/blog", "Guides"], [gPath, guide.title]])}
+<article><h1>${esc(guide.title)}</h1><p>${esc(guide.intro)}</p>
+${guide.sections
+  .map(
+    (sec) =>
+      `<h2>${esc(sec.heading)}</h2>${sec.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}${
+        sec.list ? `<ul>${sec.list.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>` : ""
+      }`
+  )
+  .join("\n")}
+</article>
+<h2>Related</h2><ul>${guide.related.map((r) => `<li><a href="${esc(r.to)}">${esc(r.label)}</a></li>`).join("")}</ul>`),
+    };
+  }
+
+  /* --- blog --- */
+  if (parts[0] === "blog") {
+    if (parts.length === 1) {
+      const route = staticByPath.get("/blog");
+      return {
+        kind: "page",
+        status: 200,
+        meta: buildMeta({ title: route.title, description: route.description, path: "/blog" }),
+        jsonLd: [breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Career advice", path: "/blog" }])],
+        body: async () => {
+          const posts = await listPosts(env);
+          return pageShell(`<h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>
+<ul>${posts.map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a>${p.excerpt ? ` — ${esc(p.excerpt)}` : ""}</li>`).join("\n")}</ul>
+<h2>Guides</h2><ul>${GUIDES.map((g) => `<li><a href="/guides/${g.slug}">${esc(g.title)}</a></li>`).join("")}</ul>`);
+        },
+      };
+    }
+    if (parts.length !== 2) return notFound(path);
+    const post = await getPost(env, parts[1]);
+    if (!post) return notFound(path);
+    const pPath = `/blog/${post.slug}`;
+    const bodyText = stripHtml(post.content_html) || (post.content_markdown || "").replace(/[#*_>`]/g, "");
+    const description = post.meta_description || post.excerpt || clampDescription(bodyText);
+    const meta = buildMeta({
+      title: post.seo_title || post.title,
+      description,
+      path: pPath,
+      type: "article",
+      image: post.cover_image_url || SITE_LOGO,
+    });
+    return {
+      kind: "page",
+      status: 200,
+      meta,
+      jsonLd: [
+        articleJsonLd({
+          headline: post.title,
+          description: meta.description,
+          path: pPath,
+          image: post.cover_image_url || SITE_LOGO,
+          datePublished: post.published_at,
+          author: { "@type": "Person", name: post.author || "Editorial Team" },
+        }),
+        breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Career advice", path: "/blog" },
+          { name: post.title, path: pPath },
+        ]),
+      ],
+      body: async () =>
+        pageShell(`${crumbs([["/", "Home"], ["/blog", "Career advice"], [pPath, post.title]])}
+<article><h1>${esc(post.title)}</h1>
+<p>By ${esc(post.author || "Editorial Team")}${post.published_at ? ` · ${esc(post.published_at.slice(0, 10))}` : ""}</p>
+${post.content_html ? sanitizeHtml(post.content_html) : markdownToHtml(post.content_markdown)}
+</article>
+<p><a href="/blog">More career advice</a> · <a href="/">Browse remote jobs</a></p>`),
+    };
+  }
+
+  /* --- jobs --- */
+  if (parts[0] === "job") {
+    // Legacy /job/id/:uuid → real 301 to the slug URL (or 410 if gone).
+    if (parts[1] === "id" && parts[2]) {
+      const job = await getJob(env, "id", parts[2]);
+      if (isGone(job)) return { kind: "gone", path };
+      return { kind: "redirect", to: jobPath(job) };
+    }
+    if (parts.length !== 2) return notFound(path);
+    const key = parts[1];
+    let job = await getJob(env, "slug", key);
+    if (!job) {
+      // Slugless rows are linked by id (jobPath falls back to id).
+      const byId = await getJob(env, "id", key);
+      if (byId?.slug) {
+        if (isGone(byId)) return { kind: "gone", path };
+        return { kind: "redirect", to: jobPath(byId) };
+      }
+      job = byId;
+    }
+    if (isGone(job)) {
+      // 410 for real-looking slugs or confirmed-gone rows; anything else is a plain 404.
+      if (job || /-[0-9a-f]{8}$/i.test(key)) return { kind: "gone", path };
+      return notFound(path);
+    }
+    const live = job;
+    const primary = await getPrimaryJob(env, live);
+    const canonicalPath = jobPath(primary ?? live);
+    const descriptionHtml = sanitizeHtml(live.clean_description || live.description);
+    const meta = {
+      title: jobTitleTag(live),
+      description: jobMetaDescription(live),
+      canonical: absoluteUrl(canonicalPath),
+      image: live.company_logo || SITE_LOGO,
+      noindex: !jobIsIndexable(live),
+    };
+    return {
+      kind: "page",
+      status: 200,
+      meta,
+      jsonLd: [jobPostingJsonLd(live, { descriptionHtml, canonicalPath })],
+      body: async () => {
+        const similar = await getSimilarJobs(env, live);
+        const cat = categoryForTitle(live.title);
+        const hub = hubForLocation(live.location);
+        const loc = jobLocationLabel(live.location);
+        const applyHref = live.apply_url || live.url || "";
+        const facts = [
+          `<li><strong>Company:</strong> ${esc(live.company)}</li>`,
+          `<li><strong>Where you can work from:</strong> ${loc ? esc(loc) : "Anywhere (remote)"}</li>`,
+          live.employment_type || live.job_type ? `<li><strong>Job type:</strong> ${esc(live.employment_type || live.job_type)}</li>` : "",
+          live.salary ? `<li><strong>Salary:</strong> ${esc(live.salary)}</li>` : "",
+          live.posted_at ? `<li><strong>Posted:</strong> ${esc(live.posted_at.slice(0, 10))}</li>` : "",
+          live.apply_before_date ? `<li><strong>Apply before:</strong> ${esc(live.apply_before_date.slice(0, 10))}</li>` : "",
+        ].join("");
+        return pageShell(`${crumbs([
+          ["/", "Home"],
+          ...(cat ? [[`/remote-jobs/${cat.slug}`, cat.name]] : []),
+          [jobPath(live), live.title],
+        ])}
+<article>
+<h1>${esc(live.title)} @ ${esc(live.company)}</h1>
+<p>${esc(live.company)} is hiring a remote ${esc(live.title)}${loc ? ` (${esc(loc)})` : ""}.</p>
+<ul>${facts}</ul>
+${/^(https?:|mailto:)/i.test(applyHref) ? `<p><a href="${esc(applyHref)}" rel="nofollow noopener">Apply on the employer's site</a></p>` : ""}
+<h2>About the role</h2>
+${descriptionHtml}
+</article>
+<h2>Similar remote jobs</h2>
+${jobList(similar)}
+<p>${cat ? `<a href="/remote-jobs/${cat.slug}">More remote ${esc(cat.name.toLowerCase())} jobs</a> · ` : ""}${hub ? `<a href="/jobs/in/${hub.slug}">${esc(hub.heading)}</a> · ` : ""}<a href="/">All remote jobs</a></p>`);
+      },
+    };
+  }
+
+  /* --- other static pages (about, contact, terms, privacy, tools, newsletter, submit) --- */
+  const route = staticByPath.get(path);
+  if (route) {
+    return {
+      kind: "page",
+      status: 200,
+      meta: buildMeta({ title: route.title, description: route.description, path: route.path }),
+      jsonLd: [],
+      body: async () => pageShell(`<h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>`),
+    };
+  }
+
+  return notFound(path);
+}
+
+/* --------------------------------------------------------------- sitemaps */
+
+function urlset(entries) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries
+  .map((e) => `  <url><loc>${esc(e.loc)}</loc>${e.lastmod ? `<lastmod>${esc(String(e.lastmod).slice(0, 10))}</lastmod>` : ""}</url>`)
+  .join("\n")}
+</urlset>
+`;
+}
+
+function sitemapIndex(names) {
+  const now = today();
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${names.map((n) => `  <sitemap><loc>${SITE_URL}/${n}</loc><lastmod>${now}</lastmod></sitemap>`).join("\n")}
+</sitemapindex>
+`;
+}
+
+async function pagesEntries(env) {
+  const statics = STATIC_ROUTES.filter((r) => r.indexable)
+    .map((r) => ({ loc: `${SITE_URL}${r.path === "/" ? "/" : r.path}` }));
+  const categories = REMOTE_CATEGORIES.map((c) => ({ loc: `${SITE_URL}/remote-jobs/${c.slug}` }));
+  const guides = GUIDES.map((g) => ({ loc: `${SITE_URL}/guides/${g.slug}` }));
+
+  // Same count the hub page uses, so a hub noindexed for being thin is never listed.
+  const stmts = COUNTRY_HUBS.map((h) =>
+    db(env)
+      .prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${LIVE_SQL} AND location LIKE ? ESCAPE '\\'`)
+      .bind(likePattern(h.locationQuery))
+  );
+  const counts = await db(env).batch(stmts);
+  const hubs = COUNTRY_HUBS
+    .filter((h, i) => (counts[i].results?.[0]?.n ?? 0) >= HUB_MIN_JOBS)
+    .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}` }));
+
+  return [...statics, ...categories, ...guides, ...hubs];
+}
+
+async function jobEntries(env) {
+  // Live, unexpired, de-duplicated (oldest copy is canonical), and
+  // indexable-ish: description length stands in for the plain-text check
+  // jobIsIndexable() does per page, without loading every description.
+  const { results } = await db(env)
+    .prepare(
+      `SELECT id, slug, title, company, updated_at, created_at FROM jobs
+       WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
+         AND length(CASE WHEN clean_description IS NOT NULL AND clean_description <> ''
+                         THEN clean_description ELSE COALESCE(description, '') END) >= 150
+       ORDER BY created_at ASC, id ASC LIMIT 50000`
+    )
+    .all();
+  const seen = new Set();
+  const out = [];
+  for (const j of results ?? []) {
+    const key = jobDuplicateKey(j);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ loc: `${SITE_URL}${jobPath(j)}`, lastmod: j.updated_at || j.created_at });
+  }
+  return out;
+}
+
+async function blogEntries(env) {
+  const { results } = await db(env)
+    .prepare(
+      `SELECT slug, published_at FROM posts
+       WHERE published_at IS NOT NULL AND published_at <= ?
+       ORDER BY published_at DESC LIMIT 5000`
+    )
+    .bind(new Date().toISOString())
+    .all();
+  return (results ?? []).map((p) => ({ loc: `${SITE_URL}/blog/${p.slug}`, lastmod: p.published_at }));
+}
+
+async function sitemapResponse(env, pathname, head) {
+  try {
+    let body;
+    switch (pathname) {
+      case "/sitemap.xml":
+        body = sitemapIndex(["sitemap-pages.xml", "sitemap-jobs.xml", "sitemap-blog.xml"]);
+        break;
+      case "/sitemap-pages.xml":
+        body = urlset(await pagesEntries(env));
+        break;
+      case "/sitemap-jobs.xml":
+        body = urlset(await jobEntries(env));
+        break;
+      case "/sitemap-blog.xml":
+        body = urlset(await blogEntries(env));
+        break;
+      default:
+        return new Response(head ? null : "Not found", { status: 404 });
+    }
+    return new Response(head ? null : body, {
+      headers: {
+        "content-type": "application/xml; charset=utf-8",
+        "cache-control": "public, max-age=0, must-revalidate",
+        "cdn-cache-control": "public, s-maxage=3600, stale-while-revalidate=600",
+      },
+    });
+  } catch (e) {
+    console.error("sitemap failed:", e);
+    return new Response(head ? null : "Sitemap temporarily unavailable", {
+      status: 503,
+      headers: { "retry-after": "600", "content-type": "text/plain; charset=utf-8" },
+    });
+  }
+}
+
+/* ------------------------------------------------------------ robots/llms */
+
+function robotsResponse(head) {
+  const body = `User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`;
+  return new Response(head ? null : body, {
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "public, max-age=3600",
+    },
+  });
+}
+
+async function llmsResponse(env, head) {
+  const lines = [
+    "# Eplicant",
+    "",
+    "> Eplicant is a remote-only job board — fully remote roles across every industry in one searchable place.",
+    "",
+    "Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded. Every listing links directly to the original employer.",
+    "",
+    "## Pages",
+    "",
+    `- [Jobs](${SITE_URL}/): Browse current fully remote jobs — full-time, part-time and contract.`,
+    `- [Remote jobs by country](${SITE_URL}/jobs/in): Remote roles grouped by the country you can work from.`,
+    `- [Remote jobs by type](${SITE_URL}/remote-jobs): Remote roles grouped by field.`,
+    `- [Career advice](${SITE_URL}/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.`,
+    `- [Newsletter](${SITE_URL}/newsletter): Weekly curated digest of new remote jobs.`,
+    `- [About](${SITE_URL}/about): Our mission, what we do, and who we serve.`,
+    `- [Submit](${SITE_URL}/submit): Post a job for free — no account required.`,
+    `- [Contact](${SITE_URL}/contact): Get in touch with the Eplicant team.`,
+    "",
+    "## Remote jobs by type",
+    "",
+    ...REMOTE_CATEGORIES.map((c) => `- [${c.metaTitle}](${SITE_URL}/remote-jobs/${c.slug}): ${c.metaDescription}`),
+    "",
+    "## Guides",
+    "",
+    ...GUIDES.map((g) => `- [${g.title}](${SITE_URL}/guides/${g.slug}): ${g.metaDescription}`),
+  ];
+
+  // Latest posts + jobs, best-effort: the static part above always serves.
+  try {
+    const posts = await listPosts(env, 10);
+    if (posts.length) {
+      lines.push("", "## Latest articles", "");
+      for (const p of posts) {
+        lines.push(`- [${p.title}](${SITE_URL}/blog/${p.slug})${p.excerpt ? `: ${p.excerpt}` : ""}`);
+      }
+    }
+    const { rows } = await listJobs(env, { page: 1, limit: 60, withRows: true });
+    const seen = new Set();
+    const latest = [];
+    for (const j of rows) {
+      const key = jobDuplicateKey(j);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      latest.push(j);
+      if (latest.length >= 20) break;
+    }
+    if (latest.length) {
+      lines.push("", "## Latest remote jobs", "");
+      for (const j of latest) {
+        const loc = jobLocationLabel(j.location);
+        lines.push(`- [${j.title} at ${j.company}](${SITE_URL}${jobPath(j)})${loc ? ` (${loc})` : ""}`);
+      }
+    }
+  } catch (e) {
+    console.error("llms dynamic section failed:", e);
+  }
+
+  lines.push(
+    "",
+    "## Optional",
+    "",
+    `- [Terms](${SITE_URL}/terms): Terms of service.`,
+    `- [Privacy](${SITE_URL}/privacy): Privacy policy.`,
+    `- [Sitemap](${SITE_URL}/sitemap.xml): All indexable pages.`,
+    ""
+  );
+
+  return new Response(head ? null : lines.join("\n"), {
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "cdn-cache-control": "public, s-maxage=3600, stale-while-revalidate=600",
+    },
+  });
+}
+
+/* ---------------------------------------------------------------- handler */
+
+const redirect301 = (to) =>
+  new Response(null, {
+    status: 301,
+    headers: { location: to, "cache-control": "public, max-age=86400" },
+  });
+
+/** index.html shell: env.ASSETS first, context.next() (SPA fallback) as backup. */
+async function getShell(context, url, state) {
+  if (context.env?.ASSETS?.fetch) {
+    try {
+      const res = await context.env.ASSETS.fetch(new Request(`${url.origin}/index.html`));
+      if (res.ok) {
+        const html = await res.text();
+        if (html.includes("</head>")) return html;
+      }
+    } catch (e) {
+      console.error("ASSETS shell fetch failed:", e);
+    }
+  }
+  state.usedNext = true;
+  const upstream = await context.next();
+  const html = await upstream.text();
+  if (html.includes("</head>")) return html;
+  // Not an HTML shell — hand the upstream response back untouched.
+  state.passthrough = new Response(html, { status: upstream.status, headers: upstream.headers });
+  return null;
+}
+
+export async function onRequest(context) {
+  const { request, env } = context;
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const head = request.method === "HEAD";
+
+  if (request.method !== "GET" && !head) return context.next();
+
+  // Canonical host: www → apex.
+  if (url.hostname === "www.eplicant.com") {
+    return redirect301(`${SITE_URL}${path}${url.search}`);
+  }
+
+  // Generated files (intercepted before the static copies in public/).
+  if (SITEMAP_PATHS.has(path)) return sitemapResponse(env, path, head);
+  if (path === "/robots.txt") return robotsResponse(head);
+  if (path === "/llms.txt" || path === "/llm.txt") return llmsResponse(env, head);
+
+  // APIs and static assets pass straight through.
+  if (path.startsWith("/api/") || path.startsWith("/assets/") || path.startsWith("/.well-known/")) {
+    return context.next();
+  }
+  // One URL per page: collapse duplicate slashes, strip trailing slashes.
+  if (path.includes("//")) {
+    return redirect301(`${path.replace(/\/{2,}/g, "/")}${url.search}`);
+  }
+  if (path.length > 1 && path.endsWith("/")) {
+    return redirect301(`${path.replace(/\/+$/, "")}${url.search}`);
+  }
+  if (/\.[a-z0-9]{2,8}$/i.test(path)) return context.next();
+
+  const state = { usedNext: false, passthrough: null };
+  try {
+    const bot = isBot(request.headers.get("user-agent"));
+    const r = await resolve(env, url, bot);
+
+    if (r.kind === "redirect") return redirect301(r.to);
+
+    if (r.kind === "gone") {
+      return new Response(head ? null : goneHtml(r.path), {
+        status: 410,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "public, max-age=300",
+          "x-robots-tag": "noindex",
+        },
+      });
+    }
+
+    const meta = r.status === 404 ? r.meta : applyQueryToMeta(r.meta, url.search);
+    const headers = {
+      "content-type": "text/html; charset=utf-8",
+      vary: "User-Agent",
+      "cache-control": "public, max-age=0, must-revalidate",
+    };
+    if (r.status === 404 || meta.noindex) headers["x-robots-tag"] = "noindex";
+    if (head) return new Response(null, { status: r.status, headers });
+
+    let html = await getShell(context, url, state);
+    if (html == null) return state.passthrough;
+
+    const headBlock = headHtml(meta, r.jsonLd);
+    if (html.includes("<!--seo-head-->")) {
+      html = html.replace(/<!--seo-head-->[\s\S]*?<!--\/seo-head-->/, headBlock);
+    } else {
+      html = html.replace(/<title>[\s\S]*?<\/title>/i, "").replace("</head>", `    ${headBlock}\n  </head>`);
+    }
+    if (bot && r.body) {
+      try {
+        const bodyHtml = await r.body();
+        html = html.replace(/<div id="root">\s*<\/div>/, `<div id="root">${bodyHtml}</div>`);
+      } catch (e) {
+        console.error("bot prerender body failed:", e); // meta-only shell still serves
+      }
+    }
+
+    return new Response(html, { status: r.status, headers });
+  } catch (e) {
+    console.error("seo middleware failed:", e);
+    if (state.passthrough) return state.passthrough;
+    try {
+      return await context.next(); // fail open: the site keeps working
+    } catch {
+      return new Response("Internal Server Error", { status: 500 });
+    }
+  }
+}

@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import { Briefcase } from "lucide-react";
 
@@ -111,7 +111,7 @@ const Submit = () => {
       .replace(/\n{3,}/g, "\n\n")
       .trim();
 
-    const { error } = await supabase.from("jobs").insert({
+    let error:Error|null=null;try{await api("/api/jobs",{method:"POST",body:JSON.stringify({
       title: d.title,
       company: d.company,
       location: d.location,
@@ -128,7 +128,7 @@ const Submit = () => {
       is_featured: false,
       payment_status: "free",
       posted_at: new Date().toISOString(),
-    });
+    })})}catch(e){error=e as Error}
     setSubmitting(false);
 
     if (error) {

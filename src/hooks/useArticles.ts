@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/lib/api";
 
 export interface Citation {
   title?: string;
@@ -47,15 +47,7 @@ export function readingTime(md: string, html?: string | null): number {
 export function useArticles() {
   return useQuery({
     queryKey: ["articles"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("posts")
-        .select(COLS)
-        .order("published_at", { ascending: false })
-        .limit(500);
-      if (error) throw error;
-      return (data ?? []).map(toArticle);
-    },
+    queryFn: async () => (await api<any[]>("/api/posts")).map(toArticle),
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -63,15 +55,7 @@ export function useArticles() {
 export function useArticle(slug: string) {
   return useQuery({
     queryKey: ["article", slug],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("posts")
-        .select(COLS)
-        .eq("slug", slug)
-        .maybeSingle();
-      if (error) throw error;
-      return data ? toArticle(data) : null;
-    },
+    queryFn: async () => { const d=await api<any>(`/api/posts/${encodeURIComponent(slug)}`); return d?toArticle(d):null; },
     enabled: !!slug,
   });
 }

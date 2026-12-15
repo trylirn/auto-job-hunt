@@ -1,0 +1,385 @@
+// SEO meta / JSON-LD logic for the Cloudflare Pages middleware.
+// Ported from src/lib/seo.ts — keep the two in sync: the HTML a crawler
+// receives here and the tags React writes after load must agree.
+import { stripHtml } from "./html.js";
+import { ORGANIZATION_JSONLD, WEBSITE_JSONLD } from "./seo-data.js";
+
+export const SITE_URL = "https://eplicant.com";
+export const SITE_NAME = "Eplicant";
+export const SITE_LOGO = `${SITE_URL}/logo.png`;
+export const organizationJsonLd = ORGANIZATION_JSONLD;
+export const websiteJsonLd = WEBSITE_JSONLD;
+
+/** Country hubs with fewer live jobs than this are noindexed + left out of the sitemap. */
+export const HUB_MIN_JOBS = 5;
+
+export function absoluteUrl(path) {
+  if (!path.startsWith("/")) return `${SITE_URL}/${path}`;
+  return `${SITE_URL}${path}`;
+}
+
+/** Bing flags titles over 70 characters; Google shows about 60. */
+export const MAX_TITLE_CHARS = 68;
+
+function cutWords(text, max) {
+  const clean = String(text).replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > max * 0.5 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:–—-]+$/, "")}…`;
+}
+
+export function clampTitle(title) {
+  return cutWords(title, MAX_TITLE_CHARS);
+}
+
+export function brandTitle(title) {
+  const full = `${title} — ${SITE_NAME}`;
+  return full.length <= MAX_TITLE_CHARS ? full : clampTitle(title);
+}
+
+export function clampDescription(text, max = 155) {
+  const clean = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${cut.slice(0, lastSpace > 60 ? lastSpace : max).trimEnd()}…`;
+}
+
+export function buildMeta({ title, description, path, image = SITE_LOGO, noindex = false, type = "website", rawTitle = false }) {
+  return {
+    title: rawTitle ? clampTitle(title) : brandTitle(title),
+    description: clampDescription(description),
+    canonical: absoluteUrl(path),
+    image,
+    noindex,
+    type,
+  };
+}
+
+/* ---------------------------------------------------------------- JSON-LD */
+
+export function breadcrumbJsonLd(crumbs) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((c, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: c.name,
+      item: absoluteUrl(c.path),
+    })),
+  };
+}
+
+export function faqJsonLd(entries) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: entries.map((e) => ({
+      "@type": "Question",
+      name: e.question,
+      acceptedAnswer: { "@type": "Answer", text: e.answer },
+    })),
+  };
+}
+
+export function articleJsonLd({ headline, description, path, image, datePublished, author }) {
+  const out = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline,
+    description,
+    image: image || SITE_LOGO,
+    author: author || { "@type": "Organization", name: SITE_NAME },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      logo: { "@type": "ImageObject", url: SITE_LOGO },
+    },
+    mainEntityOfPage: absoluteUrl(path),
+  };
+  if (datePublished) out.datePublished = datePublished;
+  return out;
+}
+
+/* ------------------------------------------------------ JobPosting JSON-LD */
+
+/** Region names emitted by the location pipeline → representative countries. */
+export const REGION_TO_COUNTRIES = {
+  "Sub-Saharan Africa": ["Nigeria", "Kenya", "South Africa", "Ghana", "Ethiopia"],
+  "East Africa": ["Kenya", "Tanzania", "Uganda", "Rwanda", "Ethiopia"],
+  "West Africa": ["Nigeria", "Ghana", "Senegal", "Côte d'Ivoire"],
+  "Southern Africa": ["South Africa", "Botswana", "Zambia", "Zimbabwe"],
+  "North Africa": ["Egypt", "Morocco", "Tunisia", "Algeria"],
+  MENA: ["Egypt", "United Arab Emirates", "Saudi Arabia", "Jordan", "Morocco"],
+  "Middle East": ["United Arab Emirates", "Saudi Arabia", "Jordan", "Qatar"],
+  Europe: ["Germany", "France", "United Kingdom", "Netherlands", "Spain"],
+  "Western Europe": ["Germany", "France", "United Kingdom", "Netherlands"],
+  "Eastern Europe": ["Poland", "Romania", "Czech Republic", "Hungary"],
+  "Latin America": ["Brazil", "Mexico", "Argentina", "Colombia", "Chile"],
+  Caribbean: ["Jamaica", "Dominican Republic", "Trinidad and Tobago"],
+  "South Asia": ["India", "Pakistan", "Bangladesh", "Sri Lanka"],
+  "Southeast Asia": ["Indonesia", "Philippines", "Vietnam", "Thailand", "Malaysia"],
+  "East Asia": ["China", "Japan", "South Korea"],
+  "Central Asia": ["Kazakhstan", "Uzbekistan"],
+  Oceania: ["Australia", "New Zealand"],
+  "North America": ["United States", "Canada", "Mexico"],
+};
+
+function applicantLocationRequirements(location) {
+  const v = location?.toLowerCase();
+  if (!location || v === "global" || v === "anywhere") {
+    return { "@type": "Country", name: "Anywhere" };
+  }
+  const region = REGION_TO_COUNTRIES[location];
+  if (region) return region.map((name) => ({ "@type": "Country", name }));
+  return { "@type": "Country", name: location };
+}
+
+function safeHostname(url) {
+  if (!url) return null;
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Google JobPosting structured data. No `directApply` (people apply on the
+ * employer's site); `TELECOMMUTE` only for roles that don't require office days.
+ * opts.canonicalPath points `url` at the primary duplicate when this row is a copy.
+ */
+export function jobPostingJsonLd(job, opts = {}) {
+  const plainDescription = stripHtml(job.clean_description || job.description || "");
+  const datePosted = job.posted_at || job.created_at || new Date().toISOString();
+
+  let validThrough;
+  if (job.apply_before_date) {
+    validThrough = new Date(job.apply_before_date).toISOString();
+  } else {
+    const d = new Date(datePosted);
+    d.setDate(d.getDate() + 30);
+    validThrough = d.toISOString();
+  }
+
+  const host = safeHostname(job.apply_url);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "JobPosting",
+    title: job.title,
+    description: opts.descriptionHtml || plainDescription,
+    identifier: { "@type": "PropertyValue", name: SITE_NAME, value: job.id },
+    hiringOrganization: {
+      "@type": "Organization",
+      name: job.company,
+      ...(job.company_logo ? { logo: job.company_logo } : {}),
+      ...(host ? { sameAs: `https://${host}` } : {}),
+    },
+    datePosted,
+    validThrough,
+    url: `${SITE_URL}${opts.canonicalPath || jobPath(job)}`,
+  };
+
+  const officeRequired = isOfficeRequired(`${job.location ?? ""} ${plainDescription}`);
+  const isRegion = job.location ? job.location in REGION_TO_COUNTRIES : false;
+  const isGlobal = job.location?.toLowerCase() === "global";
+  const isRemote = job.is_remote === true || job.is_remote === 1;
+
+  if (job.location && !isRegion && !isGlobal && !isRemote) {
+    jsonLd.jobLocation = {
+      "@type": "Place",
+      address: { "@type": "PostalAddress", addressLocality: job.location },
+    };
+  }
+
+  if ((isRemote || isGlobal || isRegion) && !officeRequired) {
+    jsonLd.jobLocationType = "TELECOMMUTE";
+    jsonLd.applicantLocationRequirements = applicantLocationRequirements(job.location ?? null);
+    if (!jsonLd.jobLocation && job.location && !isGlobal) {
+      const country = isRegion ? REGION_TO_COUNTRIES[job.location][0] : job.location;
+      jsonLd.jobLocation = {
+        "@type": "Place",
+        address: { "@type": "PostalAddress", addressCountry: country },
+      };
+    }
+  }
+
+  const employment = job.employment_type || job.job_type;
+  if (employment) {
+    const typeMap = {
+      "Full-time": "FULL_TIME",
+      "Part-time": "PART_TIME",
+      Contract: "CONTRACTOR",
+      Internship: "INTERN",
+      Freelance: "TEMPORARY",
+      Volunteer: "VOLUNTEER",
+    };
+    jsonLd.employmentType = typeMap[employment] || employment;
+  }
+
+  if (job.salary) {
+    const salary = parseSalary(job.salary);
+    if (salary) jsonLd.baseSalary = salary;
+  }
+
+  return jsonLd;
+}
+
+/* ------------------------------------------------------ Remote-only checks */
+
+export const OFFICE_REQUIRED_PATTERNS = [
+  /\b(?:\d|one|two|three|four)\+?\s*(?:or more\s+)?days?\s+(?:a|per|each|every)\s+week\b[^.]{0,60}\b(?:offices?|on[- ]?site|in[- ]person)\b/i,
+  /\b(?:offices?|on[- ]?site|in[- ]person)\b[^.]{0,40}\b(?:\d|one|two|three|four)\+?\s*days?\s+(?:a|per|each|every)\s+week\b/i,
+  /\bat least\s+(?:\d|one|two|three|four)\s+days?\b[^.]{0,60}\boffice/i,
+  /\b(?:this|the)\s+(?:role|position|job)\s+is\s+(?:a\s+)?(?:hybrid|on[- ]?site|in[- ]office|office[- ]based)\b/i,
+  /\b(?:is|as)\s+a\s+hybrid\s+(?:role|position|job)\b/i,
+  /\b(?:must|required to|expected to|need to)\s+(?:be\s+able\s+to\s+)?(?:work|commute|be)\s+(?:from|in|into|at)\s+(?:the|our)\s+[^.]{0,30}\boffices?\b/i,
+  /\bin[- ]office\s+(?:\d|one|two|three|four)\s+days\b/i,
+];
+
+const NEGATION_BEFORE = /\b(?:not|no|never|don't|dont|doesn't|won't|isn't|without)\s+(?:\w+\s+){0,2}$/i;
+
+export function officeRequiredMatch(text) {
+  if (!text) return null;
+  for (const re of OFFICE_REQUIRED_PATTERNS) {
+    const global = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+    for (const m of String(text).matchAll(global)) {
+      const before = String(text).slice(Math.max(0, (m.index ?? 0) - 30), m.index ?? 0);
+      if (!NEGATION_BEFORE.test(before)) return m[0];
+    }
+  }
+  return null;
+}
+
+export function isOfficeRequired(text) {
+  return officeRequiredMatch(text) !== null;
+}
+
+/* -------------------------------------------------------------- Job pages */
+
+/** Job pages with less plain text than this are noindexed as too thin. */
+export const MIN_JOB_DESCRIPTION_CHARS = 150;
+
+export function jobPath(job) {
+  return `/job/${job.slug || job.id}`;
+}
+
+/** "United Kingdom", "Worldwide", or "" when we only know it's remote. */
+export function jobLocationLabel(location) {
+  const v = (location || "").trim();
+  if (!v || /^remote$/i.test(v)) return "";
+  if (/^(global|anywhere|worldwide)$/i.test(v)) return "Worldwide";
+  return v;
+}
+
+function shortLocation(loc) {
+  if (loc.length <= 24) return loc;
+  const parts = loc.split(/\s*(?:,|;|\||\/|\s-\s)\s*/).filter(Boolean);
+  if (parts.length > 1 && parts[0].length <= 24) return `${parts[0]} +${parts.length - 1}`;
+  return cutWords(loc, 24);
+}
+
+/** <title> for a job page, at most MAX_TITLE_CHARS, always keeping the location. */
+export function jobTitleTag(job) {
+  const t = String(job.title).replace(/\s+/g, " ").trim();
+  const c = String(job.company).replace(/\s+/g, " ").trim();
+  const loc = shortLocation(jobLocationLabel(job.location));
+  const candidates = [
+    `${t} at ${c} (Remote${loc ? `, ${loc}` : ""}) — ${SITE_NAME}`,
+    `${t} at ${c} (Remote${loc ? `, ${loc}` : ""})`,
+    `${t} at ${c}${loc ? ` (${loc})` : " (Remote)"}`,
+  ];
+  for (const candidate of candidates) {
+    if (candidate.length <= MAX_TITLE_CHARS) return candidate;
+  }
+  const tail = ` at ${c}${loc ? ` (${loc})` : ""}`;
+  const room = MAX_TITLE_CHARS - tail.length;
+  if (room >= 20) return `${cutWords(t, room)}${tail}`;
+  return cutWords(`${t}${loc ? ` (${loc})` : ""}`, MAX_TITLE_CHARS);
+}
+
+export function jobMetaDescription(job) {
+  const loc = jobLocationLabel(job.location);
+  const plain = stripHtml(job.clean_description || job.description);
+  const lead = `${job.company} is hiring a remote ${job.title}${loc ? ` (${loc})` : ""}.`;
+  return clampDescription(plain ? `${lead} ${plain}` : `${lead} Read the full role and apply on the employer's site.`);
+}
+
+export function jobIsIndexable(job) {
+  const plain = stripHtml(job.clean_description || job.description);
+  if (plain.length < MIN_JOB_DESCRIPTION_CHARS) return false;
+  if (isOfficeRequired(`${job.location ?? ""} ${plain}`)) return false;
+  return true;
+}
+
+/** Same role imported once per country: exact company + title. */
+export function jobDuplicateKey(job) {
+  return `${job.company}\u0000${job.title}`;
+}
+
+/** Conservative salary parser for JobPosting.baseSalary (clear yearly ranges only). */
+export function parseSalary(raw) {
+  const text = String(raw).replace(/,/g, "");
+  const currency =
+    /€|\bEUR\b/i.test(text) ? "EUR" :
+    /£|\bGBP\b/i.test(text) ? "GBP" :
+    /\bCAD\b|C\$/i.test(text) ? "CAD" :
+    /\bAUD\b|A\$/i.test(text) ? "AUD" :
+    /\$|\bUSD\b/i.test(text) ? "USD" : null;
+  if (!currency) return null;
+  if (/\b(hour|hr|month|mo|week|day)\b/i.test(text)) return null;
+  const nums = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(k)?\b/gi)]
+    .map((m) => Number(m[1]) * (m[2] ? 1000 : 1))
+    .filter((n) => n >= 10000 && n <= 2000000);
+  if (!nums.length) return null;
+  const min = Math.min(...nums);
+  const max = Math.max(...nums);
+  return {
+    "@type": "MonetaryAmount",
+    currency,
+    value: {
+      "@type": "QuantitativeValue",
+      ...(min === max ? { value: min } : { minValue: min, maxValue: max }),
+      unitText: "YEAR",
+    },
+  };
+}
+
+/* ------------------------------------------------- Pagination and filters */
+
+const TRACKING_PARAM = /^(utm_\w+|gclid|fbclid|msclkid|ref|source)$/i;
+
+/**
+ * Adjust meta for the query string:
+ * - `?page=N` (N>1): own canonical, "Page N" in title + description.
+ * - any filter/search param: noindex, canonical stays on the clean page.
+ */
+export function applyQueryToMeta(meta, search) {
+  const params = new URLSearchParams(search);
+  const filterKeys = [...params.keys()].filter((k) => k !== "page" && !TRACKING_PARAM.test(k));
+  if (filterKeys.length) return { ...meta, noindex: true };
+
+  const page = parseInt(params.get("page") || "1", 10);
+  if (!Number.isFinite(page) || page <= 1) return meta;
+
+  const suffix = ` — ${SITE_NAME}`;
+  const base = meta.title.endsWith(suffix) ? meta.title.slice(0, -suffix.length) : meta.title;
+  const withBrand = `${base} (Page ${page})${suffix}`;
+  return {
+    ...meta,
+    title: withBrand.length <= MAX_TITLE_CHARS ? withBrand : `${cutWords(base, MAX_TITLE_CHARS - 10)} (Page ${page})`,
+    description: clampDescription(`Page ${page}. ${meta.description}`),
+    canonical: `${meta.canonical}?page=${page}`,
+  };
+}
+
+/* ------------------------------------------------------------------ Bots */
+
+export const BOT_UA_RE =
+  /(googlebot|google-inspectiontool|googleother|storebot-google|adsbot-google|mediapartners-google|bingbot|bingpreview|msnbot|adidxbot|slurp|duckduckbot|duckassistbot|baiduspider|yandex(bot)?|applebot|petalbot|seznambot|facebookexternalhit|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|pinterest|redditbot|embedly|ahrefsbot|semrushbot|mj12bot|rogerbot|gptbot|oai-searchbot|chatgpt-user|claudebot|claude-searchbot|perplexitybot|amazonbot|ccbot)/i;
+
+export function isBot(userAgent) {
+  return !!userAgent && BOT_UA_RE.test(userAgent);
+}

@@ -3,7 +3,7 @@ import { StaticPageSeo } from "@/components/Seo";
 import { Link } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/lib/api";
 import { COUNTRY_HUBS } from "@/data/countryHubs";
 import { HIDDEN_SOURCE_FILTER } from "@/hooks/useJobs";
 import { Globe } from "lucide-react";
@@ -13,15 +13,7 @@ function useHubCounts() {
   return useQuery({
     queryKey: ["hub-counts"],
     queryFn: async () => {
-      const countFor = async (q: string) => {
-        const { count } = await supabase
-          .from("jobs")
-          .select("id", { count: "exact", head: true })
-          .is("archived_at", null)
-          .or(HIDDEN_SOURCE_FILTER)
-          .ilike("location", `%${q}%`);
-        return count ?? 0;
-      };
+      const countFor=async(q:string)=>(await api<{totalCount:number}>(`/api/jobs?location=${encodeURIComponent(q)}&pageSize=1`)).totalCount;
       const countries = await Promise.all(
         COUNTRY_HUBS.map(async (h) => ({ ...h, count: await countFor(h.locationQuery) }))
       );

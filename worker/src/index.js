@@ -1,0 +1,1021 @@
+// Eplicant automation Worker (Cloudflare Workers + D1).
+//
+// Port of the active Supabase edge functions:
+//   - supabase/functions/fetch-jobs            (ATS boards only; legacy
+//     aggregators retired, Himalayas paused — neither is ported)
+//   - supabase/functions/archive-expired-listings
+//   - supabase/functions/cleanup-old-listings
+//   - supabase/functions/_shared/remote-check.ts
+//   - supabase/functions/_shared/indexnow.ts
+//
+// Schedule (worker/wrangler.toml):
+//   */15 * * * *  fetch one rotating slice of the ATS boards
+//   17 3 * * *    archive expired / non-remote, then clean up old listings
+//
+// Manual runs: POST /run?task=fetch|archive|cleanup|all&slice=0..3 with
+// `Authorization: Bearer <CRON_SECRET>` (or CRON_TOKEN). Fails closed when
+// neither secret is configured. GET / is a public health check.
+
+import {
+  GREENHOUSE_COMPANIES,
+  LEVER_COMPANIES,
+  ASHBY_COMPANIES,
+  BREEZY_COMPANIES,
+} from "./ats-companies.js";
+
+const SLICES = 4;
+const CONCURRENCY = 6;
+const FETCH_TIMEOUT_MS = 8000;
+const INSERT_BATCH = 50;
+const USER_AGENT = "EplicantBot/1.0 (+https://eplicant.com)";
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+async function timedFetch(input, init = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, {
+      ...init,
+      headers: { "User-Agent": USER_AGENT, ...(init.headers || {}) },
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/** Run tasks with bounded concurrency so ~85 board calls never stall a run. */
+async function mapLimit(items, limit, fn) {
+  const out = [];
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const item = items[cursor++];
+      try {
+        out.push(...(await fn(item)));
+      } catch (_e) {
+        // Individual board failures are logged inside fn.
+      }
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
+function strOrNull(v) {
+  return typeof v === "string" && v.trim() ? v : null;
+}
+
+/** Normalize a feed date to ISO 8601, or null when missing/unparseable. */
+function isoOrNull(v) {
+  if (v === null || v === undefined || v === "") return null;
+  const t = typeof v === "number" ? v : Date.parse(String(v));
+  if (!Number.isFinite(t)) return null;
+  const d = new Date(t);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+// Best-effort company logo for curated ATS boards. None of those public APIs
+// return a logo field, so guess the domain from the board slug and ask
+// Google's favicon service. Greenhouse slugs often carry a numeric suffix
+// (digitalocean98) and a few slugs are already domains (kraken.com).
+function atsCompanyLogo(slug) {
+  const base = String(slug).replace(/\d+$/, "") || String(slug);
+  const domain = base.includes(".") ? base : `${base}.com`;
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+}
+
+/** "Senior Programme Officer!" + id -> "senior-programme-officer-<id8>" */
+function jobSlug(title, id) {
+  const base =
+    String(title || "job")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 80)
+      .replace(/-+$/g, "") || "job";
+  return `${base}-${id.slice(0, 8)}`;
+}
+
+// ---------------------------------------------------------------------------
+// HTML -> readable plain text (ported from fetch-jobs)
+// ---------------------------------------------------------------------------
+
+const NAMED_ENTITIES = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "\u2013",
+  mdash: "\u2014", hellip: "\u2026", rsquo: "\u2019", lsquo: "\u2018",
+  ldquo: "\u201c", rdquo: "\u201d", bull: "\u2022", middot: "\u00b7", eacute: "\u00e9",
+};
+
+function codePoint(n) {
+  try {
+    return String.fromCodePoint(n);
+  } catch {
+    return "";
+  }
+}
+
+/** Decode numeric + common named HTML entities (twice for double-escaped feeds). */
+function decodeEntities(input) {
+  let out = input;
+  for (let pass = 0; pass < 2; pass++) {
+    out = out
+      .replace(/&#x([0-9a-f]+);/gi, (_m, h) => codePoint(parseInt(h, 16)))
+      .replace(/&#(\d+);/g, (_m, d) => codePoint(parseInt(d, 10)))
+      .replace(/&([a-z]+);/gi, (m, name) => NAMED_ENTITIES[String(name).toLowerCase()] ?? m);
+  }
+  return out;
+}
+
+function htmlToText(input) {
+  if (!input) return "";
+  // Feeds sometimes ship escaped markup (&lt;p&gt;) — decode before stripping.
+  let s = decodeEntities(String(input));
+  s = s
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|section|article|h[1-6]|tr|ul|ol|blockquote)>/gi, "\n\n")
+    .replace(/<li[^>]*>/gi, "\n\u2022 ")
+    .replace(/<\/(td|th)>/gi, " ")
+    .replace(/<[^>]+>/g, " ");
+  s = decodeEntities(s);
+  return s
+    .replace(/\r/g, "")
+    .replace(/[ \t\u00a0]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+// ---------------------------------------------------------------------------
+// Remote-only checks (ported from supabase/functions/_shared/remote-check.ts;
+// keep patterns in sync with OFFICE_REQUIRED_PATTERNS in src/lib/seo.ts)
+// ---------------------------------------------------------------------------
+
+const OFFICE_REQUIRED_PATTERNS = [
+  /\b(?:\d|one|two|three|four)\+?\s*(?:or more\s+)?days?\s+(?:a|per|each|every)\s+week\b[^.]{0,60}\b(?:offices?|on[- ]?site|in[- ]person)\b/i,
+  /\b(?:offices?|on[- ]?site|in[- ]person)\b[^.]{0,40}\b(?:\d|one|two|three|four)\+?\s*days?\s+(?:a|per|each|every)\s+week\b/i,
+  /\bat least\s+(?:\d|one|two|three|four)\s+days?\b[^.]{0,60}\boffice/i,
+  /\b(?:this|the)\s+(?:role|position|job)\s+is\s+(?:a\s+)?(?:hybrid|on[- ]?site|in[- ]office|office[- ]based)\b/i,
+  /\b(?:is|as)\s+a\s+hybrid\s+(?:role|position|job)\b/i,
+  /\b(?:must|required to|expected to|need to)\s+(?:be\s+able\s+to\s+)?(?:work|commute|be)\s+(?:from|in|into|at)\s+(?:the|our)\s+[^.]{0,30}\boffices?\b/i,
+  /\bin[- ]office\s+(?:\d|one|two|three|four)\s+days\b/i,
+];
+
+/** A match preceded by "not", "no", "never", "don't"… is the opposite. */
+const NEGATION_BEFORE = /\b(?:not|no|never|don't|dont|doesn't|won't|isn't|without)\s+(?:\w+\s+){0,2}$/i;
+
+function officeRequiredMatch(text) {
+  if (!text) return null;
+  for (const re of OFFICE_REQUIRED_PATTERNS) {
+    const global = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+    for (const m of text.matchAll(global)) {
+      const before = text.slice(Math.max(0, (m.index ?? 0) - 30), m.index ?? 0);
+      if (!NEGATION_BEFORE.test(before)) return m[0];
+    }
+  }
+  return null;
+}
+
+function toPlainText(html) {
+  if (!html) return "";
+  return String(html)
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function officeRequiredReason(job) {
+  return officeRequiredMatch(
+    `${job.location ?? ""} ${toPlainText(job.clean_description || job.description)}`
+  );
+}
+
+function isOfficeRequired(job) {
+  return officeRequiredReason(job) !== null;
+}
+
+// ---------------------------------------------------------------------------
+// IndexNow (ported from supabase/functions/_shared/indexnow.ts)
+// Key file: https://eplicant.com/8aac24519bd55434079e97180d8a080d.txt
+// (public/8aac24519bd55434079e97180d8a080d.txt). The key is public by design.
+// ---------------------------------------------------------------------------
+
+const INDEXNOW_HOST = "eplicant.com";
+const INDEXNOW_KEY = "8aac24519bd55434079e97180d8a080d";
+const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
+
+/** Submit URLs to IndexNow. Never throws. Returns HTTP status codes. */
+async function submitIndexNow(urls) {
+  const list = Array.from(
+    new Set(urls.filter((u) => typeof u === "string" && u.startsWith(`https://${INDEXNOW_HOST}/`)))
+  );
+  if (!list.length) return [];
+  const statuses = [];
+  for (let i = 0; i < list.length; i += 10000) {
+    const urlList = list.slice(i, i + 10000);
+    try {
+      const res = await timedFetch(INDEXNOW_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({
+          host: INDEXNOW_HOST,
+          key: INDEXNOW_KEY,
+          keyLocation: `https://${INDEXNOW_HOST}/${INDEXNOW_KEY}.txt`,
+          urlList,
+        }),
+      });
+      statuses.push(res.status);
+      console.log(`IndexNow: ${urlList.length} URLs -> HTTP ${res.status}`);
+    } catch (e) {
+      console.warn("IndexNow request failed:", e?.message || e);
+      statuses.push(0);
+    }
+  }
+  return statuses;
+}
+
+function jobUrl(job) {
+  return `https://${INDEXNOW_HOST}/job/${job.slug || job.id}`;
+}
+
+// ---------------------------------------------------------------------------
+// ATS board fetchers. Each returns normalized jobs:
+// { title, company, location, job_type, category, listing_type, description,
+//   url, source, external_id, posted_at, salary, tags[], company_logo,
+//   is_remote }
+// ---------------------------------------------------------------------------
+
+async function fetchGreenhouseBoards(companies) {
+  return mapLimit(companies, CONCURRENCY, async (c) => {
+    try {
+      const res = await timedFetch(
+        `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(c.slug)}/jobs?content=true`
+      );
+      if (!res.ok) {
+        console.log(`Greenhouse skip ${c.slug} (${res.status})`);
+        return [];
+      }
+      const data = await res.json();
+      return (data.jobs || [])
+        .filter((j) => j && j.id !== null && j.id !== undefined)
+        .map((j) => ({
+          title: j.title || "Untitled",
+          company: c.name,
+          location: strOrNull(j.location?.name) || "Remote",
+          job_type: null,
+          category: "jobs",
+          listing_type: "job",
+          description: j.content ? htmlToText(j.content) : null,
+          url: j.absolute_url || null,
+          source: "greenhouse",
+          external_id: `${c.slug}-${j.id}`,
+          posted_at: isoOrNull(j.updated_at),
+          salary: null,
+          tags: null,
+          company_logo: atsCompanyLogo(c.slug),
+          is_remote: false,
+        }));
+    } catch (e) {
+      console.log(`Greenhouse error ${c.slug}: ${e?.message || e}`);
+      return [];
+    }
+  });
+}
+
+async function fetchLeverBoards(companies) {
+  return mapLimit(companies, CONCURRENCY, async (c) => {
+    try {
+      const res = await timedFetch(
+        `https://api.lever.co/v0/postings/${encodeURIComponent(c.slug)}?mode=json`
+      );
+      if (!res.ok) {
+        console.log(`Lever skip ${c.slug} (${res.status})`);
+        return [];
+      }
+      const postings = await res.json();
+      if (!Array.isArray(postings)) return [];
+      return postings
+        .filter((j) => j && j.id !== null && j.id !== undefined)
+        .map((j) => ({
+          title: j.text || "Untitled",
+          company: c.name,
+          location: strOrNull(j.categories?.location) || "Remote",
+          job_type: strOrNull(j.categories?.commitment),
+          category: "jobs",
+          listing_type: "job",
+          description: j.descriptionPlain || (j.description ? htmlToText(j.description) : null),
+          url: j.hostedUrl || j.applyUrl || null,
+          source: "lever",
+          external_id: `${c.slug}-${j.id}`,
+          posted_at: isoOrNull(j.createdAt),
+          salary: null,
+          tags: j.categories?.team ? [String(j.categories.team)] : null,
+          company_logo: atsCompanyLogo(c.slug),
+          is_remote: /remote/i.test(j.workplaceType || j.categories?.location || ""),
+        }));
+    } catch (e) {
+      console.log(`Lever error ${c.slug}: ${e?.message || e}`);
+      return [];
+    }
+  });
+}
+
+async function fetchAshbyBoards(companies) {
+  return mapLimit(companies, CONCURRENCY, async (c) => {
+    try {
+      const res = await timedFetch(
+        `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(c.slug)}?includeCompensation=true`
+      );
+      if (!res.ok) {
+        console.log(`Ashby skip ${c.slug} (${res.status})`);
+        return [];
+      }
+      const data = await res.json();
+      return (data.jobs || [])
+        .filter((j) => j && j.id !== null && j.id !== undefined)
+        .map((j) => ({
+          title: j.title || "Untitled",
+          company: c.name,
+          location:
+            strOrNull(typeof j.location === "string" ? j.location : j.location?.name) || "Remote",
+          job_type: strOrNull(j.employmentType),
+          category: "jobs",
+          listing_type: "job",
+          description:
+            j.descriptionPlain || (j.descriptionHtml ? htmlToText(j.descriptionHtml) : null),
+          url: j.applyUrl || j.jobUrl || null,
+          source: "ashby",
+          external_id: `${c.slug}-${j.id}`,
+          posted_at: isoOrNull(j.publishedAt),
+          salary: strOrNull(j.compensation?.compensationTierSummary),
+          tags: j.department ? [String(j.department)] : null,
+          company_logo: atsCompanyLogo(c.slug),
+          is_remote: j.isRemote === true,
+        }));
+    } catch (e) {
+      console.log(`Ashby error ${c.slug}: ${e?.message || e}`);
+      return [];
+    }
+  });
+}
+
+// Breezy's /json board feed omits descriptions, so each posting page is
+// fetched: first the JobPosting JSON-LD block, then the rendered
+// <div class="description"> body as a fallback.
+function extractDescriptionDiv(html) {
+  const open = html.search(/<div[^>]*class="description"[^>]*>/i);
+  if (open === -1) return null;
+  const startTag = html.slice(open).match(/<div[^>]*class="description"[^>]*>/i);
+  if (!startTag) return null;
+  const i = open + startTag[0].length;
+  let depth = 1;
+  const tag = /<\/?div\b[^>]*>/gi;
+  tag.lastIndex = i;
+  let m;
+  while ((m = tag.exec(html))) {
+    depth += m[0].startsWith("</") ? -1 : 1;
+    if (depth === 0) return html.slice(i, m.index);
+  }
+  return null;
+}
+
+async function fetchBreezyDescription(url) {
+  try {
+    const res = await timedFetch(url);
+    if (!res.ok) return null;
+    const html = await res.text();
+    const blocks = html.match(
+      /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+    );
+    for (const block of blocks || []) {
+      const raw = block.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "");
+      try {
+        const parsed = JSON.parse(raw);
+        const nodes = Array.isArray(parsed) ? parsed : [parsed];
+        for (const n of nodes) {
+          if (n && n["@type"] === "JobPosting" && n.description) {
+            const text = htmlToText(String(n.description));
+            if (text.length >= 200) return text;
+          }
+        }
+      } catch (_e) {
+        // Ignore malformed JSON-LD blocks.
+      }
+    }
+    const div = extractDescriptionDiv(html);
+    if (div) {
+      const text = htmlToText(div);
+      if (text.length >= 200) return text;
+    }
+    return null;
+  } catch (_e) {
+    return null;
+  }
+}
+
+async function fetchBreezyBoards(companies) {
+  const jobs = await mapLimit(companies, CONCURRENCY, async (c) => {
+    try {
+      const res = await timedFetch(`https://${c.slug}.breezy.hr/json`);
+      if (!res.ok) {
+        console.log(`Breezy skip ${c.slug} (${res.status})`);
+        return [];
+      }
+      const postings = await res.json();
+      if (!Array.isArray(postings)) return [];
+      return postings
+        .filter((j) => j && j.id !== null && j.id !== undefined)
+        .map((j) => {
+          const loc = [j.location?.city, j.location?.country?.name].filter(Boolean).join(", ");
+          return {
+            title: j.name || j.position || "Untitled",
+            company: c.name,
+            location: j.location?.is_remote ? "Remote" : loc || "Remote",
+            job_type: strOrNull(j.type?.name),
+            category: "jobs",
+            listing_type: "job",
+            description: j.description ? htmlToText(j.description) : null,
+            url: j.url || null,
+            source: "breezy",
+            external_id: `${c.slug}-${j.id}`,
+            posted_at: isoOrNull(j.published_date || j.creation_date),
+            salary: null,
+            tags: j.department ? [String(j.department)] : null,
+            company_logo: atsCompanyLogo(c.slug),
+            is_remote: j.location?.is_remote === true,
+          };
+        });
+    } catch (e) {
+      console.log(`Breezy error ${c.slug}: ${e?.message || e}`);
+      return [];
+    }
+  });
+
+  // Hydrate thin descriptions from each posting page (bounded work per run).
+  const needsDetail = jobs
+    .filter((j) => j.url && (j.description || "").length < 200)
+    .slice(0, 250);
+  await mapLimit(needsDetail, CONCURRENCY, async (j) => {
+    const desc = await fetchBreezyDescription(j.url);
+    if (desc) j.description = desc;
+    return [];
+  });
+
+  return jobs;
+}
+
+// ---------------------------------------------------------------------------
+// fetch task: filter, quality-gate, insert into D1
+// ---------------------------------------------------------------------------
+
+const REMOTE_RE =
+  /\b(remote|work from home|work-from-home|home[- ]based|telecommut\w*|distributed team|anywhere in the world|fully remote|virtual position)\b/i;
+const NOT_REMOTE_RE = /\b(hybrid|on[- ]?site|onsite|in[- ]person|must relocate|relocation required)\b/i;
+
+const MAX_AGE_DAYS = 30;
+function isFresh(postedAt) {
+  if (!postedAt) return true; // Unknown date -> treated as new (as before).
+  const t = Date.parse(postedAt);
+  if (Number.isNaN(t)) return true;
+  return Date.now() - t <= MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/** Publishable = working link + readable content (>=200 chars, >=40 words) + fresh. */
+function isPublishable(j) {
+  const url = typeof j.url === "string" ? j.url.trim() : "";
+  const hasLink = /^https?:\/\//i.test(url) || /^mailto:/i.test(url);
+  const desc = typeof j.description === "string" ? j.description.trim() : "";
+  const words = desc.split(/\s+/).filter(Boolean).length;
+  return hasLink && desc.length >= 200 && words >= 40 && isFresh(j.posted_at);
+}
+
+const INSERT_SQL = `INSERT OR IGNORE INTO jobs
+  (id, title, company, location, job_type, category, description,
+   clean_description, apply_url, url, source, external_id, posted_at, salary,
+   tags, company_logo, is_remote, listing_type, slug, created_at, updated_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'job', ?, ?, ?)`;
+
+function insertStatement(db, job, nowIso) {
+  const id = crypto.randomUUID();
+  const slug = jobSlug(job.title, id);
+  const stmt = db.prepare(INSERT_SQL).bind(
+    id,
+    String(job.title).trim(),
+    String(job.company).trim(),
+    job.location || null,
+    job.job_type || null,
+    job.category || "jobs",
+    job.description || null,
+    job.description || null, // clean_description starts as the plain text
+    job.url,
+    job.url,
+    job.source,
+    job.external_id,
+    job.posted_at || null,
+    job.salary || null,
+    Array.isArray(job.tags) && job.tags.length ? JSON.stringify(job.tags) : null,
+    job.company_logo || null,
+    slug,
+    nowIso,
+    nowIso
+  );
+  return { stmt, id, slug };
+}
+
+async function fetchSlice(env, sliceIndex) {
+  const db = env.DB;
+  const nowIso = new Date().toISOString();
+  const slice = (list) => list.filter((_, i) => i % SLICES === sliceIndex);
+
+  let fetched = 0;
+  let processed = 0;
+  let inserted = 0;
+  let skipped = 0;
+  const newJobUrls = [];
+  const perSource = {};
+
+  const publish = async (label, jobs) => {
+    fetched += jobs.length;
+    const remote = jobs
+      .filter((j) => {
+        const haystack = `${j.title ?? ""} ${j.location ?? ""} ${j.job_type ?? ""} ${j.description ?? ""}`;
+        if (NOT_REMOTE_RE.test(`${j.title ?? ""} ${j.location ?? ""}`)) return false;
+        // "Remote" mentioned somewhere isn't enough: reject office-day roles.
+        if (isOfficeRequired(j)) return false;
+        return j.is_remote === true || REMOTE_RE.test(haystack);
+      })
+      .map((j) => ({ ...j, is_remote: true, listing_type: "job" }));
+
+    // Quality gate, then de-dupe within the batch on (source, external_id).
+    const seen = new Set();
+    const publishable = remote.filter(isPublishable).filter((j) => {
+      const key = `${j.source}\u0000${j.external_id}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+    const stats = {
+      fetched: jobs.length,
+      remote: remote.length,
+      publishable: publishable.length,
+      inserted: 0,
+    };
+    perSource[label] = stats;
+    console.log(
+      `${label}: fetched ${stats.fetched}, remote ${stats.remote}, publishable ${stats.publishable}`
+    );
+
+    for (let i = 0; i < publishable.length; i += INSERT_BATCH) {
+      const batch = publishable.slice(i, i + INSERT_BATCH);
+      processed += batch.length;
+      const rows = batch.map((j) => insertStatement(db, j, nowIso));
+      try {
+        // INSERT OR IGNORE + the partial unique index on
+        // (source, external_id): meta.changes is 1 only for genuinely new
+        // rows, which is exactly the set IndexNow needs.
+        const results = await db.batch(rows.map((r) => r.stmt));
+        results.forEach((r, idx) => {
+          if ((r?.meta?.changes ?? 0) > 0) {
+            inserted++;
+            stats.inserted++;
+            newJobUrls.push(jobUrl(rows[idx]));
+          }
+        });
+      } catch (e) {
+        // D1 batch is atomic; fall back to row-by-row so one bad row cannot
+        // lose the whole batch.
+        console.error(`Insert batch error (${label}), retrying singly:`, e?.message || e);
+        for (const row of rows) {
+          try {
+            const r = await row.stmt.run();
+            if ((r?.meta?.changes ?? 0) > 0) {
+              inserted++;
+              stats.inserted++;
+              newJobUrls.push(jobUrl(row));
+            }
+          } catch (err) {
+            skipped++;
+            console.error(`Insert error (${label}):`, err?.message || err);
+          }
+        }
+      }
+    }
+  };
+
+  console.log(`Fetching ATS slice ${sliceIndex + 1}/${SLICES}...`);
+  await publish("greenhouse", await fetchGreenhouseBoards(slice(GREENHOUSE_COMPANIES)));
+  await publish("lever", await fetchLeverBoards(slice(LEVER_COMPANIES)));
+  await publish("ashby", await fetchAshbyBoards(slice(ASHBY_COMPANIES)));
+  await publish("breezy", await fetchBreezyBoards(slice(BREEZY_COMPANIES)));
+  console.log(`Done: ${inserted} new, ${processed} processed, ${skipped} skipped (of ${fetched} fetched)`);
+
+  let indexnow = [];
+  if (newJobUrls.length) {
+    indexnow = await submitIndexNow([
+      ...newJobUrls,
+      "https://eplicant.com/",
+      "https://eplicant.com/remote-jobs",
+      "https://eplicant.com/jobs/in",
+    ]);
+  }
+
+  return {
+    success: true,
+    task: "fetch",
+    slice: sliceIndex,
+    fetched,
+    per_source: perSource,
+    processed,
+    inserted,
+    new_urls: newJobUrls.length,
+    skipped,
+    indexnow,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// archive task (port of archive-expired-listings)
+// ---------------------------------------------------------------------------
+
+async function archiveExpired(env) {
+  const db = env.DB;
+  const nowIso = new Date().toISOString();
+
+  // 1. Archive listings whose deadline has passed. date() normalizes both
+  // "2026-12-01" and full ISO timestamps stored in apply_before_date.
+  const { results: archived } = await db
+    .prepare(
+      `UPDATE jobs SET archived_at = ?, updated_at = ?
+       WHERE archived_at IS NULL
+         AND apply_before_date IS NOT NULL
+         AND date(apply_before_date) < date(?)
+       RETURNING id, slug`
+    )
+    .bind(nowIso, nowIso, nowIso)
+    .all();
+
+  // 1b. Remote-only board: archive live listings that actually need office
+  // days (hybrid / on-site / "2 days a week in our office"). Keyset paging
+  // keeps memory bounded however large the table grows.
+  const nonRemote = [];
+  let lastId = "";
+  for (;;) {
+    const { results: batch } = await db
+      .prepare(
+        `SELECT id, slug, title, location, description, clean_description
+         FROM jobs
+         WHERE archived_at IS NULL AND id > ?
+         ORDER BY id ASC
+         LIMIT 500`
+      )
+      .bind(lastId)
+      .all();
+    if (!batch.length) break;
+    lastId = batch[batch.length - 1].id;
+    for (const j of batch) {
+      const reason = officeRequiredReason(j);
+      if (reason) {
+        nonRemote.push({ id: j.id, slug: j.slug });
+        console.log(`not remote: ${j.slug} — "${reason.slice(0, 120)}"`);
+      }
+    }
+    if (batch.length < 500) break;
+  }
+
+  let archivedNotRemote = 0;
+  for (let i = 0; i < nonRemote.length; i += 50) {
+    const chunk = nonRemote.slice(i, i + 50);
+    const placeholders = chunk.map(() => "?").join(",");
+    const r = await db
+      .prepare(
+        `UPDATE jobs SET archived_at = ?, updated_at = ?
+         WHERE archived_at IS NULL AND id IN (${placeholders})`
+      )
+      .bind(nowIso, nowIso, ...chunk.map((j) => j.id))
+      .run();
+    archivedNotRemote += r?.meta?.changes ?? 0;
+  }
+  if (nonRemote.length) {
+    console.log(`Archived ${archivedNotRemote} listings that require office attendance`);
+  }
+
+  // Archived URLs return 410 Gone, so tell IndexNow now.
+  const goneUrls = [...archived, ...nonRemote].map(jobUrl);
+  const indexnow = goneUrls.length ? await submitIndexNow(goneUrls) : [];
+
+  // 2. Clear is_featured when featured_until has passed.
+  const { results: unfeatured } = await db
+    .prepare(
+      `UPDATE jobs SET is_featured = 0, updated_at = ?
+       WHERE is_featured = 1
+         AND featured_until IS NOT NULL
+         AND datetime(featured_until) < datetime(?)
+       RETURNING id`
+    )
+    .bind(nowIso, nowIso)
+    .all();
+
+  return {
+    success: true,
+    task: "archive",
+    archived: archived.length,
+    archived_not_remote: archivedNotRemote,
+    unfeatured: unfeatured.length,
+    indexnow,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// cleanup task (port of cleanup-old-listings)
+// ---------------------------------------------------------------------------
+
+async function deleteJobsWhere(db, conditionSql, params) {
+  const { results: candidates } = await db
+    .prepare(`SELECT id, slug FROM jobs WHERE ${conditionSql}`)
+    .bind(...params)
+    .all();
+  let deleted = 0;
+  const urls = [];
+  for (let i = 0; i < candidates.length; i += 50) {
+    const chunk = candidates.slice(i, i + 50);
+    const placeholders = chunk.map(() => "?").join(",");
+    const ids = chunk.map((j) => j.id);
+    // applications.job_id references jobs(id) with no ON DELETE CASCADE in
+    // 0001, so clear applications first or the delete would fail on FK.
+    await db
+      .prepare(`DELETE FROM applications WHERE job_id IN (${placeholders})`)
+      .bind(...ids)
+      .run();
+    const r = await db
+      .prepare(`DELETE FROM jobs WHERE id IN (${placeholders})`)
+      .bind(...ids)
+      .run();
+    deleted += r?.meta?.changes ?? 0;
+    urls.push(...chunk.map(jobUrl));
+  }
+  return { deleted, urls };
+}
+
+async function cleanupOld(env) {
+  const db = env.DB;
+  const nowIso = new Date().toISOString();
+  console.log(`Deleting expired listings (now ${nowIso})`);
+
+  // Three passes, as before: (1) created >15 days ago with no deadline,
+  // (2) deadline already passed, (3) posted >30 days ago with no deadline
+  // (stale ATS imports). Sequential so the passes cannot double-count.
+  // datetime() handles both CURRENT_TIMESTAMP ("YYYY-MM-DD HH:MM:SS") and
+  // ISO ("YYYY-MM-DDTHH:MM:SSZ") values, which do not compare correctly as
+  // raw strings.
+  const byAge = await deleteJobsWhere(
+    db,
+    "apply_before_date IS NULL AND datetime(created_at) < datetime(?, '-15 days')",
+    [nowIso]
+  );
+  const byDeadline = await deleteJobsWhere(
+    db,
+    "apply_before_date IS NOT NULL AND date(apply_before_date) < date(?)",
+    [nowIso]
+  );
+  const byPosted = await deleteJobsWhere(
+    db,
+    "apply_before_date IS NULL AND posted_at IS NOT NULL AND datetime(posted_at) < datetime(?, '-30 days')",
+    [nowIso]
+  );
+
+  const deleted = byAge.deleted + byDeadline.deleted + byPosted.deleted;
+  console.log(
+    `Deleted ${deleted} old listings (${byAge.deleted} by age, ${byDeadline.deleted} by deadline, ${byPosted.deleted} by posted date)`
+  );
+
+  const goneUrls = [...byAge.urls, ...byDeadline.urls, ...byPosted.urls];
+  const indexnow = goneUrls.length ? await submitIndexNow(goneUrls) : [];
+
+  return {
+    success: true,
+    task: "cleanup",
+    deleted,
+    by_age: byAge.deleted,
+    by_deadline: byDeadline.deleted,
+    by_posted: byPosted.deleted,
+    indexnow,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Run logging (best-effort; never breaks the task it records)
+// ---------------------------------------------------------------------------
+
+async function logRun(env, entry) {
+  if (!env.DB) return;
+  try {
+    await env.DB.prepare(
+      `INSERT INTO automation_runs
+         (id, task, slice, status, started_at, finished_at, duration_ms, summary, error)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+      .bind(
+        crypto.randomUUID(),
+        entry.task,
+        entry.slice ?? null,
+        entry.status,
+        entry.startedAt,
+        entry.finishedAt,
+        entry.durationMs,
+        entry.summary ? JSON.stringify(entry.summary).slice(0, 8000) : null,
+        entry.error ? String(entry.error).slice(0, 1000) : null
+      )
+      .run();
+  } catch (e) {
+    // Table may not exist yet (migration 0002 not applied) — logging is
+    // best-effort and must never fail the actual automation.
+    console.warn("automation_runs log failed:", e?.message || e);
+  }
+}
+
+async function runTask(env, task, sliceIndex) {
+  const startedAt = new Date();
+  try {
+    let result;
+    if (task === "fetch") result = await fetchSlice(env, sliceIndex);
+    else if (task === "archive") result = await archiveExpired(env);
+    else if (task === "cleanup") result = await cleanupOld(env);
+    else throw new Error(`Unknown task: ${task}`);
+    const finishedAt = new Date();
+    await logRun(env, {
+      task,
+      slice: task === "fetch" ? sliceIndex : null,
+      status: "ok",
+      startedAt: startedAt.toISOString(),
+      finishedAt: finishedAt.toISOString(),
+      durationMs: finishedAt - startedAt,
+      summary: result,
+    });
+    return result;
+  } catch (e) {
+    const finishedAt = new Date();
+    await logRun(env, {
+      task,
+      slice: task === "fetch" ? sliceIndex : null,
+      status: "error",
+      startedAt: startedAt.toISOString(),
+      finishedAt: finishedAt.toISOString(),
+      durationMs: finishedAt - startedAt,
+      error: e?.message || String(e),
+    });
+    throw e;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Auth: Bearer CRON_SECRET or CRON_TOKEN, timing-safe, fail closed
+// ---------------------------------------------------------------------------
+
+async function sha256Bytes(text) {
+  return new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))
+  );
+}
+
+/** Constant-time compare of two equal-length byte arrays (hashes). */
+function timingSafeEqual(a, b) {
+  let diff = a.length ^ b.length;
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  return diff === 0;
+}
+
+async function isAuthorized(request, env) {
+  const configured = [env.CRON_SECRET, env.CRON_TOKEN].filter(
+    (v) => typeof v === "string" && v.length > 0
+  );
+  if (!configured.length) return { ok: false, status: 503, error: "Cron secret not configured" };
+
+  const header = request.headers.get("Authorization") || "";
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  if (!match) return { ok: false, status: 401, error: "Unauthorized" };
+
+  // Compare SHA-256 digests so neither length nor prefix leaks via timing.
+  const candidate = await sha256Bytes(match[1].trim());
+  let ok = false;
+  for (const secret of configured) {
+    if (timingSafeEqual(candidate, await sha256Bytes(secret))) ok = true;
+  }
+  return ok ? { ok: true } : { ok: false, status: 401, error: "Unauthorized" };
+}
+
+// ---------------------------------------------------------------------------
+// Handlers
+// ---------------------------------------------------------------------------
+
+function sliceForTime(date) {
+  return Math.floor(date.getUTCMinutes() / 15) % SLICES;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    if (path === "/" || path === "/health") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: "Method not allowed" }, 405);
+      }
+      let db = "not configured";
+      if (env.DB) {
+        try {
+          await env.DB.prepare("SELECT 1 AS ok").first();
+          db = "ok";
+        } catch (e) {
+          db = `error: ${e?.message || e}`;
+        }
+      }
+      const ok = db === "ok";
+      return json(
+        {
+          ok,
+          service: "eplicant-cron",
+          db,
+          time: new Date().toISOString(),
+          tasks: ["fetch", "archive", "cleanup", "all"],
+          crons: ["*/15 * * * *", "17 3 * * *"],
+        },
+        ok ? 200 : 503
+      );
+    }
+
+    if (path === "/run") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      if (!env.DB) return json({ error: "Database not configured" }, 503);
+
+      const auth = await isAuthorized(request, env);
+      if (!auth.ok) {
+        const res = json({ error: auth.error }, auth.status);
+        if (auth.status === 401) res.headers.set("WWW-Authenticate", "Bearer");
+        return res;
+      }
+
+      const task = (url.searchParams.get("task") || "fetch").toLowerCase();
+      if (!["fetch", "archive", "cleanup", "all"].includes(task)) {
+        return json({ error: "task must be fetch, archive, cleanup or all" }, 400);
+      }
+
+      let sliceIndex = sliceForTime(new Date());
+      const sliceParam = url.searchParams.get("slice");
+      if (sliceParam !== null) {
+        const n = Number(sliceParam);
+        if (!Number.isInteger(n) || n < 0 || n >= SLICES) {
+          return json({ error: `slice must be an integer 0-${SLICES - 1}` }, 400);
+        }
+        sliceIndex = n;
+      }
+
+      try {
+        if (task === "all") {
+          const results = {};
+          results.fetch = await runTask(env, "fetch", sliceIndex);
+          results.archive = await runTask(env, "archive");
+          results.cleanup = await runTask(env, "cleanup");
+          return json({ success: true, task: "all", slice: sliceIndex, results });
+        }
+        return json(await runTask(env, task, sliceIndex));
+      } catch (e) {
+        console.error(`Task ${task} failed:`, e?.message || e);
+        return json({ success: false, task, error: e?.message || String(e) }, 500);
+      }
+    }
+
+    return json({ error: "Not found" }, 404);
+  },
+
+  async scheduled(event, env, _ctx) {
+    try {
+      if (event.cron === "17 3 * * *") {
+        await runTask(env, "archive");
+        await runTask(env, "cleanup");
+      } else {
+        // "*/15 * * * *": rotating slice from the scheduled minute, so the
+        // four slices cover every board once an hour.
+        const when = event.scheduledTime ? new Date(event.scheduledTime) : new Date();
+        await runTask(env, "fetch", sliceForTime(when));
+      }
+    } catch (e) {
+      console.error(`Scheduled ${event.cron} failed:`, e?.message || e);
+    }
+  },
+};

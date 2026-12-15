@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Cloudflare local/deploy artefacts
+.dev.vars
+.wrangler
+deploy-package/
+*.zip

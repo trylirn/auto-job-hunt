@@ -1,0 +1,24 @@
+# Eplicant automation Worker: ATS job fetch + archive/cleanup against D1.
+# Deploy from this directory:  npx wrangler deploy
+# Set the manual-run secret (never commit its value):
+#   npx wrangler secret put CRON_SECRET
+name = "eplicant-cron"
+main = "src/index.js"
+compatibility_date = "2026-12-15"
+workers_dev = true
+
+[observability]
+enabled = true
+
+# Every 15 minutes fetch one rotating slice of the ATS boards (4 slices =
+# every board once an hour); daily at 03:17 UTC archive + clean up.
+[triggers]
+crons = ["*/15 * * * *", "17 3 * * *"]
+
+# Same D1 database as the Pages project (root wrangler.toml). Replace the id
+# with the real one after `wrangler d1 create eplicant-db`, in both files.
+[[d1_databases]]
+binding = "DB"
+database_name = "eplicant-db"
+database_id = "REPLACE_AFTER_D1_CREATE"
+migrations_dir = "../migrations"

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/lib/api";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { REMOTE_CATEGORIES, getRemoteCategory } from "@/data/remoteCategories";
@@ -16,18 +16,7 @@ interface MiniJob { id: string; slug: string | null; title: string; company: str
 function useCategoryJobs(terms: string[]) {
   return useQuery({
     queryKey: ["category-jobs", terms],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("jobs")
-        .select("id,slug,title,company,salary")
-        .is("archived_at", null)
-        .or("source.is.null,source.neq.himalayas")
-        .or(terms.map((t) => `title.ilike.%${t}%`).join(","))
-        .order("created_at", { ascending: false })
-        .limit(30);
-      if (error) throw error;
-      return (data ?? []) as MiniJob[];
-    },
+    queryFn: async () => (await api<{jobs:MiniJob[]}>(`/api/jobs?titleAny=${encodeURIComponent(terms.join("|"))}&pageSize=30&sortBy=created_at`)).jobs,
     staleTime: 5 * 60 * 1000,
   });
 }
