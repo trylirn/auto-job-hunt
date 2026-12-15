@@ -388,12 +388,15 @@ export function isOfficeRequired(text: string | null | undefined): boolean {
 
 /* -------------------------------------------------------------- Job pages */
 
-/** Job pages with less plain text than this are noindexed as too thin
- * (fetch-jobs already rejects descriptions under ~200 characters of HTML). */
-export const MIN_JOB_DESCRIPTION_CHARS = 150;
+/** Job pages with less plain description text than this are noindexed as
+ * too thin: ~1200 chars (~200 words) + the shared apply/eligibility/safety
+ * guidance on the template keeps indexable job pages substantive (>500
+ * main words) without boilerplate drowning the employer's own text. */
+export const MIN_JOB_DESCRIPTION_CHARS = 1200;
 
-/** Blog posts with less plain text than this are noindexed + left out of the sitemap. */
-export const MIN_POST_CHARS = 300;
+/** Blog posts with less plain text than this (~400 words; the article
+ * template adds shared guidance) are noindexed + left out of the sitemap. */
+export const MIN_POST_CHARS = 2400;
 
 export interface JobSeoInput {
   id: string;

@@ -7,6 +7,9 @@ import { useArticles, readingTime } from "@/hooks/useArticles";
 import { breadcrumbJsonLd, buildMeta, itemListJsonLd } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
+import { BLOG_INDEX_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
+import { GUIDES } from "@/data/guides";
 
 export function formatDate(d: string | null) {
   if (!d) return "";
@@ -198,6 +201,20 @@ const Blog = () => {
             ))}
           </div>
         )}
+        <section className="mt-12" aria-labelledby="blog-guides">
+          <h2 id="blog-guides" className="font-display text-2xl">Guides</h2>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {GUIDES.map((g) => (
+              <li key={g.slug}>
+                <Link to={`/guides/${g.slug}`} className="font-medium text-primary hover:underline">
+                  {g.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <ContentSections sections={BLOG_INDEX_GUIDE} className="mt-12" />
         <div className="mt-12"><NewsletterSignup id="blog-newsletter" /></div>
       </div>
     </Layout>

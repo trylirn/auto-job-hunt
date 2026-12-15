@@ -14,6 +14,8 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api";
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
+import { SUBMIT_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
 
 const schema = z.object({
   title: z.string().trim().min(3, "Job title is too short").max(200),
@@ -327,6 +329,8 @@ const Submit = () => {
             </aside>
           </div>
         )}
+
+        <ContentSections sections={SUBMIT_GUIDE} className="mt-14" />
       </div>
     </Layout>
   );

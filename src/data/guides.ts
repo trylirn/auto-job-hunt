@@ -74,6 +74,12 @@ export const GUIDES: Guide[] = [
           "Pick a few fields you are qualified for, check for new listings each morning, and apply to roles you can verify on the employer's own site. A small number of well-researched applications to real companies will get you further than dozens of quick ones sent to listings you can't trace.",
         ],
       },
+      {
+        heading: "Keep a record of where you applied",
+        paragraphs: [
+          "A simple tracker — company, role, date, eligibility, link and status — protects you twice. It stops duplicate applications, and it makes a suspicious message easy to spot: if a 'recruiter' contacts you about a role you never applied to, or from an address that does not match the company you applied to, treat it as a scam until proven otherwise. Note the eligibility label too, so you can see which countries and regions are actually producing replies for your field and focus your effort there.",
+        ],
+      },
     ],
     related: [
       { label: "Remote job interview tips", to: "/guides/remote-job-interview-tips" },
@@ -145,6 +151,13 @@ export const GUIDES: Guide[] = [
           "Send a short thank-you email within a day. Mention one thing you discussed and restate why you are interested. It is a small piece of written communication, which is exactly the skill remote employers are looking for.",
         ],
       },
+      {
+        heading: "Show eligibility and overlap early",
+        paragraphs: [
+          "Remote interviews quietly test logistics as well as skill. State where you live, your time zone and the hours you can overlap with the team early in the process, ideally in your application and again when scheduling, so nobody discovers an eligibility problem at offer stage. If the role is limited to named countries or a region, confirm you are inside it; if eligibility was not stated in the listing, ask politely which locations the company can hire in. That question signals professionalism, not doubt, and it protects you from completing several interview rounds for a role you cannot legally be hired into.",
+          "Prepare one example of asynchronous work in depth: a decision you documented, a handover you wrote, or a project you moved forward while teammates were offline. Remote employers are listening for written clarity, ownership without supervision and realistic communication habits. End the process the way you would work in the job — a concise written follow-up, delivered when you said it would be, that summarises what you discussed and what you would do first.",
+        ],
+      },
     ],
     related: [
       { label: "Working across time zones", to: "/guides/working-across-time-zones" },
@@ -209,6 +222,13 @@ export const GUIDES: Guide[] = [
           "Remote listings get many applicants, so a generic CV is easy to pass over. Spend ten minutes per application adjusting your summary and reordering bullets so the most relevant experience comes first. Keep it to one or two pages.",
         ],
       },
+      {
+        heading: "State eligibility before they have to ask",
+        paragraphs: [
+          "Put your country and time zone near the top of the CV, and make sure they match the eligibility of every role you apply to. A worldwide role, a region role and a single-country role are three different competitions: applying outside the named area usually ends in an automatic rejection, however strong the CV is. If a listing does not state eligibility, a one-line note in your cover message — where you live, your overlap hours, and that you can be employed there — removes the recruiter's biggest uncertainty before they open the attachment.",
+          "Finally, proofread like a remote worker. Your CV is the first sample of the written communication the team will rely on every day, so inconsistent dates, vague bullets and typos argue against you twice. Read it aloud, check that every claim has evidence behind it, and keep a master version with all your results so tailoring each application takes minutes rather than an evening. A short, accurate, eligibility-clear CV beats a long generic one in every remote hiring process.",
+        ],
+      },
     ],
     related: [
       { label: "Remote job interview tips", to: "/guides/remote-job-interview-tips" },
@@ -270,6 +290,13 @@ export const GUIDES: Guide[] = [
           "Many remote roles pay in US dollars, euros or pounds. Ask which currency you will be paid in, how often, and who pays transfer fees. Exchange rate swings can change your real income over a year.",
         ],
       },
+      {
+        heading: "Eligibility changes the salary conversation",
+        paragraphs: [
+          "The same title can carry very different pay depending on who may apply. A role open worldwide competes for candidates in every labour market and is often priced against a global or regional band, while a single-country role is priced against that country's market and its payroll costs. When you compare published ranges, compare like with like: same family, same level, and similar eligibility. A range that looks low beside a worldwide listing may be normal for the country band you fall into, and a range that looks generous may assume a high-cost location you do not live in.",
+          "Use live data rather than memory. Salary insights built from ranges employers publish on current listings show what the market is offering today, including how many listings sit behind each figure. Quote a range, not a single number, set the bottom at a figure you would happily accept, and ask which location band applies to you and how it is reviewed. Evidence plus clarity negotiates better than a confident guess.",
+        ],
+      },
     ],
     related: [
       { label: "Remote salary insights", to: "/tools" },
@@ -326,6 +353,14 @@ export const GUIDES: Guide[] = [
         heading: "Tools that help",
         paragraphs: [
           "A world clock in your calendar, scheduled messages so you don't wake colleagues, and a shared document for decisions make cross-time-zone work much easier. Most teams already have these tools; using them consistently is what makes the difference.",
+        ],
+      },
+      {
+        heading: "Time zones start before you are hired",
+        paragraphs: [
+          "Eligibility labels often encode a time-zone requirement. A role open to a named region usually exists because the team needs overlap with customers or colleagues there, while a worldwide role may be genuinely asynchronous or may still expect a few shared hours that the listing should state. Before applying, work out what the overlap would mean for your actual day: a 'flexible' role that needs you online until midnight your time is not flexible in any sense that matters, and discovering that after an offer wastes everyone's effort.",
+          "Say your location, time zone and realistic overlap hours in your application, and ask about meeting rhythms during interviews: which hours the team shares, how decisions are documented for people who were asleep, and whether early or late calls rotate. Employers who answer clearly have usually built a healthy distributed culture; employers who cannot describe their own overlap expectations often rely on whoever happens to be online, which quietly penalises the people furthest from headquarters.",
+          "Once hired, revisit the arrangement after your first month. Daylight-saving changes shift overlap by an hour twice a year for many teams, projects change who you work with most, and a handover habit that suited one team may need adjusting for another. Small, explicit agreements about hours, response times and emergencies prevent the slow drift into always-on work that burns remote employees out.",
         ],
       },
     ],

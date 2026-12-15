@@ -68,6 +68,9 @@ export function StaticPageSeo({ path, jsonLd }: { path: string; jsonLd?: unknown
     description: route?.description ?? "",
     path,
     rawTitle: !route,
+    // Non-indexable static routes (contact/terms/privacy): noindex,follow,
+    // matching the middleware and their absence from the sitemap.
+    noindex: route ? !route.indexable : false,
   });
   return <Seo {...meta} jsonLd={jsonLd} />;
 }

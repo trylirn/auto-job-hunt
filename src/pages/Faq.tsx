@@ -4,6 +4,8 @@ import { Seo } from "@/components/Seo";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { EligibilityBadge } from "@/components/JobRow";
 import { HOME_FAQS } from "@/data/homeFaqs";
+import { FAQ_EXTRA, FAQ_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
 import { buildMeta, breadcrumbJsonLd, faqJsonLd } from "@/lib/seo";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
@@ -19,7 +21,7 @@ const Faq = () => {
     <Layout>
       <Seo {...meta} jsonLd={[
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "FAQ", path: "/faq" }]),
-        faqJsonLd(HOME_FAQS),
+        faqJsonLd([...HOME_FAQS, ...FAQ_EXTRA]),
       ]} />
       <div className="container max-w-[720px] py-10 md:py-14">
         <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
@@ -45,8 +47,10 @@ const Faq = () => {
           </ul>
         </section>
 
+        <ContentSections sections={FAQ_GUIDE} className="mt-8" />
+
         <Accordion type="single" collapsible defaultValue={HOME_FAQS[0].question} className="mt-6 w-full">
-          {HOME_FAQS.map((faq) => (
+          {[...HOME_FAQS, ...FAQ_EXTRA].map((faq) => (
             <AccordionItem key={faq.question} value={faq.question}>
               <AccordionTrigger className="text-left text-[1.0625rem] font-semibold text-ink">
                 {faq.question}

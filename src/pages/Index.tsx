@@ -12,6 +12,8 @@ import { buildMeta, faqJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/s
 import { getStaticRoute } from "@/lib/routes";
 import { slugify } from "@/lib/locationLabel";
 import { HOME_FAQS } from "@/data/homeFaqs";
+import { HOME_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
 import { HOME_LOCATION_SLUGS, HOME_REMOTE_CATEGORY_SLUGS, HOME_TOP_COMPANIES } from "@/data/homeInternalLinks";
 import { COUNTRY_HUBS } from "@/data/countryHubs";
@@ -230,6 +232,10 @@ const Index = () => {
       <div className="container pb-4">
         <NewsletterSignup id="home-newsletter" />
       </div>
+
+      <section className="container py-6 md:py-8">
+        <ContentSections sections={HOME_GUIDE} />
+      </section>
 
       {/* FAQ */}
       <section className="container py-10 md:py-12" aria-labelledby="home-faq">

@@ -11,6 +11,8 @@ import { useCompanies, type CompanySummary } from "@/hooks/useJobs";
 import { buildMeta, breadcrumbJsonLd, HUB_MIN_JOBS } from "@/lib/seo";
 import { slugify } from "@/lib/locationLabel";
 import { cn } from "@/lib/utils";
+import { COMPANIES_INDEX_GUIDE, COMPANY_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
 
 function CompanyTile({ co }: { co: CompanySummary }) {
   const cats = (co.categories ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 3);
@@ -127,6 +129,8 @@ export const Companies = () => {
             </>
           )}
         </div>
+
+        <ContentSections sections={COMPANIES_INDEX_GUIDE} className="mt-12" />
       </div>
     </Layout>
   );
@@ -191,6 +195,14 @@ export const CompanyPage = () => {
           <div className="mt-8">
             <NewsletterSignup id="company-newsletter" />
           </div>
+        )}
+
+        {co && (
+          <ContentSections
+            sections={COMPANY_GUIDE}
+            vars={{ company: co.company, count: co.jobs.toLocaleString() }}
+            className="mt-12"
+          />
         )}
 
         {others.length > 0 && (

@@ -10,6 +10,8 @@ import { JobPagination } from "@/components/JobPagination";
 import { useJobs } from "@/hooks/useJobs";
 import { COUNTRY_HUBS, getCountryHubBySlug, hubHeading, LEGACY_CITY_REDIRECTS } from "@/data/countryHubs";
 import { Briefcase, MapPin } from "lucide-react";
+import { COUNTRY_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
 
 const SITE = "https://eplicant.com";
 
@@ -181,6 +183,13 @@ export default function LocationPage() {
           </div>
         )}
       </main>
+
+      <section className="container py-8 md:py-12">
+        <ContentSections
+          sections={COUNTRY_GUIDE}
+          vars={{ name: hub.displayName, count: (data?.totalCount ?? 0).toLocaleString() }}
+        />
+      </section>
 
       <section className="border-t bg-card">
         <div className="container py-8 md:py-12">

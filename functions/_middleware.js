@@ -14,7 +14,7 @@
 import {
   STATIC_ROUTES, COUNTRY_HUBS, LEGACY_CITY_REDIRECTS, REMOTE_CATEGORIES,
   GUIDES, HOME_FAQS, HOME_REMOTE_CATEGORY_SLUGS, HOME_LOCATION_SLUGS,
-  HOME_TOP_COMPANIES,
+  HOME_TOP_COMPANIES, PAGE_CONTENT,
 } from "./_shared/seo-data.js";
 import { esc, safeJson, sanitizeHtml, markdownToHtml, stripHtml } from "./_shared/html.js";
 import {
@@ -48,29 +48,8 @@ export function companySlug(name) {
 }
 const companyPath = (name) => `/companies/${companySlug(name)}`;
 
-const FAQ_ENTRIES = [
-  ...HOME_FAQS,
-  {
-    question: "How do I apply for a job on Eplicant?",
-    answer: "Open a listing and use its apply link — applications go directly to the employer on their own site or applicant tracking system. Eplicant does not charge job seekers and you never need an account to apply.",
-  },
-  {
-    question: "Are all jobs on Eplicant fully remote?",
-    answer: "Yes. Eplicant is a remote-only board: hybrid and on-site roles are excluded. Some remote roles still limit where you can live for tax or legal reasons, so check the location note on each listing before applying.",
-  },
-  {
-    question: "How can I post a remote job?",
-    answer: "Use the Post a remote job page at eplicant.com/submit. Posting is free and no account is required; listings must be for a fully remote role.",
-  },
-  {
-    question: "How often are new remote jobs added?",
-    answer: "New fully remote roles are added every day from employer career pages. The weekly newsletter at eplicant.com/newsletter sends a digest of recent listings.",
-  },
-  {
-    question: "A listing looks wrong or has closed. What should I do?",
-    answer: "Closed listings are removed and their pages return a 'no longer available' notice. If a live listing looks incorrect or misleading, contact the team via eplicant.com/contact.",
-  },
-];
+// Same entries React renders on /faq (src/data/homeFaqs.ts + pageContent.ts).
+const FAQ_ENTRIES = [...HOME_FAQS, ...PAGE_CONTENT.FAQ_EXTRA];
 
 const hubBySlug = new Map(COUNTRY_HUBS.map((h) => [h.slug, h]));
 const categoryBySlug = new Map(REMOTE_CATEGORIES.map((c) => [c.slug, c]));
@@ -387,6 +366,28 @@ function faqHtml(faqs) {
     .join("")}</dl>`;
 }
 
+/** Fill {key} placeholders in shared page copy (src/data/pageContent.ts). */
+function fill(value, vars) {
+  if (typeof value === "string") return value.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+  if (Array.isArray(value)) return value.map((v) => fill(v, vars));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v, vars)]));
+  }
+  return value;
+}
+
+/** Render shared content sections exactly as the React pages render them. */
+function sectionsHtml(sections, vars = {}) {
+  return fill(sections, vars)
+    .map(
+      (sec) =>
+        `<section><h2>${esc(sec.heading)}</h2>${sec.paragraphs.map((t) => `<p>${esc(t)}</p>`).join("")}${
+          sec.list ? `<ul>${sec.list.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>` : ""
+        }</section>`
+    )
+    .join("\n");
+}
+
 function goneHtml(path) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">
@@ -496,8 +497,8 @@ async function resolve(env, url, bot) {
       meta,
       jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(HOME_FAQS)],
       body: async () =>
-        pageShell(`<h1>Remote jobs you can do from anywhere</h1>
-<p>Engineering, design, marketing, support, operations, finance and more — fully remote roles only, updated daily. No commute, no relocation. ${data ? `${data.total.toLocaleString("en-US")} live remote jobs.` : ""}</p>
+        pageShell(`<h1>Remote jobs you can actually apply to</h1>
+<p>Eplicant collects live fully remote roles from employers' own hiring systems and labels every one by who can apply: worldwide, a named region, or a named country. No guesswork, no stale posts. ${data ? `${data.total.toLocaleString("en-US")} live remote jobs.` : ""}</p>
 <h2>Latest remote jobs</h2>
 ${jobList(data?.rows ?? [])}
 ${pager("/", page, data?.totalPages ?? 1)}
@@ -508,6 +509,7 @@ ${pager("/", page, data?.totalPages ?? 1)}
 <h2>Top companies hiring remotely</h2>
 <ul>${HOME_TOP_COMPANIES.map((name) => `<li><a href="${liveCompanyNames.has(name) ? companyPath(name) : "/companies"}">${esc(name)}</a></li>`).join("")}</ul>
 <p><a href="/companies">All companies hiring remotely</a> · <a href="/faq">Frequently asked questions</a></p>
+${sectionsHtml(PAGE_CONTENT.HOME_GUIDE)}
 ${faqHtml(HOME_FAQS)}`),
     };
   }
@@ -524,7 +526,8 @@ ${faqHtml(HOME_FAQS)}`),
         body: async () =>
           pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"]])}
 <h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>
-<ul>${COUNTRY_HUBS.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>`),
+<ul>${COUNTRY_HUBS.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>
+${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`),
       };
     }
     if (parts.length === 3) {
@@ -561,7 +564,8 @@ ${pager(hubPath, page, data.totalPages)}
 <ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a></li>`).join("")}</ul>
 <p><a href="/companies">Companies hiring remotely</a></p>
 <h2>Other locations</h2>
-<ul>${COUNTRY_HUBS.filter((h) => h.slug !== hub.slug).slice(0, 12).map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.name)}</a></li>`).join("")}</ul>`),
+<ul>${COUNTRY_HUBS.filter((h) => h.slug !== hub.slug).slice(0, 12).map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.name)}</a></li>`).join("")}</ul>
+${sectionsHtml(PAGE_CONTENT.COUNTRY_GUIDE, { name: hub.name, count: data.total.toLocaleString("en-US") })}`),
       };
     }
     return notFound(path);
@@ -579,7 +583,8 @@ ${pager(hubPath, page, data.totalPages)}
         body: async () =>
           pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"]])}
 <h1>Remote jobs by type</h1><p>Pick a field to see live remote roles, typical pay and advice on getting hired.</p>
-<ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a> — ${esc(c.metaDescription)}</li>`).join("")}</ul>`),
+<ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a> — ${esc(c.metaDescription)}</li>`).join("")}</ul>
+${sectionsHtml(PAGE_CONTENT.CATEGORIES_INDEX_GUIDE)}`),
       };
     }
     const cat = parts.length === 2 ? categoryBySlug.get(parts[1]) : undefined;
@@ -628,6 +633,7 @@ ${topCompanies.length ? `<h2>Companies hiring remote ${esc(cat.name.toLowerCase(
 <ul>${cat.skills.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
 <h2>Tips for getting hired</h2>
 <ul>${cat.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+${sectionsHtml(PAGE_CONTENT.CATEGORY_GUIDE, { name: cat.name.toLowerCase(), count: data.total.toLocaleString("en-US") })}
 ${faqHtml(cat.faqs)}
 <h2>Other fields</h2>
 <ul>${REMOTE_CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => `<li><a href="/remote-jobs/${c.slug}">${esc(c.metaTitle)}</a></li>`).join("")}</ul>`);
@@ -671,7 +677,8 @@ ${pager("/companies", page, totalPages)}
 <h2>Remote jobs by type</h2>
 <ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a></li>`).join("")}</ul>
 <h2>Remote jobs by country</h2>
-<p><a href="/jobs/in">Browse remote jobs by the country you can work from</a></p>`),
+<p><a href="/jobs/in">Browse remote jobs by the country you can work from</a></p>
+${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`),
       };
     }
     if (parts.length !== 2) return notFound(path);
@@ -722,7 +729,8 @@ ${jobList(data.rows)}
 ${pager(cPath, page, data.totalPages)}
 <h2>More remote jobs</h2>
 <ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a></li>`).join("")}</ul>
-<p><a href="/companies">All companies hiring remotely</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/">All remote jobs</a></p>`),
+<p><a href="/companies">All companies hiring remotely</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/">All remote jobs</a></p>
+${sectionsHtml(PAGE_CONTENT.COMPANY_GUIDE, { company: found.company, count: data.total.toLocaleString("en-US") })}`),
     };
   }
 
@@ -743,6 +751,7 @@ ${pager(cPath, page, data.totalPages)}
       body: async () =>
         pageShell(`${crumbs([["/", "Home"], ["/faq", "FAQ"]])}
 <h1>Frequently asked questions</h1>
+${sectionsHtml(PAGE_CONTENT.FAQ_GUIDE)}
 ${faqHtml(FAQ_ENTRIES)}
 <p><a href="/">Browse remote jobs</a> · <a href="/remote-jobs">Jobs by type</a> · <a href="/companies">Companies hiring</a> · <a href="/submit">Post a remote job</a> · <a href="/newsletter">Newsletter</a></p>`),
     };
@@ -795,7 +804,8 @@ ${guide.sections
           const posts = await listPosts(env);
           return pageShell(`<h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>
 <ul>${posts.map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a>${p.excerpt ? ` — ${esc(p.excerpt)}` : ""}</li>`).join("\n")}</ul>
-<h2>Guides</h2><ul>${GUIDES.map((g) => `<li><a href="/guides/${g.slug}">${esc(g.title)}</a></li>`).join("")}</ul>`);
+<h2>Guides</h2><ul>${GUIDES.map((g) => `<li><a href="/guides/${g.slug}">${esc(g.title)}</a></li>`).join("")}</ul>
+${sectionsHtml(PAGE_CONTENT.BLOG_INDEX_GUIDE)}`);
         },
       };
     }
@@ -843,6 +853,7 @@ ${guide.sections
 <p>By ${esc(post.author || "Editorial Team")}${post.published_at ? ` · ${esc(post.published_at.slice(0, 10))}` : ""}</p>
 ${post.content_html ? sanitizeHtml(post.content_html) : markdownToHtml(post.content_markdown)}
 </article>
+${sectionsHtml(PAGE_CONTENT.ARTICLE_GUIDE)}
 ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></li>`).join("")}</ul>` : ""}
 <p><a href="/blog">All career advice</a> · <a href="/">Browse remote jobs</a> · <a href="/remote-jobs">Jobs by type</a></p>`);
       },
@@ -926,6 +937,7 @@ ${/^(https?:|mailto:)/i.test(applyHref) ? `<p><a href="${esc(applyHref)}" rel="n
 <h2>About the role</h2>
 ${descriptionHtml}
 </article>
+${sectionsHtml(PAGE_CONTENT.JOB_GUIDE, { title: live.title, company: live.company, location: loc || "eligibility not stated" })}
 <h2>Similar remote jobs</h2>
 ${jobList(similar)}
 <p><a href="${companyPath(live.company)}">More remote jobs at ${esc(live.company)}</a> · ${cat ? `<a href="/remote-jobs/${cat.slug}">More remote ${esc(cat.name.toLowerCase())} jobs</a> · ` : ""}${hub ? `<a href="/jobs/in/${hub.slug}">${esc(hub.heading)}</a> · ` : ""}<a href="/">All remote jobs</a></p>`);
@@ -937,21 +949,19 @@ ${jobList(similar)}
   const route = staticByPath.get(path);
   if (route) {
     const extra = {
-      "/about": `<p>Eplicant is a remote-only job board: every listing is a fully remote role, and applications go directly to the employer.</p>
-<p><a href="/">Browse remote jobs</a> · <a href="/companies">Companies hiring remotely</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a></p>`,
-      "/submit": `<p>Post a fully remote role for free — no account required. Hybrid and on-site roles are not listed.</p>
-<p><a href="/faq">Posting questions</a> · <a href="/companies">Companies already hiring remotely</a></p>`,
-      "/newsletter": `<p>A weekly digest of new fully remote jobs, delivered to your inbox. No spam, unsubscribe any time.</p>
-<p><a href="/">Browse the latest remote jobs</a> · <a href="/remote-jobs">Jobs by type</a></p>`,
+      "/about": sectionsHtml(PAGE_CONTENT.ABOUT_SECTIONS),
+      "/submit": sectionsHtml(PAGE_CONTENT.SUBMIT_GUIDE),
+      "/newsletter": sectionsHtml(PAGE_CONTENT.NEWSLETTER_GUIDE),
+      "/tools": sectionsHtml(PAGE_CONTENT.TOOLS_GUIDE),
       "/contact": `<p>Questions about a listing, partnerships, or posting a role? Get in touch with the Eplicant team.</p>
 <p><a href="/faq">Frequently asked questions</a> · <a href="/submit">Post a remote job</a></p>`,
-      "/tools": `<p>Pay benchmarks for remote roles by job family and experience level, built from published salary ranges on live listings.</p>
-<p><a href="/remote-jobs">Remote jobs by type</a> · <a href="/">All remote jobs</a></p>`,
     }[route.path] ?? "";
     return {
       kind: "page",
       status: 200,
-      meta: buildMeta({ title: route.title, description: route.description, path: route.path }),
+      // Non-indexable static routes (contact/terms/privacy) are noindex,follow
+      // here and in React (StaticPageSeo), and out of the sitemap.
+      meta: buildMeta({ title: route.title, description: route.description, path: route.path, noindex: !route.indexable }),
       jsonLd: [
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: route.title, path: route.path }]),
         ...(route.path === "/about" ? [organizationJsonLd] : []),
@@ -1056,7 +1066,7 @@ const SITEMAP_CHUNK = 45000; // under the 50k-URL sitemap limit
 const JOB_SITEMAP_WHERE =
   `${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
    AND length(CASE WHEN clean_description IS NOT NULL AND clean_description <> ''
-                   THEN clean_description ELSE COALESCE(description, '') END) >= 150
+                   THEN clean_description ELSE COALESCE(description, '') END) >= 1200
    AND NOT EXISTS (
      SELECT 1 FROM jobs older
      WHERE older.company = jobs.company AND older.title = jobs.title
@@ -1076,8 +1086,8 @@ async function jobSitemapChunks(env) {
 
 async function jobEntries(env, chunk = 1) {
   // Live, unexpired, primary copy only (SQL above), then the exact per-page
-  // indexability check in JS: raw HTML length >= 150 is not the same as
-  // 150 plain-text chars, and office-required roles are noindexed per page,
+  // indexability check in JS: raw HTML length >= 1200 is not the same as
+  // 1200 plain-text chars, and office-required roles are noindexed per page,
   // so neither belongs in the sitemap. A description prefix is enough to
   // decide both (thin check needs 150 plain chars; office patterns are
   // checked against the same prefix the page check would see first).

@@ -19,6 +19,8 @@ import { EligibilityBadge, eligibilityOf, relativePosted, sourceLabel } from "@/
 import { renderDescriptionHtml } from "@/lib/sanitize";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import type { Job } from "@/types/job";
+import { JOB_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
 
 function extractApplyUrl(description: string | null): string | null {
   if (!description) return null;
@@ -288,6 +290,11 @@ const JobDetail = () => {
                 ))}
               </div>
             ) : null}
+            <ContentSections
+              sections={JOB_GUIDE}
+              vars={{ title: job.title, company: job.company, location: eligibility.label }}
+              className="mt-10"
+            />
             <div className="mt-8 border-t border-border pt-5">
               <ShareButtons title={job.title} company={job.company} jobUrl={jobUrl}
                 location={job.location} jobType={job.job_type} salary={job.salary}

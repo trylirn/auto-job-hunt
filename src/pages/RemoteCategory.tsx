@@ -12,6 +12,8 @@ import { computeBenchmarks, formatUsd, LEVELS } from "@/lib/salaryBenchmarks";
 import { breadcrumbJsonLd, buildMeta, faqJsonLd, absoluteUrl, HUB_MIN_JOBS } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
 import NotFound from "./NotFound";
+import { CATEGORY_GUIDE, CATEGORIES_INDEX_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
 
 const RemoteCategoryPage = () => {
   const { category = "" } = useParams<{ category: string }>();
@@ -130,6 +132,12 @@ const RemoteCategoryPage = () => {
             </ul>
           </section>
 
+          <ContentSections
+            sections={CATEGORY_GUIDE}
+            vars={{ name: cat.name.toLowerCase(), count: (listData?.totalCount ?? 0).toLocaleString() }}
+            className="mt-10"
+          />
+
           <section className="mt-10">
             <h2 className="text-[1.375rem] text-ink">Frequently asked questions</h2>
             <div className="mt-4 space-y-5">
@@ -221,6 +229,8 @@ export const RemoteCategoriesIndex = () => {
             No live roles yet in: {empty.map((c) => c.name).join(", ")}.
           </p>
         )}
+
+        <ContentSections sections={CATEGORIES_INDEX_GUIDE} className="mt-12" />
       </div>
     </Layout>
   );

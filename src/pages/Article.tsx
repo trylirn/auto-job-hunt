@@ -10,6 +10,8 @@ import { sanitizeHtml } from "@/lib/sanitize";
 import { useArticle, useArticles, readingTime, normalizeCitations } from "@/hooks/useArticles";
 import { ArticleCover, formatDate } from "@/pages/Blog";
 import { absoluteUrl, breadcrumbJsonLd, buildMeta, clampDescription, stripHtml, MIN_POST_CHARS, SITE_LOGO, SITE_NAME } from "@/lib/seo";
+import { ARTICLE_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
 
 const ArticlePage = () => {
   const { slug = "" } = useParams<{ slug: string }>();
@@ -163,6 +165,8 @@ const ArticlePage = () => {
             </ol>
           </section>
         )}
+
+        <ContentSections sections={ARTICLE_GUIDE} className="mt-12" />
 
         {latestWorldwide && latestWorldwide.jobs.length > 0 && (
           <section className="mt-12" aria-labelledby="latest-worldwide">

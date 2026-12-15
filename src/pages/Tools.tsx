@@ -20,6 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { TOOLS_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
 
 // Title + description come from src/lib/routes.ts so the edge renderer matches.
 const route = getStaticRoute("/tools")!;
@@ -215,6 +217,8 @@ export default function Tools() {
             currencies are excluded so the numbers stay comparable.
           </p>
         </section>
+
+        <ContentSections sections={TOOLS_GUIDE} className="mt-12" />
       </div>
     </Layout>
   );

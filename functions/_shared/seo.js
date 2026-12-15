@@ -259,11 +259,13 @@ export function isOfficeRequired(text) {
 
 /* -------------------------------------------------------------- Job pages */
 
-/** Job pages with less plain text than this are noindexed as too thin. */
-export const MIN_JOB_DESCRIPTION_CHARS = 150;
+/** Job pages with less plain description text than this (~200 words; the
+ * template adds shared apply/eligibility/safety guidance) are noindexed. */
+export const MIN_JOB_DESCRIPTION_CHARS = 1200;
 
-/** Blog posts with less plain text than this are noindexed + left out of the sitemap. */
-export const MIN_POST_CHARS = 300;
+/** Blog posts with less plain text than this (~400 words; the article
+ * template adds shared guidance) are noindexed + left out of the sitemap. */
+export const MIN_POST_CHARS = 2400;
 
 export function jobPath(job) {
   return `/job/${job.slug || job.id}`;

@@ -11,6 +11,8 @@ import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { NEWSLETTER_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
 
 const Newsletter = () => {
   const [copied, setCopied] = useState(false);
@@ -43,12 +45,12 @@ const Newsletter = () => {
         </nav>
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">The Eplicant weekly digest</h1>
         <p className="mt-3 text-[1.0625rem] leading-relaxed text-ink-2">
-          One short email a week with the freshest remote roles you can apply to
-          from anywhere. No spam, unsubscribe in one click. See our{" "}
+          One short email a week with recent fully remote roles, each labelled
+          by who can apply. No spam, unsubscribe in one click. See our{" "}
           <Link to="/privacy" className="font-medium text-primary hover:underline">privacy policy</Link>.
         </p>
         <ul className="mt-5 list-disc space-y-1.5 pl-5 text-[15px] text-ink-2">
-          <li>The newest worldwide-remote roles</li>
+          <li>Recent roles labelled worldwide, by region, or by country</li>
           <li>Roles closing soon, before their deadlines</li>
           <li>One practical tip for remote job hunting</li>
         </ul>
@@ -95,6 +97,8 @@ const Newsletter = () => {
             </p>
           )}
         </section>
+
+        <ContentSections sections={NEWSLETTER_GUIDE} className="mt-12" />
       </div>
     </Layout>
   );

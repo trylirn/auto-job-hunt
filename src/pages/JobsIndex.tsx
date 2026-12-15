@@ -7,6 +7,8 @@ import { api } from "@/lib/api";
 import { COUNTRY_HUBS } from "@/data/countryHubs";
 import { HIDDEN_SOURCE_FILTER } from "@/hooks/useJobs";
 import { Globe } from "lucide-react";
+import { JOBS_INDEX_GUIDE } from "@/data/pageContent";
+import { ContentSections } from "@/components/ContentSections";
 
 /** Live-count jobs per hub so we only display ones with ≥1 result. */
 function useHubCounts() {
@@ -52,8 +54,9 @@ export default function JobsIndex() {
             Browse remote jobs by country
           </h1>
           <p className="mt-3 max-w-3xl text-base text-muted-foreground md:text-lg">
-            Every role on Eplicant is fully remote. Pick a country to see work-from-anywhere
-            jobs open to candidates there.
+            Every role on Eplicant is fully remote, and labelled by who can apply.
+            Pick a country to see roles open to candidates there, or the worldwide
+            hub for roles open anywhere.
           </p>
         </div>
       </section>
@@ -84,6 +87,7 @@ export default function JobsIndex() {
           )}
         </section>
 
+        <ContentSections sections={JOBS_INDEX_GUIDE} />
       </main>
 
       <Footer />

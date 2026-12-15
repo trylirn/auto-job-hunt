@@ -7,7 +7,8 @@ export interface StaticRoute {
   path: string;
   title: string;
   description: string;
-  /** Include in sitemap.xml / llms.txt. */
+  /** Include in sitemap.xml / llms.txt. False also means meta noindex,follow
+   on both React and middleware (utility/legal pages: contact, terms, privacy). */
   indexable: boolean;
   changefreq: "daily" | "weekly" | "monthly" | "yearly";
   priority: number;
@@ -109,7 +110,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     title: "Contact",
     description:
       "Contact the Eplicant team for partnerships, feedback, or questions about remote jobs.",
-    indexable: true,
+    indexable: false,
     changefreq: "yearly",
     priority: 0.3,
   },
@@ -117,7 +118,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/terms",
     title: "Terms of Service",
     description: "The terms governing your use of Eplicant.",
-    indexable: true,
+    indexable: false,
     changefreq: "yearly",
     priority: 0.2,
   },
@@ -125,7 +126,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/privacy",
     title: "Privacy Policy",
     description: "How Eplicant collects, uses and protects your information.",
-    indexable: true,
+    indexable: false,
     changefreq: "yearly",
     priority: 0.2,
   },
