@@ -9,7 +9,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/jobs/in", label: "Jobs by country" },
     { to: "/jobs/in/united-states", label: "United States" },
     { to: "/jobs/in/united-kingdom", label: "United Kingdom" },
-    { to: "/jobs/in", label: "All countries →" },
+    { to: "/jobs/in/usa-global", label: "Work from anywhere" },
   ]},
   { title: "Job seekers", links: [
     { to: "/newsletter", label: "Newsletter" },

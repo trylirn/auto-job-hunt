@@ -1145,6 +1145,21 @@ Disallow: /*?q=
 Disallow: /*?search=
 Disallow: /*?filter=
 
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
 Sitemap: ${SITE_URL}/sitemap.xml
 `;
   return new Response(head ? null : body, {
