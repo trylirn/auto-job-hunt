@@ -69,7 +69,7 @@ const GuidePage = () => {
         <aside className="mt-10 rounded-sm border border-rule bg-card p-6 md:flex md:items-center md:justify-between md:gap-6">
           <div>
             <h2 className="font-display text-2xl">Ready for your next remote role?</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Live fully remote jobs, checked against employers' hiring systems every 15 minutes.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Live fully remote jobs, checked against employers' hiring systems every 2 hours.</p>
           </div>
           <Button asChild className="mt-4 rounded-sm md:mt-0"><Link to="/">Browse remote jobs</Link></Button>
         </aside>

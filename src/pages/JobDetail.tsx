@@ -146,7 +146,7 @@ const JobDetail = () => {
           <h1 className="text-2xl font-bold text-ink">This role is no longer listed</h1>
           <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground">
             It has closed or been removed from the employer's hiring system.
-            Browse current openings instead — new roles are checked every 15 minutes.
+            Browse current openings instead — new roles are checked every 2 hours.
           </p>
           <Button asChild className="mt-6 rounded-lg">
             <Link to="/"><ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />Back to jobs</Link>
@@ -242,7 +242,7 @@ const JobDetail = () => {
                 )}
                 {source && <span className="font-mono text-[11px]">{source}</span>}
                 <span
-                  title="We re-check employers' hiring feeds every 15 minutes and remove roles that disappear."
+                  title="We re-check employers' hiring feeds every 2 hours and remove roles that disappear."
                   className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-primary">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Source checked
                 </span>

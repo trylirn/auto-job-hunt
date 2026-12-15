@@ -76,7 +76,7 @@ const Index = () => {
       <section className="border-b border-border bg-card">
         <div className="container py-10 md:py-16">
           <p className="text-xs font-bold uppercase tracking-[0.08em] text-primary">
-            Worldwide-remote jobs, checked every 15 minutes
+            Worldwide-remote jobs, checked every 2 hours
           </p>
           <h1 className="mt-3 max-w-3xl text-[clamp(2.25rem,5vw,3.5rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink">
             Remote jobs you can actually apply to — from <span className="text-primary">anywhere</span>.
@@ -208,7 +208,7 @@ const Index = () => {
         <ol className="mt-6 grid gap-6 md:grid-cols-3">
           {[
             { icon: RefreshCw, title: "We watch employers' hiring systems",
-              body: "Greenhouse, Lever, Ashby and Breezy feeds are re-checked every 15 minutes. New roles appear fast; closed roles are removed." },
+              body: "Greenhouse, Lever, Ashby and Breezy feeds are re-checked every 2 hours. New roles appear fast; closed roles are removed." },
             { icon: Globe2, title: "We label who can apply",
               body: "Every listing carries an eligibility label taken from the employer's own words — worldwide, a named region, or named countries." },
             { icon: ExternalLink, title: "You apply with the employer",

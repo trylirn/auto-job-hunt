@@ -18,7 +18,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/",
     title: "Remote Jobs — Work From Anywhere",
     description:
-      "Live fully remote jobs from employers' own hiring systems, each labelled by who can apply: worldwide, a named region, or a named country. Checked every 15 minutes.",
+      "Live fully remote jobs from employers' own hiring systems, each labelled by who can apply: worldwide, a named region, or a named country. Checked every 2 hours.",
     indexable: true,
     changefreq: "daily",
     priority: 1.0,

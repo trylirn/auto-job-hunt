@@ -10,11 +10,19 @@ workers_dev = true
 [observability]
 enabled = true
 
-# Every 15 minutes fetch one rotating slice of the ATS boards (8 slices of
-# ~41 boards = every board once per ~2 hours, within Workers Free's
-# 50-subrequest limit); daily at 03:17 UTC archive + clean up.
+# Every 2 hours fetch ALL ATS boards: the scheduled invocation self-calls
+# slice 0 via the SELF service binding below and each slice chains the next
+# (8 slices of ~41 boards), so one event covers all 331 boards while every
+# invocation stays within Workers Free's 50-subrequest limit.
+# Daily at 03:17 UTC archive + clean up.
 [triggers]
-crons = ["*/15 * * * *", "17 3 * * *"]
+crons = ["0 */2 * * *", "17 3 * * *"]
+
+# Self-binding: lets the Worker invoke itself (fresh subrequest budget per
+# slice) without a public URL. Service name must match `name` above.
+[[services]]
+binding = "SELF"
+service = "eplicant-cron"
 
 # Same D1 database as the Pages project (root wrangler.toml); keep ids in sync.
 [[d1_databases]]

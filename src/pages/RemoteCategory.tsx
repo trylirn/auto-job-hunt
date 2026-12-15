@@ -204,7 +204,7 @@ export const RemoteCategoriesIndex = () => {
           <div className="mt-8 rounded-[10px] border border-border bg-card px-6 py-10 text-center">
             <h2 className="text-xl">Categories fill as roles arrive</h2>
             <p className="mx-auto mt-2 max-w-md text-[15px] text-muted-foreground">
-              Employers' hiring systems are re-checked every 15 minutes — categories
+              Employers' hiring systems are re-checked every 2 hours — categories
               appear here as soon as they have live roles.
             </p>
           </div>

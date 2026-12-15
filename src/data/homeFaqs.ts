@@ -10,7 +10,7 @@ export const HOME_FAQS: { question: string; answer: string }[] = [
   {
     question: "Where do the jobs come from?",
     answer:
-      "From employers' own hiring systems — Greenhouse, Lever, Ashby and Breezy. We re-check those feeds every 15 minutes, add new roles as they appear, and remove roles that disappear, so closed jobs don't linger.",
+      "From employers' own hiring systems — Greenhouse, Lever, Ashby and Breezy. We re-check those feeds every 2 hours, add new roles as they appear, and remove roles that disappear, so closed jobs don't linger.",
   },
   {
     question: "Do I apply through Eplicant?",
@@ -25,7 +25,7 @@ export const HOME_FAQS: { question: string; answer: string }[] = [
   {
     question: "How fresh are the listings?",
     answer:
-      "Each listing shows when it was added, and the board re-checks employer feeds every 15 minutes. When a role vanishes from the employer's feed, it is removed from Eplicant.",
+      "Each listing shows when it was added, and the board re-checks employer feeds every 2 hours. When a role vanishes from the employer's feed, it is removed from Eplicant.",
   },
   {
     question: "Can I post a job?",

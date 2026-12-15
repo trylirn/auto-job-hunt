@@ -30,7 +30,7 @@ const About = () => (
           <p className="mt-3">
             We collect live roles directly from employers' hiring systems —
             Greenhouse, Lever, Ashby and Breezy — and re-check those feeds every
-            15 minutes. New roles appear as employers publish them; roles that
+            2 hours. New roles appear as employers publish them; roles that
             disappear from the source feed are removed here too, so you don't waste
             time applying to jobs that have already closed. Employers can also{" "}
             <Link to="/submit" className="font-medium text-primary hover:underline">post a remote role directly</Link>,

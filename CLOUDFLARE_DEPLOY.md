@@ -7,9 +7,10 @@ Architecture (no Supabase):
   sitemaps/robots/llms).
 - **Cloudflare D1** database `eplicant-db`, binding name **`DB`** on both the
   Pages project and the Cron Worker.
-- **Cloudflare Worker** `eplicant-cron` (`worker/`): Cron Triggers fetch jobs
-  from Greenhouse/Lever/Ashby/Breezy boards every 15 minutes (8 rotating
-  slices, every board ~2-hourly, Workers Free) and archive/clean expired listings daily.
+- **Cloudflare Worker** `eplicant-cron` (`worker/`): Cron Trigger fetches jobs
+  from all Greenhouse/Lever/Ashby/Breezy boards every 2 hours (one event
+  chains 8 slice invocations via a `SELF` service binding, Workers Free)
+  and archives/cleans expired listings daily.
 
 > Important: uploading a zip in the Pages dashboard does **not** compile
 > `functions/`. Deploy either by connecting the GitHub repo (recommended) or
@@ -66,15 +67,20 @@ In the Worker settings:
 
 - **Bindings → D1**: variable `DB` → `eplicant-db`
   (already declared in `worker/wrangler.toml`).
+- **Bindings → Service binding**: variable `SELF` → service
+  `eplicant-cron` (itself; declared in `worker/wrangler.toml`) — the
+  2-hourly fetch chains its 8 slices through this binding.
 - **Variables and Secrets**: encrypted secret `CRON_SECRET`
-  (manual trigger auth; scheduled runs need no secret).
+  (manual trigger auth, and the Bearer secret the scheduled chain uses
+  for its slice self-calls — required).
 - **Triggers → Cron Triggers** (declared in `worker/wrangler.toml`):
-  `*/15 * * * *` (fetch-jobs slice) and `17 3 * * *` (archive + cleanup, UTC).
+  `0 */2 * * *` (fetch all boards, chained slices) and
+  `17 3 * * *` (archive + cleanup, UTC).
 
 Manual test (replace the key; never commit it):
 
 ```
-curl -X POST "https://eplicant-cron.<account>.workers.dev/run?task=fetch&slice=0" \
+curl -X POST "https://eplicant-cron.<account>.workers.dev/run?task=fetch" \
   -H "Authorization: Bearer <CRON_SECRET>"
 curl -X POST "https://eplicant-cron.<account>.workers.dev/run?task=archive" \
   -H "Authorization: Bearer <CRON_SECRET>"
@@ -96,7 +102,7 @@ Keep the existing MX/SPF email records in the zone untouched.
   with `Authorization: Bearer <BLOG_PUBLISH_KEY>` (upsert by `source_id`,
   returns `{ok,url}`), or the article webhook with `x-api-key`.
 - Watch Worker logs (Workers → eplicant-cron → Logs) for the first
-  fetch cycle; the board fills from ATS boards within the first ~2 hours.
+  fetch cycle; the board fills from ATS boards in the first chained fetch (all 8 slices).
 - Rotate any secret that was ever shared in chat.
 
 ## Secrets summary (names only)
@@ -105,7 +111,7 @@ Keep the existing MX/SPF email records in the zone untouched.
 |---|---|---|
 | `BLOG_PUBLISH_KEY` | Pages | `POST /api/public/posts` Bearer auth |
 | `PUBLISH_SECRET_KEY` | Pages | publish-article webhook `x-api-key` |
-| `CRON_SECRET` | Cron Worker | manual `/run` trigger auth |
+| `CRON_SECRET` | Cron Worker | manual `/run` auth + chained slice self-calls |
 
 No other secrets are required: ATS board APIs are public, IndexNow uses the
 public key file in `public/`, and ReliefWeb/legacy aggregators are retired.

@@ -9,12 +9,18 @@
 //   - supabase/functions/_shared/indexnow.ts
 //
 // Schedule (worker/wrangler.toml):
-//   */15 * * * *  fetch one rotating slice of the ATS boards
+//   0 */2 * * *   fetch ALL ATS boards: the scheduled invocation self-calls
+//                 slice 0 via the SELF service binding, and each slice
+//                 invocation chains the next (0 -> 1 -> ... -> 7), so all
+//                 331 boards are covered in one 2-hourly event while every
+//                 invocation stays within Workers Free's subrequest cap.
 //   17 3 * * *    archive expired / non-remote, then clean up old listings
 //
-// Manual runs: POST /run?task=fetch|archive|cleanup|all&slice=0..7 with
-// `Authorization: Bearer <CRON_SECRET>` (or CRON_TOKEN). Fails closed when
-// neither secret is configured. GET / is a public health check.
+// Manual runs: POST /run?task=fetch|archive|cleanup|all[&slice=0..7] with
+// `Authorization: Bearer <CRON_SECRET>` (or CRON_TOKEN). No slice = start
+// the full 8-slice chain at slice 0; an explicit slice without chain=1
+// runs that slice only. Fails closed when neither secret is configured.
+// GET / is a public health check.
 
 import {
   GREENHOUSE_COMPANIES,
@@ -24,9 +30,10 @@ import {
 } from "./ats-companies.js";
 
 // Workers Free allows 50 subrequests per invocation. 331 boards / 8 slices
-// = ~41 board calls per 15-minute run, leaving headroom for D1 batches,
-// a couple of Breezy detail pages and one IndexNow call. Every board is
-// therefore checked once per 8 runs = every ~2 hours.
+// = ~41 board calls per slice invocation, leaving headroom for D1 batches,
+// a couple of Breezy detail pages, one IndexNow call and the one self-call
+// that chains the next slice. The 2-hourly cron chains all 8 slices, so
+// every board is checked once per event = every 2 hours.
 const SLICES = 8;
 const CONCURRENCY = 6;
 const FETCH_TIMEOUT_MS = 8000;
@@ -517,7 +524,7 @@ async function fetchBreezyBoards(companies, db) {
   // per run so a backlog beyond the cap is eventually covered.
   const HYDRATE_CAP = Math.max(0, MAX_FETCH_SUBREQUESTS - fetchSubrequests - 1);
   if (needsDetail.length > HYDRATE_CAP) {
-    const offset = (Math.floor(Date.now() / 900000) * Math.max(HYDRATE_CAP, 1)) % needsDetail.length;
+    const offset = (Math.floor(Date.now() / 7200000) * Math.max(HYDRATE_CAP, 1)) % needsDetail.length;
     needsDetail = needsDetail
       .slice(offset)
       .concat(needsDetail.slice(0, offset))
@@ -1009,14 +1016,54 @@ async function isAuthorized(request, env) {
 // Handlers
 // ---------------------------------------------------------------------------
 
-function sliceForTime(date) {
-  // Epoch quarter-hours: cycles 0..7 across two hours, aligned to the
-  // */15 cron regardless of when in the day the run fires.
-  return Math.floor(date.getTime() / 900000) % SLICES;
+const CHAIN_RUN_RE = /^[A-Za-z0-9-]{8,64}$/;
+
+/**
+ * Self-call one fetch slice in a fresh invocation (own subrequest budget)
+ * via the SELF service binding. The hostname is inert for service bindings;
+ * only path/headers reach this Worker. Auth is the same Bearer secret the
+ * public /run endpoint requires. Returns the slice result.
+ */
+async function callFetchSlice(env, sliceIndex, runId) {
+  if (!env.SELF || typeof env.SELF.fetch !== "function") {
+    throw new Error("SELF service binding missing — cannot chain fetch slices");
+  }
+  const secret = env.CRON_SECRET || env.CRON_TOKEN;
+  if (!secret) throw new Error("Cron secret not configured — cannot chain fetch slices");
+  const url =
+    `https://eplicant-cron.internal/run?task=fetch&slice=${sliceIndex}` +
+    `&chain=1&run=${encodeURIComponent(runId)}`;
+  const res = await env.SELF.fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${secret}` },
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(`Chained slice ${sliceIndex} failed: HTTP ${res.status} ${body?.error || ""}`.trim());
+  }
+  return body;
+}
+
+/**
+ * After a chained slice finishes, trigger the next slice. Loop prevention:
+ * the chain only ever increments sliceIndex and stops at SLICES - 1 (no
+ * wrap-around), and only requests carrying chain=1 + a valid run id chain
+ * at all — manual single-slice calls never spawn further invocations.
+ */
+function chainNextSlice(env, ctx, sliceIndex, runId) {
+  if (sliceIndex + 1 >= SLICES) return false;
+  const next = sliceIndex + 1;
+  const trigger = callFetchSlice(env, next, runId).catch((e) =>
+    console.error(`Chain to slice ${next} (run ${runId}) failed:`, e?.message || e)
+  );
+  // waitUntil keeps this invocation alive until the next slice has run,
+  // without delaying this slice's response.
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(trigger);
+  return true;
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
 
@@ -1043,7 +1090,7 @@ export default {
           db,
           time: new Date().toISOString(),
           tasks: ["fetch", "archive", "cleanup", "all"],
-          crons: ["*/15 * * * *", "17 3 * * *"],
+          crons: ["0 */2 * * *", "17 3 * * *"],
         },
         ok ? 200 : 503
       );
@@ -1065,14 +1112,31 @@ export default {
         return json({ error: "task must be fetch, archive, cleanup or all" }, 400);
       }
 
-      let sliceIndex = sliceForTime(new Date());
+      // No explicit slice on a fetch = start the full chain at slice 0.
+      // Explicit slice + chain=1 = one link of a chain (self-call).
+      // Explicit slice alone = single-slice manual run, never chains.
       const sliceParam = url.searchParams.get("slice");
+      const chainParam = url.searchParams.get("chain");
+      const runParam = url.searchParams.get("run");
+      let sliceIndex = 0;
+      let chained = false;
+      let runId = null;
       if (sliceParam !== null) {
         const n = Number(sliceParam);
         if (!Number.isInteger(n) || n < 0 || n >= SLICES) {
           return json({ error: `slice must be an integer 0-${SLICES - 1}` }, 400);
         }
         sliceIndex = n;
+      }
+      if (chainParam !== null) {
+        if (chainParam !== "1" || sliceParam === null || !CHAIN_RUN_RE.test(runParam || "")) {
+          return json({ error: "chain=1 requires an explicit slice and a valid run id" }, 400);
+        }
+        chained = true;
+        runId = runParam;
+      } else if (task === "fetch" && sliceParam === null) {
+        chained = true;
+        runId = crypto.randomUUID();
       }
 
       try {
@@ -1083,7 +1147,14 @@ export default {
           results.cleanup = await runTask(env, "cleanup");
           return json({ success: true, task: "all", slice: sliceIndex, results });
         }
-        return json(await runTask(env, task, sliceIndex));
+        const result = await runTask(env, task, sliceIndex);
+        if (task === "fetch" && chained) {
+          result.chain_run = runId;
+          result.chain_next = chainNextSlice(env, ctx, sliceIndex, runId)
+            ? sliceIndex + 1
+            : null;
+        }
+        return json(result);
       } catch (e) {
         console.error(`Task ${task} failed:`, e?.message || e);
         return json({ success: false, task, error: e?.message || String(e) }, 500);
@@ -1106,10 +1177,12 @@ export default {
           }
         }
       } else {
-        // "*/15 * * * *": rotating slice from the scheduled time, so the
-        // eight slices cover every board once every ~2 hours.
-        const when = event.scheduledTime ? new Date(event.scheduledTime) : new Date();
-        await runTask(env, "fetch", sliceForTime(when));
+        // "0 */2 * * *": one event covers all 331 boards. Self-call
+        // slice 0; each slice invocation chains the next (0..7), every
+        // invocation within the Free subrequest cap.
+        const runId = crypto.randomUUID();
+        console.log(`2-hourly fetch chain ${runId}: starting slice 0/${SLICES}`);
+        await callFetchSlice(env, 0, runId);
       }
     } catch (e) {
       console.error(`Scheduled ${event.cron} failed:`, e?.message || e);

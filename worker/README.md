@@ -9,7 +9,7 @@ paused, matching the Supabase `fetch-jobs` state.
 
 | Cron           | Task                                                                 |
 | -------------- | -------------------------------------------------------------------- |
-| `*/15 * * * *` | Fetch one rotating slice (of 8, ~41 boards) of Greenhouse/Lever/Ashby/Breezy boards — every board once per ~2 hours |
+| `0 */2 * * *` | Fetch **all** Greenhouse/Lever/Ashby/Breezy boards: scheduled run self-calls slice 0 via the `SELF` service binding, each slice chains the next (8 slices, ~41 boards each) — all 331 boards in one event, every 2 hours |
 | `17 3 * * *`   | Archive deadline-passed + office-required listings, unfeature expired, then delete old listings |
 
 Board lists live in `src/ats-companies.js` (generated; regenerate with
@@ -18,14 +18,18 @@ Board lists live in `src/ats-companies.js` (generated; regenerate with
 ## Endpoints
 
 - `GET /` — public health check (pings D1).
-- `POST /run?task=fetch|archive|cleanup|all&slice=0..7` — manual run.
+- `POST /run?task=fetch|archive|cleanup|all[&slice=0..7]` — manual run.
   Requires `Authorization: Bearer <secret>` where the secret is the
   Worker's `CRON_SECRET` (or `CRON_TOKEN`) secret. With neither set the
-  endpoint fails closed (503). `slice` defaults to the current
-  quarter-hour; `task` defaults to `fetch`.
+  endpoint fails closed (503). `task` defaults to `fetch`. For `fetch`:
+  no `slice` starts the full 8-slice chain at slice 0 (all boards);
+  `slice=N` alone runs only that slice; `slice=N&chain=1&run=<id>` is the
+  self-call form each chained slice uses to trigger slice N+1 (stops at
+  slice 7 — no wrap-around, so chains cannot loop).
 
 ```bash
-curl -X POST "https://eplicant-cron.<account>.workers.dev/run?task=fetch&slice=0" \
+# Full fetch, all boards (chains slices 0-7):
+curl -X POST "https://eplicant-cron.<account>.workers.dev/run?task=fetch" \
   -H "Authorization: Bearer $CRON_SECRET"
 ```
 
@@ -45,30 +49,32 @@ Every task run is logged best-effort to the `automation_runs` table
    and the Worker refuses to fetch without it.
 3. Set the secret: `npx wrangler secret put CRON_SECRET`
    (the only secret this Worker needs; `CRON_TOKEN` is an accepted alias,
-   not an additional requirement).
+   not an additional requirement). It is required even for scheduled
+   runs: the 2-hourly chain self-calls `/run` with this Bearer secret.
 4. Deploy: `npx wrangler deploy` (from this directory).
 
 Plan note (Workers Free): 331 boards / 8 slices = 40–42 board calls per
-15-minute run. Breezy detail-page hydration only spends leftover fetch
-budget (hard cap 44 fetch subrequests, reserving room for D1 batches and
-one IndexNow call), so a slice stays under the Free plan's
-50-subrequest-per-invocation limit. Trade-off vs Workers Paid: each board
-is checked every ~2 hours instead of hourly. The fetch response reports
-`fetch_subrequests` so the budget can be verified after deploy.
+slice invocation. Breezy detail-page hydration only spends leftover fetch
+budget (hard cap 44 fetch subrequests, reserving room for D1 batches, one
+IndexNow call and the chain self-call), so a slice stays under the Free
+plan's 50-subrequest-per-invocation limit — no Workers Paid needed. The
+fetch response reports `fetch_subrequests`, `chain_run` and `chain_next`
+so the budget and chain can be verified after deploy.
 
 ## First fetch + seed removal
 
-Fresh start, no Supabase data: after deploy, trigger all eight slices once
-(each board is then covered; the `*/15` cron keeps rotating every ~2 hours):
+Fresh start, no Supabase data: after deploy, trigger one full fetch
+(no `slice` = chain covers all eight slices / every board; the
+`0 */2 * * *` cron then repeats every 2 hours):
 
 ```bash
-for s in 0 1 2 3 4 5 6 7; do
-  curl -X POST "https://eplicant-cron.<account>.workers.dev/run?task=fetch&slice=$s" \
-    -H "Authorization: Bearer $CRON_SECRET"
-done
+curl -X POST "https://eplicant-cron.<account>.workers.dev/run?task=fetch" \
+  -H "Authorization: Bearer $CRON_SECRET"
 ```
 
-Check each response's `per_source.*.inserted` and
+The response is slice 0 (`chain_next: 1`); slices 1–7 follow via
+self-calls. Check `automation_runs` for 8 `fetch` rows with the same
+chain timing, each response's `per_source.*.inserted`, and
 `SELECT source, COUNT(*) FROM jobs GROUP BY source;` in D1. Only after a
 successful first fetch with real rows, remove the migration seeds:
 

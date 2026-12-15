@@ -39,7 +39,7 @@ export function Footer() {
               Fully remote jobs, with where you can actually apply from stated up front.
             </p>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#8FA9BE]">
-              Listings refresh every 15 minutes from employers' own hiring systems.
+              Listings refresh every 2 hours from employers' own hiring systems.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
