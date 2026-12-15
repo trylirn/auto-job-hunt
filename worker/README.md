@@ -9,7 +9,7 @@ paused, matching the Supabase `fetch-jobs` state.
 
 | Cron           | Task                                                                 |
 | -------------- | -------------------------------------------------------------------- |
-| `*/15 * * * *` | Fetch one rotating slice (of 4) of Greenhouse/Lever/Ashby/Breezy boards — every board once an hour |
+| `*/15 * * * *` | Fetch one rotating slice (of 8, ~41 boards) of Greenhouse/Lever/Ashby/Breezy boards — every board once per ~2 hours |
 | `17 3 * * *`   | Archive deadline-passed + office-required listings, unfeature expired, then delete old listings |
 
 Board lists live in `src/ats-companies.js` (generated; regenerate with
@@ -18,7 +18,7 @@ Board lists live in `src/ats-companies.js` (generated; regenerate with
 ## Endpoints
 
 - `GET /` — public health check (pings D1).
-- `POST /run?task=fetch|archive|cleanup|all&slice=0..3` — manual run.
+- `POST /run?task=fetch|archive|cleanup|all&slice=0..7` — manual run.
   Requires `Authorization: Bearer <secret>` where the secret is the
   Worker's `CRON_SECRET` (or `CRON_TOKEN`) secret. With neither set the
   endpoint fails closed (503). `slice` defaults to the current
@@ -48,18 +48,21 @@ Every task run is logged best-effort to the `automation_runs` table
    not an additional requirement).
 4. Deploy: `npx wrangler deploy` (from this directory).
 
-Plan note: one fetch slice calls ~85 ATS boards plus Breezy posting pages,
-D1 batches and IndexNow — well over the Workers Free plan's 50-subrequest
-limit per invocation. Run this Worker on Workers Paid (1,000 subrequests)
-or the fetch will be cut off mid-slice.
+Plan note (Workers Free): 331 boards / 8 slices = 40–42 board calls per
+15-minute run. Breezy detail-page hydration only spends leftover fetch
+budget (hard cap 44 fetch subrequests, reserving room for D1 batches and
+one IndexNow call), so a slice stays under the Free plan's
+50-subrequest-per-invocation limit. Trade-off vs Workers Paid: each board
+is checked every ~2 hours instead of hourly. The fetch response reports
+`fetch_subrequests` so the budget can be verified after deploy.
 
 ## First fetch + seed removal
 
-Fresh start, no Supabase data: after deploy, trigger all four slices once
-(each board is then covered; the `*/15` cron keeps rotating hourly):
+Fresh start, no Supabase data: after deploy, trigger all eight slices once
+(each board is then covered; the `*/15` cron keeps rotating every ~2 hours):
 
 ```bash
-for s in 0 1 2 3; do
+for s in 0 1 2 3 4 5 6 7; do
   curl -X POST "https://eplicant-cron.<account>.workers.dev/run?task=fetch&slice=$s" \
     -H "Authorization: Bearer $CRON_SECRET"
 done

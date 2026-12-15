@@ -12,7 +12,7 @@
 //   */15 * * * *  fetch one rotating slice of the ATS boards
 //   17 3 * * *    archive expired / non-remote, then clean up old listings
 //
-// Manual runs: POST /run?task=fetch|archive|cleanup|all&slice=0..3 with
+// Manual runs: POST /run?task=fetch|archive|cleanup|all&slice=0..7 with
 // `Authorization: Bearer <CRON_SECRET>` (or CRON_TOKEN). Fails closed when
 // neither secret is configured. GET / is a public health check.
 
@@ -23,10 +23,20 @@ import {
   BREEZY_COMPANIES,
 } from "./ats-companies.js";
 
-const SLICES = 4;
+// Workers Free allows 50 subrequests per invocation. 331 boards / 8 slices
+// = ~41 board calls per 15-minute run, leaving headroom for D1 batches,
+// a couple of Breezy detail pages and one IndexNow call. Every board is
+// therefore checked once per 8 runs = every ~2 hours.
+const SLICES = 8;
 const CONCURRENCY = 6;
 const FETCH_TIMEOUT_MS = 8000;
-const INSERT_BATCH = 50;
+// Larger batches = fewer D1 subrequests per slice (one batch() call each).
+const INSERT_BATCH = 500;
+// Hard cap on outbound fetch() calls per invocation, reserving the rest of
+// the Free-plan 50 for D1 + IndexNow. Breezy hydration is the only
+// discretionary fetch and is trimmed first when the budget runs low.
+const MAX_FETCH_SUBREQUESTS = 44;
+let fetchSubrequests = 0;
 const USER_AGENT = "EplicantBot/1.0 (+https://eplicant.com)";
 
 // ---------------------------------------------------------------------------
@@ -41,6 +51,7 @@ function json(data, status = 200) {
 }
 
 async function timedFetch(input, init = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+  fetchSubrequests++;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -54,7 +65,7 @@ async function timedFetch(input, init = {}, timeoutMs = FETCH_TIMEOUT_MS) {
   }
 }
 
-/** Run tasks with bounded concurrency so ~85 board calls never stall a run. */
+/** Run tasks with bounded concurrency so ~41 board calls never stall a run. */
 async function mapLimit(items, limit, fn) {
   const out = [];
   let cursor = 0;
@@ -501,11 +512,12 @@ async function fetchBreezyBoards(companies, db) {
       console.warn("Breezy known-job lookup failed, hydrating anyway:", e?.message || e);
     }
   }
-  // Rotate the hydration window hourly so a backlog beyond the cap is
-  // eventually covered instead of the same first postings every run.
-  const HYDRATE_CAP = 60;
+  // Hydration is discretionary: only spend leftover fetch budget on it
+  // (board calls already made + reserve for IndexNow). Rotate the window
+  // per run so a backlog beyond the cap is eventually covered.
+  const HYDRATE_CAP = Math.max(0, MAX_FETCH_SUBREQUESTS - fetchSubrequests - 1);
   if (needsDetail.length > HYDRATE_CAP) {
-    const offset = (Math.floor(Date.now() / 3600000) * HYDRATE_CAP) % needsDetail.length;
+    const offset = (Math.floor(Date.now() / 900000) * Math.max(HYDRATE_CAP, 1)) % needsDetail.length;
     needsDetail = needsDetail
       .slice(offset)
       .concat(needsDetail.slice(0, offset))
@@ -582,9 +594,10 @@ function insertStatement(db, job, nowIso) {
 }
 
 async function fetchSlice(env, sliceIndex) {
+  fetchSubrequests = 0;
   const db = env.DB;
   // INSERT OR IGNORE dedupes only via migration 0002's partial unique index
-  // on (source, external_id). Without it every hourly run would duplicate
+  // on (source, external_id). Without it every run would duplicate
   // the whole board, so refuse to fetch until it exists.
   const indexRow = await db
     .prepare(
@@ -597,7 +610,18 @@ async function fetchSlice(env, sliceIndex) {
     );
   }
   const nowIso = new Date().toISOString();
-  const slice = (list) => list.filter((_, i) => i % SLICES === sliceIndex);
+  // Global round-robin across all 331 boards (cumulative offsets per
+  // source) balances slices at 40-42 boards instead of per-source slicing,
+  // which stacked remainders into 44-board slices.
+  const offsets = {
+    greenhouse: 0,
+    lever: GREENHOUSE_COMPANIES.length,
+    ashby: GREENHOUSE_COMPANIES.length + LEVER_COMPANIES.length,
+    breezy:
+      GREENHOUSE_COMPANIES.length + LEVER_COMPANIES.length + ASHBY_COMPANIES.length,
+  };
+  const slice = (list, offset) =>
+    list.filter((_, i) => (offset + i) % SLICES === sliceIndex);
 
   let fetched = 0;
   let processed = 0;
@@ -679,10 +703,10 @@ async function fetchSlice(env, sliceIndex) {
   };
 
   console.log(`Fetching ATS slice ${sliceIndex + 1}/${SLICES}...`);
-  await publish("greenhouse", await fetchGreenhouseBoards(slice(GREENHOUSE_COMPANIES)));
-  await publish("lever", await fetchLeverBoards(slice(LEVER_COMPANIES)));
-  await publish("ashby", await fetchAshbyBoards(slice(ASHBY_COMPANIES)));
-  await publish("breezy", await fetchBreezyBoards(slice(BREEZY_COMPANIES), db));
+  await publish("greenhouse", await fetchGreenhouseBoards(slice(GREENHOUSE_COMPANIES, offsets.greenhouse)));
+  await publish("lever", await fetchLeverBoards(slice(LEVER_COMPANIES, offsets.lever)));
+  await publish("ashby", await fetchAshbyBoards(slice(ASHBY_COMPANIES, offsets.ashby)));
+  await publish("breezy", await fetchBreezyBoards(slice(BREEZY_COMPANIES, offsets.breezy), db));
   console.log(`Done: ${inserted} new, ${processed} processed, ${skipped} skipped (of ${fetched} fetched)`);
 
   let indexnow = [];
@@ -705,6 +729,7 @@ async function fetchSlice(env, sliceIndex) {
     inserted,
     new_urls: newJobUrls.length,
     skipped,
+    fetch_subrequests: fetchSubrequests,
     indexnow,
   };
 }
@@ -985,7 +1010,9 @@ async function isAuthorized(request, env) {
 // ---------------------------------------------------------------------------
 
 function sliceForTime(date) {
-  return Math.floor(date.getUTCMinutes() / 15) % SLICES;
+  // Epoch quarter-hours: cycles 0..7 across two hours, aligned to the
+  // */15 cron regardless of when in the day the run fires.
+  return Math.floor(date.getTime() / 900000) % SLICES;
 }
 
 export default {
@@ -1079,8 +1106,8 @@ export default {
           }
         }
       } else {
-        // "*/15 * * * *": rotating slice from the scheduled minute, so the
-        // four slices cover every board once an hour.
+        // "*/15 * * * *": rotating slice from the scheduled time, so the
+        // eight slices cover every board once every ~2 hours.
         const when = event.scheduledTime ? new Date(event.scheduledTime) : new Date();
         await runTask(env, "fetch", sliceForTime(when));
       }

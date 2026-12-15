@@ -8,8 +8,8 @@ Architecture (no Supabase):
 - **Cloudflare D1** database `eplicant-db`, binding name **`DB`** on both the
   Pages project and the Cron Worker.
 - **Cloudflare Worker** `eplicant-cron` (`worker/`): Cron Triggers fetch jobs
-  from Greenhouse/Lever/Ashby/Breezy boards every 15 minutes (4 rotating
-  slices, every board hourly) and archive/clean expired listings daily.
+  from Greenhouse/Lever/Ashby/Breezy boards every 15 minutes (8 rotating
+  slices, every board ~2-hourly, Workers Free) and archive/clean expired listings daily.
 
 > Important: uploading a zip in the Pages dashboard does **not** compile
 > `functions/`. Deploy either by connecting the GitHub repo (recommended) or
@@ -95,8 +95,8 @@ Keep the existing MX/SPF email records in the zone untouched.
 - Point the external blog agent at `POST https://eplicant.com/api/public/posts`
   with `Authorization: Bearer <BLOG_PUBLISH_KEY>` (upsert by `source_id`,
   returns `{ok,url}`), or the article webhook with `x-api-key`.
-- Watch Worker logs (Workers → eplicant-cron → Logs) for the first hourly
-  fetch cycle; the board fills from ATS boards within the first hour.
+- Watch Worker logs (Workers → eplicant-cron → Logs) for the first
+  fetch cycle; the board fills from ATS boards within the first ~2 hours.
 - Rotate any secret that was ever shared in chat.
 
 ## Secrets summary (names only)
