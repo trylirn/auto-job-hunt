@@ -9,7 +9,7 @@ import { REMOTE_CATEGORIES, getRemoteCategory } from "@/data/remoteCategories";
 import { useSalaryData } from "@/hooks/useSalaryData";
 import { useCategoryCounts, useJobs } from "@/hooks/useJobs";
 import { computeBenchmarks, formatUsd, LEVELS } from "@/lib/salaryBenchmarks";
-import { breadcrumbJsonLd, buildMeta, faqJsonLd, absoluteUrl } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMeta, faqJsonLd, absoluteUrl, HUB_MIN_JOBS } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
 import NotFound from "./NotFound";
 
@@ -25,7 +25,13 @@ const RemoteCategoryPage = () => {
   if (!cat) return <NotFound />;
 
   const path = `/remote-jobs/${cat.slug}`;
-  const meta = buildMeta({ title: cat.metaTitle, description: cat.metaDescription, path });
+  // Same thin-hub rule as the middleware/sitemap: < HUB_MIN_JOBS live jobs is
+  // noindex. Unknown count (still loading) stays noindex so React never
+  // flips a thin hub to index,follow after load.
+  const meta = buildMeta({
+    title: cat.metaTitle, description: cat.metaDescription, path,
+    noindex: !listData || listData.totalCount < HUB_MIN_JOBS,
+  });
   const rows = LEVELS.map((l) => bench.find((b) => b.level === l)).filter(Boolean) as typeof bench;
   const salarySample = rows.reduce((n, b) => n + b.count, 0);
   const jobs = listData?.jobs ?? [];

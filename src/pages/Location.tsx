@@ -62,7 +62,7 @@ export default function LocationPage() {
   const jobs = data?.jobs ?? [];
   // Hubs with only a handful of jobs are thin pages: keep them out of the index.
   // Same rule (HUB_MIN_JOBS) is used by the edge function and the sitemap.
-  const thinHub = !isLoading && (data?.totalCount ?? 0) < HUB_MIN_JOBS;
+  const thinHub = isLoading || !data || data.totalCount < HUB_MIN_JOBS;
 
   const itemListLd = {
     "@context": "https://schema.org",

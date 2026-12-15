@@ -392,6 +392,9 @@ export function isOfficeRequired(text: string | null | undefined): boolean {
  * (fetch-jobs already rejects descriptions under ~200 characters of HTML). */
 export const MIN_JOB_DESCRIPTION_CHARS = 150;
 
+/** Blog posts with less plain text than this are noindexed + left out of the sitemap. */
+export const MIN_POST_CHARS = 300;
+
 export interface JobSeoInput {
   id: string;
   slug?: string | null;
@@ -527,6 +530,17 @@ export function applyQueryToMeta(meta: PageMeta, search: string): PageMeta {
 
   const page = parseInt(params.get("page") || "1", 10);
   if (!Number.isFinite(page) || page <= 1) return meta;
+  // ?page=N only exists on paginated list routes. Anywhere else (job, blog
+  // post, guide, static page) it is a duplicate of page 1: noindex it and
+  // keep the clean canonical instead of minting an indexable ?page=99 URL.
+  // The middleware also 301s these to the clean URL on full loads.
+  let canonicalPath = "/";
+  try { canonicalPath = new URL(meta.canonical).pathname; } catch { /* keep "/" */ }
+  const paginated =
+    canonicalPath === "/" ||
+    canonicalPath === "/companies" ||
+    /^\/(jobs\/in|remote-jobs|companies)\/[^/]+$/.test(canonicalPath);
+  if (!paginated) return { ...meta, noindex: true };
 
   const suffix = ` — ${SITE_NAME}`;
   const base = meta.title.endsWith(suffix) ? meta.title.slice(0, -suffix.length) : meta.title;
@@ -543,7 +557,7 @@ export function applyQueryToMeta(meta: PageMeta, search: string): PageMeta {
 
 /** Crawlers that get fully rendered HTML from the edge function. */
 export const BOT_UA_RE =
-  /(googlebot|google-inspectiontool|googleother|storebot-google|adsbot-google|mediapartners-google|bingbot|bingpreview|msnbot|adidxbot|slurp|duckduckbot|duckassistbot|baiduspider|yandex(bot)?|applebot|petalbot|seznambot|facebookexternalhit|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|pinterest|redditbot|embedly|ahrefsbot|semrushbot|mj12bot|rogerbot|gptbot|oai-searchbot|chatgpt-user|claudebot|claude-searchbot|perplexitybot|amazonbot|ccbot)/i;
+  /(googlebot|google-inspectiontool|googleother|storebot-google|adsbot-google|mediapartners-google|google-cloudvertexbot|bingbot|bingpreview|msnbot|adidxbot|slurp|duckduckbot|duckassistbot|baiduspider|yandex(bot)?|applebot|petalbot|seznambot|mojeekbot|facebookexternalhit|facebookbot|meta-externalagent|meta-externalfetcher|meta-webindexer|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|pinterest|redditbot|embedly|ahrefsbot|semrushbot|mj12bot|rogerbot|dotbot|blexbot|dataforseobot|gptbot|oai-searchbot|chatgpt-user|claudebot|claude-searchbot|claude-web|anthropic-ai|perplexitybot|perplexity-user|cohere-ai|youbot|diffbot|imagesiftbot|omgili|bytespider|amazonbot|ccbot|ia_archiver|archive\.org_bot)/i;
 
 export function isBot(userAgent: string | null | undefined): boolean {
   return !!userAgent && BOT_UA_RE.test(userAgent);

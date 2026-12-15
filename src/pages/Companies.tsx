@@ -8,7 +8,7 @@ import { JobBrowser } from "@/components/JobBrowser";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { Button } from "@/components/ui/button";
 import { useCompanies, type CompanySummary } from "@/hooks/useJobs";
-import { buildMeta, breadcrumbJsonLd } from "@/lib/seo";
+import { buildMeta, breadcrumbJsonLd, HUB_MIN_JOBS } from "@/lib/seo";
 import { slugify } from "@/lib/locationLabel";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +52,8 @@ export const Companies = () => {
     title: "Companies Hiring Remotely",
     description: "Browse companies with live fully remote roles on Eplicant, including how many roles are open worldwide.",
     path: "/companies",
+    // Thin until HUB_MIN_JOBS companies have live roles (middleware/sitemap agree).
+    noindex: isLoading || companies.length < HUB_MIN_JOBS,
   });
 
   return (
@@ -142,6 +144,9 @@ export const CompanyPage = () => {
     title: `Remote Jobs at ${name}`,
     description: `Live fully remote roles at ${name} on Eplicant, with eligibility labelled on every listing.`,
     path: `/companies/${slug}`,
+    // Thin company hub (< HUB_MIN_JOBS roles) or unknown/gone company (the
+    // middleware serves 404/410; React must not re-render it indexable).
+    noindex: isLoading || !co || co.jobs < HUB_MIN_JOBS,
   });
 
   return (

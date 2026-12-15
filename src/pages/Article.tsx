@@ -9,7 +9,7 @@ import { Seo } from "@/components/Seo";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { useArticle, useArticles, readingTime, normalizeCitations } from "@/hooks/useArticles";
 import { ArticleCover, formatDate } from "@/pages/Blog";
-import { absoluteUrl, breadcrumbJsonLd, buildMeta, clampDescription, SITE_LOGO, SITE_NAME } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, buildMeta, clampDescription, stripHtml, MIN_POST_CHARS, SITE_LOGO, SITE_NAME } from "@/lib/seo";
 
 const ArticlePage = () => {
   const { slug = "" } = useParams<{ slug: string }>();
@@ -46,12 +46,14 @@ const ArticlePage = () => {
 
   const path = `/blog/${article.slug}`;
   const description = article.meta_description || article.excerpt || clampDescription(article.content_markdown.replace(/[#*_>`]/g, ""));
+  const plainBody = stripHtml(article.content_html) || (article.content_markdown || "").replace(/[#*_>`]/g, "");
   const meta = buildMeta({
     title: article.seo_title || article.title,
     description,
     path,
     image: article.cover_image_url || undefined,
     type: "article",
+    noindex: plainBody.trim().length < MIN_POST_CHARS,
   });
   const citations = normalizeCitations(article.citations);
   const minutes = readingTime(article.content_markdown, article.content_html);

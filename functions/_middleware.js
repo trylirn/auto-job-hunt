@@ -22,7 +22,7 @@ import {
   articleJsonLd, breadcrumbJsonLd, buildMeta, clampDescription, faqJsonLd,
   isBot, jobIsIndexable, jobLocationLabel, jobMetaDescription, jobPath,
   jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
-  jobDuplicateKey,
+  jobDuplicateKey, MIN_POST_CHARS,
 } from "./_shared/seo.js";
 
 const PAGE_SIZE = 24;
@@ -505,7 +505,7 @@ ${pager("/", page, data?.totalPages ?? 1)}
 <h2>Remote jobs by country</h2>
 <ul>${homeHubs.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>
 <h2>Top companies hiring remotely</h2>
-<ul>${HOME_TOP_COMPANIES.map((name) => `<li><a href="${liveCompanyNames.has(name) ? companyPath(name) : `/?q=${encodeURIComponent(name)}`}">${esc(name)}</a></li>`).join("")}</ul>
+<ul>${HOME_TOP_COMPANIES.map((name) => `<li><a href="${liveCompanyNames.has(name) ? companyPath(name) : "/companies"}">${esc(name)}</a></li>`).join("")}</ul>
 <p><a href="/companies">All companies hiring remotely</a> · <a href="/faq">Frequently asked questions</a></p>
 ${faqHtml(HOME_FAQS)}`),
     };
@@ -647,7 +647,7 @@ ${faqHtml(cat.faqs)}
         title: "Companies Hiring Remotely",
         description: "Browse companies with live fully remote openings on Eplicant — see every remote role each employer is hiring for right now.",
         path: "/companies",
-        noindex: total === 0,
+        noindex: total < HUB_MIN_JOBS,
       }), "/companies", page, totalPages);
       return {
         kind: "page",
@@ -812,6 +812,7 @@ ${guide.sections
       path: pPath,
       type: "article",
       image: post.cover_image_url || SITE_LOGO,
+      noindex: bodyText.trim().length < MIN_POST_CHARS,
     });
     if (post.published_at) meta.publishedTime = post.published_at;
     return {
@@ -977,22 +978,25 @@ ${entries
 }
 
 function sitemapIndex(names) {
-  const now = today();
+  // No <lastmod> here: stamping every child sitemap with today's date claims
+  // the blog/category/company sets changed daily whether they did or not.
   return `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${names.map((n) => `  <sitemap><loc>${SITE_URL}/${n}</loc><lastmod>${now}</lastmod></sitemap>`).join("\n")}
+${names.map((n) => `  <sitemap><loc>${SITE_URL}/${n}</loc></sitemap>`).join("\n")}
 </sitemapindex>
 `;
 }
 
 async function pagesEntries(env) {
-  const statics = STATIC_ROUTES.filter((r) => r.indexable)
+  // /companies is listed only once it clears the thin threshold (its page is
+  // noindex below it), so hold it out of the static list and re-add it
+  // conditionally. Everything is de-duplicated by URL at the end, so a
+  // regenerated seo-data.js can never produce duplicate sitemap entries.
+  const statics = STATIC_ROUTES.filter((r) => r.indexable && r.path !== "/companies")
     .map((r) => ({ loc: `${SITE_URL}${r.path === "/" ? "/" : r.path}` }));
-  // New routes not in generated STATIC_ROUTES; /companies only once it has
-  // any live company (its page is noindex while empty). Categories and
-  // company hubs have their own sitemaps.
-  const extra = [{ loc: `${SITE_URL}/faq` }];
-  if ((await countCompanies(env)) > 0) extra.push({ loc: `${SITE_URL}/companies` });
+  const extra = [];
+  if (!statics.some((e) => e.loc === `${SITE_URL}/faq`)) extra.push({ loc: `${SITE_URL}/faq` });
+  if ((await countCompanies(env)) >= HUB_MIN_JOBS) extra.push({ loc: `${SITE_URL}/companies` });
   const guides = GUIDES.map((g) => ({ loc: `${SITE_URL}/guides/${g.slug}` }));
 
   // Same count the hub page uses, so a hub noindexed for being thin is never listed.
@@ -1006,7 +1010,10 @@ async function pagesEntries(env) {
     .filter((h, i) => (counts[i].results?.[0]?.n ?? 0) >= HUB_MIN_JOBS)
     .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}` }));
 
-  return [...statics, ...extra, ...guides, ...hubs];
+  const seen = new Set();
+  return [...statics, ...extra, ...guides, ...hubs].filter((e) =>
+    seen.has(e.loc) ? false : (seen.add(e.loc), true)
+  );
 }
 
 /** Category hubs at/above the thin threshold only (matches page noindex). */
@@ -1041,10 +1048,23 @@ async function companyEntries(env) {
 }
 
 const SITEMAP_CHUNK = 45000; // under the 50k-URL sitemap limit
+// Primary copy only: a duplicate (same company + title) canonicalises to the
+// oldest live copy, so listing the copy would put a non-canonical URL in the
+// sitemap. Doing this in SQL (not per-chunk in JS) also keeps chunk counts
+// and boundaries free of duplicates.
 const JOB_SITEMAP_WHERE =
   `${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
    AND length(CASE WHEN clean_description IS NOT NULL AND clean_description <> ''
-                   THEN clean_description ELSE COALESCE(description, '') END) >= 150`;
+                   THEN clean_description ELSE COALESCE(description, '') END) >= 150
+   AND NOT EXISTS (
+     SELECT 1 FROM jobs older
+     WHERE older.company = jobs.company AND older.title = jobs.title
+       AND (older.archived_at IS NULL AND (older.source IS NULL OR older.source <> 'himalayas')
+            AND (older.listing_type IS NULL OR older.listing_type <> 'opportunity'))
+       AND (older.apply_before_date IS NULL OR older.apply_before_date >= date('now'))
+       AND (older.created_at < jobs.created_at
+            OR (older.created_at = jobs.created_at AND older.id < jobs.id))
+   )`;
 
 async function jobSitemapChunks(env) {
   const row = await db(env)
@@ -1054,23 +1074,27 @@ async function jobSitemapChunks(env) {
 }
 
 async function jobEntries(env, chunk = 1) {
-  // Live, unexpired, de-duplicated (oldest copy is canonical), and
-  // indexable-ish: description length stands in for the plain-text check
-  // jobIsIndexable() does per page, without loading every description.
+  // Live, unexpired, primary copy only (SQL above), then the exact per-page
+  // indexability check in JS: raw HTML length >= 150 is not the same as
+  // 150 plain-text chars, and office-required roles are noindexed per page,
+  // so neither belongs in the sitemap. A description prefix is enough to
+  // decide both (thin check needs 150 plain chars; office patterns are
+  // checked against the same prefix the page check would see first).
   const { results } = await db(env)
     .prepare(
-      `SELECT id, slug, title, company, updated_at, created_at FROM jobs
+      `SELECT id, slug, title, company, location, updated_at, created_at,
+              substr(CASE WHEN clean_description IS NOT NULL AND clean_description <> ''
+                          THEN clean_description ELSE COALESCE(description, '') END,
+                     1, 8000) AS clean_description
+       FROM jobs
        WHERE ${JOB_SITEMAP_WHERE}
        ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
     )
     .bind(SITEMAP_CHUNK, (chunk - 1) * SITEMAP_CHUNK)
     .all();
-  const seen = new Set();
   const out = [];
   for (const j of results ?? []) {
-    const key = jobDuplicateKey(j);
-    if (seen.has(key)) continue;
-    seen.add(key);
+    if (!jobIsIndexable(j)) continue;
     out.push({ loc: `${SITE_URL}${jobPath(j)}`, lastmod: j.updated_at || j.created_at });
   }
   return out;
@@ -1079,13 +1103,21 @@ async function jobEntries(env, chunk = 1) {
 async function blogEntries(env) {
   const { results } = await db(env)
     .prepare(
-      `SELECT slug, published_at FROM posts
+      `SELECT slug, published_at,
+              substr(COALESCE(content_html, ''), 1, 8000) AS content_html,
+              substr(COALESCE(content_markdown, ''), 1, 8000) AS content_markdown
+       FROM posts
        WHERE published_at IS NOT NULL AND published_at <= ?
        ORDER BY published_at DESC LIMIT 5000`
     )
     .bind(new Date().toISOString())
     .all();
-  return (results ?? []).map((p) => ({ loc: `${SITE_URL}/blog/${p.slug}`, lastmod: p.published_at }));
+  return (results ?? [])
+    .filter((p) => {
+      const text = stripHtml(p.content_html) || (p.content_markdown || "").replace(/[#*_>`]/g, "");
+      return text.trim().length >= MIN_POST_CHARS;
+    })
+    .map((p) => ({ loc: `${SITE_URL}/blog/${p.slug}`, lastmod: p.published_at }));
 }
 
 async function sitemapResponse(env, pathname, head) {
@@ -1317,7 +1349,37 @@ export async function onRequest(context) {
   if (path.length > 1 && path.endsWith("/")) {
     return redirect301(`${path.replace(/\/+$/, "")}${url.search}`);
   }
-  if (/\.[a-z0-9]{2,8}$/i.test(path)) return context.next();
+  if (/\.[a-z0-9]{2,8}$/i.test(path)) {
+    // Known static files pass through; anything else file-like is a real 404.
+    // Without this, _redirects serves index.html with 200 for /ads.txt,
+    // /missing.png, /sitemap-foo.xml etc. — soft-404s that waste crawl and
+    // can fail AdSense ads.txt verification.
+    const KNOWN_FILES = new Set([
+      "/favicon.ico", "/logo.png", "/placeholder.svg", "/sw.js", "/ads.txt",
+      "/8aac24519bd55434079e97180d8a080d.txt",
+    ]);
+    if (KNOWN_FILES.has(path)) return context.next();
+    return new Response(head ? null : "Not found", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" },
+    });
+  }
+
+  // One URL per page for pagination too: ?page=1 / ?page=abc collapse to the
+  // clean URL, and ?page=N on a non-paginated route (job, post, guide,
+  // static) is a duplicate of page 1, not an indexable "(Page N)" variant.
+  if (url.searchParams.has("page")) {
+    const rawPage = url.searchParams.get("page");
+    const pageNum = /^\d+$/.test(rawPage ?? "") ? parseInt(rawPage, 10) : NaN;
+    const paginated =
+      path === "/" || path === "/companies" ||
+      /^\/(jobs\/in|remote-jobs|companies)\/[^/]+$/.test(path);
+    if (!paginated || !Number.isFinite(pageNum) || pageNum <= 1) {
+      const clean = new URL(url);
+      clean.searchParams.delete("page");
+      return redirect301(`${clean.pathname}${clean.search}`);
+    }
+  }
 
   const state = { usedNext: false, passthrough: null };
   try {
