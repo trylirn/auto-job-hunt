@@ -15,6 +15,9 @@
 //                 331 boards are covered in one 2-hourly event while every
 //                 invocation stays within Workers Free's subrequest cap.
 //   17 3 * * *    archive expired / non-remote, then clean up old listings
+//   */45 * * * *  post the newest unposted job to Buffer/LinkedIn
+//                 (src/buffer.js; needs BUFFER_ACCESS_TOKEN secret,
+//                 migration 0003 job_social_posts dedupe table)
 //
 // Manual runs: POST /run?task=fetch|archive|cleanup|all[&slice=0..7] with
 // `Authorization: Bearer <CRON_SECRET>` (or CRON_TOKEN). No slice = start
@@ -28,6 +31,7 @@ import {
   ASHBY_COMPANIES,
   BREEZY_COMPANIES,
 } from "./ats-companies.js";
+import { postNextJobToBuffer } from "./buffer.js";
 
 // Workers Free allows 50 subrequests per invocation. 331 boards / 8 slices
 // = ~41 board calls per slice invocation, leaving headroom for D1 batches,
@@ -941,13 +945,14 @@ async function logRun(env, entry) {
   }
 }
 
-async function runTask(env, task, sliceIndex) {
+async function runTask(env, task, sliceIndex, options = {}) {
   const startedAt = new Date();
   try {
     let result;
     if (task === "fetch") result = await fetchSlice(env, sliceIndex);
     else if (task === "archive") result = await archiveExpired(env);
     else if (task === "cleanup") result = await cleanupOld(env);
+    else if (task === "buffer") result = await postNextJobToBuffer(env, options);
     else throw new Error(`Unknown task: ${task}`);
     const finishedAt = new Date();
     await logRun(env, {
@@ -1089,8 +1094,8 @@ export default {
           service: "eplicant-cron",
           db,
           time: new Date().toISOString(),
-          tasks: ["fetch", "archive", "cleanup", "all"],
-          crons: ["0 */2 * * *", "17 3 * * *"],
+          tasks: ["fetch", "archive", "cleanup", "buffer", "all"],
+          crons: ["0 */2 * * *", "17 3 * * *", "*/45 * * * *"],
         },
         ok ? 200 : 503
       );
@@ -1108,8 +1113,8 @@ export default {
       }
 
       const task = (url.searchParams.get("task") || "fetch").toLowerCase();
-      if (!["fetch", "archive", "cleanup", "all"].includes(task)) {
-        return json({ error: "task must be fetch, archive, cleanup or all" }, 400);
+      if (!["fetch", "archive", "cleanup", "buffer", "all"].includes(task)) {
+        return json({ error: "task must be fetch, archive, cleanup, buffer or all" }, 400);
       }
 
       // No explicit slice on a fetch = start the full chain at slice 0.
@@ -1147,7 +1152,9 @@ export default {
           results.cleanup = await runTask(env, "cleanup");
           return json({ success: true, task: "all", slice: sliceIndex, results });
         }
-        const result = await runTask(env, task, sliceIndex);
+        const result = await runTask(env, task, sliceIndex, {
+          dryRun: url.searchParams.get("dry_run") === "1",
+        });
         if (task === "fetch" && chained) {
           result.chain_run = runId;
           result.chain_next = chainNextSlice(env, ctx, sliceIndex, runId)
@@ -1166,7 +1173,11 @@ export default {
 
   async scheduled(event, env, _ctx) {
     try {
-      if (event.cron === "17 3 * * *") {
+      if (event.cron === "*/45 * * * *") {
+        // Newest unposted job -> Buffer/LinkedIn. Fail-closed without
+        // BUFFER_ACCESS_TOKEN (runTask logs the error, nothing posts).
+        await runTask(env, "buffer");
+      } else if (event.cron === "17 3 * * *") {
         // Independent: an archive failure must not skip cleanup (no cron
         // retry), and vice versa. runTask already logs each run.
         for (const task of ["archive", "cleanup"]) {

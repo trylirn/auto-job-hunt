@@ -70,12 +70,15 @@ In the Worker settings:
 - **Bindings → Service binding**: variable `SELF` → service
   `eplicant-cron` (itself; declared in `worker/wrangler.toml`) — the
   2-hourly fetch chains its 8 slices through this binding.
-- **Variables and Secrets**: encrypted secret `CRON_SECRET`
+- **Variables and Secrets**: encrypted secrets `CRON_SECRET`
   (manual trigger auth, and the Bearer secret the scheduled chain uses
-  for its slice self-calls — required).
+  for its slice self-calls — required) and `BUFFER_ACCESS_TOKEN`
+  (Buffer API token; without it the 45-minute LinkedIn cron fails
+  closed). Apply `migrations/0003_buffer_social_posts.sql` to D1 first.
 - **Triggers → Cron Triggers** (declared in `worker/wrangler.toml`):
-  `0 */2 * * *` (fetch all boards, chained slices) and
-  `17 3 * * *` (archive + cleanup, UTC).
+  `0 */2 * * *` (fetch all boards, chained slices),
+  `17 3 * * *` (archive + cleanup, UTC) and `*/45 * * * *` (newest
+  unposted job -> Buffer/LinkedIn channel 6a9985ca065799be467eb4f9).
 
 Manual test (replace the key; never commit it):
 
@@ -112,6 +115,7 @@ Keep the existing MX/SPF email records in the zone untouched.
 | `BLOG_PUBLISH_KEY` | Pages | `POST /api/public/posts` Bearer auth |
 | `PUBLISH_SECRET_KEY` | Pages | publish-article webhook `x-api-key` |
 | `CRON_SECRET` | Cron Worker | manual `/run` auth + chained slice self-calls |
+| `BUFFER_ACCESS_TOKEN` | Cron Worker | Buffer GraphQL API Bearer token (LinkedIn posts) |
 
 No other secrets are required: ATS board APIs are public, IndexNow uses the
 public key file in `public/`, and ReliefWeb/legacy aggregators are retired.

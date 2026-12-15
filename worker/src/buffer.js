@@ -1,0 +1,238 @@
+// Buffer -> LinkedIn auto-posting for Eplicant.
+//
+// Port of supabase/functions/post-to-buffer to the Cloudflare Worker + D1.
+// Every 45 minutes (cron in wrangler.toml) the newest live, never-posted
+// job is published immediately (mode: shareNow) to Isaac's existing Buffer
+// LinkedIn channel. One job per run, matching the old MAX_PER_RUN = 1.
+//
+// Buffer API (developers.buffer.com, checked 2026-12-15): GraphQL POST to
+// https://api.buffer.com with `Authorization: Bearer <token>`; createPost
+// requires text, channelId, schedulingType and mode. The token comes only
+// from the BUFFER_ACCESS_TOKEN Worker secret — with no token configured
+// this fails closed and posts nothing.
+
+export const BUFFER_GRAPHQL_URL = "https://api.buffer.com";
+// Isaac's existing Buffer LinkedIn channel (publish.buffer.com/channels/…).
+// BUFFER_LINKEDIN_CHANNEL_ID secret/var overrides it if the channel changes.
+export const BUFFER_LINKEDIN_CHANNEL_ID = "6a9985ca065799be467eb4f9";
+export const BUFFER_PLATFORM = "linkedin";
+const BUFFER_TIMEOUT_MS = 15000;
+
+const CREATE_POST_MUTATION = `mutation CreatePost($input: CreatePostInput!) {
+  createPost(input: $input) {
+    __typename
+    ... on PostActionSuccess { post { id status } }
+    ... on MutationError { message }
+  }
+}`;
+
+function tidy(v) {
+  return String(v ?? "")
+    .replace(/\s+/g, " ")
+    .replace(/\s+([.,!?;:])/g, "$1")
+    .trim();
+}
+
+function hashtag(v) {
+  const tag = tidy(v).replace(/[^A-Za-z0-9]+/g, "");
+  return tag ? `#${tag}` : null;
+}
+
+/** LinkedIn post text: title/company/location, Eplicant job URL, hashtags. */
+export function buildBufferMessage(job) {
+  const url = `https://eplicant.com/job/${job.slug || job.id}`;
+  const title = tidy(job.title).replace(/[.\s]+$/, "");
+  const company = tidy(job.company);
+  const salary = tidy(job.salary);
+  const location = tidy(job.location) || "Remote";
+  const lines = [
+    `${company} is on the lookout for a ${title}. Apply now!`,
+    "",
+    `🔗 Link: ${url}`,
+    "",
+  ];
+  if (salary) lines.push(`💰 Salary: ${salary}`, "");
+  lines.push(
+    `📍 Location: ${location}`,
+    "",
+    "🧑‍💼 Share this with your network or tag someone who might benefit.",
+    "",
+    "Follow Eplicant for verified opportunities.",
+    "",
+    ["#RemoteJobs", "#Hiring", hashtag(job.category), "#WorkFromAnywhere"]
+      .filter(Boolean)
+      .filter((t, i, a) => a.indexOf(t) === i)
+      .join(" ")
+  );
+  return lines.join("\n");
+}
+
+/**
+ * Newest live job not yet sent to LinkedIn. Failed attempts stay eligible
+ * (retry next run); pending/sent rows exclude the job, which is also the
+ * dedupe guard. Seed listings and stale backlog (>15 days, as in the old
+ * function) are never posted.
+ */
+async function nextUnpostedJob(db) {
+  return db
+    .prepare(
+      `SELECT j.id, j.title, j.company, j.location, j.category, j.slug,
+              j.salary, j.created_at, j.posted_at
+         FROM jobs j
+         LEFT JOIN job_social_posts p
+           ON p.job_id = j.id AND p.platform = ?
+        WHERE j.archived_at IS NULL
+          AND j.listing_type = 'job'
+          AND (j.source IS NULL OR j.source <> 'seed')
+          AND (j.apply_before_date IS NULL
+               OR date(j.apply_before_date) >= date('now'))
+          AND datetime(j.created_at) >= datetime('now', '-15 days')
+          AND (p.id IS NULL OR p.status = 'failed')
+        ORDER BY j.posted_at DESC, j.created_at DESC
+        LIMIT 1`
+    )
+    .bind(BUFFER_PLATFORM)
+    .first();
+}
+
+/**
+ * Claim the job before calling Buffer so overlapping runs cannot double
+ * post: insert a pending row, or flip a previous failed row back to
+ * pending. Returns false when another run already claimed/sent it.
+ */
+async function claimJob(db, job, channelId) {
+  const now = new Date().toISOString();
+  const r = await db
+    .prepare(
+      `INSERT INTO job_social_posts
+         (id, job_id, platform, channel_id, status, attempts, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'pending', 1, ?, ?)
+       ON CONFLICT(job_id, platform) DO UPDATE SET
+         status = 'pending',
+         channel_id = excluded.channel_id,
+         error = NULL,
+         attempts = job_social_posts.attempts + 1,
+         updated_at = excluded.updated_at
+       WHERE job_social_posts.status = 'failed'`
+    )
+    .bind(crypto.randomUUID(), job.id, BUFFER_PLATFORM, channelId, now, now)
+    .run();
+  return (r?.meta?.changes ?? 0) > 0;
+}
+
+async function recordResult(db, jobId, { ok, externalId = null, error = null }) {
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      `UPDATE job_social_posts
+          SET status = ?, external_post_id = ?, error = ?,
+              posted_at = ?, updated_at = ?
+        WHERE job_id = ? AND platform = ?`
+    )
+    .bind(
+      ok ? "sent" : "failed",
+      externalId,
+      error ? String(error).slice(0, 1000) : null,
+      ok ? now : null,
+      now,
+      jobId,
+      BUFFER_PLATFORM
+    )
+    .run();
+}
+
+async function publishToBuffer(token, channelId, text, fetchImpl) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), BUFFER_TIMEOUT_MS);
+  let res;
+  try {
+    res = await fetchImpl(BUFFER_GRAPHQL_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        query: CREATE_POST_MUTATION,
+        variables: {
+          input: {
+            channelId,
+            text,
+            schedulingType: "automatic",
+            mode: "shareNow",
+          },
+        },
+      }),
+      signal: controller.signal,
+    });
+  } catch (e) {
+    return { ok: false, error: `Buffer request failed: ${e?.message || e}` };
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  const body = await res.json().catch(() => null);
+  const result = body?.data?.createPost;
+  if (res.ok && result?.post?.id) {
+    return { ok: true, id: result.post.id, status: result.post.status ?? null };
+  }
+  const message =
+    result?.message ||
+    body?.errors?.map((e) => e?.message).filter(Boolean).join("; ") ||
+    `HTTP ${res.status}`;
+  return { ok: false, error: `Buffer createPost failed: ${message}` };
+}
+
+/**
+ * Post the newest unposted job to Buffer/LinkedIn. Fail-closed: without
+ * BUFFER_ACCESS_TOKEN nothing is claimed or posted (dry runs only preview).
+ */
+export async function postNextJobToBuffer(env, { dryRun = false, fetchImpl = fetch } = {}) {
+  if (!env.DB) throw new Error("Database not configured");
+  const channelId = env.BUFFER_LINKEDIN_CHANNEL_ID || BUFFER_LINKEDIN_CHANNEL_ID;
+  const token = env.BUFFER_ACCESS_TOKEN;
+
+  if (!dryRun && !token) {
+    throw new Error(
+      "BUFFER_ACCESS_TOKEN secret not configured — Buffer posting is disabled (fail-closed)"
+    );
+  }
+  const job = await nextUnpostedJob(env.DB);
+  if (!job) {
+    return { success: true, task: "buffer", posted: 0, reason: "all_posted" };
+  }
+  const message = buildBufferMessage(job);
+
+  if (dryRun) {
+    return {
+      success: true,
+      task: "buffer",
+      dry_run: true,
+      channel_id: channelId,
+      job: { id: job.id, title: job.title, company: job.company },
+      preview: message,
+    };
+  }
+  if (!(await claimJob(env.DB, job, channelId))) {
+    return { success: true, task: "buffer", posted: 0, reason: "already_claimed" };
+  }
+
+  const out = await publishToBuffer(token, channelId, message, fetchImpl);
+  await recordResult(env.DB, job.id, {
+    ok: out.ok,
+    externalId: out.id ?? null,
+    error: out.error ?? null,
+  });
+  if (!out.ok) throw new Error(out.error);
+
+  console.log(`Buffer LinkedIn: posted "${job.title}" at ${job.company} (${out.id})`);
+  return {
+    success: true,
+    task: "buffer",
+    posted: 1,
+    channel_id: channelId,
+    job: { id: job.id, title: job.title, company: job.company },
+    buffer_post_id: out.id,
+    buffer_status: out.status,
+  };
+}

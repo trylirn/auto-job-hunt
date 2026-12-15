@@ -1,7 +1,8 @@
 # Eplicant automation Worker: ATS job fetch + archive/cleanup against D1.
 # Deploy from this directory:  npx wrangler deploy
-# Set the manual-run secret (never commit its value):
+# Set the secrets (never commit their values):
 #   npx wrangler secret put CRON_SECRET
+#   npx wrangler secret put BUFFER_ACCESS_TOKEN   # Buffer -> LinkedIn posts
 name = "eplicant-cron"
 main = "src/index.js"
 compatibility_date = "2026-12-15"
@@ -14,9 +15,11 @@ enabled = true
 # slice 0 via the SELF service binding below and each slice chains the next
 # (8 slices of ~41 boards), so one event covers all 331 boards while every
 # invocation stays within Workers Free's 50-subrequest limit.
-# Daily at 03:17 UTC archive + clean up.
+# Daily at 03:17 UTC archive + clean up. Every 45 minutes post the newest
+# unposted job to Buffer/LinkedIn (channel 6a9985ca065799be467eb4f9;
+# BUFFER_LINKEDIN_CHANNEL_ID overrides).
 [triggers]
-crons = ["0 */2 * * *", "17 3 * * *"]
+crons = ["0 */2 * * *", "17 3 * * *", "*/45 * * * *"]
 
 # Self-binding: lets the Worker invoke itself (fresh subrequest budget per
 # slice) without a public URL. Service name must match `name` above.

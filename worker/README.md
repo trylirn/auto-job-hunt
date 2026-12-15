@@ -11,6 +11,7 @@ paused, matching the Supabase `fetch-jobs` state.
 | -------------- | -------------------------------------------------------------------- |
 | `0 */2 * * *` | Fetch **all** Greenhouse/Lever/Ashby/Breezy boards: scheduled run self-calls slice 0 via the `SELF` service binding, each slice chains the next (8 slices, ~41 boards each) — all 331 boards in one event, every 2 hours |
 | `17 3 * * *`   | Archive deadline-passed + office-required listings, unfeature expired, then delete old listings |
+| `*/45 * * * *` | Post the newest unposted live job to Buffer/LinkedIn (one per run, `shareNow`) |
 
 Board lists live in `src/ats-companies.js` (generated; regenerate with
 `bun scripts/generate-cloudflare-data.mjs` from the repo root).
@@ -18,7 +19,7 @@ Board lists live in `src/ats-companies.js` (generated; regenerate with
 ## Endpoints
 
 - `GET /` — public health check (pings D1).
-- `POST /run?task=fetch|archive|cleanup|all[&slice=0..7]` — manual run.
+- `POST /run?task=fetch|archive|cleanup|buffer|all[&slice=0..7][&dry_run=1]` — manual run (`dry_run=1` previews the Buffer post without sending).
   Requires `Authorization: Bearer <secret>` where the secret is the
   Worker's `CRON_SECRET` (or `CRON_TOKEN`) secret. With neither set the
   endpoint fails closed (503). `task` defaults to `fetch`. For `fetch`:
@@ -47,10 +48,14 @@ Every task run is logged best-effort to the `automation_runs` table
    Migration `0002` is mandatory before the first fetch: its partial unique
    index on `(source, external_id)` is what `INSERT OR IGNORE` dedupes on,
    and the Worker refuses to fetch without it.
-3. Set the secret: `npx wrangler secret put CRON_SECRET`
-   (the only secret this Worker needs; `CRON_TOKEN` is an accepted alias,
-   not an additional requirement). It is required even for scheduled
-   runs: the 2-hourly chain self-calls `/run` with this Bearer secret.
+3. Set the secrets: `npx wrangler secret put CRON_SECRET` (required even
+   for scheduled runs: the 2-hourly chain self-calls `/run` with this
+   Bearer secret; `CRON_TOKEN` is an accepted alias) and
+   `npx wrangler secret put BUFFER_ACCESS_TOKEN` (Buffer API token for the
+   LinkedIn posts; without it the 45-minute Buffer cron fails closed and
+   posts nothing). Migration `0003_buffer_social_posts.sql` must be applied
+   before Buffer posting works — its `job_social_posts` table is the
+   dedupe/claim record, one row per job+platform.
 4. Deploy: `npx wrangler deploy` (from this directory).
 
 Plan note (Workers Free): 331 boards / 8 slices = 40–42 board calls per
