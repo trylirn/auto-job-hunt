@@ -30,3 +30,4 @@ binding = "DB"
 database_name = "eplicant-db"
 database_id = "2e0a8f28-1515-40b7-a5a7-19f48c60fbac"
 migrations_dir = "../migrations"
+# Deployed via Cloudflare Workers Builds (production branch cloudflare-d1).
