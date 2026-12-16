@@ -7,17 +7,37 @@ Disallow: /*?filter=
 
 User-agent: GPTBot
 Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
 
 Sitemap: https://eplicant.com/sitemap.xml

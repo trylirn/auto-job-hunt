@@ -374,3 +374,41 @@ export const JOB_GUIDE: ContentSection[] = [
     ],
   },
 ];
+
+export const ADVERTISE_SECTIONS: ContentSection[] = [
+  {
+    heading: "Reach candidates who check eligibility first",
+    paragraphs: [
+      "Eplicant is a remote-only job board built around one question most boards leave candidates to guess: can I, where I live, actually apply? Every listing is labelled by who can apply, in the employer's own terms — worldwide, a named region, or named countries. That label is the first thing our visitors check, before title, salary or company. For an employer, that means the people who click through to your application page have already filtered themselves on the constraint that rejects more remote applications than any other: location eligibility. Fewer applications that were never hireable, more from people you can actually employ.",
+      "We will not quote you traffic or subscriber numbers we cannot stand behind. Eplicant is a young, growing board: listings are collected from employers' own hiring systems — Greenhouse, Lever, Ashby and Breezy — re-checked every 2 hours, and removed when they close, alongside roles employers post directly. Posting is free today, so the honest pitch is simple: it costs nothing to put a fully remote role in front of job seekers who are specifically looking for roles they are eligible for, and applications go straight to your own link or inbox. If paid promotion is ever introduced, it will be labelled as such and priced plainly on this page.",
+    ],
+  },
+  {
+    heading: "How advertising on Eplicant works",
+    paragraphs: [
+      "There are two routes in. If your company hires through Greenhouse, Lever, Ashby or Breezy, your fully remote roles may already be picked up automatically from your own hiring system — check the companies list before posting a duplicate. If not, posting directly is free, needs no account, and goes live immediately with the eligibility label you state. Candidates apply through your application link; Eplicant never sits between you and applicants, never collects applications on your behalf, and never charges job seekers anything, ever.",
+      "The most important decision you make is the eligibility wording. Choose worldwide only if you can genuinely employ someone anywhere in the world, directly or through an employer-of-record. Otherwise name the regions or countries you hire in, exactly as you would on your own careers page. Clear eligibility is a competitive advantage here: candidates trust listings whose label matches the application page, and they skip vague ones. A role labelled honestly for one country will outperform a role that claims worldwide and then rejects people at the location question, because our audience is trained by the board itself to check.",
+    ],
+    list: [
+      "Fully remote roles only — hybrid and on-site postings are removed.",
+      "State eligibility precisely: worldwide, named regions, or named countries.",
+      "Publish a salary range with currency if you can; listings with pay attract better-matched applicants.",
+      "Applications go to your own link — no middleman, no candidate fees.",
+      "Posting is free today; any future paid options will be labelled and priced here.",
+    ],
+  },
+  {
+    heading: "What makes a listing perform here",
+    paragraphs: [
+      "Use the job title candidates actually search for, not an internal level code, and write the description in plain paragraphs: what the role does, what success looks like in the first months, the requirements that are truly required, and the time-zone overlap you expect. State the employment type honestly — full-time, part-time, contract, freelance, internship or volunteer — because remote candidates filter on it. If pay is adjusted by location, say so in the description so nobody is surprised at offer stage; candidates comparing a worldwide role with a single-country role at the same title are comparing different labour markets, and they know it.",
+      "Be specific about the remote setup, because that is what remote candidates judge employers on: asynchronous-first or meeting-heavy, required overlap hours, equipment provided or not, and how the interview process works, including any written or recorded stages. Smaller companies that cannot outbid larger ones on salary routinely win here on clarity. Finally, the hard rule: never charge applicants anything — not for equipment, training, background checks or placement. Listings that ask candidates for money are removed, and they are the clearest scam signal job seekers are taught to walk away from.",
+    ],
+  },
+  {
+    heading: "Partnerships and featured placements",
+    paragraphs: [
+      "If you run a remote-work newsletter, community, course or tool and want to reach the same audience, or if you are an employer interested in featured placement when it launches, contact the team and say what you have in mind. We are interested in arrangements that help job seekers find roles they are genuinely eligible for: newsletter swaps with other remote-work publications, resource-page listings that describe the eligibility labelling accurately, and employer features that keep the same honesty rules as ordinary listings. We do not sell links, we do not publish paid content disguised as advice, and we do not share candidate data — there is no candidate database to share, because applications happen on your site, not ours.",
+      "When your role is filled, remove the listing or let it expire; stale roles are taken down so candidates can trust that what they see is live. If anything about your listing needs correcting — eligibility, salary, deadline — contact the team and it will be updated. Start by posting the role free, check how the eligibility label reads next to comparable roles in your category and country hubs, and then talk to us about doing more.",
+    ],
+  },
+];

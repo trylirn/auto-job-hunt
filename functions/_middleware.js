@@ -26,6 +26,7 @@ import {
   jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
   jobDuplicateKey, MIN_POST_CHARS,
 } from "./_shared/seo.js";
+import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.js";
 
 const PAGE_SIZE = 24;
 const SITEMAP_PATHS = new Set([
@@ -84,7 +85,7 @@ function db(env) {
 // for homepage/category/company/job pages keeps real listings.
 const snapJobs = () => JOBS_SNAPSHOT.jobs;
 const snapFilter = ({ location, titleAny, company } = {}) => snapJobs().filter((j) =>
-  (!location || (j.location || "").toLowerCase().includes(location.toLowerCase())) &&
+  (!location || hubLocationMatches(location, j.location)) &&
   (!titleAny?.length || titleAny.some((t) => j.title.toLowerCase().includes(t.toLowerCase()))) &&
   (!company || j.company === company));
 const snapPage = (rows, page, limit) => ({
@@ -113,8 +114,12 @@ async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, 
   const where = [LIVE_SQL, NOT_EXPIRED_SQL];
   const args = [];
   if (location) {
-    where.push("location LIKE ? ESCAPE '\\'");
-    args.push(likePattern(location));
+    const special = locationQuerySql(location);
+    if (special) where.push(special);
+    else {
+      where.push("location LIKE ? ESCAPE '\\'");
+      args.push(likePattern(location));
+    }
   }
   if (titleAny?.length) {
     where.push(`(${titleAny.map(() => "title LIKE ? ESCAPE '\\'").join(" OR ")})`);
@@ -187,7 +192,7 @@ async function getPrimaryJob(env, job) {
 async function getSimilarJobs(env, job) {
   try {
   const cat = categoryForTitle(job.title);
-  const where = [LIVE_SQL, "id <> ?"];
+  const where = [LIVE_SQL, NOT_EXPIRED_SQL, "id <> ?"];
   const args = [job.id];
   if (cat) {
     where.push(`(${cat.titleTerms.map(() => "title LIKE ? ESCAPE '\\'").join(" OR ")})`);
@@ -313,6 +318,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 function isGone(job) {
   if (!job) return true;
   if (job.archived_at) return true;
+  // Rows hidden from every list (paused source / opportunities) must not
+  // stay reachable and indexable by direct URL either.
+  if (job.source === "himalayas" || job.listing_type === "opportunity") return true;
   if (job.apply_before_date && job.apply_before_date.slice(0, 10) < today()) return true;
   return false;
 }
@@ -326,8 +334,11 @@ function categoryForTitle(title) {
 
 function hubForLocation(location) {
   if (!location) return undefined;
-  const l = String(location).toLowerCase();
-  return COUNTRY_HUBS.find((h) => l.includes(h.locationQuery.toLowerCase()));
+  // Worldwide first: "Remote, Global" also substring-matches nothing else,
+  // but alias hubs (US/UK) must win over plain substring hubs.
+  const ordered = [...COUNTRY_HUBS].sort((a, b) =>
+    (a.slug === "usa-global" ? -1 : b.slug === "usa-global" ? 1 : 0));
+  return ordered.find((h) => hubLocationMatches(h.locationQuery, location));
 }
 
 /* ----------------------------------------------------------- HTML pieces */
@@ -390,7 +401,7 @@ ${main}
 <nav aria-label="Remote jobs by type"><strong>Remote jobs by type:</strong> ${REMOTE_CATEGORIES.map((c) => `<a href="/remote-jobs/${c.slug}">${esc(c.name)}</a>`).join(" · ")}</nav>
 <nav aria-label="Remote jobs by country"><strong>By country:</strong> ${topHubs.map((h) => `<a href="/jobs/in/${h.slug}">${esc(h.name)}</a>`).join(" · ")}</nav>
 <nav aria-label="Guides"><strong>Guides:</strong> ${GUIDES.map((g) => `<a href="/guides/${g.slug}">${esc(g.title)}</a>`).join(" · ")}</nav>
-<nav aria-label="Company"><a href="/about">About</a> · <a href="/companies">Companies</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/newsletter">Newsletter</a> · <a href="/submit">Post a remote job</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></nav>
+<nav aria-label="Company"><a href="/about">About</a> · <a href="/companies">Companies</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/newsletter">Newsletter</a> · <a href="/submit">Post a remote job</a> · <a href="/advertise">Advertise</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></nav>
 <div class="featured-badges" style="margin-top:18px"><p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Featured on</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a href="https://twelve.tools" rel="dofollow"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" height="40" loading="lazy" style="height:40px;width:auto"></a><a href="https://saaslineup.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://saaslineup.com/badge/eplicant.svg" alt="Featured on SaaS Lineup" height="40" loading="lazy" style="height:40px;width:auto"></a><a href="https://thedevtoolsdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://thedevtoolsdir.com/badge/eplicant.svg" alt="Featured on The Dev Tools Dir" height="40" loading="lazy" style="height:40px;width:auto"></a><a href="https://themicrosaasdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://themicrosaasdir.com/badge/eplicant.svg" alt="Featured on The Micro SaaS Dir" height="40" loading="lazy" style="height:40px;width:auto"></a><a href="https://tooldirs.com" rel="dofollow"><img src="https://tooldirs.com/badge/badge_dark.svg" alt="Featured on ToolDirs" height="40" loading="lazy" style="height:40px;width:auto"></a><a href="https://saascubes.com" rel="dofollow"><img src="https://saascubes.com/images/badges/badge-light.png" alt="Featured on SaaS Cubes" height="40" loading="lazy" style="height:40px;width:auto"></a></div></div>
 <p>© ${new Date().getUTCFullYear()} ${SITE_NAME}</p>
 </footer>
@@ -894,6 +905,10 @@ ${sectionsHtml(PAGE_CONTENT.BLOG_INDEX_GUIDE)}`);
       };
     }
     if (parts.length !== 2) return notFound(path);
+    // Guide fallback posts must not duplicate /guides/:slug under /blog/.
+    if (guideBySlug.has(parts[1].toLowerCase())) {
+      return { kind: "redirect", to: `/guides/${parts[1].toLowerCase()}` };
+    }
     const post = await getPost(env, parts[1]);
     if (!post || !post.published_at || post.published_at > new Date().toISOString()) {
       return notFound(path); // draft / scheduled posts are not public yet
@@ -1035,6 +1050,7 @@ ${jobList(similar)}
     const extra = {
       "/about": sectionsHtml(PAGE_CONTENT.ABOUT_SECTIONS),
       "/submit": sectionsHtml(PAGE_CONTENT.SUBMIT_GUIDE),
+      "/advertise": sectionsHtml(PAGE_CONTENT.ADVERTISE_SECTIONS),
       "/newsletter": sectionsHtml(PAGE_CONTENT.NEWSLETTER_GUIDE),
       "/tools": sectionsHtml(PAGE_CONTENT.TOOLS_GUIDE),
       "/contact": `<p>Questions about a listing, partnerships, or posting a role? Get in touch with the Eplicant team.</p>
@@ -1100,9 +1116,9 @@ async function pagesEntries(env) {
   const { results: locRows } = await db(env)
     .prepare(`SELECT location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND location IS NOT NULL`)
     .all();
-  const locs = (locRows ?? []).map((r) => String(r.location).toLowerCase());
+  const locs = (locRows ?? []).map((r) => String(r.location));
   const hubs = COUNTRY_HUBS
-    .filter((h) => locs.filter((l) => l.includes(h.locationQuery.toLowerCase())).length >= HUB_MIN_JOBS)
+    .filter((h) => locs.filter((l) => hubLocationMatches(h.locationQuery, l)).length >= HUB_MIN_JOBS)
     .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}` }));
 
   const seen = new Set();
@@ -1279,18 +1295,38 @@ Disallow: /*?filter=
 
 User-agent: GPTBot
 Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `;
@@ -1321,6 +1357,7 @@ async function llmsResponse(env, head) {
     `- [Newsletter](${SITE_URL}/newsletter): Weekly curated digest of new remote jobs.`,
     `- [About](${SITE_URL}/about): Our mission, what we do, and who we serve.`,
     `- [Submit](${SITE_URL}/submit): Post a job for free — no account required.`,
+    `- [Advertise](${SITE_URL}/advertise): Reach remote job seekers who filter by eligibility first; posting is free.`,
     `- [Contact](${SITE_URL}/contact): Get in touch with the Eplicant team.`,
     "",
     "## Remote jobs by type",

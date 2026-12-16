@@ -17,7 +17,7 @@ export interface StaticRoute {
 export const STATIC_ROUTES: StaticRoute[] = [
   {
     path: "/",
-    title: "Remote Jobs — Work From Anywhere",
+    title: "Remote Jobs Labelled by Who Can Apply",
     description:
       "Live fully remote jobs from employers' own hiring systems, each labelled by who can apply: worldwide, a named region, or a named country. Checked every 2 hours.",
     indexable: true,
@@ -28,7 +28,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/jobs/in",
     title: "Remote Jobs by Country",
     description:
-      "Browse fully remote jobs by country and region — work-from-anywhere roles open to candidates in your location.",
+      "Browse fully remote jobs by the country or region you can work from — every role labelled by who can actually apply.",
     indexable: true,
     changefreq: "daily",
     priority: 0.8,
@@ -92,6 +92,15 @@ export const STATIC_ROUTES: StaticRoute[] = [
     title: "Post a Remote Job — Free",
     description:
       "Post a fully remote role for free. No account needed, live immediately.",
+    indexable: true,
+    changefreq: "monthly",
+    priority: 0.6,
+  },
+  {
+    path: "/advertise",
+    title: "Advertise a Remote Job",
+    description:
+      "Reach remote job seekers who filter by eligibility first. Posting a fully remote role on Eplicant is free — state where candidates may live and applications go straight to you.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.6,

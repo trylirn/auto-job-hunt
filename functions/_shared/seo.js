@@ -127,14 +127,73 @@ export const REGION_TO_COUNTRIES = {
   "North America": ["United States", "Canada", "Mexico"],
 };
 
+
+/** Explicit worldwide eligibility only — "Anywhere in North America" is regional. */
+export function isWorldwideLocation(location) {
+  const v = String(location ?? "").trim();
+  if (!v) return false;
+  if (/\bworldwide\b/i.test(v) || /\banywhere in the world\b/i.test(v)) return true;
+  return /(?:^|[,;\-\u2013\u2014]\s*)(global|anywhere)\s*$/i.test(v) || /^global\b/i.test(v);
+}
+
+const COUNTRY_ALIASES = {
+  us: "United States", usa: "United States", "u.s.": "United States",
+  "u.s.a.": "United States", "united states of america": "United States",
+  uk: "United Kingdom", "u.k.": "United Kingdom", england: "United Kingdom",
+  scotland: "United Kingdom", wales: "United Kingdom",
+};
+/** Canonical country name from a raw ATS location, or null if not cleanly one country. */
+export function canonicalCountry(location) {
+  if (!location) return null;
+  let v = String(location).trim();
+  v = v.replace(/\((?:remote|hybrid)\)/gi, " ")
+       .replace(/\b(?:fully\s+)?remote\b/gi, " ")
+       .replace(/\bwork from home\b/gi, " ")
+       .replace(/[\-\u2013\u2014|/]+/g, ",")
+       .replace(/\s+/g, " ").trim().replace(/^,+|,+$|\s+,/g, "").trim();
+  if (!v || /\d/.test(v)) return null;
+  const parts = v.split(",").map((x) => x.trim()).filter(Boolean);
+  const last = parts[parts.length - 1]?.toLowerCase();
+  if (last && COUNTRY_ALIASES[last]) return COUNTRY_ALIASES[last];
+  // Single clean segment only: "France" yes; "Vienna, Vienna, Austria" -> Austria
+  // is handled above only for aliases, so accept a trailing known-style name
+  // when every earlier segment looks like a city (no region codes list).
+  if (parts.length === 1 && /^[A-Za-z][A-Za-z .'-]{1,40}$/.test(parts[0]) &&
+      !/^(emea|apac|amer|latam|global|anywhere|worldwide|europe|asia|africa|oceania|caribbean)$/i.test(parts[0])) {
+    return parts[0];
+  }
+  if (parts.length > 1) {
+    const tail = parts[parts.length - 1];
+    if (/^[A-Za-z][A-Za-z .'-]{2,40}$/.test(tail) && !/^(emea|apac|amer|latam)$/i.test(tail)) return tail;
+  }
+  return null;
+}
+
 function applicantLocationRequirements(location) {
-  const v = location?.toLowerCase();
-  if (!location || v === "global" || v === "anywhere") {
+  if (!location || isWorldwideLocation(location)) {
     return { "@type": "Country", name: "Anywhere" };
   }
   const region = REGION_TO_COUNTRIES[location];
   if (region) return region.map((name) => ({ "@type": "Country", name }));
-  return { "@type": "Country", name: location };
+  const country = canonicalCountry(location);
+  // Omit rather than emit a junk Country name ("Remote - France", "Texas Remote"):
+  // Google requires applicantLocationRequirements for TELECOMMUTE, so callers
+  // only set TELECOMMUTE when this returns a value.
+  return country ? { "@type": "Country", name: country } : null;
+}
+
+const ATS_HOSTS = /(^|\.)(greenhouse\.io|ashbyhq\.com|lever\.co|breezy\.hr|workable\.com|smartrecruiters\.com|recruitee\.com|teamtailor\.com|bamboohr\.com|jobvite\.com|icims\.com|myworkdayjobs\.com|successfactors\.com|taleo\.net)$/i;
+function normalizeEmploymentType(value) {
+  if (!value) return null;
+  const key = String(value).toLowerCase().replace(/[^a-z]/g, "");
+  const map = {
+    fulltime: "FULL_TIME", regularfulltime: "FULL_TIME", permanent: "FULL_TIME",
+    parttime: "PART_TIME", contract: "CONTRACTOR", contractor: "CONTRACTOR",
+    freelance: "CONTRACTOR", temporary: "TEMPORARY", temp: "TEMPORARY",
+    internship: "INTERN", intern: "INTERN", volunteer: "VOLUNTEER",
+    per_diem: "PER_DIEM", perdiem: "PER_DIEM",
+  };
+  return map[key] || null;
 }
 
 function safeHostname(url) {
@@ -156,12 +215,17 @@ export function jobPostingJsonLd(job, opts = {}) {
   const datePosted = job.posted_at || job.created_at || new Date().toISOString();
 
   let validThrough;
-  if (job.apply_before_date) {
-    validThrough = new Date(job.apply_before_date).toISOString();
+  const deadline = job.apply_before_date ? new Date(job.apply_before_date) : null;
+  if (deadline && !Number.isNaN(deadline.getTime())) {
+    validThrough = deadline.toISOString();
   } else {
     const d = new Date(datePosted);
-    d.setDate(d.getDate() + 30);
-    validThrough = d.toISOString();
+    if (!Number.isNaN(d.getTime())) {
+      d.setDate(d.getDate() + 30);
+      // A live job older than 30 days must not emit a past validThrough
+      // (Google drops it from Jobs); omit instead of fabricating a date.
+      if (d.getTime() > Date.now()) validThrough = d.toISOString();
+    }
   }
 
   const host = safeHostname(job.apply_url);
@@ -175,16 +239,16 @@ export function jobPostingJsonLd(job, opts = {}) {
       "@type": "Organization",
       name: job.company,
       ...(job.company_logo ? { logo: job.company_logo } : {}),
-      ...(host ? { sameAs: `https://${host}` } : {}),
+      ...(host && !ATS_HOSTS.test(host) ? { sameAs: `https://${host}` } : {}),
     },
     datePosted,
-    validThrough,
+    ...(validThrough ? { validThrough } : {}),
     url: `${SITE_URL}${opts.canonicalPath || jobPath(job)}`,
   };
 
   const officeRequired = isOfficeRequired(`${job.location ?? ""} ${plainDescription}`);
   const isRegion = job.location ? job.location in REGION_TO_COUNTRIES : false;
-  const isGlobal = job.location?.toLowerCase() === "global";
+  const isGlobal = isWorldwideLocation(job.location);
   const isRemote = job.is_remote === true || job.is_remote === 1;
 
   if (job.location && !isRegion && !isGlobal && !isRemote) {
@@ -194,30 +258,22 @@ export function jobPostingJsonLd(job, opts = {}) {
     };
   }
 
-  if ((isRemote || isGlobal || isRegion) && !officeRequired) {
+  const applicantReq = (isRemote || isGlobal || isRegion) && !officeRequired
+    ? applicantLocationRequirements(job.location ?? null) : null;
+  if (applicantReq) {
     jsonLd.jobLocationType = "TELECOMMUTE";
-    jsonLd.applicantLocationRequirements = applicantLocationRequirements(job.location ?? null);
+    jsonLd.applicantLocationRequirements = applicantReq;
     if (!jsonLd.jobLocation && job.location && !isGlobal) {
-      const country = isRegion ? REGION_TO_COUNTRIES[job.location][0] : job.location;
-      jsonLd.jobLocation = {
+      const country = isRegion ? REGION_TO_COUNTRIES[job.location][0] : canonicalCountry(job.location);
+      if (country) jsonLd.jobLocation = {
         "@type": "Place",
         address: { "@type": "PostalAddress", addressCountry: country },
       };
     }
   }
 
-  const employment = job.employment_type || job.job_type;
-  if (employment) {
-    const typeMap = {
-      "Full-time": "FULL_TIME",
-      "Part-time": "PART_TIME",
-      Contract: "CONTRACTOR",
-      Internship: "INTERN",
-      Freelance: "TEMPORARY",
-      Volunteer: "VOLUNTEER",
-    };
-    jsonLd.employmentType = typeMap[employment] || employment;
-  }
+  const employment = normalizeEmploymentType(job.employment_type || job.job_type);
+  if (employment) jsonLd.employmentType = employment;
 
   if (job.salary) {
     const salary = parseSalary(job.salary);
@@ -326,7 +382,10 @@ export function jobDuplicateKey(job) {
 
 /** Conservative salary parser for JobPosting.baseSalary (clear yearly ranges only). */
 export function parseSalary(raw) {
-  const text = String(raw).replace(/,/g, "");
+  // Only the first segment is base salary: "$128K-$178K \u2022 $24K-$50K Bonus"
+  // must not fold the bonus range into baseSalary.
+  const text = String(raw).split(/[\u2022|]/)[0].replace(/,/g, "");
+  if (/\b(bonus|equity|commission|ote|on[- ]target)\b/i.test(text)) return null;
   const currency =
     /€|\bEUR\b/i.test(text) ? "EUR" :
     /£|\bGBP\b/i.test(text) ? "GBP" :

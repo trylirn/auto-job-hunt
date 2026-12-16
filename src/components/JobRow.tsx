@@ -4,9 +4,9 @@ import { formatDistanceToNow } from "date-fns";
 import type { Job } from "@/types/job";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { cn } from "@/lib/utils";
+import { isWorldwideLocation } from "@/lib/locationMatch";
 
-export const isWorldwide = (loc: string | null | undefined) =>
-  !!loc && /worldwide|global|anywhere/i.test(loc);
+export const isWorldwide = isWorldwideLocation;
 
 export type Eligibility =
   | { kind: "worldwide"; label: string }

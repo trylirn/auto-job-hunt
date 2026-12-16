@@ -95,7 +95,9 @@ async function mapLimit(items, limit, fn) {
 }
 
 function strOrNull(v) {
-  return typeof v === "string" && v.trim() ? v : null;
+  if (typeof v !== "string") return null;
+  const t = v.replace(/\s+/g, " ").trim();
+  return t ? t : null;
 }
 
 /** Normalize a feed date to ISO 8601, or null when missing/unparseable. */
@@ -549,7 +551,27 @@ async function fetchBreezyBoards(companies, db) {
 
 const REMOTE_RE =
   /\b(remote|work from home|work-from-home|home[- ]based|telecommut\w*|distributed team|anywhere in the world|fully remote|virtual position)\b/i;
-const NOT_REMOTE_RE = /\b(hybrid|on[- ]?site|onsite|in[- ]person|must relocate|relocation required)\b/i;
+const NOT_REMOTE_RE = /\b(hybrid|on[- ]?site|onsite|in[- ]person|in[- ]office|must relocate|relocation required)\b/i;
+const REMOTE_STRONG_RE =
+  /\b(fully[- ]remote|100%\s*remote|remote[- ]first|work remotely|working remotely|remote working|remote (role|position|job|opportunity|within|in|from|across)|(?:role|position|job) is remote|work from home|home[- ]based|telecommut\w*|distributed (team|company|workforce)|anywhere in the world|virtual position)\b/i;
+/**
+ * Remote evidence must be explicit: ATS flag, "remote" in title/location/type,
+ * or a strong remote phrase in the description. A bare "remote" mention in a
+ * long description (perks, "remote collaboration tools") let city office
+ * roles onto the board — e.g. hundreds of Brex/Affirm city listings.
+ */
+const REMOTE_VERY_STRONG_RE =
+  /\b(fully[- ]remote|100%\s*remote|remote[- ]first|(?:role|position|job) is remote|this is a remote|work remotely from|remote[- ]only)\b/i;
+function hasRemoteEvidence(j) {
+  if (j.is_remote === true) return true;
+  if (REMOTE_RE.test(`${j.title ?? ""} ${j.location ?? ""} ${j.job_type ?? ""}`)) return true;
+  const desc = j.description ?? "";
+  // City-style locations ("Seattle, Washington, United States") need
+  // unambiguous remote wording; a perks-section "remote work" mention in a
+  // long description is not evidence the role itself is remote.
+  if (String(j.location ?? "").includes(",")) return REMOTE_VERY_STRONG_RE.test(desc);
+  return REMOTE_STRONG_RE.test(desc);
+}
 
 const MAX_AGE_DAYS = 30;
 function isFresh(postedAt) {
@@ -645,14 +667,14 @@ async function fetchSlice(env, sliceIndex) {
     fetched += jobs.length;
     const remote = jobs
       .filter((j) => {
-        const haystack = `${j.title ?? ""} ${j.location ?? ""} ${j.job_type ?? ""} ${j.description ?? ""}`;
         if (NOT_REMOTE_RE.test(`${j.title ?? ""} ${j.location ?? ""}`)) return false;
         // ATS-declared hybrid/on-site (Lever/Ashby workplaceType) is a veto,
         // however often the description mentions "remote".
         if (j.workplace_type && NOT_REMOTE_RE.test(j.workplace_type)) return false;
-        // "Remote" mentioned somewhere isn't enough: reject office-day roles.
+        // "Remote" mentioned somewhere isn't enough: reject office-day roles
+        // and roles with no explicit remote evidence (see hasRemoteEvidence).
         if (isOfficeRequired(j)) return false;
-        return j.is_remote === true || REMOTE_RE.test(haystack);
+        return hasRemoteEvidence(j);
       })
       .map((j) => ({ ...j, is_remote: true, listing_type: "job" }));
 
@@ -774,7 +796,7 @@ async function archiveExpired(env) {
   for (;;) {
     const { results: batch } = await db
       .prepare(
-        `SELECT id, slug, title, location, description, clean_description
+        `SELECT id, slug, title, location, description, clean_description, source
          FROM jobs
          WHERE archived_at IS NULL AND id > ?
          ORDER BY id ASC
@@ -786,9 +808,14 @@ async function archiveExpired(env) {
     lastId = batch[batch.length - 1].id;
     for (const j of batch) {
       const reason = officeRequiredReason(j);
-      if (reason) {
+      // Also archive feed rows with no explicit remote evidence (city office
+      // roles that slipped in via a bare "remote" description mention).
+      // User submissions are exempt: the poster attested fully-remote.
+      const noEvidence = j.source !== "user_submission" &&
+        !hasRemoteEvidence({ ...j, description: j.clean_description || j.description });
+      if (reason || noEvidence) {
         nonRemote.push({ id: j.id, slug: j.slug });
-        console.log(`not remote: ${j.slug} — "${reason.slice(0, 120)}"`);
+        console.log(`not remote: ${j.slug} — "${(reason || "no explicit remote evidence").slice(0, 120)}"`);
       }
     }
     if (batch.length < 500) break;

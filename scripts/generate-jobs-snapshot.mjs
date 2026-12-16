@@ -16,9 +16,14 @@ import {
   GREENHOUSE_COMPANIES, LEVER_COMPANIES, ASHBY_COMPANIES, BREEZY_COMPANIES,
 } from "../worker/src/ats-companies.js";
 import { COUNTRY_HUBS, REMOTE_CATEGORIES } from "../functions/_shared/seo-data.js";
+import { hubLocationMatches, isWorldwideLocation } from "../functions/_shared/location-match.js";
 
 const UA = { "User-Agent": "EplicantBot/1.0 (+https://eplicant.com)" };
-const strOrNull = (v) => (typeof v === "string" && v.trim() ? v : null);
+const strOrNull = (v) => {
+  if (typeof v !== "string") return null;
+  const t = v.replace(/\s+/g, " ").trim();
+  return t ? t : null;
+};
 const isoOrNull = (v) => {
   if (v == null || v === "") return null;
   const t = typeof v === "number" ? v : Date.parse(String(v));
@@ -141,7 +146,23 @@ const fetchers = [
 
 // Same gates as worker/src/index.js fetchSlice/isPublishable.
 const REMOTE_RE = /\b(remote|work from home|work-from-home|home[- ]based|telecommut\w*|distributed team|anywhere in the world|fully remote|virtual position)\b/i;
-const NOT_REMOTE_RE = /\b(hybrid|on[- ]?site|onsite|in[- ]person|must relocate|relocation required)\b/i;
+const NOT_REMOTE_RE = /\b(hybrid|on[- ]?site|onsite|in[- ]person|in[- ]office|must relocate|relocation required)\b/i;
+const REMOTE_STRONG_RE =
+  /\b(fully[- ]remote|100%\s*remote|remote[- ]first|work remotely|working remotely|remote working|remote (role|position|job|opportunity|within|in|from|across)|(?:role|position|job) is remote|work from home|home[- ]based|telecommut\w*|distributed (team|company|workforce)|anywhere in the world|virtual position)\b/i;
+// Explicit remote evidence only (mirror worker/src/index.js hasRemoteEvidence):
+// a bare "remote" mention in a long description let city office roles in.
+const REMOTE_VERY_STRONG_RE =
+  /\b(fully[- ]remote|100%\s*remote|remote[- ]first|(?:role|position|job) is remote|this is a remote|work remotely from|remote[- ]only)\b/i;
+function hasRemoteEvidence(j) {
+  if (j.is_remote === true) return true;
+  if (REMOTE_RE.test(`${j.title ?? ""} ${j.location ?? ""} ${j.job_type ?? ""}`)) return true;
+  const desc = j.description ?? "";
+  // City-style locations ("Seattle, Washington, United States") need
+  // unambiguous remote wording; a perks-section "remote work" mention in a
+  // long description is not evidence the role itself is remote.
+  if (String(j.location ?? "").includes(",")) return REMOTE_VERY_STRONG_RE.test(desc);
+  return REMOTE_STRONG_RE.test(desc);
+}
 function isFresh(postedAt) {
   if (!postedAt) return true;
   const t = Date.parse(postedAt);
@@ -156,7 +177,7 @@ function publishable(j) {
     desc.length >= 200 && desc.split(/\s+/).filter(Boolean).length >= 40 &&
     isFresh(j.posted_at);
 }
-const worldwide = (loc) => /worldwide|global|anywhere/i.test(loc || "");
+const worldwide = isWorldwideLocation;
 // Office-required veto, ported from worker/src/index.js.
 const OFFICE_REQUIRED_PATTERNS = [
   /\b(?:\d|one|two|three|four)\+?\s*(?:or more\s+)?days?\s+(?:a|per|each|every)\s+week\b[^.]{0,60}\b(?:offices?|on[- ]?site|in[- ]person)\b/i,
@@ -186,11 +207,10 @@ for (const j of all) {
   const key = `${j.source}:${j.external_id}`;
   if (seen.has(key)) continue;
   seen.add(key);
-  const haystack = `${j.title ?? ""} ${j.location ?? ""} ${j.job_type ?? ""} ${j.description ?? ""}`;
   if (NOT_REMOTE_RE.test(`${j.title ?? ""} ${j.location ?? ""}`)) continue;
   if (j.workplace_type && NOT_REMOTE_RE.test(j.workplace_type)) continue;
   if (isOfficeRequired(j)) continue;
-  if (!(j.is_remote === true || REMOTE_RE.test(haystack))) continue;
+  if (!hasRemoteEvidence(j)) continue;
   if (!publishable(j)) continue;
   live.push(j);
 }
@@ -236,11 +256,14 @@ const toJob = (j) => {
   const base = String(j.title || "job").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80)
     .replace(/-+$/g, "") || "job";
-  const desc = (j.description || "").slice(0, 1400);
+  const fullDesc = j.description || "";
+  const desc = fullDesc.length > 1400
+    ? fullDesc.slice(0, fullDesc.lastIndexOf(" ", 1400)) + "\u2026"
+    : fullDesc;
   return {
     id, title: String(j.title).trim(), company: String(j.company).trim(),
     location: j.location || null, job_type: j.job_type || null,
-    category: j.category || "jobs", description: desc, clean_description: null,
+    category: j.category || "jobs", description: desc, clean_description: desc,
     apply_url: j.url, url: j.url, source: j.source, external_id: j.external_id,
     posted_at: j.posted_at || null, salary: j.salary || null, tags: j.tags || null,
     company_logo: j.company_logo || null, is_remote: true,
@@ -269,8 +292,7 @@ const companies = [...companiesMap.values()]
 
 const hubCounts = {};
 for (const h of COUNTRY_HUBS) {
-  const q = h.locationQuery.toLowerCase();
-  hubCounts[h.slug] = selected.filter((j) => (j.location || "").toLowerCase().includes(q)).length;
+  hubCounts[h.slug] = selected.filter((j) => hubLocationMatches(h.locationQuery, j.location)).length;
 }
 const categoryCounts = {};
 for (const c of REMOTE_CATEGORIES) {

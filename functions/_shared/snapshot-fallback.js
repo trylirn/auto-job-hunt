@@ -8,10 +8,11 @@
 // edge-cached, so live data returns as soon as D1 does.
 import { JOBS_SNAPSHOT } from "./jobs-snapshot.js";
 import { STATIC_POSTS, staticPost } from "./posts-fallback.js";
+import { hubLocationMatches, isWorldwideLocation } from "./location-match.js";
 
 const S = JOBS_SNAPSHOT;
 const lower = (v) => String(v ?? "").toLowerCase();
-const worldwideLoc = (loc) => /worldwide|global|anywhere/i.test(loc || "");
+const worldwideLoc = isWorldwideLocation;
 
 function filterJobs(q) {
   let jobs = S.jobs.slice();
@@ -27,7 +28,7 @@ function filterJobs(q) {
   if (loc) {
     jobs = loc.toLowerCase() === "remote"
       ? jobs.filter((j) => j.is_remote || /remote/i.test(j.location || ""))
-      : jobs.filter((j) => lower(j.location).includes(lower(loc)));
+      : jobs.filter((j) => hubLocationMatches(loc, j.location));
   }
   const days = { "24h": 1, week: 7, month: 30 }[q.get("dateRange")];
   if (days) {
@@ -44,9 +45,9 @@ function filterJobs(q) {
   if (q.get("salary") === "1") jobs = jobs.filter((j) => j.salary);
   if (q.get("worldwide") === "1") jobs = jobs.filter((j) => worldwideLoc(j.location));
   if (q.get("region") === "us") jobs = jobs.filter((j) =>
-    /united states|usa/i.test(j.location || "") || j.location === "Global");
+    hubLocationMatches("United States", j.location));
   if (q.get("region") === "non-us") jobs = jobs.filter((j) =>
-    !/united states|usa/i.test(j.location || "") && j.location !== "Global");
+    !hubLocationMatches("United States", j.location));
   if (q.get("sortBy") === "created_at")
     jobs.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
   else if (q.get("sortBy") !== "closing")

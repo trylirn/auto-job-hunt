@@ -70,7 +70,7 @@ function blurbFor(seed: HubSeed): string {
     return "Fully remote roles open to candidates anywhere in the world — no location restriction, no relocation, no office.";
   }
   const where = seed.region ? `across ${seed.name}` : `from ${seed.name}`;
-  return `Fully remote jobs you can do ${where} — engineering, design, marketing, support, operations, finance and more. Every role is work-from-anywhere or explicitly open to applicants ${where}. No commute, no relocation.`;
+  return `Fully remote jobs you can do ${where} — engineering, design, marketing, support, operations, finance and more. Every role here is explicitly open to applicants ${where}, labelled from the employer's own listing. No commute, no relocation.`;
 }
 
 function keywordsFor(seed: HubSeed): string[] {

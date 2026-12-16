@@ -9,7 +9,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/jobs/in", label: "Jobs by country" },
     { to: "/jobs/in/united-states", label: "United States" },
     { to: "/jobs/in/united-kingdom", label: "United Kingdom" },
-    { to: "/jobs/in/usa-global", label: "Work from anywhere" },
+    { to: "/jobs/in/usa-global", label: "Worldwide remote jobs" },
   ]},
   { title: "Job seekers", links: [
     { to: "/newsletter", label: "Newsletter" },
@@ -19,6 +19,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
   ]},
   { title: "Employers", links: [
     { to: "/submit", label: "Post a job" },
+    { to: "/advertise", label: "Advertise" },
     { to: "/contact", label: "Contact" },
   ]},
   { title: "Company", links: [

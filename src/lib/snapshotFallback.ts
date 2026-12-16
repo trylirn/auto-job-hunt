@@ -1,4 +1,5 @@
 import { GUIDES } from "../data/guides";
+import { hubLocationMatches, isWorldwideLocation } from "./locationMatch";
 
 // Emergency static fallback: if the API errors (e.g. D1 daily rows-read
 // quota exhausted), serve public/jobs-snapshot.json so homepage, search,
@@ -22,7 +23,7 @@ function load(): Promise<Snapshot> {
 }
 
 const lower = (v: unknown) => String(v ?? "").toLowerCase();
-const worldwideLoc = (loc: string) => /worldwide|global|anywhere/i.test(loc || "");
+const worldwideLoc = isWorldwideLocation;
 
 function filterJobs(s: Snapshot, q: URLSearchParams) {
   let jobs = s.jobs.slice();
@@ -43,7 +44,7 @@ function filterJobs(s: Snapshot, q: URLSearchParams) {
     jobs =
       loc.toLowerCase() === "remote"
         ? jobs.filter((j) => j.is_remote || /remote/i.test(j.location || ""))
-        : jobs.filter((j) => lower(j.location).includes(lower(loc)));
+        : jobs.filter((j) => hubLocationMatches(loc, j.location));
   const days = { "24h": 1, week: 7, month: 30 }[q.get("dateRange") || ""];
   if (days) {
     const cutoff = Date.now() - days * 864e5;
@@ -59,9 +60,9 @@ function filterJobs(s: Snapshot, q: URLSearchParams) {
   if (q.get("salary") === "1") jobs = jobs.filter((j) => j.salary);
   if (q.get("worldwide") === "1") jobs = jobs.filter((j) => worldwideLoc(j.location));
   if (q.get("region") === "us")
-    jobs = jobs.filter((j) => /united states|usa/i.test(j.location || "") || j.location === "Global");
+    jobs = jobs.filter((j) => hubLocationMatches("United States", j.location));
   if (q.get("region") === "non-us")
-    jobs = jobs.filter((j) => !/united states|usa/i.test(j.location || "") && j.location !== "Global");
+    jobs = jobs.filter((j) => !hubLocationMatches("United States", j.location));
   if (q.get("sortBy") === "created_at")
     jobs.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
   else if (q.get("sortBy") !== "closing")

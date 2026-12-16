@@ -1,6 +1,7 @@
 import { COUNTRY_HUBS } from '../_shared/seo-data.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
+import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
 const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills)});
@@ -25,7 +26,7 @@ async function handler({request,env,params}){
   if(q.get('search'))like(['title','company','description'],q.get('search'));
   if(q.get('titleAny')){const ts=q.get('titleAny').split('|').filter(Boolean);w.push('('+ts.map(()=>`title LIKE ? ESCAPE '\\'`).join(' OR ')+')');ts.forEach(t=>a.push('%'+esc(t)+'%'))}
   if(q.get('jobType')){w.push('job_type=?');a.push(q.get('jobType'))}
-  const loc=q.get('location');if(loc){if(loc.toLowerCase()==='remote')w.push("(is_remote=1 OR job_type='Remote' OR location LIKE '%remote%')");else like(['location'],loc)}
+  const loc=q.get('location');if(loc){if(loc.toLowerCase()==='remote')w.push("(is_remote=1 OR job_type='Remote' OR location LIKE '%remote%')");else{const sp=locationQuerySql(loc);if(sp)w.push(sp);else like(['location'],loc)}}
   if(q.get('dateRange')){const d={'24h':1,week:7,month:30}[q.get('dateRange')];if(d){w.push("posted_at>=datetime('now',?)");a.push(`-${d} days`)}}
   if(q.get('listingType')==='jobs')w.push("(listing_type IS NULL OR listing_type<>'opportunity')");if(q.get('listingType')==='opportunities')w.push("listing_type='opportunity'");
   if(q.get('opportunityCategory'))like(['category'],q.get('opportunityCategory'));
@@ -33,9 +34,9 @@ async function handler({request,env,params}){
   if(q.get('company')){w.push('company=?');a.push(q.get('company'))}
   if(q.get('title')){w.push('title=?');a.push(q.get('title'))}
   if(q.get('salary')==='1')w.push("(salary IS NOT NULL AND salary<>'')");
-  if(q.get('worldwide')==='1')w.push("(location LIKE '%worldwide%' OR location LIKE '%global%' OR location LIKE '%anywhere%' OR location LIKE '%work from anywhere%')");
-  if(q.get('region')==='us')w.push("(location LIKE '%United States%' OR location LIKE '%USA%' OR location='Global')");
-  if(q.get('region')==='non-us')w.push("location NOT LIKE '%United States%' AND location NOT LIKE '%USA%' AND location<>'Global'");
+  if(q.get('worldwide')==='1')w.push(WORLDWIDE_SQL);
+  if(q.get('region')==='us')w.push(US_SQL);
+  if(q.get('region')==='non-us')w.push("(location IS NULL OR NOT "+US_SQL+")");
   const page=Math.max(1,+q.get('page')||1),size=Math.min(50,Math.max(1,+q.get('pageSize')||12)),sort=q.get('sortBy')==='created_at'?'created_at':q.get('sortBy')==='closing'?'apply_before_date':'posted_at';
   // countOnly=1: total without the row query; count=0: rows without the
   // COUNT(*) scan (similar-jobs). Both halve the D1 rows read per call.
@@ -47,18 +48,18 @@ async function handler({request,env,params}){
  if(p==='jobs'&&m==='POST'){const d=await request.json();for(const f of['title','company','location','job_type','description','submitter_email'])if(!d[f])return J({error:`Missing ${f}`},400);
   const id=crypto.randomUUID(),slug=(d.title+'-'+d.company).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+id.slice(0,6),u=await user(request,env);
   await env.DB.prepare(`INSERT INTO jobs(id,title,company,location,job_type,category,description,clean_description,apply_url,url,salary,submitter_email,is_remote,listing_type,source,payment_status,posted_at,slug,owner_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,'user_submission','free',CURRENT_TIMESTAMP,?,?)`).bind(id,d.title,d.company,d.location,d.job_type,d.category||null,d.description,d.description,d.apply_url,d.apply_url,d.salary||null,d.submitter_email,d.listing_type||'job',slug,u?.id||null).run();return J({ok:true,id,slug},201)}
- if(p==='companies'){const w=["archived_at IS NULL","(source IS NULL OR source<>'himalayas')","(apply_before_date IS NULL OR apply_before_date>=date('now'))","(listing_type IS NULL OR listing_type<>'opportunity')"],a=[];if(q.get('search')){w.push("company LIKE ? ESCAPE '\\'");a.push('%'+esc(q.get('search'))+'%')}const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN location LIKE '%worldwide%' OR location LIKE '%global%' OR location LIKE '%anywhere%' THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT 500`).bind(...a).all();return J({companies:results})}
+ if(p==='companies'){const w=["archived_at IS NULL","(source IS NULL OR source<>'himalayas')","(apply_before_date IS NULL OR apply_before_date>=date('now'))","(listing_type IS NULL OR listing_type<>'opportunity')"],a=[];if(q.get('search')){w.push("company LIKE ? ESCAPE '\\'");a.push('%'+esc(q.get('search'))+'%')}const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT 500`).bind(...a).all();return J({companies:results})}
  if(p==='categories'){const{results}=await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source<>'himalayas') GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all();return J({categories:results})}
- if(p==='stats'){const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN location LIKE '%worldwide%' OR location LIKE '%global%' OR location LIKE '%anywhere%' THEN 1 ELSE 0 END) worldwide,COUNT(DISTINCT company) companies,MAX(updated_at) last_checked FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source<>'himalayas')").first();return J({jobs:r.jobs,worldwide:r.worldwide||0,companies:r.companies,lastChecked:r.last_checked})}
+ if(p==='stats'){const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,COUNT(DISTINCT company) companies,MAX(updated_at) last_checked FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source<>'himalayas')").first();return J({jobs:r.jobs,worldwide:r.worldwide||0,companies:r.companies,lastChecked:r.last_checked})}
  if(p==='category-counts'&&m==='POST'){const d=await request.json().catch(()=>({}));const cats=(Array.isArray(d.categories)?d.categories:[]).slice(0,20).filter(c=>c.slug&&(c.terms||[]).length);
   // One pass over live titles instead of one full scan per category.
   const {results}=await env.DB.prepare("SELECT title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source<>'himalayas')").all();
   const out={};for(const c of cats){const ts=c.terms.filter(Boolean).slice(0,12).map(t=>String(t).toLowerCase());let jobs=0,worldwide=0;
-   for(const r of results){const t=(r.title||'').toLowerCase();if(ts.some(term=>t.includes(term))){jobs++;const l=(r.location||'').toLowerCase();if(l.includes('worldwide')||l.includes('global')||l.includes('anywhere'))worldwide++}}
+   for(const r of results){const t=(r.title||'').toLowerCase();if(ts.some(term=>t.includes(term))){jobs++;const l=(r.location||'').toLowerCase();if(isWorldwideLocation(r.location))worldwide++}}
    out[c.slug]={jobs,worldwide}}return J({counts:out})}
  if(p==='hub-counts'){const {results}=await env.DB.prepare("SELECT location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source<>'himalayas') AND location IS NOT NULL").all();
-  const locs=results.map(r=>r.location.toLowerCase());const counts={};
-  for(const h of COUNTRY_HUBS){const qy=h.locationQuery.toLowerCase();counts[h.slug]=locs.filter(l=>l.includes(qy)).length}
+  const locs=results.map(r=>r.location);const counts={};
+  for(const h of COUNTRY_HUBS){counts[h.slug]=locs.filter(l=>hubLocationMatches(h.locationQuery,l)).length}
   return J({counts})}
  if(p==='locations'){const {results}=await env.DB.prepare("SELECT location FROM jobs WHERE archived_at IS NULL AND location IS NOT NULL GROUP BY location ORDER BY location LIMIT 500").all();return J({jobLocations:results.map(r=>r.location)})}
  if(p==='salary'){const {results}=await env.DB.prepare("SELECT title,salary,created_at FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND salary IS NOT NULL AND salary<>'' AND (source IS NULL OR source<>'himalayas') ORDER BY created_at DESC LIMIT 1000").all();const ds=results.map(r=>r.created_at).sort();return J({rows:results.map(({title,salary})=>({title,salary})),oldest:ds[0]||null,newest:ds.at(-1)||null})}
