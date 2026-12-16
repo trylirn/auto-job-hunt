@@ -15,11 +15,12 @@ function useHubCounts() {
   return useQuery({
     queryKey: ["hub-counts"],
     queryFn: async () => {
-      const countFor=async(q:string)=>(await api<{totalCount:number}>(`/api/jobs?location=${encodeURIComponent(q)}&pageSize=1`)).totalCount;
-      const countries = await Promise.all(
-        COUNTRY_HUBS.map(async (h) => ({ ...h, count: await countFor(h.locationQuery) }))
-      );
-      return { countries: countries.filter((c) => c.count > 0) };
+      const { counts } = await api<{ counts: Record<string, number> }>("/api/hub-counts");
+      return {
+        countries: COUNTRY_HUBS
+          .map((h) => ({ ...h, count: counts[h.slug] ?? 0 }))
+          .filter((c) => c.count > 0),
+      };
     },
     staleTime: 5 * 60 * 1000,
   });

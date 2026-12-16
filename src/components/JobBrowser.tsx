@@ -65,7 +65,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
     company: fixedCompany ?? "", worldwide, salaryStated: salary,
   };
   const { data, isLoading, isError, refetch, isFetching } = useJobs(query);
-  const { data: worldwideData } = useJobs({ ...query, page: 1, pageSize: 1, worldwide: true });
+  const { data: worldwideData } = useJobs({ ...query, page: 1, pageSize: 1, worldwide: true, countOnly: true });
 
   const jobs = data?.jobs ?? [];
   const total = data?.totalCount ?? 0;

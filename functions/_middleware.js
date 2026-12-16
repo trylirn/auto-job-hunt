@@ -80,7 +80,7 @@ function db(env) {
 
 const likePattern = (v) => `%${String(v).replace(/[%_\\]/g, "\\$&")}%`;
 
-async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, withRows = true } = {}) {
+async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, withRows = true, withCount = true } = {}) {
   // Unexpired too: an expired job's page is 410, so hubs must not list/count it.
   const where = [LIVE_SQL, NOT_EXPIRED_SQL];
   const args = [];
@@ -106,6 +106,11 @@ async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, 
        LIMIT ? OFFSET ?`
     )
     .bind(...args, limit, (page - 1) * limit);
+  if (!withCount) {
+    const rowsRes = await rowsStmt.all();
+    const rows = rowsRes.results ?? [];
+    return { rows, total: rows.length, totalPages: 1 };
+  }
   const [countRes, rowsRes] = await db(env).batch([countStmt, rowsStmt]);
   const total = countRes.results?.[0]?.n ?? 0;
   return {
@@ -227,6 +232,11 @@ async function listCompanyJobs(env, company, page) {
        ORDER BY posted_at IS NULL ASC, posted_at DESC, id ASC LIMIT ? OFFSET ?`
     )
     .bind(company, PAGE_SIZE, (page - 1) * PAGE_SIZE);
+  if (!withCount) {
+    const rowsRes = await rowsStmt.all();
+    const rows = rowsRes.results ?? [];
+    return { rows, total: rows.length, totalPages: 1 };
+  }
   const [countRes, rowsRes] = await db(env).batch([countStmt, rowsStmt]);
   const total = countRes.results?.[0]?.n ?? 0;
   return { rows: rowsRes.results ?? [], total, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
@@ -488,7 +498,12 @@ async function resolve(env, url, bot) {
     let liveCompanyNames = new Set();
     if (bot) {
       try {
-        liveCompanyNames = new Set((await listCompanies(env, { limit: 5000 })).map((c) => c.company));
+        const names = HOME_TOP_COMPANIES;
+        const { results } = await db(env)
+          .prepare(`SELECT DISTINCT company FROM jobs WHERE company IN (${names.map(() => "?").join(",")})
+                    AND ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
+          .bind(...names).all();
+        liveCompanyNames = new Set((results ?? []).map((c) => c.company));
       } catch (e) { console.error("home companies failed:", e); }
     }
     return {
@@ -1010,15 +1025,15 @@ async function pagesEntries(env) {
   if ((await countCompanies(env)) >= HUB_MIN_JOBS) extra.push({ loc: `${SITE_URL}/companies` });
   const guides = GUIDES.map((g) => ({ loc: `${SITE_URL}/guides/${g.slug}` }));
 
-  // Same count the hub page uses, so a hub noindexed for being thin is never listed.
-  const stmts = COUNTRY_HUBS.map((h) =>
-    db(env)
-      .prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND location LIKE ? ESCAPE '\\'`)
-      .bind(likePattern(h.locationQuery))
-  );
-  const counts = await db(env).batch(stmts);
+  // Same count the hub page uses, so a hub noindexed for being thin is never
+  // listed — one pass over live locations, not one COUNT scan per hub
+  // (39 full scans per sitemap fetch burned the D1 read quota).
+  const { results: locRows } = await db(env)
+    .prepare(`SELECT location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND location IS NOT NULL`)
+    .all();
+  const locs = (locRows ?? []).map((r) => String(r.location).toLowerCase());
   const hubs = COUNTRY_HUBS
-    .filter((h, i) => (counts[i].results?.[0]?.n ?? 0) >= HUB_MIN_JOBS)
+    .filter((h) => locs.filter((l) => l.includes(h.locationQuery.toLowerCase())).length >= HUB_MIN_JOBS)
     .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}` }));
 
   const seen = new Set();
@@ -1027,19 +1042,18 @@ async function pagesEntries(env) {
   );
 }
 
-/** Category hubs at/above the thin threshold only (matches page noindex). */
+/** Category hubs at/above the thin threshold only (matches page noindex).
+ * One pass over live titles, not one COUNT scan per category. */
 async function categoryEntries(env) {
-  const stmts = REMOTE_CATEGORIES.map((c) =>
-    db(env)
-      .prepare(
-        `SELECT COUNT(*) AS n FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
-         AND (${c.titleTerms.map(() => "title LIKE ? ESCAPE '\\'").join(" OR ")})`
-      )
-      .bind(...c.titleTerms.map(likePattern))
-  );
-  const counts = await db(env).batch(stmts);
+  const { results } = await db(env)
+    .prepare(`SELECT title FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
+    .all();
+  const titles = (results ?? []).map((r) => String(r.title).toLowerCase());
   return REMOTE_CATEGORIES
-    .filter((c, i) => (counts[i].results?.[0]?.n ?? 0) >= HUB_MIN_JOBS)
+    .filter((c) => {
+      const terms = c.titleTerms.map((t) => t.toLowerCase());
+      return titles.filter((t) => terms.some((term) => t.includes(term))).length >= HUB_MIN_JOBS;
+    })
     .map((c) => ({ loc: `${SITE_URL}/remote-jobs/${c.slug}` }));
 }
 
@@ -1252,7 +1266,7 @@ async function llmsResponse(env, head) {
         lines.push(`- [${p.title}](${SITE_URL}/blog/${p.slug})${p.excerpt ? `: ${p.excerpt}` : ""}`);
       }
     }
-    const { rows } = await listJobs(env, { page: 1, limit: 60, withRows: true });
+    const { rows } = await listJobs(env, { page: 1, limit: 60, withRows: true, withCount: false });
     const seen = new Set();
     const latest = [];
     for (const j of rows) {
@@ -1329,7 +1343,7 @@ async function getShell(context, url, state) {
   return null;
 }
 
-export async function onRequest(context) {
+async function handleRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const path = url.pathname;
@@ -1447,4 +1461,45 @@ export async function onRequest(context) {
       return new Response("Internal Server Error", { status: 500 });
     }
   }
+}
+
+/* ---------------------------------------------------------- edge caching
+ * Sitemaps, llms.txt and rendered HTML are cached in the Cache API: every
+ * uncached bot page ran several D1 scans (company GROUP BY, similar-jobs
+ * LIKE, counts) and sitemap fetches ran dozens, exhausting the free-tier
+ * 5M rows-read/day on 2026-12-15. Jobs refresh every 2h, so 10-60 min
+ * TTLs lose nothing. Bot and human HTML are separate variants (bots get
+ * the prerendered body). Only clean URLs (optional ?page=) and 200s cache. */
+export async function onRequest(context) {
+  const { request } = context;
+  if (request.method !== "GET" || typeof caches === "undefined") {
+    return handleRequest(context);
+  }
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const params = [...url.searchParams.keys()];
+  if (params.some((k) => k !== "page")) return handleRequest(context);
+  if (path.startsWith("/api/") || path.startsWith("/assets/")) {
+    return handleRequest(context);
+  }
+  const generated = SITEMAP_PATHS.has(path) || /^\/sitemap-jobs-\d+\.xml$/.test(path) ||
+    path === "/robots.txt" || path === "/llms.txt" || path === "/llm.txt";
+  const ttl = generated ? 3600 : path.startsWith("/job/") ? 1800 : 600;
+  const variant = generated ? "gen" : isBot(request.headers.get("user-agent")) ? "bot" : "web";
+  const page = url.searchParams.get("page");
+  const cacheKey = new Request(
+    `https://cache.eplicant.internal/${variant}${path}${page ? `?page=${page}` : ""}`
+  );
+  const cache = caches.default;
+  const hit = await cache.match(cacheKey).catch(() => null);
+  if (hit) return hit;
+  const res = await handleRequest(context);
+  if (res.status !== 200) return res;
+  const headers = new Headers(res.headers);
+  headers.set("cdn-cache-control", `public, s-maxage=${ttl}, stale-while-revalidate=${ttl}`);
+  const out = new Response(res.body, { status: res.status, headers });
+  // Cache API honours s-maxage on the stored response.
+  const put = cache.put(cacheKey, out.clone()).catch(() => {});
+  if (context.waitUntil) context.waitUntil(put); else await put;
+  return out;
 }

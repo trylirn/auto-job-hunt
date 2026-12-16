@@ -25,7 +25,7 @@ import Faq from "./pages/Faq";
 
 import { PostHogPageview } from "./components/PostHogPageview";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false } } });
 
 // /jobs/in/:slug — render the country hub if slug matches a country, otherwise
 // fall through to the legacy /jobs/in/:city redirect for old backlinks.
