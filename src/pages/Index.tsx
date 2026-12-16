@@ -89,6 +89,12 @@ const Index = () => {
             No guesswork, no stale posts.
           </p>
 
+          <div className="mt-7 max-w-3xl rounded-xl border border-primary/20 bg-blue-50/70 p-4 sm:p-5">
+            <p className="text-base font-bold text-ink">Get new remote jobs in your inbox</p>
+            <p className="mb-3 mt-1 text-sm text-ink-2">Subscribe to the free Eplicant newsletter — weekly digest, no spam.</p>
+            <NewsletterSignup variant="inline" id="hero-newsletter" />
+          </div>
+
           <form onSubmit={submitHero} className="mt-7 flex max-w-3xl flex-col gap-2 sm:flex-row" role="search">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />

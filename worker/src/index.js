@@ -1050,21 +1050,28 @@ async function callFetchSlice(env, sliceIndex, runId) {
 }
 
 /**
- * After a chained slice finishes, trigger the next slice. Loop prevention:
- * the chain only ever increments sliceIndex and stops at SLICES - 1 (no
- * wrap-around), and only requests carrying chain=1 + a valid run id chain
- * at all — manual single-slice calls never spawn further invocations.
+ * Run every fetch slice sequentially, awaiting each SELF invocation.
+ * The previous design chained via ctx.waitUntil after responding; nested
+ * waitUntil lifetimes expired mid-chain, so only slices 0-1 ever populated
+ * D1 (43 companies instead of ~184). Awaiting each slice in the scheduled
+ * invocation keeps the chain alive; each slice still gets a fresh
+ * invocation/subrequest budget via the SELF binding. One slice failing
+ * must not skip the rest.
  */
-function chainNextSlice(env, ctx, sliceIndex, runId) {
-  if (sliceIndex + 1 >= SLICES) return false;
-  const next = sliceIndex + 1;
-  const trigger = callFetchSlice(env, next, runId).catch((e) =>
-    console.error(`Chain to slice ${next} (run ${runId}) failed:`, e?.message || e)
-  );
-  // waitUntil keeps this invocation alive until the next slice has run,
-  // without delaying this slice's response.
-  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(trigger);
-  return true;
+async function runAllFetchSlices(env, runId) {
+  const slices = [];
+  let inserted = 0;
+  for (let i = 0; i < SLICES; i++) {
+    try {
+      const r = await callFetchSlice(env, i, runId);
+      slices.push({ slice: i, success: true, inserted: r.inserted ?? 0, fetched: r.fetched ?? 0 });
+      inserted += r.inserted ?? 0;
+    } catch (e) {
+      console.error(`Fetch slice ${i} failed (continuing):`, e?.message || e);
+      slices.push({ slice: i, success: false, error: e?.message || String(e) });
+    }
+  }
+  return { success: slices.some((x) => x.success), task: "fetch", chain_run: runId, inserted, slices };
 }
 
 export default {
@@ -1152,15 +1159,12 @@ export default {
           results.cleanup = await runTask(env, "cleanup");
           return json({ success: true, task: "all", slice: sliceIndex, results });
         }
+        if (task === "fetch" && chained && sliceParam === null) {
+          return json(await runAllFetchSlices(env, runId));
+        }
         const result = await runTask(env, task, sliceIndex, {
           dryRun: url.searchParams.get("dry_run") === "1",
         });
-        if (task === "fetch" && chained) {
-          result.chain_run = runId;
-          result.chain_next = chainNextSlice(env, ctx, sliceIndex, runId)
-            ? sliceIndex + 1
-            : null;
-        }
         return json(result);
       } catch (e) {
         console.error(`Task ${task} failed:`, e?.message || e);
@@ -1192,8 +1196,9 @@ export default {
         // slice 0; each slice invocation chains the next (0..7), every
         // invocation within the Free subrequest cap.
         const runId = crypto.randomUUID();
-        console.log(`2-hourly fetch chain ${runId}: starting slice 0/${SLICES}`);
-        await callFetchSlice(env, 0, runId);
+        console.log(`2-hourly fetch ${runId}: running all ${SLICES} slices sequentially`);
+        const summary = await runAllFetchSlices(env, runId);
+        console.log(`Fetch ${runId} done: ${summary.inserted} inserted`, JSON.stringify(summary.slices));
       }
     } catch (e) {
       console.error(`Scheduled ${event.cron} failed:`, e?.message || e);

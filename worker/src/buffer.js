@@ -57,7 +57,9 @@ export function buildBufferMessage(job) {
     "",
     "🧑‍💼 Share this with your network or tag someone who might benefit.",
     "",
-    "Follow Eplicant for verified opportunities.",
+    "📬 Subscribe to the Eplicant newsletter for weekly remote jobs: https://eplicant.com/newsletter",
+    "",
+    "👉 Follow Eplicant here on LinkedIn for verified opportunities.",
     "",
     ["#RemoteJobs", "#Hiring", hashtag(job.category), "#WorkFromAnywhere"]
       .filter(Boolean)

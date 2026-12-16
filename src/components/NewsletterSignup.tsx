@@ -35,7 +35,7 @@ export function NewsletterSignup({ variant = "panel", id = "newsletter" }:
 
   if (status === "success") {
     return (
-      <p className="flex items-center justify-center gap-2 py-2 text-[15px] font-medium text-white" role="status">
+      <p className={`flex items-center gap-2 py-2 text-[15px] font-medium ${variant === "panel" ? "justify-center text-white" : "text-ink"}`} role="status">
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20">
           <Check className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
@@ -51,14 +51,14 @@ export function NewsletterSignup({ variant = "panel", id = "newsletter" }:
         <Input id={inputId} type="email" inputMode="email" required autoComplete="email"
           placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
           aria-invalid={status === "error"}
-          className="h-12 flex-1 rounded-lg border-transparent bg-white text-base text-ink placeholder:text-muted-foreground focus-visible:ring-accent" />
+          className="h-12 flex-1 rounded-lg border border-input bg-white text-base text-ink placeholder:text-muted-foreground focus-visible:ring-accent" />
         <Button type="submit" disabled={status === "loading"}
           className="h-12 shrink-0 rounded-lg bg-accent px-6 text-[15px] font-bold text-accent-foreground hover:bg-[#E06A14]">
           {status === "loading" ? "Joining…" : "Subscribe"}
         </Button>
       </form>
       {status === "error" && (
-        <p className="mt-2 text-sm text-orange-200" role="alert">
+        <p className={`mt-2 text-sm ${variant === "panel" ? "text-orange-200" : "text-red-700"}`} role="alert">
           That didn't go through — check the email address and try again.
         </p>
       )}
