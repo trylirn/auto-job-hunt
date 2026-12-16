@@ -18,6 +18,7 @@ import {
 } from "./_shared/seo-data.js";
 import { esc, safeJson, sanitizeHtml, markdownToHtml, stripHtml } from "./_shared/html.js";
 import { JOBS_SNAPSHOT } from "./_shared/jobs-snapshot.js";
+import { staticPostsList, staticPost } from "./_shared/posts-fallback.js";
 import {
   SITE_URL, SITE_NAME, SITE_LOGO, HUB_MIN_JOBS, absoluteUrl, applyQueryToMeta,
   articleJsonLd, breadcrumbJsonLd, buildMeta, clampDescription, faqJsonLd,
@@ -207,22 +208,31 @@ async function getSimilarJobs(env, job) {
 }
 
 async function getPost(env, slug) {
-  return db(env)
-    .prepare(`SELECT ${POST_COLS} FROM posts WHERE slug = ? LIMIT 1`)
-    .bind(slug)
-    .first();
+  try {
+    return await db(env)
+      .prepare(`SELECT ${POST_COLS} FROM posts WHERE slug = ? LIMIT 1`)
+      .bind(slug)
+      .first();
+  } catch {
+    // D1 quota/outage: serve the static guide-as-post fallback.
+    return staticPost(slug);
+  }
 }
 
 async function listPosts(env, limit = 50) {
-  const { results } = await db(env)
-    .prepare(
-      `SELECT slug,title,excerpt,published_at FROM posts
-       WHERE published_at IS NOT NULL AND published_at <= ?
-       ORDER BY published_at DESC LIMIT ?`
-    )
-    .bind(new Date().toISOString(), limit)
-    .all();
-  return results ?? [];
+  try {
+    const { results } = await db(env)
+      .prepare(
+        `SELECT slug,title,excerpt,published_at FROM posts
+         WHERE published_at IS NOT NULL AND published_at <= ?
+         ORDER BY published_at DESC LIMIT ?`
+      )
+      .bind(new Date().toISOString(), limit)
+      .all();
+    return results ?? [];
+  } catch {
+    return staticPostsList(limit);
+  }
 }
 
 /** Companies with live jobs, most openings first. Slug derived in JS. */
@@ -1181,6 +1191,7 @@ async function jobEntries(env, chunk = 1) {
 }
 
 async function blogEntries(env) {
+  try {
   const { results } = await db(env)
     .prepare(
       `SELECT slug, published_at,
@@ -1198,6 +1209,11 @@ async function blogEntries(env) {
       return text.trim().length >= MIN_POST_CHARS;
     })
     .map((p) => ({ loc: `${SITE_URL}/blog/${p.slug}`, lastmod: p.published_at }));
+  } catch {
+    // D1 quota/outage: list the static fallback posts instead of 503.
+    return staticPostsList(5000)
+      .map((p) => ({ loc: `${SITE_URL}/blog/${p.slug}`, lastmod: p.published_at }));
+  }
 }
 
 async function sitemapResponse(env, pathname, head) {
@@ -1436,6 +1452,7 @@ async function handleRequest(context) {
     // can fail AdSense ads.txt verification.
     const KNOWN_FILES = new Set([
       "/favicon.ico", "/logo.png", "/placeholder.svg", "/sw.js", "/ads.txt",
+      "/jobs-snapshot.json",
       "/8aac24519bd55434079e97180d8a080d.txt",
     ]);
     if (KNOWN_FILES.has(path)) return context.next();

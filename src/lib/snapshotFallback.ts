@@ -1,3 +1,5 @@
+import { GUIDES } from "../data/guides";
+
 // Emergency static fallback: if the API errors (e.g. D1 daily rows-read
 // quota exhausted), serve public/jobs-snapshot.json so homepage, search,
 // category and company pages keep working with zero database reads.
@@ -67,6 +69,36 @@ function filterJobs(s: Snapshot, q: URLSearchParams) {
   return jobs;
 }
 
+// Blog fallback mirrors functions/_shared/posts-fallback.js: guide
+// articles in post shape, so /blog is never blank during a D1 outage.
+const staticPosts = () =>
+  GUIDES.map((g) => ({
+    id: `guide-${g.slug}`,
+    slug: g.slug,
+    title: g.title,
+    excerpt: g.metaDescription,
+    content_markdown: [
+      g.intro,
+      ...g.sections.flatMap((sec) => [
+        `## ${sec.heading}`,
+        ...sec.paragraphs,
+        ...(sec.list?.length ? [sec.list.map((li) => `- ${li}`).join("\n")] : []),
+      ]),
+      ...(g.related?.length
+        ? ["## Related", g.related.map((r) => `- [${r.label}](${r.to})`).join("\n")]
+        : []),
+    ].join("\n\n"),
+    content_html: null,
+    seo_title: g.metaTitle,
+    meta_description: g.metaDescription,
+    cover_image_url: null,
+    author: "Eplicant Editorial Team",
+    category: "Guides",
+    tags: ["remote work", "guides"],
+    citations: null,
+    published_at: "2026-12-15T00:00:00.000Z",
+  }));
+
 /** Returns fallback data for a public read endpoint, or null if unsupported. */
 export async function snapshotFallback<T>(path: string, init?: RequestInit): Promise<T | null> {
   const url = new URL(path, "https://eplicant.com");
@@ -75,10 +107,17 @@ export async function snapshotFallback<T>(path: string, init?: RequestInit): Pro
   const method = (init?.method || "GET").toUpperCase();
   const supported =
     (method === "GET" &&
-      ["jobs", "companies", "categories", "stats", "hub-counts", "locations", "salary"].includes(p)) ||
+      ["jobs", "companies", "categories", "stats", "hub-counts", "locations", "salary", "posts"].includes(p)) ||
     (method === "GET" && p.startsWith("jobs/")) ||
+    (method === "GET" && p.startsWith("posts/")) ||
     (method === "POST" && p === "category-counts");
   if (!supported) return null;
+
+  if (p === "posts") return staticPosts() as T;
+  if (p.startsWith("posts/")) {
+    const slug = decodeURIComponent(p.slice(6));
+    return (staticPosts().find((post) => post.slug === slug) ?? null) as T | null;
+  }
 
   const s = await load().catch(() => null);
   if (!s) return null;

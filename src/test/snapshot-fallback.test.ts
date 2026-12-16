@@ -53,7 +53,15 @@ describe("snapshot quota fallback", () => {
     expect(res.status).toBe(200);
     expect((await res.json()).slug).toBe(slug);
     const posts = await call("posts");
-    expect(posts.status).toBe(500);
+    expect(posts.status).toBe(200);
+    const list = await posts.json();
+    expect(list.length).toBeGreaterThanOrEqual(5);
+    expect(list[0].content_markdown.length).toBeGreaterThan(2400);
+    const one = await call(`posts/${list[0].slug}`);
+    expect(one.status).toBe(200);
+    expect((await one.json()).slug).toBe(list[0].slug);
+    const missing = await call("posts/no-such-post");
+    expect(await missing.json()).toBeNull();
   });
 
   it("also falls back when DB binding is missing", async () => {

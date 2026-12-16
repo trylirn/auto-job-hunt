@@ -7,6 +7,7 @@
 // carry `snapshot: true` and an X-Eplicant-Fallback header, and are never
 // edge-cached, so live data returns as soon as D1 does.
 import { JOBS_SNAPSHOT } from "./jobs-snapshot.js";
+import { STATIC_POSTS, staticPost } from "./posts-fallback.js";
 
 const S = JOBS_SNAPSHOT;
 const lower = (v) => String(v ?? "").toLowerCase();
@@ -57,7 +58,7 @@ const meta = { snapshot: true, snapshotAt: S.generatedAt };
 
 /**
  * Returns { status, body } for a public read endpoint, or null when the
- * snapshot cannot answer it (auth, writes, posts, applications…).
+ * snapshot cannot answer it (auth, writes, applications…).
  */
 export function snapshotFallback(path, method, q) {
   if (path === "jobs" && method === "GET") {
@@ -105,6 +106,13 @@ export function snapshotFallback(path, method, q) {
     const rows = S.jobs.filter((j) => j.salary)
       .map((j) => ({ title: j.title, salary: j.salary }));
     return { status: 200, body: { rows, oldest: null, newest: S.generatedAt, ...meta } };
+  }
+  if (path === "posts" && method === "GET")
+    return { status: 200, body: STATIC_POSTS };
+  if (path.startsWith("posts/") && method === "GET") {
+    // Same shape as the live endpoint: the post, or JSON null if unknown.
+    const post = staticPost(decodeURIComponent(path.slice(6)));
+    return { status: 200, body: post };
   }
   return null;
 }
