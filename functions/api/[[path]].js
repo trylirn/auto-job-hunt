@@ -1,5 +1,6 @@
 import { COUNTRY_HUBS } from '../_shared/seo-data.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
+import { staticPost } from '../_shared/posts-fallback.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
 const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills)});
@@ -62,7 +63,7 @@ async function handler({request,env,params}){
  if(p==='locations'){const {results}=await env.DB.prepare("SELECT location FROM jobs WHERE archived_at IS NULL AND location IS NOT NULL GROUP BY location ORDER BY location LIMIT 500").all();return J({jobLocations:results.map(r=>r.location)})}
  if(p==='salary'){const {results}=await env.DB.prepare("SELECT title,salary,created_at FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND salary IS NOT NULL AND salary<>'' AND (source IS NULL OR source<>'himalayas') ORDER BY created_at DESC LIMIT 1000").all();const ds=results.map(r=>r.created_at).sort();return J({rows:results.map(({title,salary})=>({title,salary})),oldest:ds[0]||null,newest:ds.at(-1)||null})}
  if(p==='posts'){const {results}=await env.DB.prepare("SELECT id,slug,title,excerpt,content_markdown,content_html,seo_title,meta_description,cover_image_url,author,category,tags,citations,published_at FROM posts ORDER BY published_at DESC LIMIT 100").all();return J(results.map(post))}
- if(p.startsWith('posts/')){const r=await env.DB.prepare("SELECT * FROM posts WHERE slug=?").bind(decodeURIComponent(p.slice(6))).first();return J(r?post(r):null)}
+ if(p.startsWith('posts/')){const slug=decodeURIComponent(p.slice(6));const r=await env.DB.prepare("SELECT * FROM posts WHERE slug=?").bind(slug).first();return J(r?post(r):staticPost(slug))}
  if(p==='newsletter')return J(await env.DB.prepare("SELECT * FROM newsletters WHERE expires_at IS NULL OR expires_at>=CURRENT_TIMESTAMP ORDER BY created_at DESC LIMIT 1").first());
  if(p==='auth/register'&&m==='POST'){const d=await request.json();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email||'')||(d.password||'').length<8)return J({error:'Valid email and 8+ character password required'},400);
   const salt=crypto.getRandomValues(new Uint8Array(16)),id=crypto.randomUUID();

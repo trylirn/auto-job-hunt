@@ -62,6 +62,11 @@ describe("snapshot quota fallback", () => {
     expect((await one.json()).slug).toBe(list[0].slug);
     const missing = await call("posts/no-such-post");
     expect(await missing.json()).toBeNull();
+    // Slug miss reads 0 rows, so D1 can succeed (null) even over quota:
+    // guide fallback slugs must still resolve.
+    const missDb = { prepare: () => ({ bind: () => ({ first: async () => null }) }) };
+    const guide = await call(`posts/${list[0].slug}`, {}, { DB: missDb });
+    expect((await guide.json()).slug).toBe(list[0].slug);
   });
 
   it("also falls back when DB binding is missing", async () => {

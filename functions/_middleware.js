@@ -209,10 +209,14 @@ async function getSimilarJobs(env, job) {
 
 async function getPost(env, slug) {
   try {
-    return await db(env)
+    const row = await db(env)
       .prepare(`SELECT ${POST_COLS} FROM posts WHERE slug = ? LIMIT 1`)
       .bind(slug)
       .first();
+    // Quota quirk (2026-12-16): a slug miss reads 0 rows and succeeds
+    // even when existing-row reads throw, so guide fallback slugs linked
+    // from the fallback blog index/sitemap must resolve on a miss too.
+    return row ?? staticPost(slug);
   } catch {
     // D1 quota/outage: serve the static guide-as-post fallback.
     return staticPost(slug);
