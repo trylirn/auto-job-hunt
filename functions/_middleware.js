@@ -315,7 +315,7 @@ async function listCompanyJobs(env, company, page) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-function isGone(job) {
+export function isGone(job) {
   if (!job) return true;
   if (job.archived_at) return true;
   // Rows hidden from every list (paused source / opportunities) must not
@@ -592,7 +592,7 @@ async function resolve(env, url, bot) {
       meta,
       jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(HOME_FAQS)],
       body: async () =>
-        pageShell(`<h1>Remote jobs you can actually apply to</h1>
+        pageShell(`<h1>Remote jobs you can actually apply to — from anywhere</h1>
 <p>Eplicant collects live fully remote roles from employers' own hiring systems and labels every one by who can apply: worldwide, a named region, or a named country. No guesswork, no stale posts. ${data ? `${data.total.toLocaleString("en-US")} live remote jobs.` : ""}</p>
 <h2>Latest remote jobs</h2>
 ${jobList(data?.rows ?? [])}
@@ -1088,12 +1088,12 @@ ${entries
 `;
 }
 
-function sitemapIndex(names) {
-  // No <lastmod> here: stamping every child sitemap with today's date claims
-  // the blog/category/company sets changed daily whether they did or not.
+export function sitemapIndex(entries) {
+  // lastmod per child: job-driven sets change on the 2-hourly fetch, so
+  // today's date is honest for them; blog uses its latest published_at.
   return `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${names.map((n) => `  <sitemap><loc>${SITE_URL}/${n}</loc></sitemap>`).join("\n")}
+${entries.map((e) => `  <sitemap><loc>${SITE_URL}/${e.name}</loc>${e.lastmod ? `<lastmod>${esc(String(e.lastmod).slice(0, 10))}</lastmod>` : ""}</sitemap>`).join("\n")}
 </sitemapindex>
 `;
 }
@@ -1104,11 +1104,11 @@ async function pagesEntries(env) {
   // conditionally. Everything is de-duplicated by URL at the end, so a
   // regenerated seo-data.js can never produce duplicate sitemap entries.
   const statics = STATIC_ROUTES.filter((r) => r.indexable && r.path !== "/companies")
-    .map((r) => ({ loc: `${SITE_URL}${r.path === "/" ? "/" : r.path}` }));
+    .map((r) => ({ loc: `${SITE_URL}${r.path === "/" ? "/" : r.path}`, lastmod: today() }));
   const extra = [];
-  if (!statics.some((e) => e.loc === `${SITE_URL}/faq`)) extra.push({ loc: `${SITE_URL}/faq` });
-  if ((await countCompanies(env)) >= HUB_MIN_JOBS) extra.push({ loc: `${SITE_URL}/companies` });
-  const guides = GUIDES.map((g) => ({ loc: `${SITE_URL}/guides/${g.slug}` }));
+  if (!statics.some((e) => e.loc === `${SITE_URL}/faq`)) extra.push({ loc: `${SITE_URL}/faq`, lastmod: today() });
+  if ((await countCompanies(env)) >= HUB_MIN_JOBS) extra.push({ loc: `${SITE_URL}/companies`, lastmod: today() });
+  const guides = GUIDES.map((g) => ({ loc: `${SITE_URL}/guides/${g.slug}`, lastmod: today() }));
 
   // Same count the hub page uses, so a hub noindexed for being thin is never
   // listed — one pass over live locations, not one COUNT scan per hub
@@ -1119,7 +1119,7 @@ async function pagesEntries(env) {
   const locs = (locRows ?? []).map((r) => String(r.location));
   const hubs = COUNTRY_HUBS
     .filter((h) => locs.filter((l) => hubLocationMatches(h.locationQuery, l)).length >= HUB_MIN_JOBS)
-    .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}` }));
+    .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}`, lastmod: today() }));
 
   const seen = new Set();
   return [...statics, ...extra, ...guides, ...hubs].filter((e) =>
@@ -1139,7 +1139,7 @@ async function categoryEntries(env) {
       const terms = c.titleTerms.map((t) => t.toLowerCase());
       return titles.filter((t) => terms.some((term) => t.includes(term))).length >= HUB_MIN_JOBS;
     })
-    .map((c) => ({ loc: `${SITE_URL}/remote-jobs/${c.slug}` }));
+    .map((c) => ({ loc: `${SITE_URL}/remote-jobs/${c.slug}`, lastmod: today() }));
 }
 
 /** Company hubs at/above the thin threshold only (matches page noindex). */
@@ -1242,10 +1242,15 @@ async function sitemapResponse(env, pathname, head) {
     const jobChunk = pathname.match(/^\/sitemap-jobs(?:-(\d+))?\.xml$/);
     if (pathname === "/sitemap.xml") {
       const chunks = await jobSitemapChunks(env);
+      const blog = await blogEntries(env).catch(() => []);
       body = sitemapIndex([
-        "sitemap-pages.xml",
-        ...Array.from({ length: chunks }, (_, i) => (i === 0 ? "sitemap-jobs.xml" : `sitemap-jobs-${i + 1}.xml`)),
-        "sitemap-categories.xml", "sitemap-companies.xml", "sitemap-blog.xml",
+        { name: "sitemap-pages.xml", lastmod: today() },
+        ...Array.from({ length: chunks }, (_, i) => ({
+          name: i === 0 ? "sitemap-jobs.xml" : `sitemap-jobs-${i + 1}.xml`, lastmod: today(),
+        })),
+        { name: "sitemap-categories.xml", lastmod: today() },
+        { name: "sitemap-companies.xml", lastmod: today() },
+        { name: "sitemap-blog.xml", lastmod: blog[0]?.lastmod || today() },
       ]);
     } else if (pathname === "/sitemap-pages.xml") {
       body = urlset(await pagesEntries(env));
@@ -1282,7 +1287,7 @@ async function sitemapResponse(env, pathname, head) {
 
 /* ------------------------------------------------------------ robots/llms */
 
-function robotsResponse(head) {
+export function robotsResponse(head) {
   // Search/filter URLs are noindexed per-page; keep crawlers out of the
   // parameter space. Hubs/jobs/blog/companies stay crawlable (thin hubs
   // rely on meta noindex, so they must remain crawlable to be seen).
@@ -1329,6 +1334,11 @@ Disallow: /*?search=
 Disallow: /*?filter=
 
 Sitemap: ${SITE_URL}/sitemap.xml
+Sitemap: ${SITE_URL}/sitemap-pages.xml
+Sitemap: ${SITE_URL}/sitemap-jobs.xml
+Sitemap: ${SITE_URL}/sitemap-categories.xml
+Sitemap: ${SITE_URL}/sitemap-companies.xml
+Sitemap: ${SITE_URL}/sitemap-blog.xml
 `;
   return new Response(head ? null : body, {
     headers: {
@@ -1590,6 +1600,7 @@ export async function onRequest(context) {
   }
   const url = new URL(request.url);
   const path = url.pathname;
+  if (url.hostname === "www.eplicant.com") return handleRequest(context);
   const params = [...url.searchParams.keys()];
   if (params.some((k) => k !== "page")) return handleRequest(context);
   if (path.startsWith("/api/") || path.startsWith("/assets/")) {

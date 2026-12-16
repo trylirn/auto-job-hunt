@@ -41,3 +41,8 @@ Disallow: /*?search=
 Disallow: /*?filter=
 
 Sitemap: https://eplicant.com/sitemap.xml
+Sitemap: https://eplicant.com/sitemap-pages.xml
+Sitemap: https://eplicant.com/sitemap-jobs.xml
+Sitemap: https://eplicant.com/sitemap-categories.xml
+Sitemap: https://eplicant.com/sitemap-companies.xml
+Sitemap: https://eplicant.com/sitemap-blog.xml
