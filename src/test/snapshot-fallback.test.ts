@@ -18,8 +18,9 @@ const call = (path: string, init: RequestInit = {}, env: any = { DB: quotaDb }) 
   });
 
 describe("snapshot quota fallback", () => {
-  it("snapshot holds 50 jobs and counts", () => {
-    expect(JOBS_SNAPSHOT.jobs).toHaveLength(50);
+  it("snapshot holds 2000 jobs and counts", () => {
+    expect(JOBS_SNAPSHOT.jobs).toHaveLength(2000);
+    expect(JOBS_SNAPSHOT.companies.length).toBeGreaterThan(100);
     expect(JOBS_SNAPSHOT.counts.jobs).toBeGreaterThan(50);
     for (const j of JOBS_SNAPSHOT.jobs) {
       expect(j.title).toBeTruthy();
@@ -36,14 +37,14 @@ describe("snapshot quota fallback", () => {
     const body = await res.json();
     expect(body.snapshot).toBe(true);
     expect(body.jobs).toHaveLength(25);
-    expect(body.totalCount).toBe(50);
+    expect(body.totalCount).toBe(2000);
   });
 
   it("serves stats and companies when D1 throws", async () => {
     const stats = await (await call("stats")).json();
     expect(stats.jobs).toBe(JOBS_SNAPSHOT.counts.jobs);
     const companies = await (await call("companies")).json();
-    expect(companies.companies.length).toBeGreaterThan(5);
+    expect(companies.companies.length).toBeGreaterThan(100);
   });
 
   it("serves a snapshot job detail and errors only where snapshot cannot help", async () => {
@@ -59,5 +60,21 @@ describe("snapshot quota fallback", () => {
     const res = await call("jobs?pageSize=5", {}, {});
     expect(res.status).toBe(200);
     expect((await res.json()).jobs).toHaveLength(5);
+  });
+});
+
+describe("snapshot search/category/company", () => {
+  it("search, category and company filters work static", async () => {
+    const search = await (await call("jobs?search=engineer&pageSize=5")).json();
+    expect(search.jobs.length).toBeGreaterThan(0);
+    expect(search.totalCount).toBeGreaterThan(50);
+    const cat = await (await call("jobs?titleAny=engineer|developer&pageSize=5")).json();
+    expect(cat.totalCount).toBeGreaterThan(50);
+    const brex = await (await call("jobs?company=Brex&pageSize=5")).json();
+    expect(brex.totalCount).toBeGreaterThan(0);
+    const counts = await (await call("category-counts", {
+      method: "POST", body: JSON.stringify({ categories: [] }),
+    })).json();
+    expect(counts.counts["software-engineering"].jobs).toBeGreaterThan(50);
   });
 });

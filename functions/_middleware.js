@@ -17,6 +17,7 @@ import {
   HOME_TOP_COMPANIES, PAGE_CONTENT,
 } from "./_shared/seo-data.js";
 import { esc, safeJson, sanitizeHtml, markdownToHtml, stripHtml } from "./_shared/html.js";
+import { JOBS_SNAPSHOT } from "./_shared/jobs-snapshot.js";
 import {
   SITE_URL, SITE_NAME, SITE_LOGO, HUB_MIN_JOBS, absoluteUrl, applyQueryToMeta,
   articleJsonLd, breadcrumbJsonLd, buildMeta, clampDescription, faqJsonLd,
@@ -78,9 +79,35 @@ function db(env) {
   return env.DB;
 }
 
+// Static snapshot fallback when D1 errors (quota exhausted): bot prerender
+// for homepage/category/company/job pages keeps real listings.
+const snapJobs = () => JOBS_SNAPSHOT.jobs;
+const snapFilter = ({ location, titleAny, company } = {}) => snapJobs().filter((j) =>
+  (!location || (j.location || "").toLowerCase().includes(location.toLowerCase())) &&
+  (!titleAny?.length || titleAny.some((t) => j.title.toLowerCase().includes(t.toLowerCase()))) &&
+  (!company || j.company === company));
+const snapPage = (rows, page, limit) => ({
+  rows: rows.slice((page - 1) * limit, page * limit),
+  total: rows.length,
+  totalPages: Math.max(1, Math.ceil(rows.length / limit)),
+});
+const snapCompanies = ({ limit = 100, offset = 0, titleAny } = {}) => {
+  const map = new Map();
+  for (const j of snapFilter({ titleAny })) {
+    const c = map.get(j.company) || { company: j.company, company_logo: j.company_logo, n: 0, latest: null };
+    c.n++;
+    const d = j.posted_at || j.created_at;
+    if (d && (!c.latest || d > c.latest)) c.latest = d;
+    map.set(j.company, c);
+  }
+  return [...map.values()].sort((a, b) => b.n - a.n || a.company.localeCompare(b.company))
+    .slice(offset, offset + limit);
+};
+
 const likePattern = (v) => `%${String(v).replace(/[%_\\]/g, "\\$&")}%`;
 
 async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, withRows = true, withCount = true } = {}) {
+  try {
   // Unexpired too: an expired job's page is 410, so hubs must not list/count it.
   const where = [LIVE_SQL, NOT_EXPIRED_SQL];
   const args = [];
@@ -118,18 +145,31 @@ async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, 
     total,
     totalPages: Math.max(1, Math.ceil(total / limit)),
   };
+  } catch {
+    const rows = snapFilter({ location, titleAny });
+    if (!withRows) return { rows: [], total: rows.length, totalPages: Math.max(1, Math.ceil(rows.length / limit)) };
+    if (!withCount) return { rows: rows.slice((page - 1) * limit, page * limit), total: Math.min(rows.length, limit), totalPages: 1 };
+    return snapPage(rows, page, limit);
+  }
 }
 
 async function getJob(env, column, value) {
-  return db(env)
+  try {
+  return await db(env)
     .prepare(`SELECT ${JOB_COLS} FROM jobs WHERE ${column} = ? LIMIT 1`)
     .bind(value)
     .first();
+  } catch {
+    return snapJobs().find((j) => j[column] === value) ||
+      snapJobs().find((j) => (j.slug || "").replace(/-[a-z0-9]{8}$/i, "") ===
+        String(value).replace(/-[a-z0-9]{8}$/i, "")) || null;
+  }
 }
 
 /** Oldest live copy of the same company + title — the canonical duplicate. */
 async function getPrimaryJob(env, job) {
-  return db(env)
+  try {
+  return await db(env)
     .prepare(
       `SELECT id, slug FROM jobs
        WHERE company = ? AND title = ? AND ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
@@ -137,9 +177,14 @@ async function getPrimaryJob(env, job) {
     )
     .bind(job.company, job.title)
     .first();
+  } catch {
+    return snapJobs().filter((j) => j.company === job.company && j.title === job.title)
+      .sort((a, b) => (a.created_at || "").localeCompare(b.created_at || ""))[0] || null;
+  }
 }
 
 async function getSimilarJobs(env, job) {
+  try {
   const cat = categoryForTitle(job.title);
   const where = [LIVE_SQL, "id <> ?"];
   const args = [job.id];
@@ -155,6 +200,10 @@ async function getSimilarJobs(env, job) {
     .bind(...args)
     .all();
   return results ?? [];
+  } catch {
+    const cat = categoryForTitle(job.title);
+    return snapFilter({ titleAny: cat?.titleTerms }).filter((j) => j.id !== job.id).slice(0, 6);
+  }
 }
 
 async function getPost(env, slug) {
@@ -178,6 +227,7 @@ async function listPosts(env, limit = 50) {
 
 /** Companies with live jobs, most openings first. Slug derived in JS. */
 async function listCompanies(env, { limit = 100, offset = 0, titleAny } = {}) {
+  try {
   const where = [LIVE_SQL, NOT_EXPIRED_SQL];
   const args = [];
   if (titleAny?.length) {
@@ -194,9 +244,11 @@ async function listCompanies(env, { limit = 100, offset = 0, titleAny } = {}) {
     .bind(...args, limit, offset)
     .all();
   return results ?? [];
+  } catch { return snapCompanies({ limit, offset, titleAny }); }
 }
 
 async function countCompanies(env) {
+  try {
   const row = await db(env)
     .prepare(
       `SELECT COUNT(DISTINCT company) AS n FROM jobs
@@ -204,6 +256,7 @@ async function countCompanies(env) {
     )
     .first();
   return row?.n ?? 0;
+  } catch { return JOBS_SNAPSHOT.counts.companies; }
 }
 
 /**
@@ -216,14 +269,17 @@ async function getCompanyBySlug(env, slug) {
   const live = await listCompanies(env, { limit: 5000 });
   const hit = live.find((c) => companySlug(c.company) === slug);
   if (hit) return { company: hit.company, logo: hit.company_logo, total: hit.n };
+  try {
   const { results } = await db(env)
     .prepare("SELECT DISTINCT company FROM jobs WHERE TRIM(company) <> '' LIMIT 5000")
     .all();
   if ((results ?? []).some((c) => companySlug(c.company) === slug)) return { gone: true };
+  } catch { /* snapshot already checked via listCompanies */ }
   return null;
 }
 
 async function listCompanyJobs(env, company, page) {
+  try {
   const where = `${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND company = ?`;
   const countStmt = db(env).prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${where}`).bind(company);
   const rowsStmt = db(env)
@@ -232,14 +288,10 @@ async function listCompanyJobs(env, company, page) {
        ORDER BY posted_at IS NULL ASC, posted_at DESC, id ASC LIMIT ? OFFSET ?`
     )
     .bind(company, PAGE_SIZE, (page - 1) * PAGE_SIZE);
-  if (!withCount) {
-    const rowsRes = await rowsStmt.all();
-    const rows = rowsRes.results ?? [];
-    return { rows, total: rows.length, totalPages: 1 };
-  }
   const [countRes, rowsRes] = await db(env).batch([countStmt, rowsStmt]);
   const total = countRes.results?.[0]?.n ?? 0;
   return { rows: rowsRes.results ?? [], total, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  } catch { return snapPage(snapFilter({ company }), page, PAGE_SIZE); }
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -504,7 +556,10 @@ async function resolve(env, url, bot) {
                     AND ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
           .bind(...names).all();
         liveCompanyNames = new Set((results ?? []).map((c) => c.company));
-      } catch (e) { console.error("home companies failed:", e); }
+      } catch {
+        liveCompanyNames = new Set(HOME_TOP_COMPANIES.filter((n) =>
+          snapJobs().some((j) => j.company === n)));
+      }
     }
     return {
       kind: "page",

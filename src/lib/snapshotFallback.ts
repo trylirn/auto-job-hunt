@@ -1,0 +1,133 @@
+// Emergency static fallback: if the API errors (e.g. D1 daily rows-read
+// quota exhausted), serve public/jobs-snapshot.json so homepage, search,
+// category and company pages keep working with zero database reads.
+type Snapshot = {
+  generatedAt: string;
+  counts: { jobs: number; worldwide: number; companies: number; lastChecked: string };
+  jobs: any[];
+  companies: any[];
+  hubCounts: Record<string, number>;
+  categoryCounts: Record<string, { jobs: number; worldwide: number }>;
+};
+
+let cached: Promise<Snapshot> | null = null;
+function load(): Promise<Snapshot> {
+  cached ??= fetch("/jobs-snapshot.json").then((r) => {
+    if (!r.ok) throw new Error(`snapshot ${r.status}`);
+    return r.json();
+  });
+  return cached;
+}
+
+const lower = (v: unknown) => String(v ?? "").toLowerCase();
+const worldwideLoc = (loc: string) => /worldwide|global|anywhere/i.test(loc || "");
+
+function filterJobs(s: Snapshot, q: URLSearchParams) {
+  let jobs = s.jobs.slice();
+  const search = lower(q.get("search"));
+  if (search)
+    jobs = jobs.filter(
+      (j) =>
+        lower(j.title).includes(search) ||
+        lower(j.company).includes(search) ||
+        lower(j.description).includes(search),
+    );
+  const titleAny = (q.get("titleAny") || "").split("|").filter(Boolean).map(lower);
+  if (titleAny.length)
+    jobs = jobs.filter((j) => titleAny.some((t) => lower(j.title).includes(t)));
+  if (q.get("jobType")) jobs = jobs.filter((j) => j.job_type === q.get("jobType"));
+  const loc = q.get("location");
+  if (loc)
+    jobs =
+      loc.toLowerCase() === "remote"
+        ? jobs.filter((j) => j.is_remote || /remote/i.test(j.location || ""))
+        : jobs.filter((j) => lower(j.location).includes(lower(loc)));
+  const days = { "24h": 1, week: 7, month: 30 }[q.get("dateRange") || ""];
+  if (days) {
+    const cutoff = Date.now() - days * 864e5;
+    jobs = jobs.filter((j) => j.posted_at && Date.parse(j.posted_at) >= cutoff);
+  }
+  if (q.get("listingType") === "opportunities") jobs = [];
+  if (q.get("opportunityCategory"))
+    jobs = jobs.filter((j) => lower(j.category).includes(lower(q.get("opportunityCategory"))));
+  if (q.get("category"))
+    jobs = jobs.filter((j) => lower(j.category).includes(lower(q.get("category"))));
+  if (q.get("company")) jobs = jobs.filter((j) => j.company === q.get("company"));
+  if (q.get("title")) jobs = jobs.filter((j) => j.title === q.get("title"));
+  if (q.get("salary") === "1") jobs = jobs.filter((j) => j.salary);
+  if (q.get("worldwide") === "1") jobs = jobs.filter((j) => worldwideLoc(j.location));
+  if (q.get("region") === "us")
+    jobs = jobs.filter((j) => /united states|usa/i.test(j.location || "") || j.location === "Global");
+  if (q.get("region") === "non-us")
+    jobs = jobs.filter((j) => !/united states|usa/i.test(j.location || "") && j.location !== "Global");
+  if (q.get("sortBy") === "created_at")
+    jobs.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+  else if (q.get("sortBy") !== "closing")
+    jobs.sort((a, b) => (b.posted_at || "").localeCompare(a.posted_at || ""));
+  return jobs;
+}
+
+/** Returns fallback data for a public read endpoint, or null if unsupported. */
+export async function snapshotFallback<T>(path: string, init?: RequestInit): Promise<T | null> {
+  const url = new URL(path, "https://eplicant.com");
+  const p = url.pathname.replace(/^\/api\//, "");
+  const q = url.searchParams;
+  const method = (init?.method || "GET").toUpperCase();
+  const supported =
+    (method === "GET" &&
+      ["jobs", "companies", "categories", "stats", "hub-counts", "locations", "salary"].includes(p)) ||
+    (method === "GET" && p.startsWith("jobs/")) ||
+    (method === "POST" && p === "category-counts");
+  if (!supported) return null;
+
+  const s = await load().catch(() => null);
+  if (!s) return null;
+  const meta = { snapshot: true, snapshotAt: s.generatedAt };
+
+  if (p === "jobs") {
+    const jobs = filterJobs(s, q);
+    const page = Math.max(1, Number(q.get("page")) || 1);
+    const size = Math.min(50, Math.max(1, Number(q.get("pageSize")) || 12));
+    if (q.get("countOnly") === "1")
+      return { jobs: [], totalCount: jobs.length, totalPages: Math.ceil(jobs.length / size), ...meta } as T;
+    return {
+      jobs: jobs.slice((page - 1) * size, page * size),
+      totalCount: q.get("count") === "0" ? null : jobs.length,
+      totalPages: q.get("count") === "0" ? null : Math.ceil(jobs.length / size),
+      ...meta,
+    } as T;
+  }
+  if (p.startsWith("jobs/")) {
+    const key = decodeURIComponent(p.slice(5));
+    const base = key.replace(/-[a-z0-9]{8}$/i, "");
+    const job =
+      s.jobs.find((j) => j.slug === key || j.id === key) ||
+      s.jobs.find((j) => (j.slug || "").replace(/-[a-z0-9]{8}$/i, "") === base);
+    return (job ?? null) as T | null;
+  }
+  if (p === "companies") {
+    const search = lower(q.get("search"));
+    const companies = search
+      ? s.companies.filter((c) => lower(c.company).includes(search))
+      : s.companies;
+    return { companies, ...meta } as T;
+  }
+  if (p === "categories")
+    return { categories: [{ category: "jobs", jobs: s.counts.jobs }], ...meta } as T;
+  if (p === "stats") return { ...s.counts, ...meta } as T;
+  if (p === "hub-counts") return { counts: s.hubCounts, ...meta } as T;
+  if (p === "category-counts") return { counts: s.categoryCounts, ...meta } as T;
+  if (p === "locations")
+    return {
+      jobLocations: [...new Set(s.jobs.map((j) => j.location).filter(Boolean))].sort(),
+      ...meta,
+    } as T;
+  if (p === "salary")
+    return {
+      rows: s.jobs.filter((j) => j.salary).map((j) => ({ title: j.title, salary: j.salary })),
+      oldest: null,
+      newest: s.generatedAt,
+      ...meta,
+    } as T;
+  return null;
+}
