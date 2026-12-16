@@ -100,7 +100,7 @@ const RemoteCategoryPage = () => {
               <p className="mt-2 text-sm text-muted-foreground">
                 Annual USD, based on {salarySample} live listings that state a salary range.
               </p>
-              <div className="mt-4 overflow-x-auto rounded-[10px] border border-border bg-card">
+              <div className="table-scroll mt-4 rounded-[10px] border border-border bg-card" tabIndex={0} role="region" aria-label="Salary benchmarks table">
                 <table className="w-full min-w-[28rem] text-sm tabular-nums">
                   <thead>
                     <tr className="border-b border-border text-left text-muted-foreground">
@@ -157,7 +157,7 @@ const RemoteCategoryPage = () => {
             {REMOTE_CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => (
               <li key={c.slug}>
                 <Link to={`/remote-jobs/${c.slug}`}
-                  className="inline-flex h-9 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
+                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
                   Remote {c.name.toLowerCase()} jobs
                 </Link>
               </li>

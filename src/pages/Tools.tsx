@@ -74,7 +74,7 @@ export default function Tools() {
 
         <section
           aria-labelledby="calculator"
-          className="rounded-sm border border-rule bg-card p-5 md:p-6"
+          className="rounded-sm border border-rule bg-card p-4 sm:p-5 md:p-6"
         >
           <h2 id="calculator" className="sr-only">
             Salary calculator
@@ -128,7 +128,7 @@ export default function Tools() {
                 arrive.
               </p>
             ) : (
-              <div className="grid grid-cols-3 gap-4 text-center">
+              <div className="grid grid-cols-3 gap-2 text-center sm:gap-4">
                 {[
                   { label: "Lower range", value: selected!.low },
                   { label: "Median", value: selected!.median },
@@ -138,7 +138,7 @@ export default function Tools() {
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">
                       {cell.label}
                     </p>
-                    <p className="mt-1 font-display text-2xl md:text-3xl">
+                    <p className="mt-1 break-words font-display text-xl sm:text-2xl md:text-3xl">
                       {formatUsd(cell.value)}
                     </p>
                   </div>
@@ -163,7 +163,7 @@ export default function Tools() {
             figure. Blank cells don't have enough data yet.
           </p>
 
-          <div className="mt-4 overflow-x-auto rounded-sm border border-rule">
+          <div className="table-scroll mt-4 rounded-sm border border-rule" tabIndex={0} role="region" aria-label="All salary benchmarks table">
             <table className="w-full min-w-[640px] text-sm">
               <caption className="sr-only">
                 Median remote salary by job family and experience level

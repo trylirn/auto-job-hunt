@@ -94,32 +94,32 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
   }, [page, totalPages]);
 
   const chip = (active: boolean) => cn(
-    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors duration-150",
+    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors duration-150",
     active ? "border-primary bg-primary text-primary-foreground"
            : "border-border bg-card text-ink-2 hover:border-primary/50 hover:text-ink");
-  const selectCls = "h-9 shrink-0 rounded-full border border-border bg-card px-3 text-sm font-medium text-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const selectCls = "h-11 max-w-full shrink-0 rounded-full border border-border bg-card px-3 text-base sm:text-sm font-medium text-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
     <div ref={listTop} className="scroll-mt-36">
       {heading && <h2 className="text-[1.375rem] md:text-[1.625rem]">{heading}</h2>}
 
       {/* Toolbar (spec §6.4) */}
-      <div className="sticky top-[60px] z-40 -mx-4 bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="sticky top-14 z-40 -mx-4 sm:top-[60px] bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <label htmlFor="job-search" className="sr-only">Search title, company or keyword</label>
           <input id="job-search" type="search" value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search title, company or keyword"
-            className="h-11 w-full rounded-lg border border-input bg-card pl-10 pr-10 text-base text-ink placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            className="h-12 w-full rounded-lg border border-input bg-card pl-10 pr-12 text-base text-ink placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           {searchInput && (
             <button type="button" aria-label="Clear search" onClick={() => setSearchInput("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-ink">
-              <X className="h-4 w-4" />
+              className="absolute right-0.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-ink">
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
         </div>
-        <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="mt-2.5 flex max-w-full gap-2 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button type="button" aria-pressed={worldwide}
             onClick={() => setParam("where", worldwide ? "" : "worldwide")}
             className={cn(chip(worldwide), worldwide && "border-green-700 bg-green-700 text-white")}>
@@ -152,7 +152,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
           </select>
           {anyFilter && (
             <button type="button" onClick={clearAll}
-              className="inline-flex h-9 shrink-0 items-center px-2 text-sm font-medium text-primary underline-offset-2 hover:underline">
+              className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-medium text-primary underline-offset-2 hover:underline">
               Clear all filters
             </button>
           )}
@@ -174,7 +174,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
         {isLoading ? (
           <div className="job-list">{Array.from({ length: 6 }).map((_, i) => <JobRowSkeleton key={i} />)}</div>
         ) : isError ? (
-          <div className="rounded-[10px] border border-border bg-card px-6 py-10 text-center">
+          <div className="rounded-[10px] border border-border bg-card px-5 py-10 text-center sm:px-6">
             <h3 className="text-lg">Jobs couldn't be loaded</h3>
             <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
               Something went wrong reaching the job list. Your filters are still set — try again in a moment.
@@ -183,7 +183,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
           </div>
         ) : jobs.length === 0 ? (
           launchEmptyState && !anyFilter ? (
-            <div className="rounded-[10px] border border-border bg-card px-6 py-10 text-center">
+            <div className="rounded-[10px] border border-border bg-card px-5 py-10 text-center sm:px-6">
               <h3 className="text-xl">First listings are on their way</h3>
               <p className="mx-auto mt-2 max-w-md text-[15px] text-muted-foreground">
                 Eplicant re-checks employers' hiring systems every 2 hours — new roles
@@ -197,7 +197,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
               </Button>
             </div>
           ) : (
-            <div className="rounded-[10px] border border-border bg-card px-6 py-10 text-center">
+            <div className="rounded-[10px] border border-border bg-card px-5 py-10 text-center sm:px-6">
               <h3 className="text-xl">
                 {q ? <>No jobs match “{q}” yet</> : "No jobs match those filters yet"}
               </h3>
@@ -226,7 +226,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
       </div>
 
       {totalPages > 1 && jobs.length > 0 && (
-        <nav aria-label="Job list pages" className="mt-6 flex items-center justify-center gap-1.5">
+        <nav aria-label="Job list pages" className="mt-6 flex flex-wrap items-center justify-center gap-1.5">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => goPage(page - 1)} className="rounded-lg">
             Previous
           </Button>
@@ -235,7 +235,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
               <span key={`e${i}`} className="px-1 text-muted-foreground" aria-hidden="true">…</span>
             ) : (
               <button key={p} type="button" onClick={() => goPage(p)} aria-current={p === page ? "page" : undefined}
-                className={cn("h-9 min-w-9 rounded-lg px-2 text-sm font-medium tabular-nums transition-colors",
+                className={cn("h-11 min-w-11 rounded-lg px-2 text-sm font-medium tabular-nums transition-colors",
                   p === page ? "bg-primary text-primary-foreground" : "text-ink-2 hover:bg-muted")}>
                 {p}
               </button>

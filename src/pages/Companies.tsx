@@ -76,18 +76,18 @@ export const Companies = () => {
           <label htmlFor="company-search" className="sr-only">Search companies by name</label>
           <input id="company-search" type="search" value={q} onChange={(e) => setQ(e.target.value)}
             placeholder="Search companies by name"
-            className="h-11 w-full rounded-lg border border-input bg-card pl-10 pr-4 text-base text-ink placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            className="h-12 w-full rounded-lg border border-input bg-card pl-10 pr-4 text-base text-ink placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         </div>
 
         {letters.length > 1 && (
           <div className="mt-4 flex flex-wrap gap-1" aria-label="Jump to letter">
             <button type="button" onClick={() => setLetter("")} aria-pressed={!letter}
-              className={cn("h-9 rounded-lg px-2.5 text-sm font-semibold", !letter ? "bg-primary text-primary-foreground" : "text-ink-2 hover:bg-muted")}>
+              className={cn("h-11 min-w-11 rounded-lg px-3 text-sm font-semibold", !letter ? "bg-primary text-primary-foreground" : "text-ink-2 hover:bg-muted")}>
               All
             </button>
             {letters.map((l) => (
               <button key={l} type="button" onClick={() => setLetter(letter === l ? "" : l)} aria-pressed={letter === l}
-                className={cn("h-9 min-w-9 rounded-lg px-2 text-sm font-semibold", letter === l ? "bg-primary text-primary-foreground" : "text-ink-2 hover:bg-muted")}>
+                className={cn("h-11 min-w-11 rounded-lg px-2 text-sm font-semibold", letter === l ? "bg-primary text-primary-foreground" : "text-ink-2 hover:bg-muted")}>
                 {l}
               </button>
             ))}

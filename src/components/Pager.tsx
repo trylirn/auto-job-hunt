@@ -35,7 +35,7 @@ export function Pager({ currentPage, totalPages, onPageChange, basePath }: Pager
   }
 
   const item =
-    "inline-flex h-9 min-w-9 items-center justify-center border border-rule px-3 text-sm transition-colors";
+    "inline-flex h-11 min-w-11 items-center justify-center border border-rule px-3 text-sm transition-colors";
 
   return (
     <nav aria-label="Pagination" className="flex justify-center">

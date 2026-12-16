@@ -177,7 +177,7 @@ export default function LocationPage() {
             <p className="mt-1 text-muted-foreground">
               Employers' hiring systems are re-checked every 2 hours — or browse worldwide roles open from anywhere.
             </p>
-            <Link to="/" className="mt-4 text-sm text-primary hover:underline">
+            <Link to="/" className="mt-3 inline-flex min-h-11 items-center text-sm text-primary hover:underline">
               Browse all remote jobs →
             </Link>
           </div>
@@ -201,7 +201,7 @@ export default function LocationPage() {
               <li key={h.slug}>
                 <Link
                   to={`/jobs/in/${h.slug}`}
-                  className="inline-flex items-center gap-1 rounded-full border bg-background px-3 py-1.5 text-sm hover:border-primary/40 hover:text-foreground"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-background px-3.5 text-sm hover:border-primary/40 hover:text-foreground"
                 >
                   <MapPin className="h-3 w-3" /> Remote jobs from {h.name}
                 </Link>
@@ -209,7 +209,7 @@ export default function LocationPage() {
             ))}
           </ul>
           <div className="mt-4">
-            <Link to="/jobs/in" className="text-sm text-primary hover:underline">
+            <Link to="/jobs/in" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">
               Browse all countries →
             </Link>
           </div>

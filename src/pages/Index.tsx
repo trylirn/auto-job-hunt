@@ -76,11 +76,11 @@ const Index = () => {
 
       {/* Hero (spec §7.1) */}
       <section className="border-b border-border bg-card">
-        <div className="container py-10 md:py-16">
+        <div className="container py-8 sm:py-10 md:py-16">
           <p className="text-xs font-bold uppercase tracking-[0.08em] text-primary">
             Worldwide-remote jobs, checked every 2 hours
           </p>
-          <h1 className="mt-3 max-w-3xl text-[clamp(2.25rem,5vw,3.5rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink">
+          <h1 className="mt-3 max-w-3xl text-[clamp(2rem,9vw,3.5rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink">
             Remote jobs you can actually apply to — from <span className="text-primary">anywhere</span>.
           </h1>
           <p className="mt-4 max-w-2xl text-[1.0625rem] leading-relaxed text-ink-2">
@@ -89,14 +89,14 @@ const Index = () => {
             No guesswork, no stale posts.
           </p>
 
-          <div className="mt-7 max-w-3xl rounded-xl border border-primary/20 bg-blue-50/70 p-4 sm:p-5">
+          <div className="mt-6 max-w-3xl rounded-xl border border-primary/20 bg-blue-50/70 p-4 sm:mt-7 sm:p-5">
             <p className="text-base font-bold text-ink">Get new remote jobs in your inbox</p>
             <p className="mb-3 mt-1 text-sm text-ink-2">Subscribe to the free Eplicant newsletter — weekly digest, no spam.</p>
             <NewsletterSignup variant="inline" id="hero-newsletter" />
           </div>
 
-          <form onSubmit={submitHero} className="mt-7 flex max-w-3xl flex-col gap-2 sm:flex-row" role="search">
-            <div className="relative flex-1">
+          <form onSubmit={submitHero} className="mt-6 flex max-w-3xl flex-col gap-2 sm:mt-7 sm:flex-row" role="search">
+            <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <label htmlFor="hero-search" className="sr-only">Search jobs</label>
               <input id="hero-search" type="search" value={heroQ} onChange={(e) => setHeroQ(e.target.value)}
@@ -105,24 +105,24 @@ const Index = () => {
             </div>
             <label htmlFor="hero-category" className="sr-only">Category</label>
             <select id="hero-category" value={heroCat} onChange={(e) => setHeroCat(e.target.value)}
-              className="hidden h-14 rounded-xl border border-input bg-card px-3 text-[15px] font-medium text-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:block">
+              className="h-12 w-full max-w-full rounded-xl border border-input bg-card px-3 text-base font-medium text-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-14 sm:w-auto sm:text-[15px]">
               <option value="">All categories</option>
               {REMOTE_CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
             </select>
             <button type="submit"
-              className="h-14 shrink-0 rounded-xl bg-primary px-7 text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-[hsl(208_80%_29%)]">
+              className="h-12 w-full shrink-0 rounded-xl bg-primary px-7 sm:h-14 sm:w-auto text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-[hsl(208_80%_29%)]">
               Search jobs
             </button>
           </form>
 
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={() => setFilter("where", "worldwide")} aria-pressed={params.get("where") === "worldwide"}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-green-700/40 bg-green-50 px-3.5 text-sm font-semibold text-green-700 transition-colors hover:bg-green-50/70">
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-green-700/40 bg-green-50 px-3.5 text-sm font-semibold text-green-700 transition-colors hover:bg-green-50/70">
               <Globe2 className="h-4 w-4" aria-hidden="true" />Worldwide only
             </button>
             {heroCategories.map((c) => c && (
               <button key={c.slug} type="button" onClick={() => setFilter("cat", c.slug)} aria-pressed={params.get("cat") === c.slug}
-                className="inline-flex h-9 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-ink">
+                className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-ink">
                 {c.name}
               </button>
             ))}
@@ -144,11 +144,11 @@ const Index = () => {
         <section className="container py-6 md:py-8" aria-labelledby="browse-categories">
           <div className="flex items-end justify-between gap-4">
             <h2 id="browse-categories" className="text-[1.375rem] md:text-[1.625rem]">Browse by category</h2>
-            <Link to="/remote-jobs" className="shrink-0 text-sm font-semibold text-primary hover:underline">
+            <Link to="/remote-jobs" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary hover:underline">
               All categories →
             </Link>
           </div>
-          <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <ul className="mt-5 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
             {liveCategories.map((c) => (
               <li key={c.slug}>
                 <Link to={`/remote-jobs/${c.slug}`}
@@ -186,11 +186,11 @@ const Index = () => {
         <section className="container py-6 md:py-8" aria-labelledby="browse-companies">
           <div className="flex items-end justify-between gap-4">
             <h2 id="browse-companies" className="text-[1.375rem] md:text-[1.625rem]">Companies hiring remotely</h2>
-            <Link to="/companies" className="shrink-0 text-sm font-semibold text-primary hover:underline">
+            <Link to="/companies" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary hover:underline">
               All companies →
             </Link>
           </div>
-          <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <ul className="mt-5 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-4">
             {companies.map((co) => (
               <li key={co.company}>
                 <Link to={`/companies/${slugify(co.company)}`}
@@ -248,7 +248,7 @@ const Index = () => {
         <div className="grid gap-8 md:grid-cols-[1fr_1.7fr]">
           <div>
             <h2 id="home-faq" className="text-[1.375rem] md:text-[1.625rem]">Frequently asked questions</h2>
-            <Link to="/about" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+            <Link to="/about" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline">
               More about Eplicant <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -272,11 +272,11 @@ const Index = () => {
         <div className="container grid gap-8 py-10 text-[13px] sm:grid-cols-3">
           <div>
             <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Categories</h2>
-            <ul className="space-y-2">
+            <ul className="space-y-0.5">
               {HOME_REMOTE_CATEGORY_SLUGS.map((slug) => {
                 const c = REMOTE_CATEGORIES.find((r) => r.slug === slug);
                 return c ? (
-                  <li key={slug}><Link to={`/remote-jobs/${slug}`} className="text-muted-foreground hover:text-primary">
+                  <li key={slug}><Link to={`/remote-jobs/${slug}`} className="flex min-h-11 items-center text-muted-foreground hover:text-primary">
                     Remote {c.name.toLowerCase()} jobs</Link></li>
                 ) : null;
               })}
@@ -284,11 +284,11 @@ const Index = () => {
           </div>
           <div>
             <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Countries</h2>
-            <ul className="space-y-2">
+            <ul className="space-y-0.5">
               {HOME_LOCATION_SLUGS.map((slug) => {
                 const hub = COUNTRY_HUBS.find((h) => h.slug === slug);
                 return hub ? (
-                  <li key={slug}><Link to={`/jobs/in/${slug}`} className="text-muted-foreground hover:text-primary">
+                  <li key={slug}><Link to={`/jobs/in/${slug}`} className="flex min-h-11 items-center text-muted-foreground hover:text-primary">
                     Remote jobs in {hub.name}</Link></li>
                 ) : null;
               })}
@@ -296,9 +296,9 @@ const Index = () => {
           </div>
           <div>
             <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Companies</h2>
-            <ul className="space-y-2">
+            <ul className="space-y-0.5">
               {HOME_TOP_COMPANIES.map((name) => (
-                <li key={name}><Link to={`/companies/${slugify(name)}`} className="text-muted-foreground hover:text-primary">
+                <li key={name}><Link to={`/companies/${slugify(name)}`} className="flex min-h-11 items-center text-muted-foreground hover:text-primary">
                   Remote jobs at {name}</Link></li>
               ))}
             </ul>

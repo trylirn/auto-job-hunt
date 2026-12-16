@@ -40,9 +40,9 @@ const BADGES: { href: string; src: string; alt: string }[] = [
 
 export function Footer() {
   return (
-    <footer className="mt-20 bg-ink text-[#B9CCDD]">
-      <div className="container py-14">
-        <div className="grid gap-12 md:grid-cols-[1.4fr_2.4fr]">
+    <footer className="mt-14 bg-ink md:mt-20 text-[#B9CCDD]">
+      <div className="container py-10 md:py-14">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_2.4fr] md:gap-12">
           <div>
             <Logo light />
             <p className="mt-4 max-w-xs text-sm leading-relaxed">
@@ -52,13 +52,13 @@ export function Footer() {
               Listings refresh every 2 hours from employers' own hiring systems.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 sm:gap-8">
             {COLS.map((col) => (
               <nav key={col.title} aria-label={col.title}>
                 <h2 className="mb-4 text-xs font-bold uppercase tracking-[0.08em] text-white">{col.title}</h2>
-                <ul className="space-y-2.5 text-sm">
+                <ul className="text-sm">
                   {col.links.map((l) => (
-                    <li key={l.to + l.label}><Link to={l.to} className="transition-colors hover:text-white">{l.label}</Link></li>
+                    <li key={l.to + l.label}><Link to={l.to} className="flex min-h-11 items-center transition-colors hover:text-white">{l.label}</Link></li>
                   ))}
                 </ul>
               </nav>
@@ -69,8 +69,8 @@ export function Footer() {
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-white">Featured on</p>
           <div className="flex flex-wrap items-center gap-3">
             {BADGES.map((b) => (
-              <a key={b.href} href={b.href} target="_blank" rel="dofollow">
-                <img src={b.src} alt={b.alt} height={40} loading="lazy" className="h-10 w-auto" />
+              <a key={b.href} href={b.href} target="_blank" rel="dofollow" className="inline-flex min-h-11 max-w-full items-center">
+                <img src={b.src} alt={b.alt} height={40} loading="lazy" className="h-10 w-auto max-w-full" />
               </a>
             ))}
           </div>

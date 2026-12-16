@@ -1,7 +1,7 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
+import { ChevronRight, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 const NAV = [
@@ -20,10 +20,10 @@ const MOBILE_EXTRA = [
 /** Logo always sits in a white tile — the PNG has a baked-in white background. */
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="Eplicant home">
+    <Link to="/" className="flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5" aria-label="Eplicant home">
       <img src="/logo.png" alt="" width={36} height={36} fetchPriority="high" decoding="async"
-        className="h-9 w-9 rounded-lg border border-border bg-white object-contain p-0.5" />
-      <span className={cn("text-xl font-bold leading-none tracking-[-0.02em]", light ? "text-white" : "text-ink")}>
+        className="h-8 w-8 rounded-lg border border-border bg-white object-contain p-0.5 sm:h-9 sm:w-9" />
+      <span className={cn("text-lg font-bold leading-none tracking-[-0.02em] sm:text-xl", light ? "text-white" : "text-ink")}>
         Eplicant
       </span>
     </Link>
@@ -33,59 +33,101 @@ export function Logo({ light = false }: { light?: boolean }) {
 export function Header() {
   const [open, setOpen] = useState(false);
   const menuBtn = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); }, [pathname]);
 
+  // Close the dropdown on outside tap, Escape, or growing past the
+  // mobile breakpoint (where the inline nav takes over).
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!menuRef.current?.contains(t) && !menuBtn.current?.contains(t)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setOpen(false); menuBtn.current?.focus(); }
+    };
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onMq = () => { if (mq.matches) setOpen(false); };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    mq.addEventListener("change", onMq);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+      mq.removeEventListener("change", onMq);
+    };
+  }, [open]);
+
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    cn("relative px-3 py-2 text-[15px] font-medium transition-colors duration-150",
+    cn("relative inline-flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors duration-150 hover:bg-muted/70",
       isActive
-        ? "text-ink after:absolute after:inset-x-3 after:-bottom-[13px] after:h-[3px] after:rounded-full after:bg-accent"
+        ? "text-ink after:absolute after:inset-x-3 after:bottom-1 after:h-[3px] after:rounded-full after:bg-accent"
         : "text-muted-foreground hover:text-ink");
 
+  const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
+    cn("flex min-h-12 items-center justify-between gap-3 rounded-xl px-3.5 text-[15px] transition-colors",
+      isActive
+        ? "bg-blue-50 font-semibold text-primary"
+        : "font-medium text-ink hover:bg-muted/70 active:bg-muted");
+
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-card">
-      <div className="container flex h-[60px] items-center justify-between gap-3">
-        <div className="flex items-center gap-6">
+    <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
+      <div className="container relative flex h-14 items-center justify-between gap-2 sm:h-[60px] sm:gap-3">
+        <div className="flex min-w-0 items-center gap-4 lg:gap-6">
           <Logo />
-          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex lg:gap-1">
             {NAV.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>{item.label}</NavLink>
             ))}
           </nav>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <NavLink to="/newsletter"
-            className={({ isActive }) => cn("hidden px-3 py-2 text-[15px] font-medium lg:block",
+            className={({ isActive }) => cn("hidden min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors hover:bg-muted/70 lg:inline-flex",
               isActive ? "text-ink" : "text-muted-foreground hover:text-ink")}>
             Newsletter
           </NavLink>
-          <Button asChild className="h-10 rounded-lg px-[18px] text-[15px] font-semibold">
+          <Button asChild className="h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold sm:px-[18px] sm:text-[15px]">
             <Link to="/submit">Post a job</Link>
           </Button>
           <button ref={menuBtn} type="button" aria-expanded={open}
+            aria-haspopup="true" aria-controls="mobile-nav-menu"
             aria-label={open ? "Close navigation menu" : "Open navigation menu"}
             onClick={() => setOpen((v) => !v)}
-            className="rounded-lg p-2.5 text-muted-foreground hover:bg-muted hover:text-ink md:hidden">
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden",
+              open && "bg-muted text-ink")}>
+            {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </button>
         </div>
+
+        {open && (
+          <nav ref={menuRef} id="mobile-nav-menu" aria-label="Mobile"
+            className="absolute right-4 top-[calc(100%+0.5rem)] z-50 max-h-[calc(100dvh-5.5rem)] w-[min(20rem,calc(100vw-2rem))] origin-top-right overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-2 shadow-xl shadow-ink/10 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-150 sm:right-6 md:hidden">
+            <ul>
+              {NAV.map((item) => (
+                <li key={item.to}>
+                  <NavLink to={item.to} end={item.end} className={mobileLinkClass}>
+                    {item.label}
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+            <ul className="mt-1.5 border-t border-border/70 pt-1.5">
+              {MOBILE_EXTRA.map((item) => (
+                <li key={item.to}>
+                  <NavLink to={item.to} className={mobileLinkClass}>
+                    {item.label}
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </div>
-      {open && (
-        <nav aria-label="Mobile" className="border-t border-border bg-card md:hidden">
-          <ul className="container py-2">
-            {[...NAV, ...MOBILE_EXTRA].map((item) => (
-              <li key={item.to}>
-                <NavLink to={item.to} end={"end" in item ? Boolean(item.end) : false}
-                  onClick={() => { setOpen(false); menuBtn.current?.focus(); }}
-                  className={({ isActive }) => cn("flex h-12 items-center border-b border-border/60 text-[15px] font-medium last:border-0",
-                    isActive ? "text-primary" : "text-ink")}>
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
     </header>
   );
 }

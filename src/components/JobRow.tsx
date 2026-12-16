@@ -83,7 +83,7 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
         <CompanyLogo company={job.company} logo={job.company_logo}
           className="h-10 w-10 shrink-0 rounded-lg border border-border bg-white object-contain p-1 sm:h-11 sm:w-11" size={44} />
         <div className="min-w-0 flex-1">
-          <h3 className="text-[1.0625rem] leading-snug text-ink group-hover:text-primary">
+          <h3 className="break-words text-[1.0625rem] leading-snug text-ink group-hover:text-primary">
             {job.title}
             {isNew && (
               <span className="ml-2 inline-flex items-center gap-1 align-middle text-xs font-bold text-orange-700">
@@ -97,7 +97,7 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
             )}
           </h3>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted-foreground">
-            <span className="font-medium text-ink-2">{job.company}</span>
+            <span className="break-words font-medium text-ink-2">{job.company}</span>
             <EligibilityBadge location={job.location} />
             {job.job_type && <span>{job.job_type}</span>}
             {job.salary && <span className="font-medium tabular-nums text-ink-2">{job.salary}</span>}

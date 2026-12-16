@@ -70,12 +70,12 @@ export default function JobsIndex() {
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : countries.length ? (
-            <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+            <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4">
               {countries.map((h) => (
                 <li key={h.slug}>
                   <Link
                     to={`/jobs/in/${h.slug}`}
-                    className="flex items-center justify-between rounded-lg border bg-card px-3 py-2 text-sm hover:border-primary/40"
+                    className="flex min-h-11 items-center justify-between rounded-lg border bg-card px-3 py-2 text-sm hover:border-primary/40"
                   >
                     <span className="truncate">{h.name}</span>
                     <span className="text-xs text-muted-foreground ml-2">{h.count}</span>

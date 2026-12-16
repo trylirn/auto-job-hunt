@@ -56,10 +56,30 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
+  html, body {
+    /* clip (not hidden) so sticky header/toolbars keep working */
+    overflow-x: clip;
+    max-width: 100%;
+  }
   body {
     @apply bg-background text-foreground font-body;
     font-size: 16px;
     line-height: 1.6;
+    -webkit-tap-highlight-color: transparent;
+  }
+  img, video { max-width: 100%; }
+  a, button, select, input, textarea, label { touch-action: manipulation; }
+  /* Long unbroken strings (URLs, emails) in article/job copy must not
+     push the page sideways on small screens. */
+  .prose { overflow-wrap: break-word; }
+  .prose a { overflow-wrap: anywhere; }
+  .prose img { max-width: 100%; height: auto; }
+  .prose pre { max-width: 100%; overflow-x: auto; }
+  .prose table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-display;
@@ -95,6 +115,14 @@
   .job-row:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
   .job-row-featured { background: hsl(var(--orange-50) / 0.7); box-shadow: inset 3px 0 0 hsl(var(--accent)); }
   .job-row-featured:hover { background: hsl(var(--orange-50)); }
+
+  /* Scrollable wrapper for data tables on narrow screens. */
+  .table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
 
   .prose-editorial {
     @apply prose prose-sm max-w-none dark:prose-invert

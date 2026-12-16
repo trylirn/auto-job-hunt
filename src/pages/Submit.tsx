@@ -156,8 +156,8 @@ const Submit = () => {
             </div>
           </div>
         ) : (
-          <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,640px)_1fr]">
-            <form onSubmit={onSubmit} noValidate className="rounded-[10px] border border-border bg-card p-5 md:p-6">
+          <div className="mt-8 grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,640px)_1fr]">
+            <form onSubmit={onSubmit} noValidate className="min-w-0 rounded-[10px] border border-border bg-card p-4 sm:p-5 md:p-6">
               {(Object.keys(errors).length > 0 || serverError) && (
                 <div id="form-errors" className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-destructive" role="alert">
                   <p className="font-semibold">Please fix the following:</p>
@@ -296,10 +296,10 @@ const Submit = () => {
                   </p>
                   {fieldError("submitter_email")}
                 </div>
-                <div className="flex items-start gap-2.5 sm:col-span-2">
-                  <Checkbox id="is_remote" className="mt-0.5" checked={form.is_remote}
+                <div className="flex min-h-11 items-center gap-3 sm:col-span-2">
+                  <Checkbox id="is_remote" className="shrink-0" checked={form.is_remote}
                     onCheckedChange={(v) => update("is_remote", !!v)} />
-                  <Label htmlFor="is_remote" className="cursor-pointer font-normal">
+                  <Label htmlFor="is_remote" className="flex min-h-11 cursor-pointer items-center font-normal">
                     I confirm this role is fully remote *
                   </Label>
                 </div>
@@ -310,7 +310,7 @@ const Submit = () => {
               </Button>
             </form>
 
-            <aside className="rounded-[10px] bg-blue-50 p-6" aria-label="What happens next">
+            <aside className="min-w-0 rounded-[10px] bg-blue-50 p-5 sm:p-6" aria-label="What happens next">
               <h2 className="text-lg text-ink">What happens next</h2>
               <ol className="mt-4 list-decimal space-y-3 pl-5 text-[15px] leading-relaxed text-ink-2">
                 <li>Your listing goes live immediately, labelled with the eligibility you stated.</li>

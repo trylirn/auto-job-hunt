@@ -46,14 +46,14 @@ export function NewsletterSignup({ variant = "panel", id = "newsletter" }:
 
   const form = (
     <>
-      <form onSubmit={handleSubmit} className="flex w-full flex-col gap-2 sm:flex-row">
+      <form onSubmit={handleSubmit} className="flex w-full min-w-0 flex-col gap-2 sm:flex-row">
         <label htmlFor={inputId} className="sr-only">Email address</label>
         <Input id={inputId} type="email" inputMode="email" required autoComplete="email"
           placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
           aria-invalid={status === "error"}
-          className="h-12 flex-1 rounded-lg border border-input bg-white text-base text-ink placeholder:text-muted-foreground focus-visible:ring-accent" />
+          className="h-12 w-full min-w-0 flex-1 rounded-lg border border-input bg-white text-base text-ink placeholder:text-muted-foreground focus-visible:ring-accent" />
         <Button type="submit" disabled={status === "loading"}
-          className="h-12 shrink-0 rounded-lg bg-accent px-6 text-[15px] font-bold text-accent-foreground hover:bg-[#E06A14]">
+          className="h-12 w-full shrink-0 rounded-lg bg-accent px-6 sm:w-auto text-[15px] font-bold text-accent-foreground hover:bg-[#E06A14]">
           {status === "loading" ? "Joining…" : "Subscribe"}
         </Button>
       </form>
@@ -69,7 +69,7 @@ export function NewsletterSignup({ variant = "panel", id = "newsletter" }:
 
   return (
     <section aria-labelledby={`${id}-heading`}
-      className="rounded-xl bg-[hsl(208_80%_29%)] px-6 py-8 text-white sm:px-10 md:py-10">
+      className="rounded-xl bg-[hsl(208_80%_29%)] px-5 py-7 text-white sm:px-10 sm:py-8 md:py-10">
       <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
         <div>
           <h2 id={`${id}-heading`} className="text-2xl text-white md:text-[1.625rem]">
@@ -80,7 +80,7 @@ export function NewsletterSignup({ variant = "panel", id = "newsletter" }:
             No spam, unsubscribe in one click.
           </p>
         </div>
-        <div className="w-full md:w-[26rem]">{form}</div>
+        <div className="w-full min-w-0 md:w-[26rem]">{form}</div>
       </div>
     </section>
   );

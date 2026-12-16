@@ -207,18 +207,18 @@ const JobDetail = () => {
       <div className="container py-6 md:py-10">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
           <button type="button" onClick={goBack}
-            className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+            className="inline-flex min-h-11 items-center gap-1 pr-1 font-medium text-primary hover:underline">
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />Back
           </button>
           <span aria-hidden="true">·</span>
-          <Link to="/" className="hover:text-primary">Home</Link>
+          <Link to="/" className="inline-flex min-h-11 items-center hover:text-primary">Home</Link>
           {job.category && (<><span className="mx-0.5">/</span><span>{job.category}</span></>)}
           <span className="mx-0.5">/</span>
-          <Link to={`/companies/${slugify(job.company)}`} className="hover:text-primary">{job.company}</Link>
+          <Link to={`/companies/${slugify(job.company)}`} className="inline-flex min-h-11 items-center break-all hover:text-primary">{job.company}</Link>
         </nav>
 
         {/* Header card */}
-        <header ref={headerRef} className="mt-4 rounded-xl border border-border bg-card p-6">
+        <header ref={headerRef} className="mt-4 rounded-xl border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
             <CompanyLogo company={job.company} logo={job.company_logo}
               className="h-14 w-14 shrink-0 rounded-[10px] border border-border bg-white object-contain p-1.5" size={56} />
@@ -341,7 +341,7 @@ const JobDetail = () => {
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-4 py-3 backdrop-blur [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
           <div className="flex items-center gap-3">
             <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{job.title}</p>
-            <ApplyButton applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="shrink-0 px-5 py-2.5" />
+            <ApplyButton applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="min-h-11 shrink-0 px-5 py-2.5" />
           </div>
         </div>
       )}

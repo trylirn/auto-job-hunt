@@ -94,11 +94,11 @@ const Blog = () => {
         ]}
       />
       <section className="border-b border-border bg-card">
-        <div className="container py-10 md:py-16">
+        <div className="container py-8 sm:py-10 md:py-16">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
             Career Advice
           </p>
-          <h1 className="mt-3 max-w-3xl font-display text-4xl leading-tight md:text-5xl">
+          <h1 className="mt-3 max-w-3xl font-display text-[2rem] leading-tight sm:text-4xl md:text-5xl">
             Remote work, explained
           </h1>
           <p className="mt-4 max-w-2xl text-muted-foreground">
@@ -129,7 +129,7 @@ const Blog = () => {
                     key={c || "all"}
                     onClick={() => setParam("category", c)}
                     className={cn(
-                      "h-9 rounded-full border px-3.5 text-sm font-medium transition-colors",
+                      "min-h-11 rounded-full border px-4 text-sm font-medium transition-colors",
                       category === c
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-card text-ink-2 hover:border-primary/50 hover:text-ink"
@@ -147,7 +147,7 @@ const Blog = () => {
                     key={t}
                     onClick={() => setParam("tag", tag === t ? "" : t)}
                     className={cn(
-                      "rounded-full border px-2.5 py-1 text-xs font-medium",
+                      "inline-flex min-h-11 items-center rounded-full border px-3.5 text-[13px] font-medium",
                       tag === t
                         ? "border-primary text-primary"
                         : "border-border bg-card text-muted-foreground hover:text-ink"

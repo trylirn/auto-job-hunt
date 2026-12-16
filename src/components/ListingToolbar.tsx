@@ -65,7 +65,7 @@ export function ListingToolbar({
           <Select value={country} onValueChange={onCountryChange}>
             <SelectTrigger
               id="country-filter"
-              className="h-11 w-full rounded-sm border-rule bg-card sm:w-72"
+              className="h-11 w-full max-w-full rounded-sm border-rule bg-card sm:w-72"
               aria-label="Filter by country"
             >
               <SelectValue placeholder="All countries" />
@@ -84,7 +84,7 @@ export function ListingToolbar({
             <button
               type="button"
               onClick={() => onCountryChange(ALL_COUNTRIES)}
-              className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
             >
               Clear
             </button>
@@ -95,7 +95,7 @@ export function ListingToolbar({
       <div className="flex items-center justify-between gap-4">
         {resultCount !== undefined ? (
           <p
-            className="whitespace-nowrap text-sm text-muted-foreground"
+            className="text-sm text-muted-foreground sm:whitespace-nowrap"
             aria-live="polite"
           >
             {resultCount.toLocaleString()} remote {resultNoun}
@@ -116,7 +116,7 @@ export function ListingToolbar({
             aria-pressed={view === "grid"}
             onClick={() => onViewChange("grid")}
             className={cn(
-              "p-2 transition-colors",
+              "grid h-11 w-11 place-items-center transition-colors",
               view === "grid"
                 ? "bg-secondary text-foreground"
                 : "text-muted-foreground hover:text-foreground"
@@ -130,7 +130,7 @@ export function ListingToolbar({
             aria-pressed={view === "list"}
             onClick={() => onViewChange("list")}
             className={cn(
-              "border-l border-rule p-2 transition-colors",
+              "grid h-11 w-11 place-items-center border-l border-rule transition-colors",
               view === "list"
                 ? "bg-secondary text-foreground"
                 : "text-muted-foreground hover:text-foreground"
