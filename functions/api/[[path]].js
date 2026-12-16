@@ -1,4 +1,5 @@
 import { COUNTRY_HUBS } from '../_shared/seo-data.js';
+import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
 const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills)});
@@ -10,9 +11,13 @@ const b64=a=>btoa(String.fromCharCode(...a)); const ub64=s=>Uint8Array.from(atob
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function user(req,env){const c=(req.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(!c)return null;return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP").bind(await sha(c[1])).first()}
 async function session(env,uid){const t=crypto.randomUUID()+crypto.randomUUID();await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+30 days'))").bind(await sha(t),uid).run();return `eplicant_session=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`}
+// D1 failure (e.g. rows-read quota exhausted) -> serve the static
+// snapshot for public reads instead of a 500. Never edge-cached (below).
+function fallback(p,m,q){const fb=snapshotFallback(p,m,q);
+ return fb?J(fb.body,fb.status,{'X-Eplicant-Fallback':'snapshot','Cache-Control':'no-store'}):null}
 async function handler({request,env,params}){
- if(!env.DB)return J({error:'Database not configured'},503);
  const url=new URL(request.url),p=(params.path||[]).join('/'),q=url.searchParams,m=request.method;
+ if(!env.DB)return fallback(p,m,q)||J({error:'Database not configured'},503);
  try{
  if(p==='jobs'&&m==='GET'){const w=["archived_at IS NULL","(source IS NULL OR source<>'himalayas')","(apply_before_date IS NULL OR apply_before_date>=date('now'))"],a=[];
   const like=(cols,v)=>{w.push('('+cols.map(c=>`${c} LIKE ? ESCAPE '\\'`).join(' OR ')+')');cols.forEach(()=>a.push('%'+esc(v)+'%'))};
@@ -71,7 +76,7 @@ async function handler({request,env,params}){
  const am=p.match(/^jobs\/([^/]+)\/apply$/);if(am&&m==='POST'){const u=await user(request,env);if(!u)return J({error:'Sign in required'},401);const d=await request.json().catch(()=>({}));
   try{await env.DB.prepare("INSERT INTO applications(id,job_id,user_id,cover_letter) VALUES(?,?,?,?)").bind(crypto.randomUUID(),am[1],u.id,d.cover_letter||null).run()}catch{return J({error:'Already applied'},409)}return J({ok:true},201)}
  if(p==='me/applications'){const u=await user(request,env);if(!u)return J({error:'Sign in required'},401);const {results}=await env.DB.prepare("SELECT a.*,j.title,j.company,j.slug FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.user_id=? ORDER BY a.created_at DESC").bind(u.id).all();return J(results)}
- return J({error:'Not found'},404)}catch(e){return J({error:'Server error'},500)}
+ return J({error:'Not found'},404)}catch(e){return fallback(p,m,q)||J({error:'Server error'},500)}
 }
 
 /* ---------------------------------------------------------- edge caching
@@ -108,7 +113,7 @@ export async function onRequest(context) {
   if (hit) return hit;
 
   const res = await handler(context);
-  if (res.status !== 200) return res;
+  if (res.status !== 200 || res.headers.get('X-Eplicant-Fallback')) return res;
   const headers = new Headers(res.headers);
   headers.set('Cache-Control',
     `public, max-age=60, s-maxage=${ttl}, stale-while-revalidate=${ttl * 2}`);

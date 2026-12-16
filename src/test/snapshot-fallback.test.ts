@@ -1,0 +1,63 @@
+import { describe, it, expect } from "vitest";
+// @ts-ignore -- plain JS Pages Function, no types
+import { onRequest } from "../../functions/api/[[path]].js";
+// @ts-ignore -- generated snapshot
+import { JOBS_SNAPSHOT } from "../../functions/_shared/jobs-snapshot.js";
+
+const quotaDb = {
+  prepare() {
+    throw new Error("D1_ERROR: exceeded daily rows read limit");
+  },
+};
+const call = (path: string, init: RequestInit = {}, env: any = { DB: quotaDb }) =>
+  onRequest({
+    request: new Request(`https://eplicant.com/api/${path}`, init),
+    env,
+    params: { path: path.split("?")[0].split("/") },
+    waitUntil: () => {},
+  });
+
+describe("snapshot quota fallback", () => {
+  it("snapshot holds 50 jobs and counts", () => {
+    expect(JOBS_SNAPSHOT.jobs).toHaveLength(50);
+    expect(JOBS_SNAPSHOT.counts.jobs).toBeGreaterThan(50);
+    for (const j of JOBS_SNAPSHOT.jobs) {
+      expect(j.title).toBeTruthy();
+      expect(j.company).toBeTruthy();
+      expect(j.slug).toBeTruthy();
+      expect(j.apply_url).toMatch(/^https?:\/\//);
+    }
+  });
+
+  it("serves homepage jobs when D1 throws", async () => {
+    const res = await call("jobs?pageSize=25&listingType=jobs");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Eplicant-Fallback")).toBe("snapshot");
+    const body = await res.json();
+    expect(body.snapshot).toBe(true);
+    expect(body.jobs).toHaveLength(25);
+    expect(body.totalCount).toBe(50);
+  });
+
+  it("serves stats and companies when D1 throws", async () => {
+    const stats = await (await call("stats")).json();
+    expect(stats.jobs).toBe(JOBS_SNAPSHOT.counts.jobs);
+    const companies = await (await call("companies")).json();
+    expect(companies.companies.length).toBeGreaterThan(5);
+  });
+
+  it("serves a snapshot job detail and errors only where snapshot cannot help", async () => {
+    const slug = JOBS_SNAPSHOT.jobs[0].slug;
+    const res = await call(`jobs/${slug}`);
+    expect(res.status).toBe(200);
+    expect((await res.json()).slug).toBe(slug);
+    const posts = await call("posts");
+    expect(posts.status).toBe(500);
+  });
+
+  it("also falls back when DB binding is missing", async () => {
+    const res = await call("jobs?pageSize=5", {}, {});
+    expect(res.status).toBe(200);
+    expect((await res.json()).jobs).toHaveLength(5);
+  });
+});
