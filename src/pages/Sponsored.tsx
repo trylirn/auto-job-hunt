@@ -87,9 +87,9 @@ const Sponsored = () => {
           <div><label className={label} htmlFor="sp-email">Your email (receipt only)</label>
             <input id="sp-email" required type="email" value={form.email} onChange={set("email")} className={input} placeholder="you@acme.com" /></div>
           {error && <p className="text-sm font-medium text-red-700" role="alert">{error}</p>}
-          <button type="submit" disabled={busy || !plans?.enabled}
+          <button type="submit" disabled={busy || !plans?.sponsored_enabled}
             className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-[#F17821] px-6 text-base font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60">
-            {busy ? "Opening checkout…" : plans?.enabled
+            {busy ? "Opening checkout…" : plans?.sponsored_enabled
               ? `Pay $45 for 30 days${charge?.currency === "NGN" ? ` (₦${(charge.amount / 100).toLocaleString()})` : ""}`
               : "Checkout not open yet"}
           </button>

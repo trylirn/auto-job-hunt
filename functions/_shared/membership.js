@@ -1,9 +1,11 @@
 // Membership gating: apply links + founder contacts are members-only.
 // Free tier keeps search, titles, descriptions and company profiles.
-// Payments: Paystack (Nigeria). Prices are listed in USD; checkout charges
-// USD when PAYSTACK_CURRENCY=USD (only if the Paystack account has USD
-// enabled), otherwise NGN converted at PAYSTACK_USD_NGN_RATE, with
-// per-item NGN overrides PAYSTACK_PRICE_<KEY>_NGN (major units).
+// Membership payments: Gumroad (USD checkout; pricing buttons link to
+// GUMROAD_PRODUCT_URL, grants arrive via the /api/gumroad/ping webhook).
+// Sponsored listings remain Paystack: USD when PAYSTACK_CURRENCY=USD
+// (only if the Paystack account has USD enabled), otherwise NGN
+// converted at PAYSTACK_USD_NGN_RATE, with per-item NGN overrides
+// PAYSTACK_PRICE_<KEY>_NGN (major units).
 export const PLANS = {
   week: { days: 7, usd: 6 },
   month: { days: 30, usd: 20 },
@@ -57,9 +59,116 @@ export function paystackCharge(env = {}, key) {
   return { currency, amount: Math.round(usd * rate) * 100 };
 }
 
-export function checkoutEnabled(env = {}) {
-  return Boolean(env.PAYSTACK_SECRET_KEY) &&
-    ["week", "month", "quarter", "sponsored"].every((k) => paystackCharge(env, k));
+/** Sponsored checkout (Paystack) is live only with secret + a price. */
+export function paystackEnabled(env = {}) {
+  return Boolean(env.PAYSTACK_SECRET_KEY) && Boolean(paystackCharge(env, "sponsored"));
+}
+
+/* ------------------------------------------------------------- Gumroad
+ * Membership is sold on Gumroad so buyers see USD at checkout.
+ * Env: GUMROAD_PRODUCT_URL (required), GUMROAD_SELLER_ID (required,
+ * verified on every ping), optional per-plan product URLs
+ * GUMROAD_PRODUCT_URL_WEEK/MONTH/QUARTER, variant/tier names
+ * GUMROAD_VARIANT_WEEK/MONTH/QUARTER (default "1 week"/"1 month"/
+ * "3 months" — must match the Gumroad product's tiers), optional
+ * GUMROAD_PRODUCT_ID filter and GUMROAD_PING_SECRET (?secret= on the
+ * ping URL; Gumroad pings are unsigned, so set this). */
+export const GUMROAD_VARIANTS = { week: "1 week", month: "1 month", quarter: "3 months" };
+
+export function gumroadProductUrl(env = {}, plan) {
+  const raw = env[`GUMROAD_PRODUCT_URL_${String(plan || "").toUpperCase()}`] || env.GUMROAD_PRODUCT_URL;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" ? u.toString() : null;
+  } catch { return null; }
+}
+
+export function gumroadEnabled(env = {}) {
+  return Boolean(env.GUMROAD_SELLER_ID) &&
+    Object.keys(PLANS).every((k) => gumroadProductUrl(env, k));
+}
+
+/** Direct-to-checkout Gumroad link: wanted + variant + email prefill. */
+export function gumroadCheckoutUrl(env = {}, plan, email) {
+  const base = gumroadProductUrl(env, plan);
+  if (!base || !PLANS[plan]) return null;
+  const u = new URL(base);
+  u.searchParams.set("wanted", "true");
+  u.searchParams.set("variant", env[`GUMROAD_VARIANT_${plan.toUpperCase()}`] || GUMROAD_VARIANTS[plan]);
+  u.searchParams.set("plan", plan); // echoed back in ping url_params
+  if (email) u.searchParams.set("email", email);
+  return u.toString();
+}
+
+const truthy = (v) => v === true || v === "true" || v === "1";
+
+/** Parse a Gumroad ping body (form-encoded, bracketed nested keys; JSON tolerated). */
+export function parseGumroadPing(body, contentType = "") {
+  if (String(contentType).includes("application/json")) {
+    try { return JSON.parse(body) || {}; } catch { return {}; }
+  }
+  const out = {};
+  for (const [k, v] of new URLSearchParams(body)) {
+    const m = k.match(/^([^[]+)\[([^\]]*)\]$/);
+    if (m) { (out[m[1]] ||= {})[m[2]] = v; } else out[k] = v;
+  }
+  return out;
+}
+
+const variantText = (data) => {
+  const v = data.variants;
+  if (!v) return "";
+  if (typeof v === "string") return v;
+  return Object.values(v).join(" ");
+};
+
+/** Plan from variant/tier first, then exact USD price, recurrence, url_params. */
+export function gumroadPlan(data = {}) {
+  const text = variantText(data).toLowerCase();
+  if (/\b(quarter|3\s*months?|90\s*days?)\b/.test(text)) return "quarter";
+  if (/\b(month|30\s*days?)\b/.test(text)) return "month";
+  if (/\b(week|7\s*days?)\b/.test(text)) return "week";
+  const price = Number(data.price);
+  const byPrice = Object.entries(PLANS).find(([, p]) => p.usd * 100 === price);
+  if (byPrice) return byPrice[0];
+  const rec = String(data.recurrence || "").toLowerCase();
+  if (rec === "quarterly") return "quarter";
+  if (rec === "monthly") return "month";
+  if (rec === "weekly") return "week";
+  const hinted = data.url_params?.plan;
+  return PLANS[hinted] ? hinted : null;
+}
+
+/**
+ * Classify a ping after seller verification. Returns
+ * { action: 'grant'|'revoke'|'ignore'|'reject', reason?, email, plan,
+ *   sale_id, subscription_id, product_id, resource_name, event_key }.
+ * 'reject' = seller/product mismatch (403); 'ignore' = ack with 200.
+ */
+export function gumroadEvent(data = {}, env = {}) {
+  const resource = String(data.resource_name || "sale").toLowerCase();
+  const email = String(data.email || data.user_email || "").trim().toLowerCase();
+  const base = { email, plan: gumroadPlan(data), sale_id: data.sale_id || null,
+    subscription_id: data.subscription_id || null, product_id: data.product_id || null,
+    resource_name: resource,
+    event_key: `${resource}:${data.sale_id || data.subscription_id || data.order_number || ""}` };
+  if (!env.GUMROAD_SELLER_ID || String(data.seller_id || "") !== String(env.GUMROAD_SELLER_ID))
+    return { ...base, action: "reject", reason: "seller_mismatch" };
+  if (env.GUMROAD_PRODUCT_ID && String(data.product_id || "") !== String(env.GUMROAD_PRODUCT_ID))
+    return { ...base, action: "ignore", reason: "other_product" };
+  if (truthy(data.test)) return { ...base, action: "ignore", reason: "test" };
+  if (!email) return { ...base, action: "ignore", reason: "no_email" };
+  const refunded = resource === "refund" || truthy(data.refunded);
+  const disputed = (resource === "dispute" || truthy(data.disputed)) && !truthy(data.dispute_won);
+  const cancelled = resource === "cancellation" || resource === "subscription_ended" ||
+    truthy(data.cancelled);
+  if (refunded || disputed || cancelled)
+    return { ...base, action: "revoke", reason: refunded ? "refund" : disputed ? "dispute" : "cancel" };
+  if (resource === "sale" || resource === "dispute_won") {
+    if (!base.plan) return { ...base, action: "ignore", reason: "unknown_plan" };
+    return { ...base, action: "grant" };
+  }
+  return { ...base, action: "ignore", reason: "unhandled_resource" };
 }
 
 /** Metadata we attach at initialize time; echoed back on webhook/verify. */

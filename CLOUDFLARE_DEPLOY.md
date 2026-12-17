@@ -120,15 +120,31 @@ Keep the existing MX/SPF email records in the zone untouched.
 No other secrets are required: ATS board APIs are public, IndexNow uses the
 public key file in `public/`, and ReliefWeb/legacy aggregators are retired.
 
-## Payments (Paystack)
-Membership ($6/week, $20/month, $40/3 months) gates apply links + founder
-contacts; sponsored listings ($45/30 days, no login) publish a top card
-after payment. Set Pages secret `PAYSTACK_SECRET_KEY`. Currency:
-`PAYSTACK_CURRENCY=USD` only if the Paystack account has USD enabled;
-otherwise leave unset (NGN) and set `PAYSTACK_USD_NGN_RATE` (naira per
-dollar) or per-item overrides `PAYSTACK_PRICE_WEEK_NGN`,
-`PAYSTACK_PRICE_MONTH_NGN`, `PAYSTACK_PRICE_QUARTER_NGN`,
-`PAYSTACK_PRICE_SPONSORED_NGN` (major naira). Point the Paystack webhook
-at `https://eplicant.com/api/paystack/webhook`. Apply migrations
-`0006_memberships.sql` and `0007_paystack_sponsored.sql` to D1 before
-enabling checkout; buttons stay disabled until secret + prices resolve.
+## Payments (Gumroad membership + Paystack sponsored)
+
+Membership ($6/week, $20/month, $40/3 months) gates apply links +
+founder contacts and is sold on **Gumroad** so checkout shows USD.
+Create one Gumroad product with tiers/variants named `1 week`,
+`1 month`, `3 months` at those prices, then set Pages env vars:
+`GUMROAD_PRODUCT_URL` (product link) and `GUMROAD_SELLER_ID`
+(verified on every ping). Optional: per-plan
+`GUMROAD_PRODUCT_URL_WEEK/MONTH/QUARTER`, tier-name overrides
+`GUMROAD_VARIANT_WEEK/MONTH/QUARTER`, `GUMROAD_PRODUCT_ID` filter,
+and `GUMROAD_PING_SECRET` (recommended: Gumroad pings are unsigned).
+Point Gumroad Settings → Advanced → Ping endpoint at
+`https://eplicant.com/api/gumroad/ping?secret=<GUMROAD_PING_SECRET>`.
+That endpoint only receives sales; for refund/cancellation revokes,
+also create API resource subscriptions (`refund`, `dispute`,
+`cancellation`, `subscription_ended`) posting to the same URL.
+Pricing buttons stay disabled until product URL + seller ID are set.
+
+Sponsored listings ($45/30 days, no login) remain **Paystack** and
+publish a top card after payment. Set Pages secret
+`PAYSTACK_SECRET_KEY`. Currency: `PAYSTACK_CURRENCY=USD` only if the
+Paystack account has USD enabled; otherwise leave unset (NGN) and set
+`PAYSTACK_USD_NGN_RATE` (naira per dollar) or the
+`PAYSTACK_PRICE_SPONSORED_NGN` override (major naira). Point the
+Paystack webhook at `https://eplicant.com/api/paystack/webhook`.
+Apply migrations `0006_memberships.sql`,
+`0007_paystack_sponsored.sql` and `0008_gumroad_membership.sql` to D1
+before enabling checkout.

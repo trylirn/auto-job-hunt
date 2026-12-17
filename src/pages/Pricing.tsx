@@ -3,9 +3,7 @@ import { Lock } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { buildMeta } from "@/lib/seo";
-import { useEffect, useState } from "react";
 import { useMe, usePlans } from "@/hooks/useMembership";
-import { api } from "@/lib/api";
 
 const PLANS = [
   { key: "week", label: "1 week", price: "$6", per: "/ week", blurb: "A focused week of applications.", cta: "Choose 1 week" },
@@ -23,22 +21,14 @@ export const LockCta = ({ what = "apply link" }: { what?: string }) => (
 const Pricing = () => {
   const { data: me } = useMe();
   const { data } = usePlans();
-  const [busy, setBusy] = useState<string | null>(null);
-  // Returning from Paystack: verify server-side (webhook is the backstop).
-  useEffect(() => {
-    const ref = new URLSearchParams(window.location.search).get("reference");
-    if (ref) api(`/api/paystack/verify?reference=${encodeURIComponent(ref)}`)
-      .then(() => window.location.replace("/pricing")).catch(() => {});
-  }, []);
-  const [error, setError] = useState("");
-  const checkout = async (plan: string) => {
-    if (!me) { window.location.href = "/login"; return; }
-    setBusy(plan); setError("");
-    try {
-      const out = await api<{ authorization_url: string }>("/api/checkout/membership",
-        { method: "POST", body: JSON.stringify({ plan }) });
-      window.location.href = out.authorization_url;
-    } catch (e) { setError(e instanceof Error ? e.message : "Checkout failed"); setBusy(null); }
+  // Membership checkout is on Gumroad (USD). Prefill the signed-in email
+  // so the ping grants membership to this account.
+  const checkoutUrl = (plan: string) => {
+    const base = data?.plans?.[plan]?.checkout_url;
+    if (!base) return null;
+    const u = new URL(base);
+    if (me?.email) u.searchParams.set("email", me.email);
+    return u.toString();
   };
   const meta = buildMeta({
     title: "Pricing — Apply Links and Founder Contacts",
@@ -76,26 +66,24 @@ const Pricing = () => {
                     <span className="ml-2 text-slate-600">{p.per}</span></p>
                   <p className="mt-4 flex-1 text-slate-600">{p.blurb}</p>
                   {enabled ? (
-                    <button type="button" disabled={busy === p.key} onClick={() => checkout(p.key)}
-                      className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold disabled:opacity-60 ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-slate-300 hover:border-slate-500"}`}>
-                      {busy === p.key ? "Opening checkout…" : p.cta}
-                    </button>
+                    <a href={me ? checkoutUrl(p.key) || "/login" : "/login"}
+                      className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-slate-300 hover:border-slate-500"}`}>
+                      {p.cta}
+                    </a>
                   ) : (
                     <span className="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-dashed border-slate-300 bg-slate-100 px-6 py-3 font-semibold text-slate-500 cursor-not-allowed" aria-disabled="true">
                       Checkout not open yet
                     </span>
                   )}
-                  <p className="mt-4 text-sm text-slate-500">Cancel any time.{data?.plans?.[p.key]?.charge?.currency === "NGN" &&
-                    <> Charged in naira: ₦{(data.plans[p.key].charge!.amount / 100).toLocaleString()}.</>}</p>
+                  <p className="mt-4 text-sm text-slate-500">Billed in USD via Gumroad. Cancel any time.</p>
                 </article>
               );
             })}
           </div>
-          {error && <p className="mt-6 text-sm font-medium text-red-700" role="alert">{error}</p>}
           <p className="mt-8 text-sm text-slate-500">
             {!me
               ? <>Use the same email at checkout and on Eplicant — <Link className="underline" to="/login">sign in or create an account</Link> first so your membership unlocks instantly.</>
-              : "Checkout is handled by Paystack. Your membership activates on this account as soon as payment confirms."}
+              : "Checkout is handled by Gumroad in USD. Your membership activates on this account as soon as payment confirms."}
           </p>
         </div>
       </section>

@@ -2,7 +2,7 @@ import { COUNTRY_HUBS } from '../_shared/seo-data.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
 import enrichment from '../_shared/company-enrichment.json';
-import { gateJob, gateFounders, PLANS, SPONSORED, paystackCharge, checkoutEnabled, paystackGrant, verifyPaystackSignature } from '../_shared/membership.js';
+import { gateJob, gateFounders, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadEvent } from '../_shared/membership.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -95,10 +95,11 @@ async function handler({request,env,params}){
   return J({id:u.id,email:u.email,display_name:u.display_name,role:u.role},200,{'Set-Cookie':await session(env,u.id)})}
  if(p==='auth/logout'){const c=(request.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(c)await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha(c[1])).run();return J({ok:true},200,{'Set-Cookie':'eplicant_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'})}
  if(p==='auth/me'){const mem=await membership(request,env);return mem.user?J({...mem.user,member:mem.member,plan:mem.plan,current_period_end:mem.current_period_end}):J({error:'Not signed in'},401)}
- if(p==='membership/plans')return J({provider:'paystack',enabled:checkoutEnabled(env),
-  plans:Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,{usd:v.usd,days:v.days,charge:paystackCharge(env,k)}])),
+ if(p==='membership/plans')return J({provider:'gumroad',enabled:gumroadEnabled(env),
+  plans:Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,{usd:v.usd,days:v.days,checkout_url:gumroadCheckoutUrl(env,k)}])),
+  sponsored_enabled:paystackEnabled(env),
   sponsored:{usd:SPONSORED.usd,days:SPONSORED.days,charge:paystackCharge(env,'sponsored')}});
- // Paystack checkout: membership (signed-in) + sponsored listing (no login).
+ // Sponsored listing checkout (Paystack, no login). Membership is Gumroad.
  const payInit=async(email,key,metadata,callbackPath)=>{
   const charge=paystackCharge(env,key);
   if(!env.PAYSTACK_SECRET_KEY||!charge)return null;
@@ -109,10 +110,6 @@ async function handler({request,env,params}){
     callback_url:new URL(callbackPath,url.origin).toString(),metadata:{...metadata,email}})});
   const d=await r.json().catch(()=>({}));
   return r.ok&&d.data?.authorization_url?{authorization_url:d.data.authorization_url,reference,...charge}:null};
- if(p==='checkout/membership'&&m==='POST'){const u=await user(request,env);if(!u)return J({error:'Sign in first so membership unlocks on your account'},401);
-  const d=await request.json().catch(()=>({}));if(!PLANS[d.plan])return J({error:'Unknown plan'},400);
-  const out=await payInit(u.email,d.plan,{type:'membership',plan:d.plan},'/pricing?payment=return');
-  return out?J(out):J({error:'Checkout is not configured yet'},503)}
  if(p==='checkout/sponsored'&&m==='POST'){const d=await request.json().catch(()=>({}));
   const kind=d.kind==='product'?'product':'hiring',name=String(d.name||'').trim().slice(0,80),
    email=String(d.email||'').trim().toLowerCase(),tagline=String(d.tagline||'').trim().slice(0,140);
@@ -168,6 +165,53 @@ async function handler({request,env,params}){
   const d=await r.json().catch(()=>({}));
   if(!r.ok||!d.data)return J({error:'Verification failed'},502);
   return J({ok:true,status:d.data.status,...await applyPayment(d.data)})}
+ // Gumroad membership ping (sale/refund/cancellation/...). Unsigned, so
+ // seller_id is verified against env; set GUMROAD_PING_SECRET and put
+ // ?secret=... on the ping URL for a shared-secret check as well.
+ if(p==='gumroad/ping'&&m==='POST'){
+  if(env.GUMROAD_PING_SECRET&&q.get('secret')!==env.GUMROAD_PING_SECRET)
+   return J({error:'Bad secret'},401);
+  if(!env.GUMROAD_SELLER_ID)return J({error:'Gumroad not configured'},503);
+  const data=parseGumroadPing(await request.text(),request.headers.get('Content-Type')||'');
+  const ev=gumroadEvent(data,env);
+  if(ev.action==='reject')return J({error:'Seller mismatch'},403);
+  if(ev.action==='ignore')return J({ok:true,ignored:true,reason:ev.reason});
+  try{await env.DB.prepare("INSERT INTO gumroad_events(event_key,resource_name,sale_id,subscription_id,email) VALUES(?,?,?,?,?)")
+   .bind(ev.event_key,ev.resource_name,ev.sale_id,ev.subscription_id,ev.email).run()}
+  catch(e){if(/UNIQUE|PRIMARY KEY/i.test(e.message||''))return J({ok:true,duplicate:true});
+   /* migration 0008 not applied yet: proceed without dedupe */}
+  if(ev.action==='revoke'){
+   // Only revoke the membership this sale/subscription paid for, when known.
+   let r;
+   try{r=await env.DB.prepare(`UPDATE memberships SET status=?,current_period_end=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP
+    WHERE email=? AND status='active' AND (gumroad_sale_id IS NULL OR gumroad_sale_id=?
+     OR (gumroad_subscription_id IS NOT NULL AND gumroad_subscription_id=?))`)
+    .bind(ev.reason==='cancel'?'cancelled':'revoked',ev.email,ev.sale_id,ev.subscription_id).run()}
+   catch{r=await env.DB.prepare("UPDATE memberships SET status=?,current_period_end=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE email=? AND status='active'")
+    .bind(ev.reason==='cancel'?'cancelled':'revoked',ev.email).run()}
+   return J({ok:true,revoked:!!r.meta?.changes,reason:ev.reason})}
+  // Grant. A refund ping can arrive before its sale ping: never grant a
+  // sale already refunded/disputed.
+  if(ev.sale_id){try{const bad=await env.DB.prepare(
+    "SELECT 1 x FROM gumroad_events WHERE sale_id=? AND resource_name IN ('refund','dispute')").bind(ev.sale_id).first();
+   if(bad)return J({ok:true,ignored:true,reason:'already_refunded'})}catch{}}
+  const u=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(ev.email).first();
+  const cur=await env.DB.prepare("SELECT current_period_end,status FROM memberships WHERE email=?").bind(ev.email).first();
+  const base=Math.max(Date.now(),cur&&cur.status==='active'?Date.parse(cur.current_period_end.replace(' ','T')+'Z')||0:0);
+  const end=new Date(base+PLANS[ev.plan].days*864e5).toISOString();
+  try{await env.DB.prepare(`INSERT INTO memberships(email,user_id,plan,status,current_period_end,gumroad_sale_id,gumroad_subscription_id,gumroad_product_id,updated_at)
+   VALUES(?,?,?,'active',?,?,?,?,CURRENT_TIMESTAMP)
+   ON CONFLICT(email) DO UPDATE SET user_id=COALESCE(excluded.user_id,memberships.user_id),plan=excluded.plan,
+   status='active',current_period_end=excluded.current_period_end,gumroad_sale_id=excluded.gumroad_sale_id,
+   gumroad_subscription_id=excluded.gumroad_subscription_id,gumroad_product_id=excluded.gumroad_product_id,
+   updated_at=CURRENT_TIMESTAMP`)
+   .bind(ev.email,u?.id||null,ev.plan,end,ev.sale_id,ev.subscription_id,ev.product_id).run()}
+  catch{await env.DB.prepare(`INSERT INTO memberships(email,user_id,plan,status,current_period_end,updated_at)
+   VALUES(?,?,?,'active',?,CURRENT_TIMESTAMP)
+   ON CONFLICT(email) DO UPDATE SET user_id=COALESCE(excluded.user_id,memberships.user_id),plan=excluded.plan,
+   status='active',current_period_end=excluded.current_period_end,updated_at=CURRENT_TIMESTAMP`)
+   .bind(ev.email,u?.id||null,ev.plan,end).run()}
+  return J({ok:true,granted:ev.plan,current_period_end:end})}
  const am=p.match(/^jobs\/([^/]+)\/apply$/);if(am&&m==='POST'){const u=await user(request,env);if(!u)return J({error:'Sign in required'},401);const d=await request.json().catch(()=>({}));
   try{await env.DB.prepare("INSERT INTO applications(id,job_id,user_id,cover_letter) VALUES(?,?,?,?)").bind(crypto.randomUUID(),am[1],u.id,d.cover_letter||null).run()}catch{return J({error:'Already applied'},409)}return J({ok:true},201)}
  if(p==='me/applications'){const u=await user(request,env);if(!u)return J({error:'Sign in required'},401);const {results}=await env.DB.prepare("SELECT a.*,j.title,j.company,j.slug FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.user_id=? ORDER BY a.created_at DESC").bind(u.id).all();return J(results)}

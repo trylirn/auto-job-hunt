@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS shared module
-import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature } from "../../functions/_shared/membership.js";
+import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadPlan, gumroadEvent } from "../../functions/_shared/membership.js";
 
 describe("membership gating", () => {
   it("strips apply links for non-members, keeps for members", () => {
@@ -41,5 +41,37 @@ describe("membership gating", () => {
     expect(await verifyPaystackSignature(secret, sig, body)).toBe(true);
     expect(await verifyPaystackSignature(secret, sig, body + "x")).toBe(false);
     expect(await verifyPaystackSignature(secret, "", body)).toBe(false);
+  });
+  it("builds Gumroad checkout links with variant and email prefill", () => {
+    const env = { GUMROAD_PRODUCT_URL: "https://eplicant.gumroad.com/l/membership", GUMROAD_SELLER_ID: "seller1" };
+    expect(gumroadEnabled(env)).toBe(true);
+    expect(gumroadEnabled({ GUMROAD_PRODUCT_URL: env.GUMROAD_PRODUCT_URL })).toBe(false);
+    const u = new URL(gumroadCheckoutUrl(env, "month", "a@b.com"));
+    expect(u.searchParams.get("wanted")).toBe("true");
+    expect(u.searchParams.get("variant")).toBe("1 month");
+    expect(u.searchParams.get("email")).toBe("a@b.com");
+    expect(gumroadCheckoutUrl({}, "week")).toBeNull();
+  });
+  it("parses form pings and infers plan from variant, then price", () => {
+    const d = parseGumroadPing("seller_id=s1&email=A%40B.com&price=2000&variants%5BTier%5D=3+months&resource_name=sale&sale_id=abc", "application/x-www-form-urlencoded");
+    expect(d.variants.Tier).toBe("3 months");
+    expect(gumroadPlan(d)).toBe("quarter"); // variant beats price
+    expect(gumroadPlan({ price: "600" })).toBe("week");
+    expect(gumroadPlan({ price: 4000 })).toBe("quarter");
+    expect(gumroadPlan({ recurrence: "monthly" })).toBe("month");
+    expect(gumroadPlan({ price: "123" })).toBeNull();
+  });
+  it("verifies seller_id and classifies grant/refund/cancel", () => {
+    const env = { GUMROAD_SELLER_ID: "s1" };
+    const sale = { seller_id: "s1", email: "A@B.com", price: "2000", sale_id: "x1", resource_name: "sale" };
+    expect(gumroadEvent(sale, env)).toMatchObject({ action: "grant", plan: "month", email: "a@b.com" });
+    expect(gumroadEvent({ ...sale, seller_id: "nope" }, env).action).toBe("reject");
+    expect(gumroadEvent({ ...sale, resource_name: "refund", refunded: "true" }, env))
+      .toMatchObject({ action: "revoke", reason: "refund" });
+    expect(gumroadEvent({ seller_id: "s1", user_email: "a@b.com", subscription_id: "sub1", resource_name: "cancellation", cancelled: "true" }, env))
+      .toMatchObject({ action: "revoke", reason: "cancel", email: "a@b.com" });
+    expect(gumroadEvent({ seller_id: "s1", user_email: "a@b.com", subscription_id: "sub1", resource_name: "subscription_ended" }, env).action).toBe("revoke");
+    expect(gumroadEvent({ ...sale, test: "true" }, env)).toMatchObject({ action: "ignore", reason: "test" });
+    expect(gumroadEvent({ ...sale, price: "999" }, env)).toMatchObject({ action: "ignore", reason: "unknown_plan" });
   });
 });
