@@ -95,6 +95,9 @@ describe("membership gating", () => {
     const filtered = { ...env, GUMROAD_PRODUCT_ID: "sub1", GUMROAD_PASS_PRODUCT_ID: "pass1" };
     expect(gumroadEvent({ ...sale, price: "600", product_id: "pass1" }, filtered))
       .toMatchObject({ action: "grant", plan: "pass" });
+    // Regression: only pass ID configured must not ignore membership product
+    expect(gumroadEvent({ ...sale, product_id: "kjepoi" },
+      { ...env, GUMROAD_PASS_PRODUCT_ID: "ykfcvy" })).toMatchObject({ action: "grant", plan: "month" });
     expect(gumroadEvent({ ...sale, product_id: "other" }, filtered))
       .toMatchObject({ action: "ignore", reason: "other_product" });
   });

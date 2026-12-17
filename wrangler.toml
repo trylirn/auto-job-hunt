@@ -16,6 +16,7 @@ GUMROAD_VARIANT_QUARTER="Member"
 # one-time product, no auto-renew.
 GUMROAD_PASS_URL="https://nokunato.gumroad.com/l/eplicant-7-day-pass"
 GUMROAD_PASS_PRODUCT_ID="ykfcvy"
+GUMROAD_PRODUCT_ID="kjepoi"
 
 # Google Sign-In (free OAuth). Client ID is public; set
 # GOOGLE_CLIENT_SECRET as a Pages secret (never here). Empty = disabled.

@@ -200,8 +200,12 @@ export function gumroadEvent(data = {}, env = {}) {
     event_key: `${resource}:${data.sale_id || data.subscription_id || data.order_number || ""}` };
   if (!env.GUMROAD_SELLER_ID || String(data.seller_id || "") !== String(env.GUMROAD_SELLER_ID))
     return { ...base, action: "reject", reason: "seller_mismatch" };
-  const productIds = [env.GUMROAD_PRODUCT_ID, env.GUMROAD_PASS_PRODUCT_ID].filter(Boolean).map(String);
-  if (productIds.length && !productIds.includes(String(data.product_id || "")))
+  // Known Eplicant products always pass: previously only the pass ID
+  // was configured, so membership (kjepoi) pings were ignored as
+  // other_product and buyers stayed locked after paying.
+  const productIds = [...new Set([env.GUMROAD_PRODUCT_ID, env.GUMROAD_PASS_PRODUCT_ID,
+    "kjepoi", "ykfcvy"].filter(Boolean).map(String))];
+  if (data.product_id && !productIds.includes(String(data.product_id)))
     return { ...base, action: "ignore", reason: "other_product" };
   if (truthy(data.test)) return { ...base, action: "ignore", reason: "test" };
   if (!email) return { ...base, action: "ignore", reason: "no_email" };

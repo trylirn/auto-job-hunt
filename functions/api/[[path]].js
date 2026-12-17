@@ -30,8 +30,42 @@ async function user(req,env){
    return {...u,display_name:u.display_name||cu.display_name,avatar_url:cu.avatar_url,clerk_id:cu.clerk_id}}
  }catch{return null}
  const c=(req.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(!c)return null;return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP").bind(await sha(c[1])).first()}
+
+// Self-heal membership schema: D1 migrations are not applied by Pages
+// deploys, and migration 0006's plan CHECK lacks 'pass'. Without this
+// a paid ping 500s (or pass grant fails) and buyers stay locked.
+let schemaReady=null;
+function ensureMembershipSchema(env){
+ if(!schemaReady)schemaReady=(async()=>{
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS memberships(
+   email TEXT PRIMARY KEY,user_id TEXT,plan TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'active',
+   current_period_end TEXT NOT NULL,gumroad_sale_id TEXT,gumroad_subscription_id TEXT,
+   gumroad_product_id TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS gumroad_events(
+   event_key TEXT PRIMARY KEY,resource_name TEXT,sale_id TEXT,subscription_id TEXT,email TEXT,
+   processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+  for(const c of['gumroad_sale_id','gumroad_subscription_id','gumroad_product_id'])
+   try{await env.DB.prepare(`ALTER TABLE memberships ADD COLUMN ${c} TEXT`).run()}catch{}
+  const row=await env.DB.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='memberships'").first();
+  if(row?.sql&&/CHECK\s*\(\s*plan/i.test(row.sql)&&!/pass/.test(row.sql)){
+   await env.DB.batch([
+    env.DB.prepare("ALTER TABLE memberships RENAME TO memberships_old"),
+    env.DB.prepare(`CREATE TABLE memberships(email TEXT PRIMARY KEY,user_id TEXT,plan TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'active',current_period_end TEXT NOT NULL,gumroad_sale_id TEXT,
+     gumroad_subscription_id TEXT,gumroad_product_id TEXT,
+     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`),
+    env.DB.prepare(`INSERT OR IGNORE INTO memberships(email,user_id,plan,status,current_period_end,
+     gumroad_sale_id,gumroad_subscription_id,gumroad_product_id,created_at,updated_at)
+     SELECT email,user_id,plan,status,current_period_end,gumroad_sale_id,gumroad_subscription_id,
+     gumroad_product_id,created_at,updated_at FROM memberships_old`),
+    env.DB.prepare("DROP TABLE memberships_old")]);
+  }
+ })().catch(e=>{schemaReady=null;throw e});
+ return schemaReady}
+
 async function membership(req,env){const u=await user(req,env);if(!u)return{user:null,member:false};
- try{const r=await env.DB.prepare("SELECT * FROM memberships WHERE (user_id=? OR email=?) ORDER BY current_period_end DESC").bind(u.id,u.email).first();
+ try{await ensureMembershipSchema(env);const r=await env.DB.prepare("SELECT * FROM memberships WHERE (user_id=? OR email=?) ORDER BY current_period_end DESC").bind(u.id,u.email).first();
  return{user:u,...membershipSummary(r,env),gumroad_subscription_id:r?.gumroad_subscription_id||null}}catch{return{user:u,member:false,manage_url:gumroadManageUrl(env)}}}
 async function session(env,uid){const t=crypto.randomUUID()+crypto.randomUUID();await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+30 days'))").bind(await sha(t),uid).run();return `eplicant_session=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`}
 // D1 failure (e.g. rows-read quota exhausted) -> serve the static
@@ -222,6 +256,7 @@ async function handler({request,env,params}){
   const ev=gumroadEvent(data,env);
   if(ev.action==='reject')return J({error:'Seller mismatch'},403);
   if(ev.action==='ignore')return J({ok:true,ignored:true,reason:ev.reason});
+  await ensureMembershipSchema(env);
   try{await env.DB.prepare("INSERT INTO gumroad_events(event_key,resource_name,sale_id,subscription_id,email) VALUES(?,?,?,?,?)")
    .bind(ev.event_key,ev.resource_name,ev.sale_id,ev.subscription_id,ev.email).run()}
   catch(e){if(/UNIQUE|PRIMARY KEY/i.test(e.message||''))return J({ok:true,duplicate:true});
@@ -252,11 +287,13 @@ async function handler({request,env,params}){
    gumroad_subscription_id=excluded.gumroad_subscription_id,gumroad_product_id=excluded.gumroad_product_id,
    updated_at=CURRENT_TIMESTAMP`)
    .bind(ev.email,u?.id||null,ev.plan,end,ev.sale_id,ev.subscription_id,ev.product_id).run()}
-  catch{await env.DB.prepare(`INSERT INTO memberships(email,user_id,plan,status,current_period_end,updated_at)
+  catch(e){try{await env.DB.prepare(`INSERT INTO memberships(email,user_id,plan,status,current_period_end,updated_at)
    VALUES(?,?,?,'active',?,CURRENT_TIMESTAMP)
    ON CONFLICT(email) DO UPDATE SET user_id=COALESCE(excluded.user_id,memberships.user_id),plan=excluded.plan,
    status='active',current_period_end=excluded.current_period_end,updated_at=CURRENT_TIMESTAMP`)
    .bind(ev.email,u?.id||null,ev.plan,end).run()}
+   catch(e2){try{await env.DB.prepare("DELETE FROM gumroad_events WHERE event_key=?").bind(ev.event_key).run()}catch{}
+    return J({error:'Grant failed, retry'},500)}}
   return J({ok:true,granted:ev.plan,current_period_end:end})}
  const am=p.match(/^jobs\/([^/]+)\/apply$/);if(am&&m==='POST'){const u=await user(request,env);if(!u)return J({error:'Sign in required'},401);const d=await request.json().catch(()=>({}));
   try{await env.DB.prepare("INSERT INTO applications(id,job_id,user_id,cover_letter) VALUES(?,?,?,?)").bind(crypto.randomUUID(),am[1],u.id,d.cover_letter||null).run()}catch{return J({error:'Already applied'},409)}return J({ok:true},201)}
@@ -279,7 +316,7 @@ export async function onRequest(context) {
   const { request, params } = context;
   const p = (params.path || []).join('/');
   const rule = CACHE_TTL.find(([re]) => re.test(p));
-  const cacheable = rule && !/eplicant_session=/.test(request.headers.get('Cookie')||'') && (request.method === 'GET' ||
+  const cacheable = rule && !request.headers.get('Authorization') && !/eplicant_session=/.test(request.headers.get('Cookie')||'') && (request.method === 'GET' ||
     (request.method === 'POST' && p === 'category-counts'));
   if (!cacheable || typeof caches === 'undefined') return handler(context);
 

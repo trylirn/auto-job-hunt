@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { CreditCard, LogOut, Settings, UserRound } from "lucide-react";
+import { CreditCard, LogOut, Settings } from "lucide-react";
 import { useClerk, useUser } from "@clerk/clerk-react";
 import { useMe } from "@/hooks/useMembership";
 import { api } from "@/lib/api";
@@ -16,10 +16,10 @@ import { cn } from "@/lib/utils";
 function Avatar({ name, email, src }: { name?: string | null; email: string; src?: string | null }) {
   const initial = (name || email || "?").trim().charAt(0).toUpperCase();
   return src ? (
-    <img src={src} alt="" width={36} height={36} className="h-9 w-9 rounded-full object-cover" />
+    <img src={src} alt="" width={36} height={36} className="h-8 w-8 rounded-full object-cover" />
   ) : (
     <span aria-hidden="true"
-      className="grid h-9 w-9 place-items-center rounded-full bg-[#F17821] text-sm font-bold text-white">
+      className="grid h-8 w-8 place-items-center rounded-full bg-[#F17821] text-[13px] font-bold text-white">
       {initial}
     </span>
   );
@@ -52,19 +52,19 @@ function Menu({ name, email, avatar, member, onManage, onSignOut }: {
     <div className="flex shrink-0 items-center gap-2">
       {!member && (
         <Link to="/pricing"
-          className="hidden h-11 items-center whitespace-nowrap rounded-full bg-[#F17821] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#d96a1a] sm:inline-flex">
+          className="hidden h-9 items-center whitespace-nowrap rounded-full bg-[#F17821] px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#d96a1a] md:inline-flex">
           Unlock for $20/month
         </Link>
       )}
       <div ref={ref} className="relative">
         <button type="button" aria-expanded={open} aria-haspopup="menu"
           aria-label="Your account menu" onClick={() => setOpen((v) => !v)}
-          className="grid h-11 w-11 place-items-center rounded-full transition-shadow hover:ring-2 hover:ring-[#F17821]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          className="grid h-10 w-10 place-items-center rounded-full transition-shadow hover:ring-2 hover:ring-[#F17821]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Avatar name={name} email={email} src={avatar} />
         </button>
         {open && (
           <div role="menu" aria-label="Account"
-            className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(19rem,calc(100vw-2rem))] origin-top-right rounded-2xl border border-border bg-card p-2 shadow-xl shadow-ink/10 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-150">
+            className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(17.5rem,calc(100vw-2rem))] origin-top-right rounded-2xl border border-border bg-card p-2 shadow-xl shadow-ink/10 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-150">
             <div className="flex items-center gap-3 px-3.5 py-3">
               <Avatar name={name} email={email} src={avatar} />
               <div className="min-w-0">
@@ -101,13 +101,12 @@ function SignedOut() {
   return (
     <div className="flex shrink-0 items-center gap-2">
       <Link to="/pricing"
-        className="hidden h-11 items-center whitespace-nowrap rounded-full bg-[#F17821] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#d96a1a] sm:inline-flex">
+        className="hidden h-9 items-center whitespace-nowrap rounded-full bg-[#F17821] px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#d96a1a] md:inline-flex">
         Unlock for $20/month
       </Link>
       <Link to="/login" aria-label="Sign in"
-        className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-ink">
-        <UserRound className="h-5 w-5" aria-hidden="true" />
-        <span className="hidden sm:inline">Sign in</span>
+        className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-card px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-muted/70">
+        Sign in
       </Link>
     </div>
   );
