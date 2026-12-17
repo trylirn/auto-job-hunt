@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { CreditCard, LogOut, Settings } from "lucide-react";
-import { useClerk, useUser } from "@clerk/clerk-react";
+import { useClerk, useUser } from "@clerk/react";
 import { useMe } from "@/hooks/useMembership";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";

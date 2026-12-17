@@ -5,7 +5,7 @@ import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { SignIn } from "@clerk/clerk-react";
+import { SignIn } from "@clerk/react";
 import { useAuthProviders } from "@/lib/auth-config";
 
 const Login = () => {
