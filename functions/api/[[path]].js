@@ -1,6 +1,7 @@
 import { COUNTRY_HUBS } from '../_shared/seo-data.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
+import enrichment from '../_shared/company-enrichment.json';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -48,7 +49,22 @@ async function handler({request,env,params}){
  if(p==='jobs'&&m==='POST'){const d=await request.json();for(const f of['title','company','location','job_type','description','submitter_email'])if(!d[f])return J({error:`Missing ${f}`},400);
   const id=crypto.randomUUID(),slug=(d.title+'-'+d.company).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+id.slice(0,6),u=await user(request,env);
   await env.DB.prepare(`INSERT INTO jobs(id,title,company,location,job_type,category,description,clean_description,apply_url,url,salary,submitter_email,is_remote,listing_type,source,payment_status,posted_at,slug,owner_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,'user_submission','free',CURRENT_TIMESTAMP,?,?)`).bind(id,d.title,d.company,d.location,d.job_type,d.category||null,d.description,d.description,d.apply_url,d.apply_url,d.salary||null,d.submitter_email,d.listing_type||'job',slug,u?.id||null).run();return J({ok:true,id,slug},201)}
- if(p==='companies'){const w=["archived_at IS NULL","(source IS NULL OR source<>'himalayas')","(apply_before_date IS NULL OR apply_before_date>=date('now'))","(listing_type IS NULL OR listing_type<>'opportunity')"],a=[];if(q.get('search')){w.push("company LIKE ? ESCAPE '\\'");a.push('%'+esc(q.get('search'))+'%')}const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT 500`).bind(...a).all();return J({companies:results})}
+ if(p==='companies'||p.startsWith('companies/')){const w=["archived_at IS NULL","(source IS NULL OR source<>'himalayas')","(apply_before_date IS NULL OR apply_before_date>=date('now'))","(listing_type IS NULL OR listing_type<>'opportunity')"],a=[];
+  const slugify=v=>String(v).toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  let profiles={...(enrichment.companies||{})};
+  try{const{results:pr}=await env.DB.prepare("SELECT * FROM company_profiles").all();
+   const{results:fr}=await env.DB.prepare("SELECT * FROM company_founders").all();
+   for(const r of pr)profiles[r.slug]={...profiles[r.slug],...r,founders:fr.filter(f=>f.company===r.company)};
+  }catch{/* migration 0005 not applied yet: seed data only */}
+  const search=(q.get('search')||'').toLowerCase();
+  const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT 500`).bind(...a).all();
+  let out=results.map(r=>{const e=profiles[slugify(r.company)]||{};return{...r,slug:slugify(r.company),
+   website_url:e.website_url||null,linkedin_url:e.linkedin_url||null,careers_url:e.careers_url||null,
+   office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:e.founders||[]}});
+  if(p.startsWith('companies/')){const slug=decodeURIComponent(p.slice(10));const co=out.find(c=>c.slug===slug);
+   return co?J({company:co}):J({error:'Company not found'},404)}
+  if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
+  return J({companies:out})}
  if(p==='categories'){const{results}=await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source<>'himalayas') GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all();return J({categories:results})}
  if(p==='stats'){const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,COUNT(DISTINCT company) companies,MAX(updated_at) last_checked FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source<>'himalayas')").first();return J({jobs:r.jobs,worldwide:r.worldwide||0,companies:r.companies,lastChecked:r.last_checked})}
  if(p==='category-counts'&&m==='POST'){const d=await request.json().catch(()=>({}));const cats=(Array.isArray(d.categories)?d.categories:[]).slice(0,20).filter(c=>c.slug&&(c.terms||[]).length);
@@ -87,7 +103,7 @@ async function handler({request,env,params}){
  * scans exhausted the free-tier 5M rows-read/day. Jobs refresh every 2h,
  * so 5-15 min TTLs lose nothing. Auth/application endpoints never cache. */
 const CACHE_TTL = [
-  [/^jobs$/, 300], [/^jobs\//, 1800], [/^companies$/, 900],
+  [/^jobs$/, 300], [/^jobs\//, 1800], [/^companies$/, 900], [/^companies\//, 900],
   [/^categories$/, 900], [/^category-counts$/, 900], [/^hub-counts$/, 900],
   [/^stats$/, 300], [/^locations$/, 3600], [/^salary$/, 3600],
   [/^posts$/, 900], [/^posts\//, 1800], [/^newsletter$/, 900],

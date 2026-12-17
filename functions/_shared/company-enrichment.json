@@ -1,0 +1,509 @@
+{
+ "companies": {
+  "samsara": {
+   "company": "Samsara",
+   "website_url": "https://samsara.com",
+   "linkedin_url": "https://www.linkedin.com/company/samsara",
+   "careers_url": "https://www.samsara.com/company/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:10:47.251Z"
+  },
+  "elastic": {
+   "company": "Elastic",
+   "website_url": "https://elastic.co",
+   "linkedin_url": "https://www.linkedin.com/company/elastic-co",
+   "careers_url": "https://www.elastic.co/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:10:56.905Z"
+  },
+  "affirm": {
+   "company": "Affirm",
+   "website_url": "https://www.affirm.com/",
+   "linkedin_url": "https://www.linkedin.com/company/affirm",
+   "careers_url": "https://www.affirm.com/careers",
+   "office_address": null,
+   "city": "San Francisco",
+   "country": "United States",
+   "founders": [
+    {
+     "name": "Nathan Gettings",
+     "title": "Founder",
+     "linkedin_url": null,
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    },
+    {
+     "name": "Max Levchin",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/maxlevchin",
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:11:04.481Z"
+  },
+  "brex": {
+   "company": "Brex",
+   "website_url": "https://brex.com",
+   "linkedin_url": "https://www.linkedin.com/company/brexhq",
+   "careers_url": "https://www.brex.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:11:10.009Z"
+  },
+  "gitlab": {
+   "company": "GitLab",
+   "website_url": "https://about.gitlab.com/",
+   "linkedin_url": "https://www.linkedin.com/company/gitlab-com",
+   "careers_url": "https://about.gitlab.com/jobs/",
+   "office_address": "268 Bush Street #350, San Francisco, US",
+   "city": "San Francisco",
+   "country": "US",
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:11:14.773Z"
+  },
+  "coinbase": {
+   "company": "Coinbase",
+   "website_url": "https://www.coinbase.com",
+   "linkedin_url": "https://www.linkedin.com/company/coinbase",
+   "careers_url": null,
+   "office_address": null,
+   "city": "San Francisco",
+   "country": "United States",
+   "founders": [
+    {
+     "name": "Brian Armstrong",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/barmstrong",
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    },
+    {
+     "name": "Fred Ehrsam",
+     "title": "Founder",
+     "linkedin_url": null,
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:11:20.027Z"
+  },
+  "stripe": {
+   "company": "Stripe",
+   "website_url": "https://stripe.com/",
+   "linkedin_url": "https://www.linkedin.com/company/stripe",
+   "careers_url": "https://stripe.com/careers",
+   "office_address": "60 Anson Road #05-01, Singapore, SG",
+   "city": "Singapore",
+   "country": "SG",
+   "founders": [
+    {
+     "name": "Patrick Collison",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/patrickcollison",
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    },
+    {
+     "name": "John Collison",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/johnbcollison",
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:11:25.202Z"
+  },
+  "mozilla": {
+   "company": "Mozilla",
+   "website_url": "https://www.mozilla.org/zh-TW/firefox/new/",
+   "linkedin_url": "https://www.linkedin.com/company/mozilla-corporation",
+   "careers_url": "https://www.mozilla.org/en-US/careers/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:11:31.416Z"
+  },
+  "reddit": {
+   "company": "Reddit",
+   "website_url": "https://www.reddit.com/",
+   "linkedin_url": "https://www.linkedin.com/company/reddit-com",
+   "careers_url": "https://redditinc.com/careers",
+   "office_address": null,
+   "city": "San Francisco",
+   "country": "United States",
+   "founders": [
+    {
+     "name": "Alexis Ohanian",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/alexisohanian",
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    },
+    {
+     "name": "Steve Huffman",
+     "title": "Founder",
+     "linkedin_url": null,
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    },
+    {
+     "name": "Aaron Swartz",
+     "title": "Founder",
+     "linkedin_url": null,
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:11:42.714Z"
+  },
+  "twilio": {
+   "company": "Twilio",
+   "website_url": "http://www.twilio.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": "San Francisco",
+   "country": "United States",
+   "founders": [
+    {
+     "name": "Jeff Lawson",
+     "title": "Founder",
+     "linkedin_url": null,
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:12:43.387Z"
+  },
+  "dropbox": {
+   "company": "Dropbox",
+   "website_url": "https://www.dropbox.com",
+   "linkedin_url": "https://www.linkedin.com/company/dropbox",
+   "careers_url": "https://jobs.dropbox.com/",
+   "office_address": "1800 Owens Street, San Francisco, US",
+   "city": "San Francisco",
+   "country": "US",
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:13:06.821Z"
+  },
+  "grafana-labs": {
+   "company": "Grafana Labs",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:13:07.689Z"
+  },
+  "databricks": {
+   "company": "Databricks",
+   "website_url": "http://databricks.com/",
+   "linkedin_url": "https://www.linkedin.com/company/databricks",
+   "careers_url": "https://www.databricks.com/careers-assets/5473.adfcfde2c6c6d5e5fde4.css",
+   "office_address": null,
+   "city": "San Francisco",
+   "country": "United States",
+   "founders": [
+    {
+     "name": "Ali Ghodsi",
+     "title": "Founder",
+     "linkedin_url": null,
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    },
+    {
+     "name": "Ion Stoica",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/ionstoica",
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    },
+    {
+     "name": "Reynold Xin",
+     "title": "Founder",
+     "linkedin_url": null,
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    },
+    {
+     "name": "Matei Zaharia",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/mateizaharia",
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:14:12.720Z"
+  },
+  "datadog": {
+   "company": "Datadog",
+   "website_url": "https://www.datadoghq.com/",
+   "linkedin_url": "https://www.linkedin.com/company/datadog",
+   "careers_url": "https://careers.dd-static.net/",
+   "office_address": "620 8th Avenue, New York, US",
+   "city": "New York",
+   "country": "US",
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:14:26.618Z"
+  },
+  "instacart": {
+   "company": "Instacart",
+   "website_url": "https://instacart.careers",
+   "linkedin_url": "https://www.linkedin.com/company/instacart",
+   "careers_url": "https://www.instacart.careers/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:14:38.738Z"
+  },
+  "clickhouse": {
+   "company": "ClickHouse",
+   "website_url": "https://clickhouse.com",
+   "linkedin_url": "https://www.linkedin.com/company/clickhouseinc",
+   "careers_url": "https://clickhouse.com/company/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:14:46.433Z"
+  },
+  "fivetran": {
+   "company": "Fivetran",
+   "website_url": "https://fivetran.com",
+   "linkedin_url": "https://www.linkedin.com/company/fivetran",
+   "careers_url": "https://www.fivetran.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:14:56.975Z"
+  },
+  "snowflake": {
+   "company": "Snowflake",
+   "website_url": "https://twitter.com/",
+   "linkedin_url": null,
+   "careers_url": "https://careers.x.com/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:15:08.545Z"
+  },
+  "doordash": {
+   "company": "DoorDash",
+   "website_url": "https://www.doordash.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": "San Francisco",
+   "country": "United States",
+   "founders": [
+    {
+     "name": "Tony Xu",
+     "title": "Founder",
+     "linkedin_url": null,
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:15:17.195Z"
+  },
+  "mongodb": {
+   "company": "MongoDB",
+   "website_url": "https://www.mongodb.com/products/platform",
+   "linkedin_url": "https://www.linkedin.com/company/mongodbinc",
+   "careers_url": "https://www.mongodb.com/company/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:15:28.949Z"
+  },
+  "qualtrics": {
+   "company": "Qualtrics",
+   "website_url": "https://www.qualtrics.com/",
+   "linkedin_url": "https://www.linkedin.com/company/qualtrics",
+   "careers_url": "https://www.qualtrics.com/careers/",
+   "office_address": "333 W. River Park Drive, Provo, US",
+   "city": "Provo",
+   "country": "US",
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:15:44.981Z"
+  },
+  "okta": {
+   "company": "Okta",
+   "website_url": "https://okta.com",
+   "linkedin_url": "https://www.linkedin.com/company/okta-inc-",
+   "careers_url": "https://www.okta.com/company/careers/",
+   "office_address": "100 First Street, San Francisco, US",
+   "city": "San Francisco",
+   "country": "US",
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:16:00.590Z"
+  },
+  "wiz": {
+   "company": "Wiz",
+   "website_url": "https://wiz.io",
+   "linkedin_url": "https://linkedin.com/company/wizsecurity",
+   "careers_url": "https://www.wiz.io/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:16:11.589Z"
+  },
+  "nice-incontact": {
+   "company": "Nice InContact",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:16:12.512Z"
+  },
+  "mercury": {
+   "company": "Mercury",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:16:36.524Z"
+  },
+  "digitalocean": {
+   "company": "DigitalOcean",
+   "website_url": "https://www.digitalocean.com/",
+   "linkedin_url": "https://www.linkedin.com/company/digitalocean",
+   "careers_url": "https://www.digitalocean.com/careers",
+   "office_address": null,
+   "city": "New York City",
+   "country": "United States",
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:16:46.046Z"
+  },
+  "hopper": {
+   "company": "Hopper",
+   "website_url": "http://research-repository.uwa.edu.au/en/persons/stephen-hopper(02553b44-9c64-4308-b847-a2c6e9bbf3b3).html",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:17:01.260Z"
+  },
+  "a-place-for-mom": {
+   "company": "A Place for Mom",
+   "website_url": "http://www.aplaceformom.com/",
+   "linkedin_url": "https://www.linkedin.com/company/a-place-for-mom",
+   "careers_url": "https://www.aplaceformom.com/about/careers",
+   "office_address": null,
+   "city": "Seattle",
+   "country": "United States",
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:17:24.488Z"
+  },
+  "axios": {
+   "company": "Axios",
+   "website_url": "https://axios.com",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": "Arlington County",
+   "country": "United States",
+   "founders": [
+    {
+     "name": "Jim VandeHei",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/jim-vandehei-284747129",
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    },
+    {
+     "name": "Michael Allen",
+     "title": "Founder",
+     "linkedin_url": null,
+     "source": "wikidata",
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:17:38.776Z"
+  },
+  "neo4j": {
+   "company": "Neo4j",
+   "website_url": "https://neo4j.com/",
+   "linkedin_url": "https://www.linkedin.com/company/neo4j",
+   "careers_url": "https://neo4j.com/careers/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-17T11:17:52.452Z"
+  }
+ },
+ "generatedAt": "2026-12-17T11:17:52.452Z"
+}

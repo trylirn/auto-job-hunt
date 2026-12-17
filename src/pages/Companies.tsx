@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Search, MapPin, Linkedin, Briefcase, Mail } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { CompanyLogo } from "@/components/CompanyLogo";
@@ -28,6 +28,9 @@ function CompanyTile({ co }: { co: CompanySummary }) {
             {co.jobs} open {co.jobs === 1 ? "role" : "roles"}
             {co.worldwide > 0 && <> · {co.worldwide} worldwide</>}
           </span>
+          {(co.city || co.country) && (
+            <span className="mt-1 flex items-center gap-1 text-[13px] text-muted-foreground"><MapPin className="h-3.5 w-3.5" aria-hidden="true" />{[co.city, co.country].filter(Boolean).join(", ")}</span>
+          )}
           {cats.length > 0 && (
             <span className="mt-1 block truncate text-[13px] text-muted-foreground">{cats.join(" · ")}</span>
           )}
@@ -47,7 +50,7 @@ export const Companies = () => {
     [companies]
   );
   const filtered = companies.filter((c) =>
-    (!q || c.company.toLowerCase().includes(q.trim().toLowerCase())) &&
+    (!q || [c.company, c.city, c.country].some((v) => (v ?? '').toLowerCase().includes(q.trim().toLowerCase()))) &&
     (!letter || c.company.trim().toUpperCase().startsWith(letter))
   );
   const meta = buildMeta({
@@ -73,9 +76,9 @@ export const Companies = () => {
 
         <div className="relative mt-7 max-w-md">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <label htmlFor="company-search" className="sr-only">Search companies by name</label>
+          <label htmlFor="company-search" className="sr-only">Search companies by name, city or country</label>
           <input id="company-search" type="search" value={q} onChange={(e) => setQ(e.target.value)}
-            placeholder="Search companies by name"
+            placeholder="Search by company name, city or country"
             className="h-12 w-full rounded-lg border border-input bg-card pl-10 pr-4 text-base text-ink placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         </div>
 
@@ -184,6 +187,36 @@ export const CompanyPage = () => {
             ) : null}
           </div>
         </header>
+
+        {co && (co.linkedin_url || co.careers_url || co.office_address || co.city || (co.founders?.length ?? 0) > 0) && (
+          <section className="mt-6 rounded-xl border border-border bg-card p-6" aria-labelledby="company-profile">
+            <h2 id="company-profile" className="text-[1.375rem]">About {name}</h2>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+              {(co.office_address || co.city) && <span className="flex items-center gap-1.5"><MapPin className="h-4 w-4" aria-hidden="true" />{co.office_address || [co.city, co.country].filter(Boolean).join(", ")}</span>}
+              {co.linkedin_url && <a className="flex items-center gap-1.5 text-primary hover:underline" href={co.linkedin_url} target="_blank" rel="noopener noreferrer"><Linkedin className="h-4 w-4" aria-hidden="true" />LinkedIn</a>}
+              {co.careers_url && <a className="flex items-center gap-1.5 text-primary hover:underline" href={co.careers_url} target="_blank" rel="noopener noreferrer"><Briefcase className="h-4 w-4" aria-hidden="true" />Careers page</a>}
+            </div>
+            {(co.founders?.length ?? 0) > 0 && (
+              <>
+                <h3 className="mt-6 text-lg font-semibold">Founders</h3>
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {co.founders!.map((f) => (
+                    <li key={f.name} className="rounded-lg border border-border p-4">
+                      <span className="font-semibold text-ink">{f.name}</span>
+                      {f.title && <span className="block text-[13px] text-muted-foreground">{f.title}</span>}
+                      <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                        {f.linkedin_url && <a className="flex items-center gap-1 text-primary hover:underline" href={f.linkedin_url} target="_blank" rel="noopener noreferrer"><Linkedin className="h-3.5 w-3.5" aria-hidden="true" />LinkedIn</a>}
+                        {f.email && <a className="flex items-center gap-1 text-primary hover:underline" href={`mailto:${f.email}`}><Mail className="h-3.5 w-3.5" aria-hidden="true" />{f.email}</a>}
+                        {f.email && f.email_label && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold capitalize">{f.email_label}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-[13px] text-muted-foreground">Email labels: verified = confirmed deliverable, published = listed on the company website, likely = inferred from the company's email pattern.</p>
+              </>
+            )}
+          </section>
+        )}
 
         {co && (
           <div className="mt-8">
