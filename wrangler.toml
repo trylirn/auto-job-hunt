@@ -19,4 +19,4 @@ GUMROAD_PASS_PRODUCT_ID="ykfcvy"
 
 # Google Sign-In (free OAuth). Client ID is public; set
 # GOOGLE_CLIENT_SECRET as a Pages secret (never here). Empty = disabled.
-GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_ID="90668224573-d8uja94rqsioqg8unm198ts6p868n9ok.apps.googleusercontent.com"
