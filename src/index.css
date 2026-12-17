@@ -124,6 +124,34 @@
     overscroll-behavior-x: contain;
   }
 
+
+  /* Sliding "Featured on" badge strip in the footer. The track holds two
+     identical halves and loops by translating exactly one half. */
+  .featured-marquee {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, black 2rem, black calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to right, transparent, black 2rem, black calc(100% - 2rem), transparent);
+  }
+  .featured-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: featured-marquee 30s linear infinite;
+    will-change: transform;
+  }
+  .featured-marquee:hover .featured-marquee-track,
+  .featured-marquee:focus-within .featured-marquee-track {
+    animation-play-state: paused;
+  }
+  .featured-marquee-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  @keyframes featured-marquee {
+    to { transform: translateX(-50%); }
+  }
+
   .prose-editorial {
     @apply prose prose-sm max-w-none dark:prose-invert
       prose-headings:font-display prose-a:text-primary prose-a:underline-offset-2
@@ -134,4 +162,6 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .job-row { transition: none; }
+  .featured-marquee { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .featured-marquee-track { animation: none; }
 }

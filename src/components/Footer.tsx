@@ -12,7 +12,6 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/jobs/in/usa-global", label: "Worldwide remote jobs" },
   ]},
   { title: "Job seekers", links: [
-    { to: "/newsletter", label: "Newsletter" },
     { to: "/blog", label: "Blog" },
     { to: "/tools", label: "Salary tools" },
     { to: "/faq", label: "FAQ" },
@@ -68,12 +67,25 @@ export function Footer() {
         </div>
         <div className="mt-12 border-t border-white/10 pt-6">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-white">Featured on</p>
-          <div className="flex flex-wrap items-center gap-3">
-            {BADGES.map((b) => (
-              <a key={b.href} href={b.href} target="_blank" rel="dofollow" className="inline-flex min-h-11 max-w-full items-center">
-                <img src={b.src} alt={b.alt} height={40} loading="lazy" className="h-10 w-auto max-w-full" />
-              </a>
-            ))}
+          <div className="featured-marquee" aria-label="Featured on">
+            <div className="featured-marquee-track">
+              {[0, 1].map((half) => (
+                <div key={half} className="featured-marquee-group" aria-hidden={half === 1 || undefined}>
+                  {[...BADGES, ...BADGES].map((b, i) => (
+                    <a
+                      key={`${half}-${i}-${b.href}`}
+                      href={b.href}
+                      target="_blank"
+                      rel="dofollow"
+                      tabIndex={half === 1 ? -1 : undefined}
+                      className="inline-flex min-h-11 shrink-0 items-center"
+                    >
+                      <img src={b.src} alt={half === 1 ? "" : b.alt} height={40} loading="lazy" className="h-10 w-auto max-w-none" />
+                    </a>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
         <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-6 text-[13px] text-[#8FA9BE] sm:flex-row sm:items-center sm:justify-between">

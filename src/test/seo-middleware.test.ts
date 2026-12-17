@@ -1,4 +1,4 @@
-import { sitemapIndex, robotsResponse, isGone } from "../../functions/_middleware.js";
+import { sitemapIndex, robotsResponse, isGone, pageShell } from "../../functions/_middleware.js";
 import { describe, expect, it } from "vitest";
 
 describe("sitemap index", () => {
@@ -29,5 +29,17 @@ describe("expired jobs", () => {
     expect(isGone({ apply_before_date: "2000-01-01" })).toBe(true);
     expect(isGone({ apply_before_date: "2999-01-01" })).toBe(false);
     expect(isGone(null)).toBe(true);
+  });
+});
+
+describe("server-rendered footer", () => {
+  it("hides the newsletter link and slides featured-on badges", () => {
+    const html = pageShell("<p>Body</p>");
+    const footer = html.slice(html.indexOf("<footer"));
+    expect(footer).not.toContain('href="/newsletter"');
+    expect(footer).toContain('class="featured-marquee"');
+    expect(footer).toContain("featured-marquee-track");
+    expect(footer).toContain("animation-play-state:paused");
+    expect(footer.match(/Featured on/g)?.length).toBeGreaterThan(6);
   });
 });
