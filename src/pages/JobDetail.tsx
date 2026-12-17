@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Seo } from "@/components/Seo";
-import { useJobBySlug, useJob, usePrimaryJob, useSimilarJobs } from "@/hooks/useJobs";
+import { useJobBySlug, useJob, usePrimaryJob, useSimilarJobs, useCompany } from "@/hooks/useJobs";
 import {
   absoluteUrl, jobIsIndexable, jobMetaDescription,
   jobPath as buildJobPath, jobPostingJsonLd, jobTitleTag,
@@ -22,6 +22,7 @@ import type { Job } from "@/types/job";
 import { JOB_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
 import { LockCta } from "@/pages/Pricing";
+import { FoundersContacts } from "@/components/FoundersContacts";
 
 function extractApplyUrl(description: string | null): string | null {
   if (!description) return null;
@@ -103,6 +104,7 @@ const JobDetail = () => {
   const { data: job, isLoading } = useJobBySlug(slug ?? "");
   const { data: primaryJob } = usePrimaryJob(job);
   const { data: similar } = useSimilarJobs(job);
+  const { data: companyProfile } = useCompany(job ? slugify(job.company) : "");
   const descriptionRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const [showSticky, setShowSticky] = useState(false);
@@ -292,6 +294,7 @@ const JobDetail = () => {
                 ))}
               </div>
             ) : null}
+            <div className="mt-8 lg:hidden"><FoundersContacts company={companyProfile} name={job.company} compact /></div>
             <ContentSections
               sections={JOB_GUIDE}
               vars={{ title: job.title, company: job.company, location: eligibility.label }}
@@ -328,6 +331,7 @@ const JobDetail = () => {
                   <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="mt-4 w-full" />
                 )}
               </section>
+              <FoundersContacts company={companyProfile} name={job.company} compact />
               <SafetyPanel job={job} />
             </div>
           </aside>

@@ -24,7 +24,7 @@ function ClerkBridge() {
     return () => setAuthTokenGetter(null);
   }, [getToken]);
   useEffect(() => {
-    if (isLoaded) qc.invalidateQueries({ queryKey: ["me"] });
+    if (isLoaded) { qc.invalidateQueries({ queryKey: ["me"] }); qc.invalidateQueries({ queryKey: ["companies"] }); qc.invalidateQueries({ queryKey: ["company"] }); qc.invalidateQueries({ queryKey: ["jobs"] }); qc.invalidateQueries({ queryKey: ["job-slug"] }); }
   }, [isLoaded, userId, qc]);
   return null;
 }

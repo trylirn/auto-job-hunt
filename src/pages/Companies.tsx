@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Search, MapPin, Linkedin, Briefcase, Mail } from "lucide-react";
+import { Search, MapPin } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { CompanyLogo } from "@/components/CompanyLogo";
@@ -13,7 +13,7 @@ import { slugify } from "@/lib/locationLabel";
 import { cn } from "@/lib/utils";
 import { COMPANIES_INDEX_GUIDE, COMPANY_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
-import { LockCta } from "@/pages/Pricing";
+import { FoundersContacts } from "@/components/FoundersContacts";
 
 function CompanyTile({ co }: { co: CompanySummary }) {
   const cats = (co.categories ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 3);
@@ -189,39 +189,8 @@ export const CompanyPage = () => {
           </div>
         </header>
 
-        {co && (co.linkedin_url || co.careers_url || co.office_address || co.city || (co.founders?.length ?? 0) > 0) && (
-          <section className="mt-6 rounded-xl border border-border bg-card p-6" aria-labelledby="company-profile">
-            <h2 id="company-profile" className="text-[1.375rem]">About {name}</h2>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
-              {(co.office_address || co.city) && <span className="flex items-center gap-1.5"><MapPin className="h-4 w-4" aria-hidden="true" />{co.office_address || [co.city, co.country].filter(Boolean).join(", ")}</span>}
-              {co.linkedin_url && <a className="flex items-center gap-1.5 text-primary hover:underline" href={co.linkedin_url} target="_blank" rel="noopener noreferrer"><Linkedin className="h-4 w-4" aria-hidden="true" />LinkedIn</a>}
-              {co.careers_url && <a className="flex items-center gap-1.5 text-primary hover:underline" href={co.careers_url} target="_blank" rel="noopener noreferrer"><Briefcase className="h-4 w-4" aria-hidden="true" />Careers page</a>}
-            </div>
-            {(co.founders?.length ?? 0) > 0 && (
-              <>
-                <h3 className="mt-6 text-lg font-semibold">Founders</h3>
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {co.founders!.map((f) => (
-                    <li key={f.name} className="rounded-lg border border-border p-4">
-                      <span className="font-semibold text-ink">{f.name}</span>
-                      {f.title && <span className="block text-[13px] text-muted-foreground">{f.title}</span>}
-                      <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                        {f.linkedin_url && <a className="flex items-center gap-1 text-primary hover:underline" href={f.linkedin_url} target="_blank" rel="noopener noreferrer"><Linkedin className="h-3.5 w-3.5" aria-hidden="true" />LinkedIn</a>}
-                        {f.email && <a className="flex items-center gap-1 text-primary hover:underline" href={`mailto:${f.email}`}><Mail className="h-3.5 w-3.5" aria-hidden="true" />{f.email}</a>}
-                        {f.email && f.email_label && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold capitalize">{f.email_label}</span>}
-                        {(f as {contact_locked?:boolean}).contact_locked && <span className="select-none blur-[3px]" aria-hidden="true">founder@company.com</span>}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                {co.founders!.some((f)=>(f as {contact_locked?:boolean}).contact_locked) && (
-                  <p className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                    Founder emails and LinkedIn profiles are for members. <LockCta what="founder contacts" />
-                  </p>)}
-                <p className="mt-3 text-[13px] text-muted-foreground">Email labels: verified = confirmed deliverable, published = listed on the company website, likely = inferred from the company's email pattern.</p>
-              </>
-            )}
-          </section>
+        {co && (
+          <div className="mt-6"><FoundersContacts company={co} name={name} /></div>
         )}
 
         {co && (
