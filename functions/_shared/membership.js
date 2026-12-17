@@ -7,6 +7,7 @@
 // converted at PAYSTACK_USD_NGN_RATE, with per-item NGN overrides
 // PAYSTACK_PRICE_<KEY>_NGN (major units).
 export const PLANS = {
+  pass: { days: 7, usd: 6, one_time: true },
   month: { days: 30, usd: 20 },
   quarter: { days: 90, usd: 40 },
 };
@@ -41,7 +42,7 @@ export function gateFounders(founders, isMember) {
 }
 
 /**
- * Resolve the charge for an item key ('month'|'quarter'|'sponsored').
+ * Resolve the charge for an item key ('pass'|'month'|'quarter'|'sponsored').
  * Returns { currency, amount } in minor units (cents/kobo), or null when
  * NGN conversion is not configured.
  */
@@ -72,12 +73,19 @@ export function paystackEnabled(env = {}) {
  * product has one Member tier, monthly $20 / quarterly $40; checkout
  * links add monthly=true / quarterly=true to preselect frequency), optional
  * GUMROAD_PRODUCT_ID filter and GUMROAD_PING_SECRET (?secret= on the
- * ping URL; Gumroad pings are unsigned, so set this). */
+ * ping URL; Gumroad pings are unsigned, so set this).
+ * The $6 7-day pass is a separate one-time Gumroad product (no
+ * auto-renew): set GUMROAD_PASS_URL to its product URL once created
+ * (placeholder in wrangler.toml until then; pass card stays disabled)
+ * and optionally GUMROAD_PASS_PRODUCT_ID so its pings pass the
+ * product filter. Buyers then subscribe monthly or buy another pass. */
 export const GUMROAD_VARIANTS = { month: "Member", quarter: "Member" };
 const GUMROAD_FREQUENCY = { month: "monthly", quarter: "quarterly" };
 
 export function gumroadProductUrl(env = {}, plan) {
-  const raw = env[`GUMROAD_PRODUCT_URL_${String(plan || "").toUpperCase()}`] || env.GUMROAD_PRODUCT_URL;
+  const raw = plan === "pass"
+    ? env.GUMROAD_PASS_URL || env.GUMROAD_PRODUCT_URL_PASS
+    : env[`GUMROAD_PRODUCT_URL_${String(plan || "").toUpperCase()}`] || env.GUMROAD_PRODUCT_URL;
   try {
     const u = new URL(raw);
     return u.protocol === "https:" ? u.toString() : null;
@@ -85,8 +93,10 @@ export function gumroadProductUrl(env = {}, plan) {
 }
 
 export function gumroadEnabled(env = {}) {
+  // Subscriptions gate the storefront; the pass enables separately
+  // once GUMROAD_PASS_URL is set (its card checks checkout_url).
   return Boolean(env.GUMROAD_SELLER_ID) &&
-    Object.keys(PLANS).every((k) => gumroadProductUrl(env, k));
+    ["month", "quarter"].every((k) => gumroadProductUrl(env, k));
 }
 
 /** Direct-to-checkout Gumroad link: wanted + variant + email prefill. */
@@ -95,8 +105,9 @@ export function gumroadCheckoutUrl(env = {}, plan, email) {
   if (!base || !PLANS[plan]) return null;
   const u = new URL(base);
   u.searchParams.set("wanted", "true");
-  u.searchParams.set("variant", env[`GUMROAD_VARIANT_${plan.toUpperCase()}`] || GUMROAD_VARIANTS[plan]);
-  u.searchParams.set(GUMROAD_FREQUENCY[plan], "true");
+  const variant = env[`GUMROAD_VARIANT_${plan.toUpperCase()}`] || GUMROAD_VARIANTS[plan];
+  if (variant) u.searchParams.set("variant", variant);
+  if (GUMROAD_FREQUENCY[plan]) u.searchParams.set(GUMROAD_FREQUENCY[plan], "true");
   u.searchParams.set("plan", plan); // echoed back in ping url_params
   if (email) u.searchParams.set("email", email);
   return u.toString();
@@ -126,7 +137,8 @@ const variantText = (data) => {
 
 /** Plan from variant/tier first, then exact USD price, recurrence, url_params. */
 export function gumroadPlan(data = {}) {
-  const text = variantText(data).toLowerCase();
+  const text = [variantText(data), data.product_name || ""].join(" ").toLowerCase();
+  if (/\b(pass|7[\s-]*days?|one[\s-]*time|weekly|1\s*week)\b/.test(text)) return "pass";
   if (/\b(quarter|3\s*months?|90\s*days?)\b/.test(text)) return "quarter";
   if (/\b(month|30\s*days?)\b/.test(text)) return "month";
   const price = Number(data.price);
@@ -154,7 +166,8 @@ export function gumroadEvent(data = {}, env = {}) {
     event_key: `${resource}:${data.sale_id || data.subscription_id || data.order_number || ""}` };
   if (!env.GUMROAD_SELLER_ID || String(data.seller_id || "") !== String(env.GUMROAD_SELLER_ID))
     return { ...base, action: "reject", reason: "seller_mismatch" };
-  if (env.GUMROAD_PRODUCT_ID && String(data.product_id || "") !== String(env.GUMROAD_PRODUCT_ID))
+  const productIds = [env.GUMROAD_PRODUCT_ID, env.GUMROAD_PASS_PRODUCT_ID].filter(Boolean).map(String);
+  if (productIds.length && !productIds.includes(String(data.product_id || "")))
     return { ...base, action: "ignore", reason: "other_product" };
   if (truthy(data.test)) return { ...base, action: "ignore", reason: "test" };
   if (!email) return { ...base, action: "ignore", reason: "no_email" };

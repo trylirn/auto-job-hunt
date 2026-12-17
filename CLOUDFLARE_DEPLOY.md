@@ -122,7 +122,9 @@ public key file in `public/`, and ReliefWeb/legacy aggregators are retired.
 
 ## Payments (Gumroad membership + Paystack sponsored)
 
-Membership ($20/month, $40/3 months; no weekly plan) gates apply
+Membership ($6 one-time 7-day pass with no auto-renew — buyers
+then subscribe monthly or buy another pass — plus $20/month and
+$40/3 months subscriptions) gates apply
 links + founder contacts and is sold on **Gumroad** so checkout
 shows USD. Live product: https://nokunato.gumroad.com/l/eplicant
 with one `Member` tier (monthly $20 / quarterly $40).
@@ -138,7 +140,14 @@ Point Gumroad Settings → Advanced → Ping endpoint at
 That endpoint only receives sales; for refund/cancellation revokes,
 also create API resource subscriptions (`refund`, `dispute`,
 `cancellation`, `subscription_ended`) posting to the same URL.
-Pricing buttons enable once the wrangler.toml vars deploy.
+Pricing buttons enable once the wrangler.toml vars deploy. The pass
+is a separate one-time Gumroad product: create it ($6, name it e.g.
+"Eplicant 7-Day Pass", description: full access for 7 days, no
+auto-renew, subscribe monthly or buy another pass when it ends),
+then set `GUMROAD_PASS_URL` in wrangler.toml to its URL (empty
+placeholder until then; pass card shows "Checkout not open yet")
+and optionally `GUMROAD_PASS_PRODUCT_ID`. Its sale ping grants
+7 days via the same /api/gumroad/ping endpoint.
 
 Sponsored listings ($45/30 days, no login) remain **Paystack** and
 publish a top card after payment. Set Pages secret

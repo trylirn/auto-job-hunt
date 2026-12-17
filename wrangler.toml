@@ -12,3 +12,6 @@ GUMROAD_PRODUCT_URL="https://nokunato.gumroad.com/l/eplicant"
 GUMROAD_SELLER_ID="pN1QDLBEncIr-Su2YYeqzQ=="
 GUMROAD_VARIANT_MONTH="Member"
 GUMROAD_VARIANT_QUARTER="Member"
+# $6 7-day pass (separate one-time Gumroad product, no auto-renew):
+# set to its product URL once created; empty = pass checkout disabled.
+GUMROAD_PASS_URL=""

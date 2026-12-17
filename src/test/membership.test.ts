@@ -55,12 +55,24 @@ describe("membership gating", () => {
     expect(q.searchParams.get("quarterly")).toBe("true");
     expect(u.searchParams.get("email")).toBe("a@b.com");
     expect(gumroadCheckoutUrl(env, "week")).toBeNull();
+    // $6 7-day pass: separate one-time product, disabled until URL set,
+    // and its absence must not disable subscription checkout.
+    expect(gumroadCheckoutUrl(env, "pass")).toBeNull();
+    const passEnv = { ...env, GUMROAD_PASS_URL: "https://nokunato.gumroad.com/l/eplicant-pass" };
+    const pu = new URL(gumroadCheckoutUrl(passEnv, "pass", "a@b.com"));
+    expect(pu.pathname).toBe("/l/eplicant-pass");
+    expect(pu.searchParams.get("wanted")).toBe("true");
+    expect(pu.searchParams.get("plan")).toBe("pass");
+    expect(pu.searchParams.get("monthly")).toBeNull();
+    expect(pu.searchParams.get("email")).toBe("a@b.com");
   });
   it("parses form pings and infers plan from variant, then price", () => {
     const d = parseGumroadPing("seller_id=s1&email=A%40B.com&price=2000&variants%5BTier%5D=Member&resource_name=sale&sale_id=abc", "application/x-www-form-urlencoded");
     expect(d.variants.Tier).toBe("Member");
     expect(gumroadPlan(d)).toBe("month"); // Member tier: price decides
-    expect(gumroadPlan({ price: "600" })).toBeNull(); // no weekly plan
+    expect(gumroadPlan({ price: "600" })).toBe("pass"); // $6 one-time pass
+    expect(gumroadPlan({ product_name: "Eplicant 7-Day Pass", price: "600" })).toBe("pass");
+    expect(gumroadPlan({ variants: { Tier: "7 days" } })).toBe("pass");
     expect(gumroadPlan({ variants: { Tier: "Member" }, recurrence: "quarterly" })).toBe("quarter");
     expect(gumroadPlan({ price: 4000 })).toBe("quarter");
     expect(gumroadPlan({ recurrence: "monthly" })).toBe("month");
@@ -78,5 +90,12 @@ describe("membership gating", () => {
     expect(gumroadEvent({ seller_id: "s1", user_email: "a@b.com", subscription_id: "sub1", resource_name: "subscription_ended" }, env).action).toBe("revoke");
     expect(gumroadEvent({ ...sale, test: "true" }, env)).toMatchObject({ action: "ignore", reason: "test" });
     expect(gumroadEvent({ ...sale, price: "999" }, env)).toMatchObject({ action: "ignore", reason: "unknown_plan" });
+    expect(gumroadEvent({ ...sale, price: "600", product_name: "Eplicant 7-Day Pass" }, env))
+      .toMatchObject({ action: "grant", plan: "pass" });
+    const filtered = { ...env, GUMROAD_PRODUCT_ID: "sub1", GUMROAD_PASS_PRODUCT_ID: "pass1" };
+    expect(gumroadEvent({ ...sale, price: "600", product_id: "pass1" }, filtered))
+      .toMatchObject({ action: "grant", plan: "pass" });
+    expect(gumroadEvent({ ...sale, product_id: "other" }, filtered))
+      .toMatchObject({ action: "ignore", reason: "other_product" });
   });
 });
