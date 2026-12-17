@@ -4,6 +4,7 @@ import { staticPost } from '../_shared/posts-fallback.js';
 import enrichment from '../_shared/company-enrichment.json';
 import { gateJob, gateFounders, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl } from '../_shared/membership.js';
 import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode } from '../_shared/google-auth.js';
+import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -14,7 +15,21 @@ const esc=s=>String(s).replace(/[%_\\]/g,'\\$&');
 async function hash(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
 const b64=a=>btoa(String.fromCharCode(...a)); const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function user(req,env){const c=(req.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(!c)return null;return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP").bind(await sha(c[1])).first()}
+async function user(req,env){
+ // Clerk first (once keys are set): verify the session JWT, resolve
+ // the user by email so Gumroad memberships match, link/create the
+ // local row. Bad/expired Clerk token = signed out, no fallback.
+ try{const cu=await clerkRequestUser(req,env);
+  if(cu){let u=await env.DB.prepare("SELECT id,email,display_name,role FROM users WHERE email=?").bind(cu.email).first();
+   if(!u){const id=crypto.randomUUID(),salt=crypto.getRandomValues(new Uint8Array(16));
+    await env.DB.prepare("INSERT INTO users(id,email,password_hash,display_name) VALUES(?,?,?,?)")
+     .bind(id,cu.email,b64(salt)+':'+await hash(crypto.randomUUID(),salt),cu.display_name).run();
+    u={id,email:cu.email,display_name:cu.display_name,role:null}}
+   try{await env.DB.prepare("UPDATE users SET clerk_user_id=?,display_name=COALESCE(display_name,?) WHERE id=?")
+     .bind(cu.clerk_id,cu.display_name,u.id).run()}catch{/* migration 0010 pending */}
+   return {...u,display_name:u.display_name||cu.display_name,avatar_url:cu.avatar_url,clerk_id:cu.clerk_id}}
+ }catch{return null}
+ const c=(req.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(!c)return null;return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP").bind(await sha(c[1])).first()}
 async function membership(req,env){const u=await user(req,env);if(!u)return{user:null,member:false};
  try{const r=await env.DB.prepare("SELECT * FROM memberships WHERE (user_id=? OR email=?) ORDER BY current_period_end DESC").bind(u.id,u.email).first();
  return{user:u,...membershipSummary(r,env),gumroad_subscription_id:r?.gumroad_subscription_id||null}}catch{return{user:u,member:false,manage_url:gumroadManageUrl(env)}}}
@@ -95,7 +110,7 @@ async function handler({request,env,params}){
   if(!u)return J({error:'Invalid email or password'},401);const[s,h]=u.password_hash.split(':');if(await hash(d.password||'',ub64(s))!==h)return J({error:'Invalid email or password'},401);
   return J({id:u.id,email:u.email,display_name:u.display_name,role:u.role},200,{'Set-Cookie':await session(env,u.id)})}
  if(p==='auth/logout'){const c=(request.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(c)await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha(c[1])).run();return J({ok:true},200,{'Set-Cookie':'eplicant_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'})}
- if(p==='auth/providers')return J({google:googleEnabled(env),password:true});
+ if(p==='auth/providers')return J({clerk:clerkEnabled(env),clerk_publishable_key:clerkEnabled(env)?env.CLERK_PUBLISHABLE_KEY:null,google:googleEnabled(env),password:true});
  if(p==='auth/google'&&m==='GET'){
   if(!googleEnabled(env))return Response.redirect(url.origin+'/login?error=google_not_configured',302);
   const state=crypto.randomUUID(),nonce=crypto.randomUUID();

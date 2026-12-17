@@ -194,3 +194,37 @@ Exact setup (Isaac, ~5 minutes, in his own Google account):
    `users.google_sub`; sign-in works without it, linking just
    falls back to email matching).
 8. Test at https://eplicant.com/login → Continue with Google.
+
+## Clerk auth (replaces home-grown auth once keys are set)
+
+Auth moves to Clerk (https://clerk.com): email + Google SSO are
+handled by Clerk; the header shows Eplicant's own profile menu
+(avatar/name/email, Manage account, Account and billing, Sign out).
+Until both keys below are set, the existing Google/password auth
+keeps working unchanged as fallback — setting the keys switches
+over automatically, no code change or user migration needed
+(memberships match by email; local user rows link via
+`users.clerk_user_id`, migration `0010_clerk_auth.sql`).
+
+Setup (Isaac, ~5 minutes):
+1. Create a Clerk application at https://dashboard.clerk.com
+   (name: Eplicant). Enable **Google** under SSO connections
+   (Clerk's shared Google credentials work for development; add
+   your own Google OAuth client for production branding).
+2. Copy the **Publishable key** into `CLERK_PUBLISHABLE_KEY` in
+   wrangler.toml `[vars]` (public) and commit/push.
+3. Copy the **Secret key** into Cloudflare Pages → eplicant →
+   Settings → Variables and Secrets as secret `CLERK_SECRET_KEY`
+   (never in code/chat), then redeploy.
+4. Apply migration `0010_clerk_auth.sql` to D1.
+5. In Clerk, add `https://eplicant.com` as an allowed origin /
+   production domain when moving the instance to production.
+6. Test at https://eplicant.com/login (Clerk sign-in incl. Google),
+   then the avatar menu → Account and billing.
+
+Server side: API calls carry the Clerk session JWT as a Bearer
+token; Pages Functions verify it (RS256 vs the instance JWKS,
+issuer derived from the publishable key, expiry) and resolve the
+user's email via Clerk's Backend API, so Gumroad membership gating
+by email is unchanged. Optional `CLERK_ISSUER` overrides the
+derived issuer (custom Frontend API domain).

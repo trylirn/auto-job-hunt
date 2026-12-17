@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ClerkProfileMenu, LegacyProfileMenu } from "@/components/ProfileMenu";
+import { useAuthProviders } from "@/lib/auth-config";
 
 const NAV = [
   { to: "/", label: "Jobs", end: true },
@@ -10,7 +12,6 @@ const NAV = [
   { to: "/companies", label: "Companies", end: false },
   { to: "/blog", label: "Blog", end: false },
   { to: "/pricing", label: "Pricing", end: false },
-  { to: "/profile", label: "Profile", end: false },
 ];
 const MOBILE_EXTRA = [
   { to: "/newsletter", label: "Newsletter" },
@@ -33,6 +34,7 @@ export function Logo({ light = false }: { light?: boolean }) {
 }
 
 export function Header() {
+  const { clerk } = useAuthProviders();
   const [open, setOpen] = useState(false);
   const menuBtn = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLElement>(null);
@@ -91,9 +93,10 @@ export function Header() {
               isActive ? "text-ink" : "text-muted-foreground hover:text-ink")}>
             Newsletter
           </NavLink>
-          <Button asChild className="h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold sm:px-[18px] sm:text-[15px]">
+          <Button asChild className="hidden h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold sm:inline-flex sm:px-[18px] sm:text-[15px]">
             <Link to="/submit">Post a job</Link>
           </Button>
+          {clerk ? <ClerkProfileMenu /> : <LegacyProfileMenu />}
           <button ref={menuBtn} type="button" aria-expanded={open}
             aria-haspopup="true" aria-controls="mobile-nav-menu"
             aria-label={open ? "Close navigation menu" : "Open navigation menu"}

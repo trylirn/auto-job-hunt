@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
 export interface Me {
-  id: string; email: string; display_name?: string | null; role?: string;
+  id: string; email: string; display_name?: string | null; role?: string; avatar_url?: string | null;
   member: boolean; plan?: string | null; status?: string; current_period_end?: string | null; auto_renews?: boolean; can_unsubscribe?: boolean; manage_url?: string;
 }
 

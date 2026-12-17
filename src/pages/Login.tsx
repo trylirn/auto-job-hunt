@@ -5,8 +5,11 @@ import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { SignIn } from "@clerk/clerk-react";
+import { useAuthProviders } from "@/lib/auth-config";
 
 const Login = () => {
+  const { clerk } = useAuthProviders();
   const [mode, setMode] = useState<"login" | "register">("register");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,6 +44,15 @@ const Login = () => {
         <p className="mt-2 text-[15px] text-muted-foreground">
           Use the same email you'll pay with, so your membership unlocks apply links and founder contacts instantly.
         </p>
+        {clerk ? (
+          <div className="mt-7 [&_.cl-card]:shadow-none [&_.cl-card]:border [&_.cl-card]:border-border">
+            <SignIn routing="hash" fallbackRedirectUrl="/pricing" signUpFallbackRedirectUrl="/pricing"
+              appearance={{ variables: { colorPrimary: "#F17821", borderRadius: "0.75rem" } }} />
+            <p className="mt-5 text-sm text-muted-foreground">
+              Google sign-in included. <Link to="/pricing" className="underline">See pricing</Link>
+            </p>
+          </div>
+        ) : (<>
         {google && (
           <>
             <a href="/api/auth/google"
@@ -80,6 +92,7 @@ const Login = () => {
           </button>
           {" · "}<Link to="/pricing" className="underline">See pricing</Link>
         </p>
+        </>)}
       </div>
     </Layout>
   );

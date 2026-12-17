@@ -29,6 +29,8 @@ import Account from "./pages/Account";
 
 import { PostHogPageview } from "./components/PostHogPageview";
 
+import { AuthProvider } from "@/lib/auth-config";
+
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false } } });
 
 // /jobs/in/:slug — render the country hub if slug matches a country, otherwise
@@ -47,6 +49,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
+        <AuthProvider>
           <PostHogPageview />
           <Routes>
             <Route path="/" element={<Index />} />
@@ -83,6 +86,7 @@ const App = () => (
             <Route path="/jobs/in/:country" element={<CountryOrLegacyRoute />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+        </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

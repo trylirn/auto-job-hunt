@@ -28,7 +28,8 @@ const Account = () => {
       <Seo title="Profile — Eplicant" description="Manage your Eplicant membership." canonical="https://eplicant.com/profile" noindex />
       <div className="container max-w-2xl py-14">
         <h1 className="text-3xl font-bold text-ink">Profile</h1>
-        <h2 className="mt-8 text-xl font-bold">Payments &amp; subscription</h2>
+        <h2 id="payments" className="mt-8 scroll-mt-24 text-xl font-bold">Account and billing</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Payments &amp; subscription — unsubscribe any time; access runs to the end of the paid period.</p>
         {isLoading ? <p className="mt-6 text-muted-foreground">Loading…</p> : !me ? (
           <p className="mt-6">Please <Link className="font-semibold underline" to="/login">sign in</Link> to see your membership.</p>
         ) : (

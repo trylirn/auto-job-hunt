@@ -1,10 +1,16 @@
 import { snapshotFallback } from "./snapshotFallback";
 
+// Clerk session token provider, set by ClerkBridge when Clerk is on.
+let tokenGetter: (() => Promise<string | null>) | null = null;
+export function setAuthTokenGetter(fn: (() => Promise<string | null>) | null) { tokenGetter = fn; }
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   try {
+    const token = tokenGetter ? await tokenGetter().catch(() => null) : null;
     const r = await fetch(path, {
       credentials: "same-origin",
-      headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+      headers: { "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init?.headers || {}) },
       ...init,
     });
     const d = await r.json().catch(() => ({}));
