@@ -106,6 +106,22 @@ export const STATIC_ROUTES: StaticRoute[] = [
     priority: 0.7,
   },
   {
+    path: "/profile",
+    title: "Profile — Payments & Subscription",
+    description: "Manage your Eplicant membership, payments and subscription.",
+    indexable: false,
+    changefreq: "monthly",
+    priority: 0.3,
+  },
+  {
+    path: "/login",
+    title: "Sign in",
+    description: "Sign in to Eplicant.",
+    indexable: false,
+    changefreq: "monthly",
+    priority: 0.3,
+  },
+  {
     path: "/sponsored",
     title: "List Your Company — Sponsored Card",
     description:
