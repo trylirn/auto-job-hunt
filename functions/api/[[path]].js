@@ -3,6 +3,7 @@ import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
 import enrichment from '../_shared/company-enrichment.json';
 import { gateJob, gateFounders, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadEvent } from '../_shared/membership.js';
+import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode } from '../_shared/google-auth.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -94,6 +95,32 @@ async function handler({request,env,params}){
   if(!u)return J({error:'Invalid email or password'},401);const[s,h]=u.password_hash.split(':');if(await hash(d.password||'',ub64(s))!==h)return J({error:'Invalid email or password'},401);
   return J({id:u.id,email:u.email,display_name:u.display_name,role:u.role},200,{'Set-Cookie':await session(env,u.id)})}
  if(p==='auth/logout'){const c=(request.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(c)await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha(c[1])).run();return J({ok:true},200,{'Set-Cookie':'eplicant_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'})}
+ if(p==='auth/providers')return J({google:googleEnabled(env),password:true});
+ if(p==='auth/google'&&m==='GET'){
+  if(!googleEnabled(env))return Response.redirect(url.origin+'/login?error=google_not_configured',302);
+  const state=crypto.randomUUID(),nonce=crypto.randomUUID();
+  return new Response(null,{status:302,headers:{Location:googleAuthUrl(env,url.origin,state,nonce),
+   'Set-Cookie':`eplicant_oauth=${state}.${nonce}; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`}})}
+ if(p==='auth/google/callback'&&m==='GET'){
+  const fail=()=>Response.redirect(url.origin+'/login?error=google_failed',302);
+  if(!googleEnabled(env)||!q.get('code'))return fail();
+  const c=(request.headers.get('Cookie')||'').match(/eplicant_oauth=([^;]+)/);
+  const [state,nonce]=(c?.[1]||'').split('.');
+  if(!state||state!==q.get('state'))return fail();
+  try{
+   const idToken=await exchangeGoogleCode(env,url.origin,q.get('code'));
+   const g=await verifyGoogleIdToken(idToken,env.GOOGLE_CLIENT_ID,{nonce});
+   let u=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(g.email).first();
+   if(!u){const id=crypto.randomUUID(),salt=crypto.getRandomValues(new Uint8Array(16));
+    await env.DB.prepare("INSERT INTO users(id,email,password_hash,display_name) VALUES(?,?,?,?)")
+     .bind(id,g.email,b64(salt)+':'+await hash(crypto.randomUUID(),salt),g.name).run();u={id}}
+   try{await env.DB.prepare("UPDATE users SET google_sub=?,display_name=COALESCE(display_name,?) WHERE id=?")
+     .bind(g.sub,g.name,u.id).run()}catch{/* migration 0009 pending */}
+   const headers=new Headers({Location:url.origin+'/pricing'});
+   headers.append('Set-Cookie',await session(env,u.id));
+   headers.append('Set-Cookie','eplicant_oauth=; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+   return new Response(null,{status:302,headers});
+  }catch{return fail()}}
  if(p==='auth/me'){const mem=await membership(request,env);return mem.user?J({...mem.user,member:mem.member,plan:mem.plan,current_period_end:mem.current_period_end}):J({error:'Not signed in'},401)}
  if(p==='membership/plans')return J({provider:'gumroad',enabled:gumroadEnabled(env),
   plans:Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,{usd:v.usd,days:v.days,checkout_url:gumroadCheckoutUrl(env,k)}])),

@@ -141,13 +141,11 @@ That endpoint only receives sales; for refund/cancellation revokes,
 also create API resource subscriptions (`refund`, `dispute`,
 `cancellation`, `subscription_ended`) posting to the same URL.
 Pricing buttons enable once the wrangler.toml vars deploy. The pass
-is a separate one-time Gumroad product: create it ($6, name it e.g.
-"Eplicant 7-Day Pass", description: full access for 7 days, no
-auto-renew, subscribe monthly or buy another pass when it ends),
-then set `GUMROAD_PASS_URL` in wrangler.toml to its URL (empty
-placeholder until then; pass card shows "Checkout not open yet")
-and optionally `GUMROAD_PASS_PRODUCT_ID`. Its sale ping grants
-7 days via the same /api/gumroad/ping endpoint.
+is a separate one-time Gumroad product, live at
+https://nokunato.gumroad.com/l/eplicant-7-day-pass
+(`GUMROAD_PASS_URL` + `GUMROAD_PASS_PRODUCT_ID=ykfcvy` in
+wrangler.toml). Its sale ping grants 7 days via the same
+/api/gumroad/ping endpoint.
 
 Sponsored listings ($45/30 days, no login) remain **Paystack** and
 publish a top card after payment. Set Pages secret
@@ -159,3 +157,40 @@ Paystack webhook at `https://eplicant.com/api/paystack/webhook`.
 Apply migrations `0006_memberships.sql`,
 `0007_paystack_sponsored.sql` and `0008_gumroad_membership.sql` to D1
 before enabling checkout.
+
+## Google Sign-In (SSO) — free
+
+Google OAuth sign-in costs nothing: no per-login or per-user fee and
+no paid Google Cloud plan is required (a free Google Cloud project is
+enough; do not enable billing/APIs beyond the OAuth consent screen).
+Code is live but disabled until the two env values below are set;
+the "Continue with Google" button appears on /login automatically
+once enabled. Flow: /api/auth/google → Google → 
+/api/auth/google/callback verifies the ID token (signature, issuer,
+audience, expiry, nonce, verified email), creates or links the user
+by email, and sets the normal Eplicant session cookie.
+
+Exact setup (Isaac, ~5 minutes, in his own Google account):
+1. Go to https://console.cloud.google.com/ and create/select a
+   project (e.g. "Eplicant"). No billing account needed.
+2. APIs & Services → OAuth consent screen: User type **External**,
+   app name `Eplicant`, support email, developer contact email,
+   save. Scopes: only the default `openid`, `email`, `profile`
+   (non-sensitive, so no Google verification review is needed).
+   Publishing status: **Publish app** (otherwise only test users
+   can sign in).
+3. APIs & Services → Credentials → Create credentials →
+   **OAuth client ID** → Application type **Web application**,
+   name `Eplicant web`.
+4. Authorised JavaScript origin: `https://eplicant.com`
+   Authorised redirect URI (exact):
+   `https://eplicant.com/api/auth/google/callback`
+5. Copy the Client ID into `GOOGLE_CLIENT_ID` in wrangler.toml
+   `[vars]` (it is public) and commit/push.
+6. Copy the Client secret into Cloudflare Pages → eplicant →
+   Settings → Variables and Secrets as secret
+   `GOOGLE_CLIENT_SECRET` (never in code/chat), then redeploy.
+7. Apply migration `0009_google_sso.sql` to D1 (adds
+   `users.google_sub`; sign-in works without it, linking just
+   falls back to email matching).
+8. Test at https://eplicant.com/login → Continue with Google.

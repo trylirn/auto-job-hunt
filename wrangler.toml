@@ -13,5 +13,10 @@ GUMROAD_SELLER_ID="pN1QDLBEncIr-Su2YYeqzQ=="
 GUMROAD_VARIANT_MONTH="Member"
 GUMROAD_VARIANT_QUARTER="Member"
 # $6 7-day pass (separate one-time Gumroad product, no auto-renew):
-# set to its product URL once created; empty = pass checkout disabled.
-GUMROAD_PASS_URL=""
+# one-time product, no auto-renew.
+GUMROAD_PASS_URL="https://nokunato.gumroad.com/l/eplicant-7-day-pass"
+GUMROAD_PASS_PRODUCT_ID="ykfcvy"
+
+# Google Sign-In (free OAuth). Client ID is public; set
+# GOOGLE_CLIENT_SECRET as a Pages secret (never here). Empty = disabled.
+GOOGLE_CLIENT_ID=""
