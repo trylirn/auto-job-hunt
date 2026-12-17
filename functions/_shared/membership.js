@@ -95,6 +95,37 @@ export function gumroadProductUrl(env = {}, plan) {
   } catch { return null; }
 }
 
+export const GUMROAD_MANAGE_URL = "https://gumroad.com/library";
+export function gumroadManageUrl(env = {}) {
+  try { const u=new URL(env.GUMROAD_MANAGE_URL||GUMROAD_MANAGE_URL); return u.protocol==="https:"?u.toString():GUMROAD_MANAGE_URL; }
+  catch { return GUMROAD_MANAGE_URL; }
+}
+/** Account-page view of a membership row (null = never subscribed). */
+export function membershipSummary(row, env = {}, now = Date.now()) {
+  const end = row?.current_period_end ? Date.parse(String(row.current_period_end).replace(' ','T').replace(/Z$/,'')+'Z') : NaN;
+  const active = !!row && row.status === 'active' && end > now;
+  const plan = row?.plan || null;
+  return { member: active, plan, status: !row ? 'none' : active ? 'active' : (row.status==='active'?'expired':row.status),
+    current_period_end: row?.current_period_end || null,
+    auto_renews: active && !!plan && !PLANS[plan]?.one_time,
+    can_unsubscribe: active && !!plan && !PLANS[plan]?.one_time,
+    manage_url: gumroadManageUrl(env) };
+}
+/** Try Gumroad API cancel when token+subscription known; else deep link.
+ * Gumroad documents no seller cancel endpoint, so failure falls back. */
+export async function gumroadCancel(env = {}, subscriptionId, fetchFn = fetch) {
+  const manage_url = gumroadManageUrl(env);
+  if (!env.GUMROAD_ACCESS_TOKEN || !subscriptionId)
+    return { cancelled:false, manage_url, reason:'manage_on_gumroad' };
+  try {
+    const r = await fetchFn(`https://api.gumroad.com/v2/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
+      { method:'PUT', body:new URLSearchParams({access_token:env.GUMROAD_ACCESS_TOKEN}) });
+    const d = await r.json().catch(()=>({}));
+    if (r.ok && d.success !== false) return { cancelled:true, manage_url };
+  } catch {}
+  return { cancelled:false, manage_url, reason:'api_unavailable' };
+}
+
 export function gumroadEnabled(env = {}) {
   // Subscriptions gate the storefront; the pass enables separately
   // once GUMROAD_PASS_URL is set (its card checks checkout_url).
@@ -176,10 +207,13 @@ export function gumroadEvent(data = {}, env = {}) {
   if (!email) return { ...base, action: "ignore", reason: "no_email" };
   const refunded = resource === "refund" || truthy(data.refunded);
   const disputed = (resource === "dispute" || truthy(data.disputed)) && !truthy(data.dispute_won);
-  const cancelled = resource === "cancellation" || resource === "subscription_ended" ||
-    truthy(data.cancelled);
-  if (refunded || disputed || cancelled)
-    return { ...base, action: "revoke", reason: refunded ? "refund" : disputed ? "dispute" : "cancel" };
+  const ended = resource === "subscription_ended";
+  const cancelled = resource === "cancellation" || truthy(data.cancelled);
+  if (refunded || disputed || ended)
+    return { ...base, action: "revoke", reason: refunded ? "refund" : disputed ? "dispute" : "ended" };
+  // Cancellation requested: Gumroad keeps access to period end, then
+  // sends subscription_ended. Do not revoke early.
+  if (cancelled) return { ...base, action: "ignore", reason: "cancel_pending_period_end" };
   if (resource === "sale" || resource === "dispute_won") {
     if (!base.plan) return { ...base, action: "ignore", reason: "unknown_plan" };
     return { ...base, action: "grant" };

@@ -25,6 +25,7 @@ import Faq from "./pages/Faq";
 import Pricing from "./pages/Pricing";
 import Login from "./pages/Login";
 import Sponsored from "./pages/Sponsored";
+import Account from "./pages/Account";
 
 import { PostHogPageview } from "./components/PostHogPageview";
 
@@ -74,6 +75,8 @@ const App = () => (
             <Route path="/faq" element={<Faq />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/profile" element={<Account />} />
+            <Route path="/account" element={<Account />} />
             <Route path="/sponsored" element={<Sponsored />} />
             <Route path="/remote-jobs/:category" element={<RemoteCategoryPage />} />
             <Route path="/jobs/in/cities/:city" element={<LegacyCityRedirect />} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS shared module
-import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadPlan, gumroadEvent } from "../../functions/_shared/membership.js";
+import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadPlan, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl } from "../../functions/_shared/membership.js";
 
 describe("membership gating", () => {
   it("strips apply links for non-members, keeps for members", () => {
@@ -86,7 +86,7 @@ describe("membership gating", () => {
     expect(gumroadEvent({ ...sale, resource_name: "refund", refunded: "true" }, env))
       .toMatchObject({ action: "revoke", reason: "refund" });
     expect(gumroadEvent({ seller_id: "s1", user_email: "a@b.com", subscription_id: "sub1", resource_name: "cancellation", cancelled: "true" }, env))
-      .toMatchObject({ action: "revoke", reason: "cancel", email: "a@b.com" });
+      .toMatchObject({ action: "ignore", reason: "cancel_pending_period_end", email: "a@b.com" });
     expect(gumroadEvent({ seller_id: "s1", user_email: "a@b.com", subscription_id: "sub1", resource_name: "subscription_ended" }, env).action).toBe("revoke");
     expect(gumroadEvent({ ...sale, test: "true" }, env)).toMatchObject({ action: "ignore", reason: "test" });
     expect(gumroadEvent({ ...sale, price: "999" }, env)).toMatchObject({ action: "ignore", reason: "unknown_plan" });
@@ -97,5 +97,31 @@ describe("membership gating", () => {
       .toMatchObject({ action: "grant", plan: "pass" });
     expect(gumroadEvent({ ...sale, product_id: "other" }, filtered))
       .toMatchObject({ action: "ignore", reason: "other_product" });
+  });
+});
+
+describe("account / unsubscribe", () => {
+  const future = new Date(Date.now()+864e5).toISOString();
+  it("summary: subscription can unsubscribe, pass cannot", () => {
+    const m = membershipSummary({plan:"month",status:"active",current_period_end:future});
+    expect(m.member).toBe(true); expect(m.can_unsubscribe).toBe(true); expect(m.auto_renews).toBe(true);
+    expect(m.manage_url).toBe("https://gumroad.com/library");
+    const pass = membershipSummary({plan:"pass",status:"active",current_period_end:future});
+    expect(pass.can_unsubscribe).toBe(false); expect(pass.auto_renews).toBe(false);
+    expect(membershipSummary(null).status).toBe("none");
+    expect(membershipSummary({plan:"month",status:"active",current_period_end:"2020-01-01"}).status).toBe("expired");
+  });
+  it("cancel falls back to Gumroad library without token", async () => {
+    expect((await gumroadCancel({}, "sub1")).manage_url).toBe("https://gumroad.com/library");
+    const ok = await gumroadCancel({GUMROAD_ACCESS_TOKEN:"t"}, "sub1", async () => ({ok:true,json:async()=>({success:true})}));
+    expect(ok.cancelled).toBe(true);
+    const bad = await gumroadCancel({GUMROAD_ACCESS_TOKEN:"t"}, "sub1", async () => ({ok:false,json:async()=>({})}));
+    expect(bad.cancelled).toBe(false); expect(bad.manage_url).toContain("gumroad.com");
+  });
+  it("cancellation ping keeps access to period end; ended revokes", () => {
+    const env={GUMROAD_SELLER_ID:"s"};
+    const base={seller_id:"s",email:"a@b.com",sale_id:"1",subscription_id:"sub1"};
+    expect(gumroadEvent({...base,resource_name:"cancellation",cancelled:"true"},env).action).toBe("ignore");
+    expect(gumroadEvent({...base,resource_name:"subscription_ended"},env).action).toBe("revoke");
   });
 });

@@ -10,6 +10,7 @@ const NAV = [
   { to: "/companies", label: "Companies", end: false },
   { to: "/blog", label: "Blog", end: false },
   { to: "/pricing", label: "Pricing", end: false },
+  { to: "/profile", label: "Profile", end: false },
 ];
 const MOBILE_EXTRA = [
   { to: "/newsletter", label: "Newsletter" },
