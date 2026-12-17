@@ -6,6 +6,7 @@ import { gateJob, gateFounders, PLANS, SPONSORED, paystackCharge, paystackEnable
 import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode } from '../_shared/google-auth.js';
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
 import { validateInput, aiCheck, heuristicCheck } from '../_shared/resume-check.js';
+import { cleanTargets, findpeopleEmails, MAX_DAILY_EMAIL_CALLS } from '../_shared/enrich-emails.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -110,7 +111,9 @@ async function handler({request,env,params}){
   let profiles={...(enrichment.companies||{})};
   try{const{results:pr}=await env.DB.prepare("SELECT * FROM company_profiles").all();
    const{results:fr}=await env.DB.prepare("SELECT * FROM company_founders").all();
-   for(const r of pr)profiles[r.slug]={...profiles[r.slug],...r,founders:fr.filter(f=>f.company===r.company)};
+   for(const r of pr){const seedF=profiles[r.slug]?.founders||[];const by=new Map(seedF.map(f=>[f.name.toLowerCase(),{...f}]));
+     for(const f of fr.filter(f=>f.company===r.company)){const k=f.name.toLowerCase();by.set(k,{...by.get(k),...Object.fromEntries(Object.entries(f).filter(([,v])=>v!=null))})}
+     profiles[r.slug]={...profiles[r.slug],...Object.fromEntries(Object.entries(r).filter(([,v])=>v!=null)),founders:[...by.values()]}}
   }catch{/* migration 0005 not applied yet: seed data only */}
   const search=(q.get('search')||'').toLowerCase();
   const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT 500`).bind(...a).all();
@@ -146,7 +149,7 @@ async function handler({request,env,params}){
   if(!u)return J({error:'Invalid email or password'},401);const[s,h]=u.password_hash.split(':');if(await hash(d.password||'',ub64(s))!==h)return J({error:'Invalid email or password'},401);
   return J({id:u.id,email:u.email,display_name:u.display_name,role:u.role},200,{'Set-Cookie':await session(env,u.id)})}
  if(p==='auth/logout'){const c=(request.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(c)await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha(c[1])).run();return J({ok:true},200,{'Set-Cookie':'eplicant_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'})}
- if(p==='auth/providers')return J({clerk:clerkEnabled(env),clerk_publishable_key:clerkEnabled(env)?env.CLERK_PUBLISHABLE_KEY:null,google:googleEnabled(env),password:true});
+ if(p==='auth/providers')return J({clerk:clerkEnabled(env),clerk_publishable_key:clerkEnabled(env)?env.CLERK_PUBLISHABLE_KEY:null,google:googleEnabled(env),password:true,ai_resume:!!env.DEEPSEEK_API_KEY,monid:!!env.MONID_API_KEY});
  if(p==='auth/google'&&m==='GET'){
   if(!googleEnabled(env))return Response.redirect(url.origin+'/login?error=google_not_configured',302);
   const state=crypto.randomUUID(),nonce=crypto.randomUUID();
@@ -177,6 +180,38 @@ async function handler({request,env,params}){
   if(!mem.can_unsubscribe)return J({ok:true,cancelled:false,manage_url:mem.manage_url,reason:mem.owner_access?'owner_access':mem.plan==='pass'?'pass_no_renew':'not_subscribed',current_period_end:mem.current_period_end});
   const out=await gumroadCancel(env,mem.gumroad_subscription_id);
   return J({ok:true,...out,current_period_end:mem.current_period_end,access_until_period_end:true})}
+
+ // Owner-only: founder email lookups via Monid/findpeople (secret stays
+ // server-side). Hard cap 30 calls/day in D1; results upserted to
+ // company_profiles/company_founders and merged over the seed at read.
+ if(p==='admin/enrich-emails'&&m==='POST'){const mem=await membership(request,env);
+  if(!mem.user)return J({error:'Sign in required'},401,{'Cache-Control':'no-store'});
+  if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
+  if(!env.MONID_API_KEY)return J({error:'MONID_API_KEY not set'},503,{'Cache-Control':'no-store'});
+  const targets=cleanTargets(await request.json().catch(()=>({})));
+  if(!targets.length)return J({error:'No valid targets'},400,{'Cache-Control':'no-store'});
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS enrichment_email_calls(day TEXT PRIMARY KEY,calls INTEGER NOT NULL DEFAULT 0)`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_profiles(company TEXT PRIMARY KEY,slug TEXT UNIQUE NOT NULL,website_url TEXT,linkedin_url TEXT,careers_url TEXT,office_address TEXT,city TEXT,country TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_founders(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`).run();
+  const day=new Date().toISOString().slice(0,10);
+  const used=(await env.DB.prepare("SELECT calls FROM enrichment_email_calls WHERE day=?").bind(day).first())?.calls||0;
+  const allowed=Math.min(targets.length,Math.max(0,MAX_DAILY_EMAIL_CALLS-used));
+  if(!allowed)return J({ok:true,calls:0,used_today:used,cap:MAX_DAILY_EMAIL_CALLS,results:[],note:'Daily free cap reached'},200,{'Cache-Control':'no-store'});
+  const batch=targets.slice(0,allowed);
+  await env.DB.prepare("INSERT INTO enrichment_email_calls(day,calls) VALUES(?,?) ON CONFLICT(day) DO UPDATE SET calls=calls+excluded.calls").bind(day,batch.length).run();
+  const out=await findpeopleEmails(env,batch);
+  let stored=0;
+  for(const r of out.results){if(!r.found)continue;
+   const slug=r.slug||r.company.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+   await env.DB.prepare("INSERT INTO company_profiles(company,slug,website_url,source) VALUES(?,?,?,?) ON CONFLICT(company) DO UPDATE SET updated_at=CURRENT_TIMESTAMP").bind(r.company,slug,'https://'+r.domain,'findpeople.so via Monid').run();
+   await env.DB.prepare(`INSERT INTO company_founders(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
+    ON CONFLICT(company,name) DO UPDATE SET email=excluded.email,email_label=excluded.email_label,source=excluded.source,linkedin_url=COALESCE(excluded.linkedin_url,company_founders.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
+    .bind(crypto.randomUUID(),r.company,r.name,'Founder',r.linkedin_url,r.found.email,r.found.email_label,r.found.source).run();stored++}
+  return J({ok:true,endpoint:out.endpoint,calls:out.calls,used_today:used+batch.length,cap:MAX_DAILY_EMAIL_CALLS,stored,
+   found:out.results.filter(r=>r.found).length,
+   verified:out.results.filter(r=>r.found?.email_label==='verified').length,
+   results:out.results.map(r=>({company:r.company,name:r.name,found:!!r.found,email_label:r.found?.email_label||null,error:r.error||null}))},
+   200,{'Cache-Control':'no-store'})}
  // Unlimited resume checks (members + owner). Privacy: resume/JD text
  // is processed in-memory only, never written to D1/logs, no-store reply.
  if(p==='resume-check'&&m==='POST'){const mem=await membership(request,env);
