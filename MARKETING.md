@@ -1,0 +1,38 @@
+# Eplicant marketing copy — member benefits (standing rule, Isaac 2026-12-17)
+
+Every marketing post from now on (LinkedIn/Buffer, Medium, Substack, and any
+new channel) must include the paid member benefits. Searching is free;
+membership locks these three features:
+
+1. **Every apply link unlocked** — direct application link on every listing.
+2. **Founder contacts** — founder email + LinkedIn on company/job pages,
+   labelled verified / published / likely.
+3. **Unlimited AI resume checks** — against any job description: match
+   score, matched/missing keywords, gaps, priority fixes, rewritten bullets.
+
+Pricing: $6 one-time 7-day pass (no auto-renew), $20/month, $40/3 months.
+Canonical line (keep in sync with `src/lib/memberBenefits.ts`):
+
+> Members unlock every apply link, founder contacts (email + LinkedIn) and
+> unlimited AI resume checks against any job description — from a $6 7-day pass.
+
+## LinkedIn (Buffer auto-posts)
+Template lives in `worker/src/buffer.js` (`buildBufferMessage`) and already
+includes the benefits line + pricing link in every job post. Keep it there.
+
+## Medium / Substack articles
+- Include one benefits paragraph near the end of every article, with
+  **clickable anchor text** (never raw URLs in article body):
+  - anchor "unlock every apply link and founder contacts" → https://eplicant.com/pricing?utm_source=medium&utm_medium=article (or utm_source=substack)
+  - anchor "unlimited AI resume checks" → https://eplicant.com/resume-check?utm_source=medium&utm_medium=article (or utm_source=substack)
+- Suggested paragraph:
+
+  > Searching [Eplicant](https://eplicant.com) is free, and every listing is
+  > labelled by who can actually apply. Members [unlock every apply link and
+  > founder contacts](https://eplicant.com/pricing) and get [unlimited AI
+  > resume checks](https://eplicant.com/resume-check) against any job
+  > description — from a $6 7-day pass.
+
+  (Add the UTM parameters above to each link when publishing.)
+- Honesty: never claim founder contacts exist for every company yet —
+  enrichment is still scaling; say "on company pages" not "for every company".

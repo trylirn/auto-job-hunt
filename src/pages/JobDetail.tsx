@@ -23,6 +23,7 @@ import { JOB_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
 import { LockCta } from "@/pages/Pricing";
 import { FoundersContacts } from "@/components/FoundersContacts";
+import { ResumeCheckCta } from "@/components/ResumeCheckCta";
 
 function extractApplyUrl(description: string | null): string | null {
   if (!description) return null;
@@ -267,13 +268,7 @@ const JobDetail = () => {
                       ? <>Send your application to <a href={applyUrl!} className="font-medium text-primary underline underline-offset-2">{applyEmail}</a></>
                       : "Apply on the employer's site"}
                   </p>
-                  <p className="mt-2 text-center text-xs sm:text-right">
-                    <a href={`/resume-check?job=${encodeURIComponent(job.slug || job.id)}`}
-                      className="font-medium text-primary underline underline-offset-2">
-                      Check my resume against this job
-                    </a>
-                    <span className="text-muted-foreground"> · unlimited for members</span>
-                  </p>
+
                   {deadline && (
                     <p className={`mt-1 text-center text-xs sm:text-right ${deadline.urgent ? "font-semibold text-orange-700" : "text-muted-foreground"}`}>
                       {deadline.label}
@@ -301,6 +296,7 @@ const JobDetail = () => {
                 ))}
               </div>
             ) : null}
+            <div className="mt-8 lg:hidden"><ResumeCheckCta jobSlug={job.slug || job.id} locked={job.members_only} /></div>
             <div className="mt-8 lg:hidden"><FoundersContacts company={companyProfile} name={job.company} compact /></div>
             <ContentSections
               sections={JOB_GUIDE}
@@ -338,6 +334,7 @@ const JobDetail = () => {
                   <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="mt-4 w-full" />
                 )}
               </section>
+              <ResumeCheckCta jobSlug={job.slug || job.id} locked={job.members_only} />
               <FoundersContacts company={companyProfile} name={job.company} compact />
               <SafetyPanel job={job} />
             </div>

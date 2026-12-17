@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Loader2, Lock } from "lucide-react";
+import { Check, CheckCircle2, FileSearch, Link2, Loader2, Lock, Users, X } from "lucide-react";
+import { FREE_FEATURES, MEMBER_BENEFITS } from "@/lib/memberBenefits";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { buildMeta } from "@/lib/seo";
@@ -16,6 +17,7 @@ import {
   type MembershipSnapshot,
 } from "@/lib/gumroad";
 
+const BENEFIT_ICONS = { "apply-links": Link2, "founder-contacts": Users, "resume-checks": FileSearch } as const;
 const PLANS = [
   { key: "pass", label: "7-day pass", price: "$6", per: "one-time", blurb: "Full access for 7 days. No auto-renew — when it ends, subscribe monthly or buy another $6 pass.", cta: "Get the 7-day pass", note: "One-time payment in USD via Gumroad. Does not renew." },
   { key: "month", label: "1 month", price: "$20", per: "/ month", blurb: "Our most popular length for a full search.", cta: "Choose 1 month", featured: true },
@@ -178,6 +180,37 @@ const Pricing = () => {
                 : <>You're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — apply links, founder contacts and <Link className="font-semibold underline" to="/resume-check">unlimited AI resume checks</Link> are unlocked.</>}
             </p>
           )}
+          <h2 className="mt-12 text-2xl font-extrabold tracking-tight">What membership unlocks</h2>
+          <div className="mt-5 grid max-w-5xl gap-5 md:grid-cols-3">
+            {MEMBER_BENEFITS.map((b) => {
+              const Icon = BENEFIT_ICONS[b.key];
+              return (
+                <article key={b.key} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <span className="inline-flex rounded-2xl bg-orange-50 p-3 text-[#F17821]"><Icon className="h-6 w-6" aria-hidden="true" /></span>
+                  <h3 className="mt-4 font-bold">{b.title}</h3>
+                  <p className="mt-2 text-sm text-slate-600">{b.detail}</p>
+                  <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-orange-700"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> Members only</p>
+                </article>
+              );
+            })}
+          </div>
+          <div className="mt-8 max-w-5xl overflow-x-auto rounded-3xl border border-slate-200">
+            <table className="w-full text-left text-sm">
+              <thead><tr className="bg-slate-50"><th className="p-4 font-semibold">Feature</th><th className="p-4 font-semibold">Free</th><th className="p-4 font-semibold">Member</th></tr></thead>
+              <tbody>
+                {FREE_FEATURES.map((f) => (
+                  <tr key={f} className="border-t border-slate-100"><td className="p-4">{f}</td>
+                    <td className="p-4"><Check className="h-4 w-4 text-green-600" aria-label="Included free" /></td>
+                    <td className="p-4"><Check className="h-4 w-4 text-green-600" aria-label="Included for members" /></td></tr>
+                ))}
+                {MEMBER_BENEFITS.map((b) => (
+                  <tr key={b.key} className="border-t border-slate-100"><td className="p-4 font-medium">{b.title}</td>
+                    <td className="p-4"><X className="h-4 w-4 text-slate-400" aria-label="Locked on free" /></td>
+                    <td className="p-4"><Check className="h-4 w-4 text-green-600" aria-label="Unlocked for members" /></td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="mt-10 grid max-w-5xl gap-5 md:grid-cols-3">
             {PLANS.map((p) => {
               const enabled = !!data?.enabled && !!data?.plans?.[p.key]?.checkout_url;
@@ -190,7 +223,12 @@ const Pricing = () => {
                   </div>
                   <p className="mt-6"><span className="text-5xl font-extrabold">{p.price}</span>
                     <span className="ml-2 text-slate-600">{p.per}</span></p>
-                  <p className="mt-4 flex-1 text-slate-600">{p.blurb}</p>
+                  <p className="mt-4 text-slate-600">{p.blurb}</p>
+                  <ul className="mt-4 flex-1 space-y-2 text-sm text-slate-700">
+                    {MEMBER_BENEFITS.map((b) => (
+                      <li key={b.key} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#F17821]" aria-hidden="true" />{b.title}</li>
+                    ))}
+                  </ul>
                   {enabled ? (
                     me ? (
                       <a href={checkoutUrl(p.key) || "/login"}

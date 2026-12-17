@@ -1,0 +1,31 @@
+// Single source of truth for everything locked behind Eplicant membership.
+// Pricing page, job pages and marketing templates all list these benefits —
+// keep them in sync here. Searching/browsing stays free.
+export const MEMBER_BENEFITS = [
+  {
+    key: "apply-links",
+    title: "Every apply link unlocked",
+    detail: "Direct application link on every job listing — no hunting through company sites.",
+  },
+  {
+    key: "founder-contacts",
+    title: "Founder contacts",
+    detail: "Founder email and LinkedIn on company and job pages, labelled verified, published or likely.",
+  },
+  {
+    key: "resume-checks",
+    title: "Unlimited AI resume checks",
+    detail: "Check your resume against any job description: match score, matched/missing keywords, gaps, priority fixes and rewritten bullets. No quota, on every plan.",
+  },
+] as const;
+
+export const FREE_FEATURES = [
+  "Search and browse every remote job",
+  "Full job descriptions and eligibility labels (who can actually apply)",
+  "Company profiles, website, LinkedIn and careers pages",
+  "Weekly newsletter",
+] as const;
+
+/** One-line benefits summary for marketing copy (LinkedIn/Medium/Substack). */
+export const MEMBER_BENEFITS_LINE =
+  "Members unlock every apply link, founder contacts (email + LinkedIn) and unlimited AI resume checks against any job description — from a $6 7-day pass.";
