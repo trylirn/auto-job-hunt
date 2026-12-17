@@ -1,0 +1,291 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  CheckCircle2, FileUp, Loader2, Lock, ShieldCheck, Sparkles, XCircle,
+} from "lucide-react";
+import { Layout } from "@/components/Layout";
+import { Seo } from "@/components/Seo";
+import { buildMeta } from "@/lib/seo";
+import { useMe } from "@/hooks/useMembership";
+import { api } from "@/lib/api";
+import { readResumeFile } from "@/lib/resumeFile";
+
+interface Result {
+  source: "ai" | "heuristic"; score: number; verdict: string; summary: string;
+  matched_keywords: string[]; missing_keywords: string[];
+  strengths: string[]; gaps: string[]; fixes: string[];
+  bullet_rewrites: { before: string; after: string; why: string }[];
+}
+interface JobHit { slug: string; title: string; company: string; description?: string; clean_description?: string }
+
+const strip = (s = "") => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
+export default function ResumeCheck() {
+  const { data: me, isLoading } = useMe();
+  const [params] = useSearchParams();
+  const [resume, setResume] = useState("");
+  const [jd, setJd] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<JobHit[]>([]);
+  const [fileName, setFileName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<Result | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  // Deep link from a job page: /resume-check?job=<slug>
+  useEffect(() => {
+    const slug = params.get("job");
+    if (!slug) return;
+    api<JobHit>(`/api/jobs/${encodeURIComponent(slug)}`)
+      .then((j) => {
+        setJobTitle(`${j.title} at ${j.company}`);
+        setJd(strip(j.clean_description || j.description || ""));
+      })
+      .catch(() => {});
+  }, [params]);
+
+  const searchJobs = async () => {
+    if (query.trim().length < 2) return;
+    try {
+      const d = await api<{ jobs: JobHit[] }>(
+        `/api/jobs?search=${encodeURIComponent(query.trim())}&pageSize=8&count=0`,
+      );
+      setHits(d.jobs || []);
+    } catch { setHits([]); }
+  };
+
+  const pickJob = async (hit: JobHit) => {
+    setJobTitle(`${hit.title} at ${hit.company}`);
+    setHits([]);
+    try {
+      const j = await api<JobHit>(`/api/jobs/${encodeURIComponent(hit.slug)}`);
+      setJd(strip(j.clean_description || j.description || ""));
+    } catch {
+      setJd(strip(hit.clean_description || hit.description || ""));
+    }
+  };
+
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    setError("");
+    try {
+      setResume(await readResumeFile(f));
+      setFileName(f.name);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not read that file.");
+    }
+  };
+
+  const run = async () => {
+    setBusy(true); setError(""); setResult(null);
+    try {
+      setResult(await api<Result>("/api/resume-check", {
+        method: "POST",
+        body: JSON.stringify({ resume, job_description: jd, job_title: jobTitle }),
+      }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Check failed — try again.");
+    } finally { setBusy(false); }
+  };
+
+  const meta = buildMeta({
+    title: "AI Resume Check — Unlimited for Members",
+    description: "Check your resume against any job description with AI: match score, missing keywords, gaps and rewritten bullets. Unlimited checks for Eplicant members.",
+    path: "/resume-check",
+  });
+
+  return (
+    <Layout>
+      <Seo {...meta} />
+      <section className="bg-white text-slate-900">
+        <div className="container py-12 md:py-16">
+          <p className="font-mono text-xs uppercase tracking-[0.25em] text-[#F17821]">Member tool</p>
+          <h1 className="mt-3 max-w-3xl text-[clamp(2rem,4vw,3rem)] font-extrabold leading-[1.05] tracking-tight">
+            Unlimited AI resume checks
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg text-slate-600">
+            Score your resume against any job description — a live Eplicant listing or one you
+            paste — and get missing keywords, gaps, fixes and rewritten bullets. Run it as many
+            times as you like while you're a member.
+          </p>
+          <p className="mt-3 flex max-w-2xl items-start gap-2 text-sm text-slate-500">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-green-600" aria-hidden="true" />
+            Private by default: your resume is processed for the check only and is not stored on
+            Eplicant. It is sent to our AI provider to generate feedback.
+          </p>
+
+          {isLoading ? (
+            <p className="mt-10 flex items-center gap-2 text-slate-500">
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Checking your access…
+            </p>
+          ) : !me?.member ? (
+            <div className="mt-10 max-w-xl rounded-3xl border border-slate-200 bg-slate-50 p-7">
+              <Lock className="h-6 w-6 text-[#F17821]" aria-hidden="true" />
+              <h2 className="mt-3 text-xl font-bold">Members only</h2>
+              <p className="mt-2 text-slate-600">
+                Unlimited resume checks are included with every plan — including the $6 7-day
+                pass — alongside apply links and founder contacts.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link to="/pricing" className="inline-flex min-h-11 items-center rounded-full bg-[#F17821] px-6 py-2.5 font-semibold text-white hover:bg-orange-600">
+                  See pricing
+                </Link>
+                {!me && (
+                  <Link to="/login" className="inline-flex min-h-11 items-center rounded-full border border-slate-300 px-6 py-2.5 font-semibold hover:border-slate-500">
+                    Sign in
+                  </Link>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-10 grid gap-6 lg:grid-cols-2">
+              <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
+                <h2 className="font-bold">1. Your resume</h2>
+                <input ref={fileRef} type="file" accept=".pdf,.txt,application/pdf,text/plain"
+                  className="sr-only" aria-label="Upload resume PDF or text file"
+                  onChange={(e) => onFile(e.target.files?.[0])} />
+                <button type="button" onClick={() => fileRef.current?.click()}
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold hover:border-slate-500">
+                  <FileUp className="h-4 w-4" aria-hidden="true" />
+                  {fileName ? `Uploaded: ${fileName}` : "Upload PDF or .txt"}
+                </button>
+                <label className="mt-5 block text-sm font-medium" htmlFor="resume-text">
+                  …or paste your resume
+                </label>
+                <textarea id="resume-text" value={resume} onChange={(e) => setResume(e.target.value)}
+                  rows={14} placeholder="Paste your full resume text here"
+                  className="mt-2 w-full rounded-2xl border border-slate-300 bg-white p-4 text-base" />
+                <p className="mt-2 text-xs text-slate-500">{resume.trim().length} characters</p>
+              </div>
+
+              <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
+                <h2 className="font-bold">2. The job</h2>
+                <label className="mt-4 block text-sm font-medium" htmlFor="job-search">
+                  Pick a live Eplicant job
+                </label>
+                <div className="mt-2 flex gap-2">
+                  <input id="job-search" value={query} onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && searchJobs()}
+                    placeholder="Search title or company"
+                    className="min-h-11 flex-1 rounded-full border border-slate-300 bg-white px-4 text-base" />
+                  <button type="button" onClick={searchJobs}
+                    className="min-h-11 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold hover:border-slate-500">
+                    Search
+                  </button>
+                </div>
+                {hits.length > 0 && (
+                  <ul className="mt-3 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+                    {hits.map((h) => (
+                      <li key={h.slug}>
+                        <button type="button" onClick={() => pickJob(h)}
+                          className="min-h-11 w-full px-4 py-2.5 text-left text-sm hover:bg-orange-50">
+                          <span className="font-semibold">{h.title}</span> · {h.company}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {jobTitle && <p className="mt-3 text-sm font-medium text-orange-800">Checking against: {jobTitle}</p>}
+                <label className="mt-5 block text-sm font-medium" htmlFor="jd-text">
+                  …or paste any job description
+                </label>
+                <textarea id="jd-text" value={jd} onChange={(e) => setJd(e.target.value)}
+                  rows={11} placeholder="Paste the job description here"
+                  className="mt-2 w-full rounded-2xl border border-slate-300 bg-white p-4 text-base" />
+                <p className="mt-2 text-xs text-slate-500">{jd.trim().length} characters</p>
+              </div>
+
+              <div className="lg:col-span-2">
+                {error && <p role="alert" className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+                <button type="button" onClick={run} disabled={busy}
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#F17821] px-8 py-3 font-semibold text-white hover:bg-orange-600 disabled:opacity-60">
+                  {busy
+                    ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Checking…</>
+                    : <><Sparkles className="h-5 w-5" aria-hidden="true" /> Check my resume</>}
+                </button>
+                <span className="ml-3 text-sm text-slate-500">Unlimited — edit and re-run as often as you like.</span>
+              </div>
+
+              {result && (
+                <div className="rounded-3xl border border-slate-200 p-6 lg:col-span-2" aria-live="polite">
+                  <div className="flex flex-wrap items-center gap-5">
+                    <div className={`grid h-24 w-24 place-items-center rounded-full text-3xl font-extrabold ${
+                      result.score >= 75 ? "bg-green-100 text-green-800"
+                      : result.score >= 55 ? "bg-orange-100 text-orange-800"
+                      : "bg-red-100 text-red-800"}`}>
+                      {result.score}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-2xl font-bold">{result.verdict || "Your result"}</h2>
+                      <p className="mt-1 text-slate-600">{result.summary}</p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {result.source === "ai" ? "AI feedback" : "Keyword analysis"} · not stored
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 grid gap-6 md:grid-cols-2">
+                    <div>
+                      <h3 className="font-bold">Matched keywords</h3>
+                      <p className="mt-2 flex flex-wrap gap-1.5">
+                        {result.matched_keywords.length
+                          ? result.matched_keywords.map((k) => (
+                            <span key={k} className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-800">{k}</span>))
+                          : <span className="text-sm text-slate-500">None yet.</span>}
+                      </p>
+                      <h3 className="mt-5 font-bold">Missing keywords</h3>
+                      <p className="mt-2 flex flex-wrap gap-1.5">
+                        {result.missing_keywords.length
+                          ? result.missing_keywords.map((k) => (
+                            <span key={k} className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-800">{k}</span>))
+                          : <span className="text-sm text-slate-500">None — great coverage.</span>}
+                      </p>
+                    </div>
+                    <div>
+                      {!!result.strengths.length && <>
+                        <h3 className="font-bold">Strengths</h3>
+                        <ul className="mt-2 space-y-1.5 text-sm text-slate-700">
+                          {result.strengths.map((s) => (
+                            <li key={s} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" aria-hidden="true" />{s}</li>))}
+                        </ul>
+                      </>}
+                      {!!result.gaps.length && <>
+                        <h3 className="mt-5 font-bold">Gaps</h3>
+                        <ul className="mt-2 space-y-1.5 text-sm text-slate-700">
+                          {result.gaps.map((s) => (
+                            <li key={s} className="flex gap-2"><XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />{s}</li>))}
+                        </ul>
+                      </>}
+                    </div>
+                  </div>
+
+                  {!!result.fixes.length && <>
+                    <h3 className="mt-6 font-bold">Fix these first</h3>
+                    <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+                      {result.fixes.map((s) => <li key={s}>{s}</li>)}
+                    </ol>
+                  </>}
+
+                  {!!result.bullet_rewrites.length && <>
+                    <h3 className="mt-6 font-bold">Rewritten bullets</h3>
+                    <div className="mt-3 space-y-3">
+                      {result.bullet_rewrites.map((b, i) => (
+                        <div key={i} className="rounded-2xl bg-slate-50 p-4 text-sm">
+                          {b.before && <p className="text-slate-500 line-through">{b.before}</p>}
+                          <p className="mt-1 font-medium text-slate-900">{b.after}</p>
+                          {b.why && <p className="mt-1 text-slate-500">{b.why}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  </>}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+    </Layout>
+  );
+}

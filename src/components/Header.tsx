@@ -14,6 +14,7 @@ const NAV = [
   { to: "/pricing", label: "Pricing", end: false },
 ];
 const MOBILE_EXTRA = [
+  { to: "/resume-check", label: "AI resume check" },
   { to: "/faq", label: "FAQ" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },

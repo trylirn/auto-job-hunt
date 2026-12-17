@@ -26,6 +26,7 @@ import Pricing from "./pages/Pricing";
 import Login from "./pages/Login";
 import Sponsored from "./pages/Sponsored";
 import Account from "./pages/Account";
+import ResumeCheck from "./pages/ResumeCheck";
 
 import { PostHogPageview } from "./components/PostHogPageview";
 
@@ -77,6 +78,7 @@ const App = () => (
             <Route path="/company/:slug" element={<CompanyPage />} />
             <Route path="/faq" element={<Faq />} />
             <Route path="/pricing" element={<Pricing />} />
+            <Route path="/resume-check" element={<ResumeCheck />} />
             <Route path="/login" element={<Login />} />
             <Route path="/profile" element={<Account />} />
             <Route path="/account" element={<Account />} />

@@ -98,9 +98,18 @@ export const STATIC_ROUTES: StaticRoute[] = [
   },
   {
     path: "/pricing",
-    title: "Pricing — Apply Links and Founder Contacts",
+    title: "Pricing — Apply Links, Founder Contacts and Resume Checks",
     description:
-      "Searching Eplicant is free. Members get every apply link and founder contact, from a $6 7-day pass.",
+      "Searching Eplicant is free. Members get every apply link, founder contacts and unlimited AI resume checks, from a $6 7-day pass.",
+    indexable: true,
+    changefreq: "monthly",
+    priority: 0.7,
+  },
+  {
+    path: "/resume-check",
+    title: "AI Resume Check — Unlimited for Members",
+    description:
+      "Check your resume against any job description with AI: match score, missing keywords, gaps and rewritten bullets. Unlimited checks for Eplicant members.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.7,

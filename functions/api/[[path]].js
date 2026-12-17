@@ -5,6 +5,7 @@ import enrichment from '../_shared/company-enrichment.json';
 import { gateJob, gateFounders, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from '../_shared/membership.js';
 import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode } from '../_shared/google-auth.js';
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
+import { validateInput, aiCheck, heuristicCheck } from '../_shared/resume-check.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -176,6 +177,16 @@ async function handler({request,env,params}){
   if(!mem.can_unsubscribe)return J({ok:true,cancelled:false,manage_url:mem.manage_url,reason:mem.owner_access?'owner_access':mem.plan==='pass'?'pass_no_renew':'not_subscribed',current_period_end:mem.current_period_end});
   const out=await gumroadCancel(env,mem.gumroad_subscription_id);
   return J({ok:true,...out,current_period_end:mem.current_period_end,access_until_period_end:true})}
+ // Unlimited resume checks (members + owner). Privacy: resume/JD text
+ // is processed in-memory only, never written to D1/logs, no-store reply.
+ if(p==='resume-check'&&m==='POST'){const mem=await membership(request,env);
+  if(!mem.user)return J({error:'Sign in required'},401,{'Cache-Control':'no-store'});
+  if(!mem.member)return J({error:'Resume checks are a member feature',upgrade:'/pricing'},403,{'Cache-Control':'no-store'});
+  const v=validateInput(await request.json().catch(()=>({})));
+  if(v.error)return J({error:v.error},400,{'Cache-Control':'no-store'});
+  let result;try{result=await aiCheck(env,v.resume,v.jd,v.jobTitle)}
+  catch{result=heuristicCheck(v.resume,v.jd)}
+  return J({ok:true,unlimited:true,stored:false,...result},200,{'Cache-Control':'no-store'})}
  if(p==='membership/plans')return J({provider:'gumroad',enabled:gumroadEnabled(env),
   plans:Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,{usd:v.usd,days:v.days,checkout_url:gumroadCheckoutUrl(env,k)}])),
   sponsored_enabled:paystackEnabled(env),

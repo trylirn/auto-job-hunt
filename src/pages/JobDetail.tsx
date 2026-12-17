@@ -267,6 +267,13 @@ const JobDetail = () => {
                       ? <>Send your application to <a href={applyUrl!} className="font-medium text-primary underline underline-offset-2">{applyEmail}</a></>
                       : "Apply on the employer's site"}
                   </p>
+                  <p className="mt-2 text-center text-xs sm:text-right">
+                    <a href={`/resume-check?job=${encodeURIComponent(job.slug || job.id)}`}
+                      className="font-medium text-primary underline underline-offset-2">
+                      Check my resume against this job
+                    </a>
+                    <span className="text-muted-foreground"> · unlimited for members</span>
+                  </p>
                   {deadline && (
                     <p className={`mt-1 text-center text-xs sm:text-right ${deadline.urgent ? "font-semibold text-orange-700" : "text-muted-foreground"}`}>
                       {deadline.label}

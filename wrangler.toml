@@ -29,3 +29,7 @@ CLERK_PUBLISHABLE_KEY="pk_live_Y2xlcmsuZXBsaWNhbnQuY29tJA"
 
 # Permanent owner whitelist (full access, no subscription):
 OWNER_ACCESS_EMAILS="nokunato@gmail.com"
+
+# AI resume checks: set DEEPSEEK_API_KEY as a Pages secret (never here).
+# Without it, checks fall back to keyword analysis. Optional model override:
+# DEEPSEEK_MODEL="deepseek-chat"

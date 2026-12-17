@@ -147,6 +147,13 @@ https://nokunato.gumroad.com/l/eplicant-7-day-pass
 wrangler.toml). Its sale ping grants 7 days via the same
 /api/gumroad/ping endpoint.
 
+Unlimited AI resume checks (`/resume-check`, members + owner only)
+use DeepSeek: set Pages secret `DEEPSEEK_API_KEY` (optional
+`DEEPSEEK_MODEL`, default `deepseek-chat`). Without the key — or if
+DeepSeek errors — checks fall back to built-in keyword analysis, so
+the feature works either way. Resume/JD text is processed in memory
+only and never stored.
+
 Sponsored listings ($45/30 days, no login) remain **Paystack** and
 publish a top card after payment. Set Pages secret
 `PAYSTACK_SECRET_KEY`. Currency: `PAYSTACK_CURRENCY=USD` only if the

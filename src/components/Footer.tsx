@@ -15,6 +15,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/newsletter", label: "Newsletter" },
     { to: "/blog", label: "Blog" },
     { to: "/tools", label: "Salary tools" },
+    { to: "/resume-check", label: "AI resume check" },
     { to: "/faq", label: "FAQ" },
     { to: "/pricing", label: "Pricing" },
   ]},
