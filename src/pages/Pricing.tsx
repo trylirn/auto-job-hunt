@@ -1,9 +1,20 @@
-import { Link } from "react-router-dom";
-import { Lock } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, Loader2, Lock } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { buildMeta } from "@/lib/seo";
-import { useMe, usePlans } from "@/hooks/useMembership";
+import { useMe, usePlans, type Me } from "@/hooks/useMembership";
+import { api } from "@/lib/api";
+import {
+  isGumroadOrderComplete,
+  loadGumroadScript,
+  membershipActivated,
+  overlayCheckoutUrl,
+  PAID_RETURN_PATH,
+  type MembershipSnapshot,
+} from "@/lib/gumroad";
 
 const PLANS = [
   { key: "pass", label: "7-day pass", price: "$6", per: "one-time", blurb: "Full access for 7 days. No auto-renew — when it ends, subscribe monthly or buy another $6 pass.", cta: "Get the 7-day pass", note: "One-time payment in USD via Gumroad. Does not renew." },
@@ -18,23 +29,119 @@ export const LockCta = ({ what = "apply link" }: { what?: string }) => (
   </Link>
 );
 
+// Gumroad has no post-purchase redirect back to us, so after a checkout
+// click we poll /api/auth/me until the Gumroad ping grants membership,
+// then land the buyer on /pricing?paid=1. The pending checkout survives
+// a full-page trip to Gumroad via sessionStorage, and the receipt's
+// return link (/pricing?paid=1) starts the same polling on arrival.
+const PENDING_KEY = "eplicant-gumroad-checkout";
+const POLL_MS = 4000;
+const POLL_TIMEOUT_MS = 15 * 60 * 1000;
+
+interface PendingCheckout extends MembershipSnapshot { at: number; plan: string }
+
+const readPending = (): PendingCheckout | null => {
+  try {
+    const raw = sessionStorage.getItem(PENDING_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as PendingCheckout;
+    return Date.now() - p.at < POLL_TIMEOUT_MS ? p : null;
+  } catch { return null; }
+};
+
 const Pricing = () => {
   const { data: me } = useMe();
   const { data } = usePlans();
-  // Membership checkout is on Gumroad (USD). Prefill the signed-in email
-  // so the ping grants membership to this account.
-  const checkoutUrl = (plan: string) => {
-    const base = data?.plans?.[plan]?.checkout_url;
-    if (!base) return null;
-    const u = new URL(base);
-    if (me?.email) u.searchParams.set("email", me.email);
-    return u.toString();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const paidReturn = searchParams.get("paid") === "1";
+  const [pending, setPending] = useState<PendingCheckout | null>(() => readPending());
+  const [timedOut, setTimedOut] = useState(false);
+  const doneRef = useRef(false);
+
+  // Overlay checkout: gumroad.js turns plain Gumroad product links into
+  // an in-page modal. Loaded only on this page.
+  useEffect(() => { loadGumroadScript(); }, []);
+
+  const startCheckout = (plan: string) => {
+    if (!me) return;
+    const p: PendingCheckout = {
+      at: Date.now(), plan,
+      member: !!me.member, current_period_end: me.current_period_end ?? null,
+    };
+    try { sessionStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch { /* private mode */ }
+    doneRef.current = false;
+    setTimedOut(false);
+    setPending(p);
   };
+
+  // Success polling: runs while a checkout is pending or the buyer has
+  // just returned via /pricing?paid=1, until membership activates.
+  useEffect(() => {
+    if (!pending && !paidReturn) return;
+    if (doneRef.current) return;
+    const baseline: MembershipSnapshot | null = pending
+      ?? { member: false, current_period_end: null };
+    let stopped = false;
+
+    const succeed = () => {
+      if (doneRef.current) return;
+      doneRef.current = true;
+      try { sessionStorage.removeItem(PENDING_KEY); } catch { /* ignore */ }
+      setPending(null);
+      queryClient.invalidateQueries({ queryKey: ["me"] });
+      if (!paidReturn) navigate(PAID_RETURN_PATH, { replace: true });
+    };
+
+    const check = async () => {
+      try {
+        const fresh = await api<Me>("/api/auth/me");
+        if (!stopped && membershipActivated(baseline, fresh)) {
+          queryClient.setQueryData(["me"], fresh);
+          succeed();
+        }
+      } catch { /* signed out or transient — keep polling until timeout */ }
+    };
+
+    check();
+    const interval = window.setInterval(check, POLL_MS);
+    const onVisible = () => { if (document.visibilityState === "visible") check(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    // Defensive: older Gumroad overlays posted gumroad_order_complete to
+    // the parent page. Current gumroad.js does not, but if it ever does,
+    // check immediately instead of waiting for the next poll tick.
+    const onMessage = (e: MessageEvent) => {
+      if (isGumroadOrderComplete(e.origin, e.data)) check();
+    };
+    window.addEventListener("message", onMessage);
+    const timeout = window.setTimeout(() => {
+      if (!doneRef.current) setTimedOut(true);
+    }, POLL_TIMEOUT_MS);
+
+    return () => {
+      stopped = true;
+      window.clearInterval(interval);
+      window.clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+      window.removeEventListener("message", onMessage);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, paidReturn]);
+
+  // Overlay URL (no wanted=true) with the signed-in email prefilled so
+  // the ping grants membership to this account.
+  const checkoutUrl = (plan: string) =>
+    overlayCheckoutUrl(data?.plans?.[plan]?.checkout_url, me?.email);
+
   const meta = buildMeta({
     title: "Pricing — Apply Links and Founder Contacts",
     description: "Searching Eplicant is free. Members get every apply link and founder contact, from a $6 7-day pass.",
     path: "/pricing",
   });
+  const confirming = (pending || paidReturn) && !me?.member && !timedOut;
   return (
     <Layout>
       <Seo {...meta} />
@@ -47,7 +154,24 @@ const Pricing = () => {
           <p className="mt-5 max-w-xl text-lg text-slate-600">
             Browse and search Eplicant free. Membership opens the direct application link on every listing and shows founder email and LinkedIn details on company pages.
           </p>
-          {me?.member && (
+          {paidReturn && me?.member && (
+            <p className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status">
+              <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+              Payment confirmed — you're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""}. Apply links and founder contacts are unlocked.
+            </p>
+          )}
+          {confirming && (
+            <p className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange-800" role="status">
+              <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden="true" />
+              Confirming your payment with Gumroad — this page updates automatically once your membership activates. Keep this tab open.
+            </p>
+          )}
+          {timedOut && !me?.member && (
+            <p className="mt-5 max-w-xl rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange-800" role="status">
+              Still confirming. If you paid with a different email than your Eplicant account, sign in with that email — membership is granted to the checkout email. Otherwise refresh this page in a minute.
+            </p>
+          )}
+          {me?.member && !paidReturn && (
             <p className="mt-5 inline-block rounded-full bg-orange-50 px-4 py-2 text-sm text-orange-800">
               You're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — apply links and founder contacts are unlocked.
             </p>
@@ -66,10 +190,18 @@ const Pricing = () => {
                     <span className="ml-2 text-slate-600">{p.per}</span></p>
                   <p className="mt-4 flex-1 text-slate-600">{p.blurb}</p>
                   {enabled ? (
-                    <a href={me ? checkoutUrl(p.key) || "/login" : "/login"}
-                      className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-slate-300 hover:border-slate-500"}`}>
-                      {p.cta}
-                    </a>
+                    me ? (
+                      <a href={checkoutUrl(p.key) || "/login"}
+                        onClick={() => startCheckout(p.key)}
+                        className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-slate-300 hover:border-slate-500"}`}>
+                        {p.cta}
+                      </a>
+                    ) : (
+                      <Link to="/login"
+                        className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-slate-300 hover:border-slate-500"}`}>
+                        {p.cta}
+                      </Link>
+                    )
                   ) : (
                     <span className="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-dashed border-slate-300 bg-slate-100 px-6 py-3 font-semibold text-slate-500 cursor-not-allowed" aria-disabled="true">
                       Checkout not open yet
@@ -83,7 +215,7 @@ const Pricing = () => {
           <p className="mt-8 text-sm text-slate-500">
             {!me
               ? <>Use the same email at checkout and on Eplicant — <Link className="underline" to="/login">sign in or create an account</Link> first so your membership unlocks instantly.</>
-              : "Checkout is handled by Gumroad in USD. Your membership activates on this account as soon as payment confirms."}
+              : "Checkout opens here via Gumroad in USD. Your membership activates on this account as soon as payment confirms, and this page brings you back automatically."}
           </p>
         </div>
       </section>
