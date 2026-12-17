@@ -15,7 +15,10 @@ export const SPONSORED = { days: 30, usd: 45 };
 
 const stripLinks = (html) =>
   typeof html === "string"
-    ? html.replace(/<a\s[^>]*href=["'](?:https?:|mailto:)[^"']*["'][^>]*>/gi, "<a>")
+    ? html
+        .replace(/<a\s[^>]*href=["'](?:https?:|mailto:)[^"']*["'][^>]*>/gi, "<a>")
+        .replace(/\[([^\]]+)\]\((?:https?:\/\/|mailto:)[^)\s]+\)/g, "$1")
+        .replace(/\b(?:https?:\/\/|www\.)[^\s<]+/gi, "")
     : html;
 
 /** Remove members-only fields from a job for non-members. */

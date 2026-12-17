@@ -169,9 +169,14 @@ function htmlToText(input) {
   let s = decodeEntities(String(input));
   s = s
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
+    // Preserve structure for the renderer: headings as markdown, list
+    // items as single "• item" lines (never a lone bullet paragraph).
+    .replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi, "\n\n## $1\n\n")
+    .replace(/<li[^>]*>\s*(?:<p[^>]*>)?/gi, "\n\u2022 ")
+    .replace(/<\/p>\s*<\/li>/gi, "")
+    .replace(/<p[^>]*>\s*[\u2022\u00b7]\s*<\/p>/gi, "\n\u2022 ")
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|section|article|h[1-6]|tr|ul|ol|blockquote)>/gi, "\n\n")
-    .replace(/<li[^>]*>/gi, "\n\u2022 ")
+    .replace(/<\/(p|div|section|article|tr|ul|ol|blockquote)>/gi, "\n\n")
     .replace(/<\/(td|th)>/gi, " ")
     .replace(/<[^>]+>/g, " ");
   s = decodeEntities(s);

@@ -987,7 +987,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
     const live = job;
     const primary = await getPrimaryJob(env, live);
     const canonicalPath = jobPath(primary ?? live);
-    const descriptionHtml = sanitizeHtml(live.clean_description || live.description).replace(/<a\s[^>]*href=["'](?:https?:|mailto:)[^"']*["'][^>]*>/gi,"<a>"); // apply links members-only
+    const descriptionHtml = sanitizeHtml(live.clean_description || live.description, { stripLinks: true }); // apply links members-only
     const meta = {
       title: jobTitleTag(live),
       description: jobMetaDescription(live),
