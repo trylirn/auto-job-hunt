@@ -26,3 +26,6 @@ GOOGLE_CLIENT_ID="90668224573-d8uja94rqsioqg8unm198ts6p868n9ok.apps.googleuserco
 # auth is the fallback until then). Publishable key is public; set
 # CLERK_SECRET_KEY as a Pages secret (never here). Empty = disabled.
 CLERK_PUBLISHABLE_KEY="pk_live_Y2xlcmsuZXBsaWNhbnQuY29tJA"
+
+# Permanent owner whitelist (full access, no subscription):
+OWNER_ACCESS_EMAILS="nokunato@gmail.com"

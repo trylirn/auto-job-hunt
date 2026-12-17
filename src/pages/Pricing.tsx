@@ -173,7 +173,9 @@ const Pricing = () => {
           )}
           {me?.member && !paidReturn && (
             <p className="mt-5 inline-block rounded-full bg-orange-50 px-4 py-2 text-sm text-orange-800">
-              You're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — apply links and founder contacts are unlocked.
+              {me.owner_access
+                ? "Owner access — permanent full access, no subscription needed. Checkout below still works for testing payments."
+                : <>You're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — apply links and founder contacts are unlocked.</>}
             </p>
           )}
           <div className="mt-10 grid max-w-5xl gap-5 md:grid-cols-3">

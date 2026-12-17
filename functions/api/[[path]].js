@@ -2,7 +2,7 @@ import { COUNTRY_HUBS } from '../_shared/seo-data.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
 import enrichment from '../_shared/company-enrichment.json';
-import { gateJob, gateFounders, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl } from '../_shared/membership.js';
+import { gateJob, gateFounders, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from '../_shared/membership.js';
 import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode } from '../_shared/google-auth.js';
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
@@ -64,9 +64,10 @@ function ensureMembershipSchema(env){
  })().catch(e=>{schemaReady=null;throw e});
  return schemaReady}
 
-async function membership(req,env){const u=await user(req,env);if(!u)return{user:null,member:false};
+async function membership(req,env){const u=await user(req,env);if(!u)return{user:null,member:false,owner_access:false};
+ if(isOwnerAccess(u.email,env))return{user:u,...ownerAccessSummary(env),gumroad_subscription_id:null};
  try{await ensureMembershipSchema(env);const r=await env.DB.prepare("SELECT * FROM memberships WHERE (user_id=? OR email=?) ORDER BY current_period_end DESC").bind(u.id,u.email).first();
- return{user:u,...membershipSummary(r,env),gumroad_subscription_id:r?.gumroad_subscription_id||null}}catch{return{user:u,member:false,manage_url:gumroadManageUrl(env)}}}
+ return{user:u,...membershipSummary(r,env),gumroad_subscription_id:r?.gumroad_subscription_id||null}}catch{return{user:u,member:false,owner_access:false,manage_url:gumroadManageUrl(env)}}}
 async function session(env,uid){const t=crypto.randomUUID()+crypto.randomUUID();await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+30 days'))").bind(await sha(t),uid).run();return `eplicant_session=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`}
 // D1 failure (e.g. rows-read quota exhausted) -> serve the static
 // snapshot for public reads instead of a 500. Never edge-cached (below).
@@ -170,9 +171,9 @@ async function handler({request,env,params}){
    headers.append('Set-Cookie','eplicant_oauth=; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
    return new Response(null,{status:302,headers});
   }catch{return fail()}}
- if(p==='auth/me'){const mem=await membership(request,env);return mem.user?J({...mem.user,member:mem.member,plan:mem.plan,status:mem.status,current_period_end:mem.current_period_end,auto_renews:mem.auto_renews,can_unsubscribe:mem.can_unsubscribe,manage_url:mem.manage_url}):J({error:'Not signed in'},401)}
+ if(p==='auth/me'){const mem=await membership(request,env);return mem.user?J({...mem.user,member:mem.member,owner_access:!!mem.owner_access,plan:mem.plan,status:mem.status,current_period_end:mem.current_period_end,auto_renews:mem.auto_renews,can_unsubscribe:mem.can_unsubscribe,manage_url:mem.manage_url}):J({error:'Not signed in'},401)}
  if(p==='membership/cancel'&&m==='POST'){const mem=await membership(request,env);if(!mem.user)return J({error:'Sign in required'},401);
-  if(!mem.can_unsubscribe)return J({ok:true,cancelled:false,manage_url:mem.manage_url,reason:mem.plan==='pass'?'pass_no_renew':'not_subscribed',current_period_end:mem.current_period_end});
+  if(!mem.can_unsubscribe)return J({ok:true,cancelled:false,manage_url:mem.manage_url,reason:mem.owner_access?'owner_access':mem.plan==='pass'?'pass_no_renew':'not_subscribed',current_period_end:mem.current_period_end});
   const out=await gumroadCancel(env,mem.gumroad_subscription_id);
   return J({ok:true,...out,current_period_end:mem.current_period_end,access_until_period_end:true})}
  if(p==='membership/plans')return J({provider:'gumroad',enabled:gumroadEnabled(env),

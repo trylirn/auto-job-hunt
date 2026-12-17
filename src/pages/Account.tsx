@@ -5,7 +5,7 @@ import { Seo } from "@/components/Seo";
 import { useMe } from "@/hooks/useMembership";
 import { api } from "@/lib/api";
 
-const LABEL: Record<string, string> = { pass: "7-day pass", month: "Monthly membership", quarter: "3-month membership" };
+const LABEL: Record<string, string> = { owner: "Owner access", pass: "7-day pass", month: "Monthly membership", quarter: "3-month membership" };
 
 const Account = () => {
   const { data: me, isLoading } = useMe();
@@ -39,7 +39,9 @@ const Account = () => {
               <>
                 <h2 className="mt-2 text-xl font-bold">{LABEL[me.plan || ""] || "Membership"} — active</h2>
                 <p className="mt-2 text-slate-600">
-                  {me.plan === "pass"
+                  {me.owner_access
+                    ? <>Permanent full access — apply links and founder contacts are unlocked. No subscription applies to this account, and there is nothing to unsubscribe from.</>
+                    : me.plan === "pass"
                     ? <>Your pass runs until <strong>{expiry}</strong>. It does not auto-renew — subscribe monthly or buy another $6 pass when it ends.</>
                     : <>Full access until <strong>{expiry}</strong>, then it renews automatically unless you unsubscribe. If you unsubscribe, you keep access until {expiry} — no refund for the current period.</>}
                 </p>

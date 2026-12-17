@@ -13,6 +13,21 @@ export const PLANS = {
 };
 export const SPONSORED = { days: 30, usd: 45 };
 
+/** Permanent owner whitelist: full member access, no subscription.
+ * Override/extend via OWNER_ACCESS_EMAILS (comma-separated) in env. */
+export const OWNER_ACCESS_EMAILS = ["nokunato@gmail.com"];
+export function isOwnerAccess(email, env = {}) {
+  const configured = String(env.OWNER_ACCESS_EMAILS || "")
+    .split(/[\s,;]+/).map((v) => v.trim().toLowerCase()).filter(Boolean);
+  const allowed = configured.length ? configured : OWNER_ACCESS_EMAILS;
+  return allowed.includes(String(email || "").trim().toLowerCase());
+}
+export function ownerAccessSummary(env = {}) {
+  return { member: true, owner_access: true, plan: "owner", status: "owner",
+    current_period_end: null, auto_renews: false, can_unsubscribe: false,
+    manage_url: gumroadManageUrl(env) };
+}
+
 const stripLinks = (html) =>
   typeof html === "string"
     ? html
@@ -105,7 +120,7 @@ export function membershipSummary(row, env = {}, now = Date.now()) {
   const end = row?.current_period_end ? Date.parse(String(row.current_period_end).replace(' ','T').replace(/Z$/,'')+'Z') : NaN;
   const active = !!row && row.status === 'active' && end > now;
   const plan = row?.plan || null;
-  return { member: active, plan, status: !row ? 'none' : active ? 'active' : (row.status==='active'?'expired':row.status),
+  return { member: active, owner_access: false, plan, status: !row ? 'none' : active ? 'active' : (row.status==='active'?'expired':row.status),
     current_period_end: row?.current_period_end || null,
     auto_renews: active && !!plan && !PLANS[plan]?.one_time,
     can_unsubscribe: active && !!plan && !PLANS[plan]?.one_time,

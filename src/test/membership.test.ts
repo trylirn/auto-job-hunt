@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS shared module
-import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadPlan, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl } from "../../functions/_shared/membership.js";
+import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadPlan, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from "../../functions/_shared/membership.js";
 
 describe("membership gating", () => {
   it("strips apply links for non-members, keeps for members", () => {
@@ -100,6 +100,32 @@ describe("membership gating", () => {
       { ...env, GUMROAD_PASS_PRODUCT_ID: "ykfcvy" })).toMatchObject({ action: "grant", plan: "month" });
     expect(gumroadEvent({ ...sale, product_id: "other" }, filtered))
       .toMatchObject({ action: "ignore", reason: "other_product" });
+  });
+});
+
+describe("owner whitelist", () => {
+  it("nokunato@gmail.com gets permanent member access, others do not", () => {
+    expect(isOwnerAccess("nokunato@gmail.com")).toBe(true);
+    expect(isOwnerAccess("  Nokunato@Gmail.com ")).toBe(true);
+    expect(isOwnerAccess("someone@gmail.com")).toBe(false);
+    expect(isOwnerAccess("")).toBe(false);
+    expect(isOwnerAccess(null)).toBe(false);
+    // Env override replaces the default list.
+    expect(isOwnerAccess("owner@co.com", { OWNER_ACCESS_EMAILS: "owner@co.com, other@co.com" })).toBe(true);
+    expect(isOwnerAccess("nokunato@gmail.com", { OWNER_ACCESS_EMAILS: "owner@co.com" })).toBe(false);
+  });
+  it("owner summary is member with no expiry, renewal or unsubscribe", () => {
+    const o = ownerAccessSummary();
+    expect(o).toMatchObject({ member: true, owner_access: true, plan: "owner", status: "owner",
+      current_period_end: null, auto_renews: false, can_unsubscribe: false });
+    // Gating treats owner as member: apply link + founder contacts visible.
+    const job = { apply_url: "https://a.co/apply", url: "https://a.co", external_id: "1", description: "x", clean_description: null };
+    expect(gateJob(job, o.member).apply_url).toBe("https://a.co/apply");
+    expect(gateJob(job, o.member).members_only).toBe(false);
+    const f = [{ name: "Ada", email: "ada@co.com", linkedin_url: "https://linkedin.com/in/ada" }];
+    expect(gateFounders(f, o.member)[0].email).toBe("ada@co.com");
+    expect(gateFounders(f, o.member)[0].linkedin_url).toContain("linkedin.com");
+    expect(membershipSummary(null).owner_access).toBe(false);
   });
 });
 
