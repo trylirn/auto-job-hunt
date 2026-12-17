@@ -12,6 +12,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/jobs/in/usa-global", label: "Worldwide remote jobs" },
   ]},
   { title: "Job seekers", links: [
+    { to: "/newsletter", label: "Newsletter" },
     { to: "/blog", label: "Blog" },
     { to: "/tools", label: "Salary tools" },
     { to: "/faq", label: "FAQ" },

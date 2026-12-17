@@ -4,15 +4,14 @@ import { describe, expect, it } from "vitest";
 import { Footer } from "@/components/Footer";
 
 describe("Footer", () => {
-  it("hides the newsletter link and slides the featured-on badges", () => {
+  it("shows the newsletter link and slides the featured-on badges", () => {
     const { container } = render(
       <MemoryRouter>
         <Footer />
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole("link", { name: "Newsletter" })).not.toBeInTheDocument();
-    expect(container.querySelector('a[href="/newsletter"]')).toBeNull();
+    expect(screen.getByRole("link", { name: "Newsletter" })).toHaveAttribute("href", "/newsletter");
 
     const marquee = container.querySelector(".featured-marquee");
     expect(marquee).not.toBeNull();

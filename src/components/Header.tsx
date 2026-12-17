@@ -14,7 +14,6 @@ const NAV = [
   { to: "/pricing", label: "Pricing", end: false },
 ];
 const MOBILE_EXTRA = [
-  { to: "/newsletter", label: "Newsletter" },
   { to: "/faq", label: "FAQ" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },
@@ -88,11 +87,6 @@ export function Header() {
           </nav>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <NavLink to="/newsletter"
-            className={({ isActive }) => cn("hidden min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors hover:bg-muted/70 lg:inline-flex",
-              isActive ? "text-ink" : "text-muted-foreground hover:text-ink")}>
-            Newsletter
-          </NavLink>
           <Button asChild className="hidden h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold sm:inline-flex sm:px-[18px] sm:text-[15px]">
             <Link to="/submit">Post a job</Link>
           </Button>

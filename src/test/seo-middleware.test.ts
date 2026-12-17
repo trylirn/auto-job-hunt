@@ -33,10 +33,10 @@ describe("expired jobs", () => {
 });
 
 describe("server-rendered footer", () => {
-  it("hides the newsletter link and slides featured-on badges", () => {
+  it("shows the newsletter link and slides featured-on badges", () => {
     const html = pageShell("<p>Body</p>");
     const footer = html.slice(html.indexOf("<footer"));
-    expect(footer).not.toContain('href="/newsletter"');
+    expect(footer).toContain('href="/newsletter">Newsletter</a>');
     expect(footer).toContain('class="featured-marquee"');
     expect(footer).toContain("featured-marquee-track");
     expect(footer).toContain("animation-play-state:paused");
