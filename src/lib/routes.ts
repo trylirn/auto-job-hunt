@@ -97,15 +97,6 @@ export const STATIC_ROUTES: StaticRoute[] = [
     priority: 0.6,
   },
   {
-    path: "/advertise",
-    title: "Advertise a Remote Job",
-    description:
-      "Reach remote job seekers who filter by eligibility first. Posting a fully remote role on Eplicant is free — state where candidates may live and applications go straight to you.",
-    indexable: true,
-    changefreq: "monthly",
-    priority: 0.6,
-  },
-  {
     path: "/about",
     title: "About",
     description:

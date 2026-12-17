@@ -401,7 +401,7 @@ ${main}
 <nav aria-label="Remote jobs by type"><strong>Remote jobs by type:</strong> ${REMOTE_CATEGORIES.map((c) => `<a href="/remote-jobs/${c.slug}">${esc(c.name)}</a>`).join(" · ")}</nav>
 <nav aria-label="Remote jobs by country"><strong>By country:</strong> ${topHubs.map((h) => `<a href="/jobs/in/${h.slug}">${esc(h.name)}</a>`).join(" · ")}</nav>
 <nav aria-label="Guides"><strong>Guides:</strong> ${GUIDES.map((g) => `<a href="/guides/${g.slug}">${esc(g.title)}</a>`).join(" · ")}</nav>
-<nav aria-label="Company"><a href="/about">About</a> · <a href="/companies">Companies</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/newsletter">Newsletter</a> · <a href="/submit">Post a remote job</a> · <a href="/advertise">Advertise</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></nav>
+<nav aria-label="Company"><a href="/about">About</a> · <a href="/companies">Companies</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/newsletter">Newsletter</a> · <a href="/submit">Post a remote job</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></nav>
 <div class="featured-badges" style="margin-top:18px"><p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Featured on</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a href="https://twelve.tools" rel="dofollow"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" height="40" loading="lazy" style="height:40px;width:auto"></a><a href="https://saaslineup.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://saaslineup.com/badge/eplicant.svg" alt="Featured on SaaS Lineup" height="40" loading="lazy" style="height:40px;width:auto"></a><a href="https://thedevtoolsdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://thedevtoolsdir.com/badge/eplicant.svg" alt="Featured on The Dev Tools Dir" height="40" loading="lazy" style="height:40px;width:auto"></a><a href="https://themicrosaasdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://themicrosaasdir.com/badge/eplicant.svg" alt="Featured on The Micro SaaS Dir" height="40" loading="lazy" style="height:40px;width:auto"></a><a href="https://tooldirs.com" rel="dofollow"><img src="https://tooldirs.com/badge/badge_dark.svg" alt="Featured on ToolDirs" height="40" loading="lazy" style="height:40px;width:auto"></a><a href="https://saascubes.com" rel="dofollow"><img src="https://saascubes.com/images/badges/badge-light.png" alt="Featured on SaaS Cubes" height="40" loading="lazy" style="height:40px;width:auto"></a></div></div>
 <p>© ${new Date().getUTCFullYear()} ${SITE_NAME}</p>
 </footer>
@@ -1050,7 +1050,6 @@ ${jobList(similar)}
     const extra = {
       "/about": sectionsHtml(PAGE_CONTENT.ABOUT_SECTIONS),
       "/submit": sectionsHtml(PAGE_CONTENT.SUBMIT_GUIDE),
-      "/advertise": sectionsHtml(PAGE_CONTENT.ADVERTISE_SECTIONS),
       "/newsletter": sectionsHtml(PAGE_CONTENT.NEWSLETTER_GUIDE),
       "/tools": sectionsHtml(PAGE_CONTENT.TOOLS_GUIDE),
       "/contact": `<p>Questions about a listing, partnerships, or posting a role? Get in touch with the Eplicant team.</p>
@@ -1367,7 +1366,6 @@ async function llmsResponse(env, head) {
     `- [Newsletter](${SITE_URL}/newsletter): Weekly curated digest of new remote jobs.`,
     `- [About](${SITE_URL}/about): Our mission, what we do, and who we serve.`,
     `- [Submit](${SITE_URL}/submit): Post a job for free — no account required.`,
-    `- [Advertise](${SITE_URL}/advertise): Reach remote job seekers who filter by eligibility first; posting is free.`,
     `- [Contact](${SITE_URL}/contact): Get in touch with the Eplicant team.`,
     "",
     "## Remote jobs by type",

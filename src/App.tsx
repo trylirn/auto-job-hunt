@@ -10,7 +10,6 @@ import Newsletter from "./pages/Newsletter";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import About from "./pages/About";
-import Advertise from "./pages/Advertise";
 import Contact from "./pages/Contact";
 import Submit from "./pages/Submit";
 import NotFound from "./pages/NotFound";
@@ -57,7 +56,7 @@ const App = () => (
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/submit" element={<Submit />} />
-            <Route path="/advertise" element={<Advertise />} />
+            <Route path="/advertise" element={<Navigate to="/" replace />} />
             <Route path="/jobs/in" element={<JobsIndex />} />
             <Route path="/tools" element={<Tools />} />
             <Route path="/blog" element={<Blog />} />
