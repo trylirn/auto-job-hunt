@@ -100,7 +100,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/pricing",
     title: "Pricing — Apply Links and Founder Contacts",
     description:
-      "Searching Eplicant is free. Members get every apply link and founder contact, from $6 a week.",
+      "Searching Eplicant is free. Members get every apply link and founder contact, from $20 a month.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.7,

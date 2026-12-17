@@ -19,9 +19,9 @@ describe("membership gating", () => {
   it("charges USD only when enabled, else NGN via rate or override", () => {
     expect(paystackCharge({ PAYSTACK_CURRENCY: "USD" }, "month")).toEqual({ currency: "USD", amount: 2000 });
     expect(paystackCharge({ PAYSTACK_CURRENCY: "USD" }, "sponsored")).toEqual({ currency: "USD", amount: 4500 });
-    expect(paystackCharge({}, "week")).toBeNull();
-    expect(paystackCharge({ PAYSTACK_USD_NGN_RATE: "1500" }, "week")).toEqual({ currency: "NGN", amount: 900000 });
-    expect(paystackCharge({ PAYSTACK_PRICE_WEEK_NGN: "9500" }, "week")).toEqual({ currency: "NGN", amount: 950000 });
+    expect(paystackCharge({}, "month")).toBeNull();
+    expect(paystackCharge({ PAYSTACK_USD_NGN_RATE: "1500" }, "month")).toEqual({ currency: "NGN", amount: 3000000 });
+    expect(paystackCharge({ PAYSTACK_PRICE_MONTH_NGN: "31000" }, "month")).toEqual({ currency: "NGN", amount: 3100000 });
   });
   it("grants membership and sponsored from successful charges only", () => {
     const g = paystackGrant({ status: "success", reference: "epl_1", amount: 2000, currency: "USD",
@@ -43,20 +43,25 @@ describe("membership gating", () => {
     expect(await verifyPaystackSignature(secret, "", body)).toBe(false);
   });
   it("builds Gumroad checkout links with variant and email prefill", () => {
-    const env = { GUMROAD_PRODUCT_URL: "https://eplicant.gumroad.com/l/membership", GUMROAD_SELLER_ID: "seller1" };
+    const env = { GUMROAD_PRODUCT_URL: "https://nokunato.gumroad.com/l/eplicant", GUMROAD_SELLER_ID: "seller1" };
     expect(gumroadEnabled(env)).toBe(true);
     expect(gumroadEnabled({ GUMROAD_PRODUCT_URL: env.GUMROAD_PRODUCT_URL })).toBe(false);
     const u = new URL(gumroadCheckoutUrl(env, "month", "a@b.com"));
     expect(u.searchParams.get("wanted")).toBe("true");
-    expect(u.searchParams.get("variant")).toBe("1 month");
+    expect(u.searchParams.get("variant")).toBe("Member");
+    expect(u.searchParams.get("monthly")).toBe("true");
+    const q = new URL(gumroadCheckoutUrl(env, "quarter"));
+    expect(q.searchParams.get("variant")).toBe("Member");
+    expect(q.searchParams.get("quarterly")).toBe("true");
     expect(u.searchParams.get("email")).toBe("a@b.com");
-    expect(gumroadCheckoutUrl({}, "week")).toBeNull();
+    expect(gumroadCheckoutUrl(env, "week")).toBeNull();
   });
   it("parses form pings and infers plan from variant, then price", () => {
-    const d = parseGumroadPing("seller_id=s1&email=A%40B.com&price=2000&variants%5BTier%5D=3+months&resource_name=sale&sale_id=abc", "application/x-www-form-urlencoded");
-    expect(d.variants.Tier).toBe("3 months");
-    expect(gumroadPlan(d)).toBe("quarter"); // variant beats price
-    expect(gumroadPlan({ price: "600" })).toBe("week");
+    const d = parseGumroadPing("seller_id=s1&email=A%40B.com&price=2000&variants%5BTier%5D=Member&resource_name=sale&sale_id=abc", "application/x-www-form-urlencoded");
+    expect(d.variants.Tier).toBe("Member");
+    expect(gumroadPlan(d)).toBe("month"); // Member tier: price decides
+    expect(gumroadPlan({ price: "600" })).toBeNull(); // no weekly plan
+    expect(gumroadPlan({ variants: { Tier: "Member" }, recurrence: "quarterly" })).toBe("quarter");
     expect(gumroadPlan({ price: 4000 })).toBe("quarter");
     expect(gumroadPlan({ recurrence: "monthly" })).toBe("month");
     expect(gumroadPlan({ price: "123" })).toBeNull();

@@ -122,21 +122,23 @@ public key file in `public/`, and ReliefWeb/legacy aggregators are retired.
 
 ## Payments (Gumroad membership + Paystack sponsored)
 
-Membership ($6/week, $20/month, $40/3 months) gates apply links +
-founder contacts and is sold on **Gumroad** so checkout shows USD.
-Create one Gumroad product with tiers/variants named `1 week`,
-`1 month`, `3 months` at those prices, then set Pages env vars:
-`GUMROAD_PRODUCT_URL` (product link) and `GUMROAD_SELLER_ID`
-(verified on every ping). Optional: per-plan
-`GUMROAD_PRODUCT_URL_WEEK/MONTH/QUARTER`, tier-name overrides
-`GUMROAD_VARIANT_WEEK/MONTH/QUARTER`, `GUMROAD_PRODUCT_ID` filter,
-and `GUMROAD_PING_SECRET` (recommended: Gumroad pings are unsigned).
+Membership ($20/month, $40/3 months; no weekly plan) gates apply
+links + founder contacts and is sold on **Gumroad** so checkout
+shows USD. Live product: https://nokunato.gumroad.com/l/eplicant
+with one `Member` tier (monthly $20 / quarterly $40).
+`GUMROAD_PRODUCT_URL`, `GUMROAD_SELLER_ID` (verified on every ping)
+and `GUMROAD_VARIANT_MONTH/QUARTER=Member` are set in
+`wrangler.toml` `[vars]`; checkout links add `monthly=true` /
+`quarterly=true` to preselect billing frequency. Optional: per-plan
+`GUMROAD_PRODUCT_URL_MONTH/QUARTER`, `GUMROAD_PRODUCT_ID` filter,
+and `GUMROAD_PING_SECRET` (recommended: Gumroad pings are unsigned;
+set as a Pages secret, not in wrangler.toml).
 Point Gumroad Settings → Advanced → Ping endpoint at
 `https://eplicant.com/api/gumroad/ping?secret=<GUMROAD_PING_SECRET>`.
 That endpoint only receives sales; for refund/cancellation revokes,
 also create API resource subscriptions (`refund`, `dispute`,
 `cancellation`, `subscription_ended`) posting to the same URL.
-Pricing buttons stay disabled until product URL + seller ID are set.
+Pricing buttons enable once the wrangler.toml vars deploy.
 
 Sponsored listings ($45/30 days, no login) remain **Paystack** and
 publish a top card after payment. Set Pages secret

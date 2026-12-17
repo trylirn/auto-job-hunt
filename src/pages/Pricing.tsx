@@ -6,7 +6,6 @@ import { buildMeta } from "@/lib/seo";
 import { useMe, usePlans } from "@/hooks/useMembership";
 
 const PLANS = [
-  { key: "week", label: "1 week", price: "$6", per: "/ week", blurb: "A focused week of applications.", cta: "Choose 1 week" },
   { key: "month", label: "1 month", price: "$20", per: "/ month", blurb: "Our most popular length for a full search.", cta: "Choose 1 month", featured: true },
   { key: "quarter", label: "3 months", price: "$40", per: "/ 3 months", blurb: "Best value if your search may take a while.", cta: "Choose 3 months" },
 ];
@@ -32,7 +31,7 @@ const Pricing = () => {
   };
   const meta = buildMeta({
     title: "Pricing — Apply Links and Founder Contacts",
-    description: "Searching Eplicant is free. Members get every apply link and founder contact, from $6 a week.",
+    description: "Searching Eplicant is free. Members get every apply link and founder contact, from $20 a month.",
     path: "/pricing",
   });
   return (
@@ -52,7 +51,7 @@ const Pricing = () => {
               You're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — apply links and founder contacts are unlocked.
             </p>
           )}
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
+          <div className="mt-10 grid max-w-3xl gap-5 md:grid-cols-2">
             {PLANS.map((p) => {
               const enabled = !!data?.enabled;
               return (

@@ -7,7 +7,6 @@
 // converted at PAYSTACK_USD_NGN_RATE, with per-item NGN overrides
 // PAYSTACK_PRICE_<KEY>_NGN (major units).
 export const PLANS = {
-  week: { days: 7, usd: 6 },
   month: { days: 30, usd: 20 },
   quarter: { days: 90, usd: 40 },
 };
@@ -42,7 +41,7 @@ export function gateFounders(founders, isMember) {
 }
 
 /**
- * Resolve the charge for an item key ('week'|'month'|'quarter'|'sponsored').
+ * Resolve the charge for an item key ('month'|'quarter'|'sponsored').
  * Returns { currency, amount } in minor units (cents/kobo), or null when
  * NGN conversion is not configured.
  */
@@ -66,14 +65,16 @@ export function paystackEnabled(env = {}) {
 
 /* ------------------------------------------------------------- Gumroad
  * Membership is sold on Gumroad so buyers see USD at checkout.
- * Env: GUMROAD_PRODUCT_URL (required), GUMROAD_SELLER_ID (required,
- * verified on every ping), optional per-plan product URLs
- * GUMROAD_PRODUCT_URL_WEEK/MONTH/QUARTER, variant/tier names
- * GUMROAD_VARIANT_WEEK/MONTH/QUARTER (default "1 week"/"1 month"/
- * "3 months" — must match the Gumroad product's tiers), optional
+ * Env: GUMROAD_PRODUCT_URL + GUMROAD_SELLER_ID (set in wrangler.toml
+ * [vars]; seller verified on every ping), optional per-plan product
+ * URLs GUMROAD_PRODUCT_URL_MONTH/QUARTER, tier-name overrides
+ * GUMROAD_VARIANT_MONTH/QUARTER (default "Member" — the live Gumroad
+ * product has one Member tier, monthly $20 / quarterly $40; checkout
+ * links add monthly=true / quarterly=true to preselect frequency), optional
  * GUMROAD_PRODUCT_ID filter and GUMROAD_PING_SECRET (?secret= on the
  * ping URL; Gumroad pings are unsigned, so set this). */
-export const GUMROAD_VARIANTS = { week: "1 week", month: "1 month", quarter: "3 months" };
+export const GUMROAD_VARIANTS = { month: "Member", quarter: "Member" };
+const GUMROAD_FREQUENCY = { month: "monthly", quarter: "quarterly" };
 
 export function gumroadProductUrl(env = {}, plan) {
   const raw = env[`GUMROAD_PRODUCT_URL_${String(plan || "").toUpperCase()}`] || env.GUMROAD_PRODUCT_URL;
@@ -95,6 +96,7 @@ export function gumroadCheckoutUrl(env = {}, plan, email) {
   const u = new URL(base);
   u.searchParams.set("wanted", "true");
   u.searchParams.set("variant", env[`GUMROAD_VARIANT_${plan.toUpperCase()}`] || GUMROAD_VARIANTS[plan]);
+  u.searchParams.set(GUMROAD_FREQUENCY[plan], "true");
   u.searchParams.set("plan", plan); // echoed back in ping url_params
   if (email) u.searchParams.set("email", email);
   return u.toString();
@@ -127,14 +129,12 @@ export function gumroadPlan(data = {}) {
   const text = variantText(data).toLowerCase();
   if (/\b(quarter|3\s*months?|90\s*days?)\b/.test(text)) return "quarter";
   if (/\b(month|30\s*days?)\b/.test(text)) return "month";
-  if (/\b(week|7\s*days?)\b/.test(text)) return "week";
   const price = Number(data.price);
   const byPrice = Object.entries(PLANS).find(([, p]) => p.usd * 100 === price);
   if (byPrice) return byPrice[0];
   const rec = String(data.recurrence || "").toLowerCase();
   if (rec === "quarterly") return "quarter";
   if (rec === "monthly") return "month";
-  if (rec === "weekly") return "week";
   const hinted = data.url_params?.plan;
   return PLANS[hinted] ? hinted : null;
 }

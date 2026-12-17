@@ -7,10 +7,8 @@ database_name="eplicant-db"
 database_id="2e0a8f28-1515-40b7-a5a7-19f48c60fbac"
 migrations_dir="migrations"
 
-
-
-
-
-
-
-
+[vars]
+GUMROAD_PRODUCT_URL="https://nokunato.gumroad.com/l/eplicant"
+GUMROAD_SELLER_ID="pN1QDLBEncIr-Su2YYeqzQ=="
+GUMROAD_VARIANT_MONTH="Member"
+GUMROAD_VARIANT_QUARTER="Member"
