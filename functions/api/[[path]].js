@@ -2,7 +2,7 @@ import { COUNTRY_HUBS } from '../_shared/seo-data.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
 import enrichment from '../_shared/company-enrichment.json';
-import { gateJob, gateFounders, PLANS, polarGrant, verifyPolarSignature } from '../_shared/membership.js';
+import { gateJob, gateFounders, PLANS, SPONSORED, paystackCharge, checkoutEnabled, paystackGrant, verifyPaystackSignature } from '../_shared/membership.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -95,18 +95,79 @@ async function handler({request,env,params}){
   return J({id:u.id,email:u.email,display_name:u.display_name,role:u.role},200,{'Set-Cookie':await session(env,u.id)})}
  if(p==='auth/logout'){const c=(request.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(c)await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha(c[1])).run();return J({ok:true},200,{'Set-Cookie':'eplicant_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'})}
  if(p==='auth/me'){const mem=await membership(request,env);return mem.user?J({...mem.user,member:mem.member,plan:mem.plan,current_period_end:mem.current_period_end}):J({error:'Not signed in'},401)}
- if(p==='membership/plans')return J({plans:Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,{checkout_url:env[v.env]||null}]))});
- if(p==='polar/webhook'&&m==='POST'){const body=await request.text();
-  if(!await verifyPolarSignature(env.POLAR_WEBHOOK_SECRET,request.headers,body))return J({error:'Bad signature'},401);
-  let ev;try{ev=JSON.parse(body)}catch{return J({error:'Bad JSON'},400)}
-  const eid=request.headers.get('webhook-id');
-  try{await env.DB.prepare("INSERT INTO polar_events(id,type) VALUES(?,?)").bind(eid,ev.type||null).run()}catch{return J({ok:true,duplicate:true})}
-  const g=polarGrant(ev);if(!g)return J({ok:true,ignored:true});
+ if(p==='membership/plans')return J({provider:'paystack',enabled:checkoutEnabled(env),
+  plans:Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,{usd:v.usd,days:v.days,charge:paystackCharge(env,k)}])),
+  sponsored:{usd:SPONSORED.usd,days:SPONSORED.days,charge:paystackCharge(env,'sponsored')}});
+ // Paystack checkout: membership (signed-in) + sponsored listing (no login).
+ const payInit=async(email,key,metadata,callbackPath)=>{
+  const charge=paystackCharge(env,key);
+  if(!env.PAYSTACK_SECRET_KEY||!charge)return null;
+  const reference='epl_'+crypto.randomUUID().replace(/-/g,'');
+  const r=await fetch('https://api.paystack.co/transaction/initialize',{method:'POST',
+   headers:{Authorization:`Bearer ${env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},
+   body:JSON.stringify({email,amount:charge.amount,currency:charge.currency,reference,
+    callback_url:new URL(callbackPath,url.origin).toString(),metadata:{...metadata,email}})});
+  const d=await r.json().catch(()=>({}));
+  return r.ok&&d.data?.authorization_url?{authorization_url:d.data.authorization_url,reference,...charge}:null};
+ if(p==='checkout/membership'&&m==='POST'){const u=await user(request,env);if(!u)return J({error:'Sign in first so membership unlocks on your account'},401);
+  const d=await request.json().catch(()=>({}));if(!PLANS[d.plan])return J({error:'Unknown plan'},400);
+  const out=await payInit(u.email,d.plan,{type:'membership',plan:d.plan},'/pricing?payment=return');
+  return out?J(out):J({error:'Checkout is not configured yet'},503)}
+ if(p==='checkout/sponsored'&&m==='POST'){const d=await request.json().catch(()=>({}));
+  const kind=d.kind==='product'?'product':'hiring',name=String(d.name||'').trim().slice(0,80),
+   email=String(d.email||'').trim().toLowerCase(),tagline=String(d.tagline||'').trim().slice(0,140);
+  const okUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'?u.toString():null}catch{return null}};
+  const website=okUrl(d.website_url),target=d.target_url?okUrl(d.target_url):website;
+  if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||!website||!target)
+   return J({error:'Name, valid email and https website are required'},400);
+  const id=crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO sponsored_listings(id,kind,name,website_url,target_url,tagline,email) VALUES(?,?,?,?,?,?,?)")
+   .bind(id,kind,name,website,target,tagline||null,email).run();
+  const out=await payInit(email,'sponsored',{type:'sponsored',listing_id:id},'/?sponsored=return');
+  if(!out){await env.DB.prepare("UPDATE sponsored_listings SET status='failed',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
+   return J({error:'Checkout is not configured yet'},503)}
+  await env.DB.prepare("UPDATE sponsored_listings SET paystack_reference=?,amount=?,currency=?,updated_at=CURRENT_TIMESTAMP WHERE id=?")
+   .bind(out.reference,out.amount,out.currency,id).run();
+  return J({...out,listing_id:id})}
+ if(p==='sponsored'&&m==='GET'){try{const{results}=await env.DB.prepare(
+   "SELECT id,kind,name,website_url,target_url,tagline,expires_at FROM sponsored_listings WHERE status='active' AND expires_at>CURRENT_TIMESTAMP ORDER BY paid_at DESC LIMIT 4").all();
+  return J({listings:results})}catch{return J({listings:[]})}}
+ // Apply a confirmed Paystack charge (webhook or verify). Idempotent by reference.
+ const applyPayment=async(data)=>{
+  const g=paystackGrant(data);if(!g)return{ignored:true};
+  const key=g.type==='membership'?g.plan:'sponsored',charge=paystackCharge(env,key);
+  if(!charge||g.amount!==charge.amount||g.currency!==charge.currency)return{ignored:true,reason:'amount_mismatch'};
+  try{await env.DB.prepare("INSERT INTO paystack_events(reference,type) VALUES(?,?)").bind(g.reference,g.type).run()}
+  catch{return{duplicate:true}}
+  if(g.type==='sponsored'){
+   const r=await env.DB.prepare(`UPDATE sponsored_listings SET status='active',paid_at=CURRENT_TIMESTAMP,
+    expires_at=datetime('now','+${SPONSORED.days} days'),paystack_reference=?,updated_at=CURRENT_TIMESTAMP
+    WHERE id=? AND status IN ('pending','failed')`).bind(g.reference,g.listing_id).run();
+   return{granted:'sponsored',published:!!r.meta?.changes}}
   const u=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(g.email).first();
-  await env.DB.prepare(`INSERT INTO memberships(email,user_id,plan,status,current_period_end,polar_customer_id,polar_subscription_id,updated_at) VALUES(?,?,?,'active',?,?,?,CURRENT_TIMESTAMP)
-   ON CONFLICT(email) DO UPDATE SET user_id=COALESCE(excluded.user_id,memberships.user_id),plan=excluded.plan,status='active',current_period_end=MAX(memberships.current_period_end,excluded.current_period_end),polar_customer_id=excluded.polar_customer_id,polar_subscription_id=excluded.polar_subscription_id,updated_at=CURRENT_TIMESTAMP`)
-   .bind(g.email,u?.id||null,g.plan,g.current_period_end,g.polar_customer_id,g.polar_subscription_id).run();
-  return J({ok:true,granted:g.plan})}
+  const cur=await env.DB.prepare("SELECT current_period_end FROM memberships WHERE email=?").bind(g.email).first();
+  const base=Math.max(Date.now(),cur?Date.parse(cur.current_period_end.replace(' ','T')+'Z')||0:0);
+  const end=new Date(base+PLANS[g.plan].days*864e5).toISOString();
+  await env.DB.prepare(`INSERT INTO memberships(email,user_id,plan,status,current_period_end,paystack_customer_code,paystack_reference,updated_at)
+   VALUES(?,?,?,'active',?,?,?,CURRENT_TIMESTAMP)
+   ON CONFLICT(email) DO UPDATE SET user_id=COALESCE(excluded.user_id,memberships.user_id),plan=excluded.plan,
+   status='active',current_period_end=excluded.current_period_end,
+   paystack_customer_code=excluded.paystack_customer_code,paystack_reference=excluded.paystack_reference,
+   updated_at=CURRENT_TIMESTAMP`)
+   .bind(g.email,u?.id||null,g.plan,end,g.customer_code,g.reference).run();
+  return{granted:g.plan,current_period_end:end}};
+ if(p==='paystack/webhook'&&m==='POST'){const body=await request.text();
+  if(!await verifyPaystackSignature(env.PAYSTACK_SECRET_KEY,request.headers.get('x-paystack-signature'),body))
+   return J({error:'Bad signature'},401);
+  let ev;try{ev=JSON.parse(body)}catch{return J({error:'Bad JSON'},400)}
+  if(ev.event!=='charge.success')return J({ok:true,ignored:true});
+  return J({ok:true,...await applyPayment(ev.data||{})})}
+ if(p==='paystack/verify'&&m==='GET'){const ref=q.get('reference');if(!ref||!env.PAYSTACK_SECRET_KEY)return J({error:'Missing reference'},400);
+  const r=await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(ref)}`,
+   {headers:{Authorization:`Bearer ${env.PAYSTACK_SECRET_KEY}`}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.data)return J({error:'Verification failed'},502);
+  return J({ok:true,status:d.data.status,...await applyPayment(d.data)})}
  const am=p.match(/^jobs\/([^/]+)\/apply$/);if(am&&m==='POST'){const u=await user(request,env);if(!u)return J({error:'Sign in required'},401);const d=await request.json().catch(()=>({}));
   try{await env.DB.prepare("INSERT INTO applications(id,job_id,user_id,cover_letter) VALUES(?,?,?,?)").bind(crypto.randomUUID(),am[1],u.id,d.cover_letter||null).run()}catch{return J({error:'Already applied'},409)}return J({ok:true},201)}
  if(p==='me/applications'){const u=await user(request,env);if(!u)return J({error:'Sign in required'},401);const {results}=await env.DB.prepare("SELECT a.*,j.title,j.company,j.slug FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.user_id=? ORDER BY a.created_at DESC").bind(u.id).all();return J(results)}
@@ -122,7 +183,7 @@ const CACHE_TTL = [
   [/^jobs$/, 300], [/^jobs\//, 1800], [/^companies$/, 900], [/^companies\//, 900],
   [/^categories$/, 900], [/^category-counts$/, 900], [/^hub-counts$/, 900],
   [/^stats$/, 300], [/^locations$/, 3600], [/^salary$/, 3600],
-  [/^posts$/, 900], [/^posts\//, 1800], [/^newsletter$/, 900],
+  [/^sponsored$/, 300], [/^posts$/, 900], [/^posts\//, 1800], [/^newsletter$/, 900],
 ];
 export async function onRequest(context) {
   const { request, params } = context;

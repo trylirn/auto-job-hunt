@@ -1,10 +1,15 @@
 // Membership gating: apply links + founder contacts are members-only.
 // Free tier keeps search, titles, descriptions and company profiles.
+// Payments: Paystack (Nigeria). Prices are listed in USD; checkout charges
+// USD when PAYSTACK_CURRENCY=USD (only if the Paystack account has USD
+// enabled), otherwise NGN converted at PAYSTACK_USD_NGN_RATE, with
+// per-item NGN overrides PAYSTACK_PRICE_<KEY>_NGN (major units).
 export const PLANS = {
-  week: { days: 7, amount: 600, env: "POLAR_CHECKOUT_WEEK" },
-  month: { days: 30, amount: 2000, env: "POLAR_CHECKOUT_MONTH" },
-  quarter: { days: 90, amount: 4000, env: "POLAR_CHECKOUT_QUARTER" },
+  week: { days: 7, usd: 6 },
+  month: { days: 30, usd: 20 },
+  quarter: { days: 90, usd: 40 },
 };
+export const SPONSORED = { days: 30, usd: 45 };
 
 const stripLinks = (html) =>
   typeof html === "string"
@@ -34,53 +39,57 @@ export function gateFounders(founders, isMember) {
   );
 }
 
-export function planFromPolar(data = {}) {
-  const meta = data.metadata || data.checkout?.metadata || {};
-  if (PLANS[meta.plan]) return meta.plan;
-  const name = `${data.product?.name || ""} ${data.product_name || ""}`.toLowerCase();
-  if (/3\s*month|quarter/.test(name)) return "quarter";
-  if (/week/.test(name)) return "week";
-  if (/month/.test(name)) return "month";
-  const amount = data.amount ?? data.total_amount ?? data.price?.price_amount;
-  for (const [plan, cfg] of Object.entries(PLANS)) if (amount === cfg.amount) return plan;
-  const interval = data.recurring_interval || data.product?.recurring_interval;
-  if (interval === "week") return "week";
-  if (interval === "month") return "month";
-  return "month";
+/**
+ * Resolve the charge for an item key ('week'|'month'|'quarter'|'sponsored').
+ * Returns { currency, amount } in minor units (cents/kobo), or null when
+ * NGN conversion is not configured.
+ */
+export function paystackCharge(env = {}, key) {
+  const usd = key === "sponsored" ? SPONSORED.usd : PLANS[key]?.usd;
+  if (!usd) return null;
+  const currency = String(env.PAYSTACK_CURRENCY || "NGN").toUpperCase();
+  if (currency === "USD") return { currency, amount: usd * 100 };
+  if (currency !== "NGN") return null;
+  const override = Number(env[`PAYSTACK_PRICE_${key.toUpperCase()}_NGN`]);
+  if (override > 0) return { currency, amount: Math.round(override * 100) };
+  const rate = Number(env.PAYSTACK_USD_NGN_RATE);
+  if (!(rate > 0)) return null;
+  return { currency, amount: Math.round(usd * rate) * 100 };
 }
 
-export function polarGrant(event) {
-  const type = event?.type || "";
-  if (!/^(subscription\.(created|active|updated)|order\.paid|checkout\.updated)$/.test(type)) return null;
-  const d = event.data || {};
-  if (type === "checkout.updated" && d.status !== "succeeded") return null;
-  if (type.startsWith("subscription.") && d.status && !["active", "trialing"].includes(d.status)) return null;
-  const email = (d.customer?.email || d.user?.email || d.customer_email || "").toLowerCase();
-  if (!email) return null;
-  const plan = planFromPolar(d);
-  const end = d.current_period_end || d.ends_at ||
-    new Date(Date.now() + PLANS[plan].days * 864e5).toISOString();
-  return {
-    email, plan, current_period_end: end,
-    polar_customer_id: d.customer_id || d.customer?.id || null,
-    polar_subscription_id: type.startsWith("subscription.") ? d.id : d.subscription_id || null,
-  };
+export function checkoutEnabled(env = {}) {
+  return Boolean(env.PAYSTACK_SECRET_KEY) &&
+    ["week", "month", "quarter", "sponsored"].every((k) => paystackCharge(env, k));
 }
 
-const b64ToBytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-const bytesToB64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
+/** Metadata we attach at initialize time; echoed back on webhook/verify. */
+export function paystackGrant(data = {}) {
+  if (data.status !== "success") return null;
+  const meta = data.metadata || {};
+  const email = String(data.customer?.email || meta.email || "").toLowerCase();
+  if (!email || !data.reference) return null;
+  if (meta.type === "membership" && PLANS[meta.plan]) {
+    return { type: "membership", plan: meta.plan, email, reference: data.reference,
+      amount: data.amount, currency: data.currency,
+      customer_code: data.customer?.customer_code || null };
+  }
+  if (meta.type === "sponsored" && meta.listing_id) {
+    return { type: "sponsored", listing_id: meta.listing_id, email,
+      reference: data.reference, amount: data.amount, currency: data.currency };
+  }
+  return null;
+}
 
-/** Standard Webhooks signature check (Polar uses this scheme). */
-export async function verifyPolarSignature(secret, headers, body) {
-  if (!secret) return false;
-  const id = headers.get("webhook-id");
-  const ts = headers.get("webhook-timestamp");
-  const sig = headers.get("webhook-signature") || "";
-  if (!id || !ts || !sig) return false;
-  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
-  const keyBytes = secret.startsWith("whsec_") ? b64ToBytes(secret.slice(6)) : new TextEncoder().encode(secret);
-  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${ts}.${body}`));
-  const expected = bytesToB64(mac);
-  return sig.split(" ").some((part) => part.split(",").pop() === expected);
+/** Paystack webhook signature: HMAC-SHA512 hex of the raw body. */
+export async function verifyPaystackSignature(secret, signature, body) {
+  if (!secret || !signature) return false;
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+  const expected = [...new Uint8Array(mac)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  if (expected.length !== signature.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+  return diff === 0;
 }

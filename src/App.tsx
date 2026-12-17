@@ -24,6 +24,7 @@ import { Companies, CompanyPage } from "./pages/Companies";
 import Faq from "./pages/Faq";
 import Pricing from "./pages/Pricing";
 import Login from "./pages/Login";
+import Sponsored from "./pages/Sponsored";
 
 import { PostHogPageview } from "./components/PostHogPageview";
 
@@ -58,7 +59,7 @@ const App = () => (
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/submit" element={<Submit />} />
-            <Route path="/advertise" element={<Navigate to="/" replace />} />
+            <Route path="/advertise" element={<Navigate to="/sponsored" replace />} />
             <Route path="/jobs/in" element={<JobsIndex />} />
             <Route path="/tools" element={<Tools />} />
             <Route path="/blog" element={<Blog />} />
@@ -73,6 +74,7 @@ const App = () => (
             <Route path="/faq" element={<Faq />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/sponsored" element={<Sponsored />} />
             <Route path="/remote-jobs/:category" element={<RemoteCategoryPage />} />
             <Route path="/jobs/in/cities/:city" element={<LegacyCityRedirect />} />
             <Route path="/jobs/in/:country" element={<CountryOrLegacyRoute />} />

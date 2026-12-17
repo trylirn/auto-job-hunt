@@ -106,6 +106,15 @@ export const STATIC_ROUTES: StaticRoute[] = [
     priority: 0.7,
   },
   {
+    path: "/sponsored",
+    title: "List Your Company — Sponsored Card",
+    description:
+      "Put your company or product at the top of Eplicant's remote job board for 30 days. $45, no account needed.",
+    indexable: true,
+    changefreq: "monthly",
+    priority: 0.6,
+  },
+  {
     path: "/about",
     title: "About",
     description:

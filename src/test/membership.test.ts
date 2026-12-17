@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS shared module
-import { gateJob, gateFounders, polarGrant, verifyPolarSignature } from "../../functions/_shared/membership.js";
+import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature } from "../../functions/_shared/membership.js";
 
 describe("membership gating", () => {
   it("strips apply links for non-members, keeps for members", () => {
@@ -16,20 +16,30 @@ describe("membership gating", () => {
     expect(gateFounders(f, false)[0].linkedin_url).toBeNull();
     expect(gateFounders(f, true)[0].email).toBe("ada@co.com");
   });
-  it("grants from Polar order/subscription by email and plan amount", () => {
-    const g = polarGrant({ type: "order.paid", data: { amount: 2000, customer: { email: "A@B.com" } } });
-    expect(g.email).toBe("a@b.com"); expect(g.plan).toBe("month");
-    expect(polarGrant({ type: "order.created", data: {} })).toBeNull();
+  it("charges USD only when enabled, else NGN via rate or override", () => {
+    expect(paystackCharge({ PAYSTACK_CURRENCY: "USD" }, "month")).toEqual({ currency: "USD", amount: 2000 });
+    expect(paystackCharge({ PAYSTACK_CURRENCY: "USD" }, "sponsored")).toEqual({ currency: "USD", amount: 4500 });
+    expect(paystackCharge({}, "week")).toBeNull();
+    expect(paystackCharge({ PAYSTACK_USD_NGN_RATE: "1500" }, "week")).toEqual({ currency: "NGN", amount: 900000 });
+    expect(paystackCharge({ PAYSTACK_PRICE_WEEK_NGN: "9500" }, "week")).toEqual({ currency: "NGN", amount: 950000 });
   });
-  it("verifies standard-webhooks signatures", async () => {
-    const secret = "whsec_" + btoa("test-secret-key-123456");
-    const body = JSON.stringify({ type: "order.paid" });
-    const id = "msg_1", ts = String(Math.floor(Date.now() / 1000));
-    const key = await crypto.subtle.importKey("raw", Uint8Array.from(atob(secret.slice(6)), c => c.charCodeAt(0)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-    const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${ts}.${body}`));
-    const sig = "v1," + btoa(String.fromCharCode(...new Uint8Array(mac)));
-    const headers = new Headers({ "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": sig });
-    expect(await verifyPolarSignature(secret, headers, body)).toBe(true);
-    expect(await verifyPolarSignature(secret, headers, body + "x")).toBe(false);
+  it("grants membership and sponsored from successful charges only", () => {
+    const g = paystackGrant({ status: "success", reference: "epl_1", amount: 2000, currency: "USD",
+      customer: { email: "A@B.com", customer_code: "CUS_1" }, metadata: { type: "membership", plan: "month" } });
+    expect(g.email).toBe("a@b.com"); expect(g.plan).toBe("month");
+    expect(paystackGrant({ status: "failed", reference: "x", metadata: { type: "membership", plan: "month" } })).toBeNull();
+    const sp = paystackGrant({ status: "success", reference: "epl_2", amount: 4500, currency: "USD",
+      customer: { email: "a@b.com" }, metadata: { type: "sponsored", listing_id: "L1" } });
+    expect(sp.type).toBe("sponsored"); expect(sp.listing_id).toBe("L1");
+  });
+  it("verifies Paystack HMAC-SHA512 webhook signatures", async () => {
+    const secret = "sk_test_example", body = JSON.stringify({ event: "charge.success" });
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
+    const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+    const sig = [...new Uint8Array(mac)].map((x) => x.toString(16).padStart(2, "0")).join("");
+    expect(await verifyPaystackSignature(secret, sig, body)).toBe(true);
+    expect(await verifyPaystackSignature(secret, sig, body + "x")).toBe(false);
+    expect(await verifyPaystackSignature(secret, "", body)).toBe(false);
   });
 });

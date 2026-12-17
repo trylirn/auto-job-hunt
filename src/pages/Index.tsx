@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, ExternalLink, Globe2, RefreshCw, Search } fro
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { JobBrowser } from "@/components/JobBrowser";
+import { SponsoredCards } from "@/components/SponsoredCards";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { useListingStats } from "@/hooks/useListingStats";
@@ -136,6 +137,7 @@ const Index = () => {
 
       {/* Latest jobs */}
       <div id="jobs" className="container scroll-mt-24 py-10 md:py-12">
+        <SponsoredCards />
         <JobBrowser heading="Latest jobs" launchEmptyState />
       </div>
 
@@ -220,7 +222,7 @@ const Index = () => {
             { icon: Globe2, title: "We label who can apply",
               body: "Every listing carries an eligibility label taken from the employer's own words — worldwide, a named region, or named countries." },
             { icon: ExternalLink, title: "You apply with the employer",
-              body: "Apply goes straight to the employer's own site. We never collect applications and never charge job seekers." },
+              body: "Members open the employer's own apply page directly. We never collect applications on an employer's behalf." },
           ].map((step, i) => (
             <li key={step.title} className="flex gap-4">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-blue-50 text-primary">

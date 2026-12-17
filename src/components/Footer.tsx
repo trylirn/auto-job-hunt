@@ -20,6 +20,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
   ]},
   { title: "Employers", links: [
     { to: "/submit", label: "Post a job" },
+    { to: "/sponsored", label: "List your company" },
     { to: "/contact", label: "Contact" },
   ]},
   { title: "Company", links: [

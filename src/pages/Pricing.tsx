@@ -3,7 +3,9 @@ import { Lock } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { buildMeta } from "@/lib/seo";
+import { useEffect, useState } from "react";
 import { useMe, usePlans } from "@/hooks/useMembership";
+import { api } from "@/lib/api";
 
 const PLANS = [
   { key: "week", label: "1 week", price: "$6", per: "/ week", blurb: "A focused week of applications.", cta: "Choose 1 week" },
@@ -21,6 +23,23 @@ export const LockCta = ({ what = "apply link" }: { what?: string }) => (
 const Pricing = () => {
   const { data: me } = useMe();
   const { data } = usePlans();
+  const [busy, setBusy] = useState<string | null>(null);
+  // Returning from Paystack: verify server-side (webhook is the backstop).
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("reference");
+    if (ref) api(`/api/paystack/verify?reference=${encodeURIComponent(ref)}`)
+      .then(() => window.location.replace("/pricing")).catch(() => {});
+  }, []);
+  const [error, setError] = useState("");
+  const checkout = async (plan: string) => {
+    if (!me) { window.location.href = "/login"; return; }
+    setBusy(plan); setError("");
+    try {
+      const out = await api<{ authorization_url: string }>("/api/checkout/membership",
+        { method: "POST", body: JSON.stringify({ plan }) });
+      window.location.href = out.authorization_url;
+    } catch (e) { setError(e instanceof Error ? e.message : "Checkout failed"); setBusy(null); }
+  };
   const meta = buildMeta({
     title: "Pricing — Apply Links and Founder Contacts",
     description: "Searching Eplicant is free. Members get every apply link and founder contact, from $6 a week.",
@@ -45,8 +64,7 @@ const Pricing = () => {
           )}
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {PLANS.map((p) => {
-              const url = data?.plans?.[p.key]?.checkout_url;
-              const href = url ? `${url}${url.includes("?") ? "&" : "?"}${me?.email ? `customer_email=${encodeURIComponent(me.email)}` : ""}` : null;
+              const enabled = !!data?.enabled;
               return (
                 <article key={p.key}
                   className={`flex flex-col rounded-3xl border bg-slate-50 shadow-sm p-7 ${p.featured ? "border-[#F17821]" : "border-slate-200"}`}>
@@ -57,25 +75,27 @@ const Pricing = () => {
                   <p className="mt-6"><span className="text-5xl font-extrabold">{p.price}</span>
                     <span className="ml-2 text-slate-600">{p.per}</span></p>
                   <p className="mt-4 flex-1 text-slate-600">{p.blurb}</p>
-                  {href ? (
-                    <a href={href}
-                      className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-slate-300 hover:border-slate-500"}`}>
-                      {p.cta}
-                    </a>
+                  {enabled ? (
+                    <button type="button" disabled={busy === p.key} onClick={() => checkout(p.key)}
+                      className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold disabled:opacity-60 ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-slate-300 hover:border-slate-500"}`}>
+                      {busy === p.key ? "Opening checkout…" : p.cta}
+                    </button>
                   ) : (
                     <span className="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-dashed border-slate-300 bg-slate-100 px-6 py-3 font-semibold text-slate-500 cursor-not-allowed" aria-disabled="true">
                       Checkout not open yet
                     </span>
                   )}
-                  <p className="mt-4 text-sm text-slate-500">Cancel any time.</p>
+                  <p className="mt-4 text-sm text-slate-500">Cancel any time.{data?.plans?.[p.key]?.charge?.currency === "NGN" &&
+                    <> Charged in naira: ₦{(data.plans[p.key].charge!.amount / 100).toLocaleString()}.</>}</p>
                 </article>
               );
             })}
           </div>
+          {error && <p className="mt-6 text-sm font-medium text-red-700" role="alert">{error}</p>}
           <p className="mt-8 text-sm text-slate-500">
             {!me
               ? <>Use the same email at checkout and on Eplicant — <Link className="underline" to="/login">sign in or create an account</Link> first so your membership unlocks instantly.</>
-              : "Checkout is handled by Polar. Your membership activates on this account as soon as payment confirms."}
+              : "Checkout is handled by Paystack. Your membership activates on this account as soon as payment confirms."}
           </p>
         </div>
       </section>
