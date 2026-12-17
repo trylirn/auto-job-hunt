@@ -22,6 +22,8 @@ import GuidePage from "./pages/Guide";
 import RemoteCategoryPage, { RemoteCategoriesIndex } from "./pages/RemoteCategory";
 import { Companies, CompanyPage } from "./pages/Companies";
 import Faq from "./pages/Faq";
+import Pricing from "./pages/Pricing";
+import Login from "./pages/Login";
 
 import { PostHogPageview } from "./components/PostHogPageview";
 
@@ -69,6 +71,8 @@ const App = () => (
             {/* Legacy alias: middleware 301s full loads to /companies/:slug */}
             <Route path="/company/:slug" element={<CompanyPage />} />
             <Route path="/faq" element={<Faq />} />
+            <Route path="/pricing" element={<Pricing />} />
+            <Route path="/login" element={<Login />} />
             <Route path="/remote-jobs/:category" element={<RemoteCategoryPage />} />
             <Route path="/jobs/in/cities/:city" element={<LegacyCityRedirect />} />
             <Route path="/jobs/in/:country" element={<CountryOrLegacyRoute />} />

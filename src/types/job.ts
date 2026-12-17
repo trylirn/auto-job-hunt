@@ -27,6 +27,7 @@ export interface Job {
   employment_type: string | null;
   is_featured: boolean;
   featured_until: string | null;
+  members_only?: boolean;
 }
 
 // Explicit column list for public reads. Sensitive fields (submitter_email,

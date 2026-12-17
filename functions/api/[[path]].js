@@ -2,6 +2,7 @@ import { COUNTRY_HUBS } from '../_shared/seo-data.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
 import enrichment from '../_shared/company-enrichment.json';
+import { gateJob, gateFounders, PLANS, polarGrant, verifyPolarSignature } from '../_shared/membership.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -13,6 +14,9 @@ async function hash(pw,salt){const k=await crypto.subtle.importKey('raw',new Tex
 const b64=a=>btoa(String.fromCharCode(...a)); const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function user(req,env){const c=(req.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(!c)return null;return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP").bind(await sha(c[1])).first()}
+async function membership(req,env){const u=await user(req,env);if(!u)return{user:null,member:false};
+ try{const r=await env.DB.prepare("SELECT * FROM memberships WHERE (user_id=? OR email=?) AND status='active' AND current_period_end>CURRENT_TIMESTAMP ORDER BY current_period_end DESC").bind(u.id,u.email).first();
+ return{user:u,member:!!r,plan:r?.plan||null,current_period_end:r?.current_period_end||null}}catch{return{user:u,member:false}}}
 async function session(env,uid){const t=crypto.randomUUID()+crypto.randomUUID();await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+30 days'))").bind(await sha(t),uid).run();return `eplicant_session=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`}
 // D1 failure (e.g. rows-read quota exhausted) -> serve the static
 // snapshot for public reads instead of a 500. Never edge-cached (below).
@@ -44,8 +48,8 @@ async function handler({request,env,params}){
   const total=q.get('count')==='0'?null:(await env.DB.prepare(`SELECT COUNT(*) n FROM jobs WHERE ${w.join(' AND ')}`).bind(...a).first()).n;
   if(q.get('countOnly')==='1')return J({jobs:[],totalCount:total,totalPages:Math.ceil(total/size)});
   const {results}=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY is_featured DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all();
-  return J({jobs:results.map(job),totalCount:total,totalPages:total==null?null:Math.ceil(total/size)})}
- if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();return r?J(job(r)):J({error:'Job not found'},404)}
+  const mem=await membership(request,env);return J({jobs:results.map(r=>gateJob(job(r),mem.member)),member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size)})}
+ if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r)return J({error:'Job not found'},404);const mem=await membership(request,env);return J(gateJob(job(r),mem.member))}
  if(p==='jobs'&&m==='POST'){const d=await request.json();for(const f of['title','company','location','job_type','description','submitter_email'])if(!d[f])return J({error:`Missing ${f}`},400);
   const id=crypto.randomUUID(),slug=(d.title+'-'+d.company).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+id.slice(0,6),u=await user(request,env);
   await env.DB.prepare(`INSERT INTO jobs(id,title,company,location,job_type,category,description,clean_description,apply_url,url,salary,submitter_email,is_remote,listing_type,source,payment_status,posted_at,slug,owner_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,'user_submission','free',CURRENT_TIMESTAMP,?,?)`).bind(id,d.title,d.company,d.location,d.job_type,d.category||null,d.description,d.description,d.apply_url,d.apply_url,d.salary||null,d.submitter_email,d.listing_type||'job',slug,u?.id||null).run();return J({ok:true,id,slug},201)}
@@ -58,9 +62,9 @@ async function handler({request,env,params}){
   }catch{/* migration 0005 not applied yet: seed data only */}
   const search=(q.get('search')||'').toLowerCase();
   const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT 500`).bind(...a).all();
-  let out=results.map(r=>{const e=profiles[slugify(r.company)]||{};return{...r,slug:slugify(r.company),
+  const mem=await membership(request,env);let out=results.map(r=>{const e=profiles[slugify(r.company)]||{};return{...r,slug:slugify(r.company),
    website_url:e.website_url||null,linkedin_url:e.linkedin_url||null,careers_url:e.careers_url||null,
-   office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:e.founders||[]}});
+   office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:gateFounders(e.founders,mem.member),member:mem.member}});
   if(p.startsWith('companies/')){const slug=decodeURIComponent(p.slice(10));const co=out.find(c=>c.slug===slug);
    return co?J({company:co}):J({error:'Company not found'},404)}
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
@@ -90,7 +94,19 @@ async function handler({request,env,params}){
   if(!u)return J({error:'Invalid email or password'},401);const[s,h]=u.password_hash.split(':');if(await hash(d.password||'',ub64(s))!==h)return J({error:'Invalid email or password'},401);
   return J({id:u.id,email:u.email,display_name:u.display_name,role:u.role},200,{'Set-Cookie':await session(env,u.id)})}
  if(p==='auth/logout'){const c=(request.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(c)await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha(c[1])).run();return J({ok:true},200,{'Set-Cookie':'eplicant_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'})}
- if(p==='auth/me'){const u=await user(request,env);return u?J(u):J({error:'Not signed in'},401)}
+ if(p==='auth/me'){const mem=await membership(request,env);return mem.user?J({...mem.user,member:mem.member,plan:mem.plan,current_period_end:mem.current_period_end}):J({error:'Not signed in'},401)}
+ if(p==='membership/plans')return J({plans:Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,{checkout_url:env[v.env]||null}]))});
+ if(p==='polar/webhook'&&m==='POST'){const body=await request.text();
+  if(!await verifyPolarSignature(env.POLAR_WEBHOOK_SECRET,request.headers,body))return J({error:'Bad signature'},401);
+  let ev;try{ev=JSON.parse(body)}catch{return J({error:'Bad JSON'},400)}
+  const eid=request.headers.get('webhook-id');
+  try{await env.DB.prepare("INSERT INTO polar_events(id,type) VALUES(?,?)").bind(eid,ev.type||null).run()}catch{return J({ok:true,duplicate:true})}
+  const g=polarGrant(ev);if(!g)return J({ok:true,ignored:true});
+  const u=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(g.email).first();
+  await env.DB.prepare(`INSERT INTO memberships(email,user_id,plan,status,current_period_end,polar_customer_id,polar_subscription_id,updated_at) VALUES(?,?,?,'active',?,?,?,CURRENT_TIMESTAMP)
+   ON CONFLICT(email) DO UPDATE SET user_id=COALESCE(excluded.user_id,memberships.user_id),plan=excluded.plan,status='active',current_period_end=MAX(memberships.current_period_end,excluded.current_period_end),polar_customer_id=excluded.polar_customer_id,polar_subscription_id=excluded.polar_subscription_id,updated_at=CURRENT_TIMESTAMP`)
+   .bind(g.email,u?.id||null,g.plan,g.current_period_end,g.polar_customer_id,g.polar_subscription_id).run();
+  return J({ok:true,granted:g.plan})}
  const am=p.match(/^jobs\/([^/]+)\/apply$/);if(am&&m==='POST'){const u=await user(request,env);if(!u)return J({error:'Sign in required'},401);const d=await request.json().catch(()=>({}));
   try{await env.DB.prepare("INSERT INTO applications(id,job_id,user_id,cover_letter) VALUES(?,?,?,?)").bind(crypto.randomUUID(),am[1],u.id,d.cover_letter||null).run()}catch{return J({error:'Already applied'},409)}return J({ok:true},201)}
  if(p==='me/applications'){const u=await user(request,env);if(!u)return J({error:'Sign in required'},401);const {results}=await env.DB.prepare("SELECT a.*,j.title,j.company,j.slug FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.user_id=? ORDER BY a.created_at DESC").bind(u.id).all();return J(results)}
@@ -112,7 +128,7 @@ export async function onRequest(context) {
   const { request, params } = context;
   const p = (params.path || []).join('/');
   const rule = CACHE_TTL.find(([re]) => re.test(p));
-  const cacheable = rule && (request.method === 'GET' ||
+  const cacheable = rule && !/eplicant_session=/.test(request.headers.get('Cookie')||'') && (request.method === 'GET' ||
     (request.method === 'POST' && p === 'category-counts'));
   if (!cacheable || typeof caches === 'undefined') return handler(context);
 

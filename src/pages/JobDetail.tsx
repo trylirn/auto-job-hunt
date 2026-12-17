@@ -21,6 +21,7 @@ import { CompanyLogo } from "@/components/CompanyLogo";
 import type { Job } from "@/types/job";
 import { JOB_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
+import { LockCta } from "@/pages/Pricing";
 
 function extractApplyUrl(description: string | null): string | null {
   if (!description) return null;
@@ -56,9 +57,10 @@ export const JobIdRedirect = () => {
   return <Navigate to={`/job/${job.slug || job.id}`} replace />;
 };
 
-function ApplyButton({ applyUrl, isEmailApply, onApply, className }: {
-  applyUrl: string | null; isEmailApply: boolean; onApply: () => void; className?: string;
+function ApplyButton({ applyUrl, isEmailApply, onApply, className, locked }: {
+  applyUrl: string | null; isEmailApply: boolean; onApply: () => void; className?: string; locked?: boolean;
 }) {
+  if (locked) return <LockCta what="apply link" />;
   if (!applyUrl) {
     return (
       <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-center text-[13px] text-muted-foreground">
@@ -257,9 +259,9 @@ const JobDetail = () => {
                 </div>
               ) : (
                 <>
-                  <ApplyButton applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="w-full sm:w-auto" />
+                  <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="w-full sm:w-auto" />
                   <p className="mt-2 text-center text-xs text-muted-foreground sm:text-right">
-                    {isEmailApply && applyEmail
+                    {job.members_only ? "Members get the apply link + founder contacts" : isEmailApply && applyEmail
                       ? <>Send your application to <a href={applyUrl!} className="font-medium text-primary underline underline-offset-2">{applyEmail}</a></>
                       : "Apply on the employer's site"}
                   </p>
@@ -323,7 +325,7 @@ const JobDetail = () => {
                   on the application page before you apply.
                 </p>
                 {!closed && (
-                  <ApplyButton applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="mt-4 w-full" />
+                  <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="mt-4 w-full" />
                 )}
               </section>
               <SafetyPanel job={job} />
@@ -337,11 +339,11 @@ const JobDetail = () => {
       </div>
 
       {/* Mobile sticky apply bar */}
-      {!closed && applyUrl && showSticky && (
+      {!closed && (applyUrl || job.members_only) && showSticky && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-4 py-3 backdrop-blur [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
           <div className="flex items-center gap-3">
             <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{job.title}</p>
-            <ApplyButton applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="min-h-11 shrink-0 px-5 py-2.5" />
+            <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="min-h-11 shrink-0 px-5 py-2.5" />
           </div>
         </div>
       )}

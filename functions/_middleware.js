@@ -987,7 +987,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
     const live = job;
     const primary = await getPrimaryJob(env, live);
     const canonicalPath = jobPath(primary ?? live);
-    const descriptionHtml = sanitizeHtml(live.clean_description || live.description);
+    const descriptionHtml = sanitizeHtml(live.clean_description || live.description).replace(/<a\s[^>]*href=["'](?:https?:|mailto:)[^"']*["'][^>]*>/gi,"<a>"); // apply links members-only
     const meta = {
       title: jobTitleTag(live),
       description: jobMetaDescription(live),
@@ -1014,7 +1014,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
         const cat = categoryForTitle(live.title);
         const hub = hubForLocation(live.location);
         const loc = jobLocationLabel(live.location);
-        const applyHref = live.apply_url || live.url || "";
+        const applyHref = ""; // members-only: never prerender apply links
         const facts = [
           `<li><strong>Company:</strong> <a href="${companyPath(live.company)}">${esc(live.company)}</a></li>`,
           `<li><strong>Where you can work from:</strong> ${loc ? esc(loc) : "Anywhere (remote)"}</li>`,
@@ -1032,7 +1032,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
 <h1>${esc(live.title)} @ ${esc(live.company)}</h1>
 <p>${esc(live.company)} is hiring a remote ${esc(live.title)}${loc ? ` (${esc(loc)})` : ""}.</p>
 <ul>${facts}</ul>
-${/^(https?:|mailto:)/i.test(applyHref) ? `<p><a href="${esc(applyHref)}" rel="nofollow noopener">Apply on the employer's site</a></p>` : ""}
+<p><a href="/pricing">Members get the apply link and founder contacts — see pricing</a></p>
 <h2>About the role</h2>
 ${descriptionHtml}
 </article>

@@ -13,6 +13,7 @@ import { slugify } from "@/lib/locationLabel";
 import { cn } from "@/lib/utils";
 import { COMPANIES_INDEX_GUIDE, COMPANY_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
+import { LockCta } from "@/pages/Pricing";
 
 function CompanyTile({ co }: { co: CompanySummary }) {
   const cats = (co.categories ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 3);
@@ -208,10 +209,15 @@ export const CompanyPage = () => {
                         {f.linkedin_url && <a className="flex items-center gap-1 text-primary hover:underline" href={f.linkedin_url} target="_blank" rel="noopener noreferrer"><Linkedin className="h-3.5 w-3.5" aria-hidden="true" />LinkedIn</a>}
                         {f.email && <a className="flex items-center gap-1 text-primary hover:underline" href={`mailto:${f.email}`}><Mail className="h-3.5 w-3.5" aria-hidden="true" />{f.email}</a>}
                         {f.email && f.email_label && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold capitalize">{f.email_label}</span>}
+                        {(f as {contact_locked?:boolean}).contact_locked && <span className="select-none blur-[3px]" aria-hidden="true">founder@company.com</span>}
                       </span>
                     </li>
                   ))}
                 </ul>
+                {co.founders!.some((f)=>(f as {contact_locked?:boolean}).contact_locked) && (
+                  <p className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                    Founder emails and LinkedIn profiles are for members. <LockCta what="founder contacts" />
+                  </p>)}
                 <p className="mt-3 text-[13px] text-muted-foreground">Email labels: verified = confirmed deliverable, published = listed on the company website, likely = inferred from the company's email pattern.</p>
               </>
             )}

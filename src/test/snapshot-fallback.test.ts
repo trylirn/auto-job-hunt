@@ -26,7 +26,7 @@ describe("snapshot quota fallback", () => {
       expect(j.title).toBeTruthy();
       expect(j.company).toBeTruthy();
       expect(j.slug).toBeTruthy();
-      expect(j.apply_url).toMatch(/^https?:\/\//);
+      expect(j.apply_url).toBeNull(); // apply links members-only, never in public snapshot
     }
   });
 

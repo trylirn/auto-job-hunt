@@ -9,6 +9,7 @@ const NAV = [
   { to: "/remote-jobs", label: "Categories", end: false },
   { to: "/companies", label: "Companies", end: false },
   { to: "/blog", label: "Blog", end: false },
+  { to: "/pricing", label: "Pricing", end: false },
 ];
 const MOBILE_EXTRA = [
   { to: "/newsletter", label: "Newsletter" },

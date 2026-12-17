@@ -264,7 +264,7 @@ const toJob = (j) => {
     id, title: String(j.title).trim(), company: String(j.company).trim(),
     location: j.location || null, job_type: j.job_type || null,
     category: j.category || "jobs", description: desc, clean_description: desc,
-    apply_url: j.url, url: j.url, source: j.source, external_id: j.external_id,
+    apply_url: null, url: null, source: j.source, external_id: null, members_only: true, // apply links are members-only; never in public snapshot
     posted_at: j.posted_at || null, salary: j.salary || null, tags: j.tags || null,
     company_logo: j.company_logo || null, is_remote: true,
     created_at: j.posted_at || generatedAt, listing_type: "job",

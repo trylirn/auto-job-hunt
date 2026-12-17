@@ -119,3 +119,11 @@ Keep the existing MX/SPF email records in the zone untouched.
 
 No other secrets are required: ATS board APIs are public, IndexNow uses the
 public key file in `public/`, and ReliefWeb/legacy aggregators are retired.
+
+## Membership (Polar)
+Apply links + founder contacts are members-only. Set Pages env/secrets:
+`POLAR_CHECKOUT_WEEK`, `POLAR_CHECKOUT_MONTH`, `POLAR_CHECKOUT_QUARTER`
+(Polar checkout links for $6/week, $20/month, $40/3 months) and secret
+`POLAR_WEBHOOK_SECRET`. Point Polar webhooks at
+`https://eplicant.com/api/polar/webhook`. Apply migration
+`0006_memberships.sql` to D1 before enabling checkout.

@@ -8,6 +8,7 @@
 // edge-cached, so live data returns as soon as D1 does.
 import { JOBS_SNAPSHOT } from "./jobs-snapshot.js";
 import { STATIC_POSTS, staticPost } from "./posts-fallback.js";
+import { gateJob } from "./membership.js";
 import { hubLocationMatches, isWorldwideLocation } from "./location-match.js";
 
 const S = JOBS_SNAPSHOT;
@@ -70,7 +71,7 @@ export function snapshotFallback(path, method, q) {
       return { status: 200, body: { jobs: [], totalCount: jobs.length,
         totalPages: Math.ceil(jobs.length / size), ...meta } };
     return { status: 200, body: {
-      jobs: jobs.slice((page - 1) * size, page * size),
+      jobs: jobs.slice((page - 1) * size, page * size).map(j=>gateJob(j,false)),
       totalCount: q.get("count") === "0" ? null : jobs.length,
       totalPages: q.get("count") === "0" ? null : Math.ceil(jobs.length / size),
       ...meta } };
@@ -82,7 +83,7 @@ export function snapshotFallback(path, method, q) {
     const base = key.replace(/-[a-z0-9]{8}$/i, "");
     const job = S.jobs.find((j) => j.slug === key || j.id === key) ||
       S.jobs.find((j) => (j.slug || "").replace(/-[a-z0-9]{8}$/i, "") === base);
-    return job ? { status: 200, body: job } : null;
+    return job ? { status: 200, body: gateJob(job,false) } : null;
   }
   if (path === "companies" && method === "GET") {
     const search = lower(q.get("search"));

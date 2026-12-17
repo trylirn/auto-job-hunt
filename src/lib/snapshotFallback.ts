@@ -13,11 +13,12 @@ type Snapshot = {
   categoryCounts: Record<string, { jobs: number; worldwide: number }>;
 };
 
+const gateSnapshotJob=(j:any)=>({...j,apply_url:null,url:null,external_id:null,members_only:true});
 let cached: Promise<Snapshot> | null = null;
 function load(): Promise<Snapshot> {
-  cached ??= fetch("/jobs-snapshot.json").then((r) => {
+  cached ??= fetch("/jobs-snapshot.json").then(async (r) => {
     if (!r.ok) throw new Error(`snapshot ${r.status}`);
-    return r.json();
+    const d=await r.json(); d.jobs=(d.jobs||[]).map(gateSnapshotJob); return d;
   });
   return cached;
 }
