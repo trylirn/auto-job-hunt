@@ -222,6 +222,11 @@ const JobDetail = () => {
           <Link to={`/companies/${slugify(job.company)}`} className="inline-flex min-h-11 items-center break-all hover:text-primary">{job.company}</Link>
         </nav>
 
+        {/* Resume check first: above the header/apply button and description */}
+        <div className="mt-4">
+          <ResumeCheckCta jobSlug={job.slug || job.id} locked={job.members_only} />
+        </div>
+
         {/* Header card */}
         <header ref={headerRef} className="mt-4 rounded-xl border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -296,7 +301,6 @@ const JobDetail = () => {
                 ))}
               </div>
             ) : null}
-            <div className="mt-8 lg:hidden"><ResumeCheckCta jobSlug={job.slug || job.id} locked={job.members_only} /></div>
             <div className="mt-8 lg:hidden"><FoundersContacts company={companyProfile} name={job.company} compact /></div>
             <ContentSections
               sections={JOB_GUIDE}
@@ -334,7 +338,6 @@ const JobDetail = () => {
                   <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="mt-4 w-full" />
                 )}
               </section>
-              <ResumeCheckCta jobSlug={job.slug || job.id} locked={job.members_only} />
               <FoundersContacts company={companyProfile} name={job.company} compact />
               <SafetyPanel job={job} />
             </div>
