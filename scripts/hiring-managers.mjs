@@ -5,7 +5,7 @@
 // Nothing is inferred beyond what the page states.
 const TITLE_RE = /\b(hiring manager|head of (?:talent(?: acquisition)?|recruiting|recruitment|people)|talent acquisition (?:lead|manager|director|head)|recruiting (?:lead|manager|director|head)|recruitment (?:lead|manager|director|head)|chief people officer|vp,? (?:of )?people|vice president,? (?:of )?people|people (?:lead|director)|director of (?:talent|recruiting|people))\b/i;
 const NAME_RE = /^[A-Z][a-zà-ÿ'’-]+(?: [A-Z][a-zà-ÿ'’-]+){1,3}$/;
-const BAD_NAME = /\b(our|the|team|people|talent|hiring|careers|jobs|about|meet|leadership|company|join|work|life|culture)\b/i;
+const BAD_NAME = /\b(our|the|team|people|talent|hiring|careers|jobs|about|meet|leadership|company|join|work|life|culture|open|roles|cloud|view|see|all)\b/i;
 
 const decode = (s) => s
   .replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&#39;|&apos;/g, "'")
@@ -22,7 +22,14 @@ export function extractHiringManagers(html, sourceUrl = null) {
     title = decode(String(title || '')).trim().replace(/\s+/g, ' ').replace(/[.|]+$/, '');
     if (!NAME_RE.test(name) || BAD_NAME.test(name) || !isHiringTitle(title)) return;
     if (title.length > 80) return;
-    const k = name.toLowerCase();
+    let k = name.toLowerCase();
+    // Same person listed with and without a middle name (e.g. Marisa
+    // Alves Pereira / Marisa Pereira) is one contact, not two.
+    const parts = k.split(' ');
+    for (const key of found.keys()) {
+      const kp = key.split(' ');
+      if (kp[0] === parts[0] && kp.at(-1) === parts.at(-1)) { k = key; break; }
+    }
     const prev = found.get(k);
     found.set(k, { name, title: prev?.title || title,
       linkedin_url: linkedin_url || prev?.linkedin_url || null,
@@ -45,8 +52,10 @@ export function extractHiringManagers(html, sourceUrl = null) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const pair = line.match(/^([A-Z][a-zà-ÿ'’-]+(?: [A-Z][a-zà-ÿ'’-]+){1,3})\s*(?:—|–|-|\||,)\s*(.{3,80})$/);
-    if (pair) add(pair[1], pair[2]);
-    if (NAME_RE.test(line) && lines[i + 1] && lines[i + 1].length <= 80) add(line, lines[i + 1]);
+    // "Name / Title / @ OtherCompany" is a customer testimonial, not staff.
+    const testimonial = /^@/.test(lines[i + 1] || '') || /^@/.test(lines[i + 2] || '');
+    if (pair && !testimonial) add(pair[1], pair[2]);
+    if (!testimonial && NAME_RE.test(line) && lines[i + 1] && lines[i + 1].length <= 80) add(line, lines[i + 1]);
   }
 
   // LinkedIn profile links whose anchor text is the person's name.

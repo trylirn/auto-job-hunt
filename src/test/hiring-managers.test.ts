@@ -16,6 +16,15 @@ describe("hiring manager extraction", () => {
     expect(isHiringTitle("Hiring Manager")).toBe(true);
     expect(isHiringTitle("Engineering Manager")).toBe(false);
   });
+  it("ignores customer testimonials, open-role cards and duplicate name forms", () => {
+    const html = `<div><p>Alan Cairns</p><p>Chief People Officer</p><p>@ GoCardless</p></div>
+      <div><p>Open Roles</p><p>VP of People</p></div>
+      <div><p>Marisa Alves Pereira</p><p>VP of People &amp; Org</p></div>
+      <div><p>Marisa Pereira</p><p>VP of People &amp; Organization</p></div>`;
+    const out = extractHiringManagers(html, "https://acme.com/");
+    expect(out).toHaveLength(1);
+    expect(out[0].name).toContain("Marisa");
+  });
   it("gates hiring-manager email/LinkedIn for non-members", () => {
     const h = [{ name: "Hana", title: "Head of Talent", email: "hana@acme.com", email_label: "published", linkedin_url: "https://linkedin.com/in/hana" }];
     expect(gateContacts(h, false)[0]).toMatchObject({ email: null, linkedin_url: null, contact_locked: true, name: "Hana" });

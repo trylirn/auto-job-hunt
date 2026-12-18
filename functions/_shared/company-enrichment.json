@@ -28,7 +28,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:18:25.857Z"
+   "enriched_at": "2026-12-18T12:08:52.481Z"
   },
   "elastic": {
    "company": "Elastic",
@@ -41,7 +41,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:18:11.408Z"
+   "enriched_at": "2026-12-18T12:08:49.952Z"
   },
   "affirm": {
    "company": "Affirm",
@@ -71,7 +71,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:18:04.014Z"
+   "enriched_at": "2026-12-18T12:08:40.462Z"
   },
   "brex": {
    "company": "Brex",
@@ -101,7 +101,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:18:07.830Z"
+   "enriched_at": "2026-12-18T12:08:44.165Z"
   },
   "gitlab": {
    "company": "GitLab",
@@ -114,7 +114,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:18:22.707Z"
+   "enriched_at": "2026-12-18T12:08:59.324Z"
   },
   "coinbase": {
    "company": "Coinbase",
@@ -144,7 +144,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:18:24.276Z"
+   "enriched_at": "2026-12-18T12:08:59.857Z"
   },
   "stripe": {
    "company": "Stripe",
@@ -174,7 +174,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:18:25.278Z"
+   "enriched_at": "2026-12-18T12:09:02.574Z"
   },
   "mozilla": {
    "company": "Mozilla",
@@ -187,13 +187,13 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:19:22.654Z"
+   "enriched_at": "2026-12-18T12:09:57.458Z"
   },
   "reddit": {
    "company": "Reddit",
    "website_url": "https://www.reddit.com/",
    "linkedin_url": "https://www.linkedin.com/company/reddit-com",
-   "careers_url": "https://redditinc.com/careers",
+   "careers_url": "https://www.reddit.com/careers",
    "office_address": null,
    "city": "San Francisco",
    "country": "United States",
@@ -217,7 +217,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:18:54.789Z"
+   "enriched_at": "2026-12-18T12:09:33.170Z"
   },
   "twilio": {
    "company": "Twilio",
@@ -239,7 +239,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:18:48.930Z"
+   "enriched_at": "2026-12-18T12:09:16.361Z"
   },
   "dropbox": {
    "company": "Dropbox",
@@ -252,7 +252,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:19:01.490Z"
+   "enriched_at": "2026-12-18T12:09:37.387Z"
   },
   "grafana-labs": {
    "company": "Grafana Labs",
@@ -320,7 +320,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:19:21.664Z"
+   "enriched_at": "2026-12-18T12:09:54.375Z"
   },
   "datadog": {
    "company": "Datadog",
@@ -389,7 +389,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:19:49.411Z"
+   "enriched_at": "2026-12-18T12:10:08.932Z"
   },
   "clickhouse": {
    "company": "ClickHouse",
@@ -402,7 +402,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:19:09.400Z"
+   "enriched_at": "2026-12-18T12:09:40.150Z"
   },
   "fivetran": {
    "company": "Fivetran",
@@ -415,7 +415,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:19:35.776Z"
+   "enriched_at": "2026-12-18T12:09:54.383Z"
   },
   "snowflake": {
    "company": "Snowflake",
@@ -437,7 +437,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:20:14.567Z"
+   "enriched_at": "2026-12-18T12:10:34.581Z"
   },
   "doordash": {
    "company": "DoorDash",
@@ -459,7 +459,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:19:45.408Z"
+   "enriched_at": "2026-12-18T12:10:17.189Z"
   },
   "mongodb": {
    "company": "MongoDB",
@@ -470,9 +470,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Harsha Jalihal",
+     "title": "Chief People Officer",
+     "source": "company website (https://www.mongodb.com/company/leadership)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:20:44.246Z"
+   "enriched_at": "2026-12-18T12:10:25.399Z"
   },
   "qualtrics": {
    "company": "Qualtrics",
@@ -510,7 +519,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:19:55.841Z"
+   "enriched_at": "2026-12-18T12:10:15.239Z"
   },
   "okta": {
    "company": "Okta",
@@ -545,7 +554,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:20:37.648Z"
+   "enriched_at": "2026-12-18T12:10:36.733Z"
   },
   "nice-incontact": {
    "company": "Nice InContact",
@@ -558,7 +567,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:20:26.867Z"
+   "enriched_at": "2026-12-18T12:10:42.645Z"
   },
   "mercury": {
    "company": "Mercury",
@@ -571,7 +580,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:21:01.732Z"
+   "enriched_at": "2026-12-18T12:11:02.256Z"
   },
   "digitalocean": {
    "company": "DigitalOcean",
@@ -593,7 +602,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:20:39.225Z"
+   "enriched_at": "2026-12-18T12:10:47.332Z"
   },
   "hopper": {
    "company": "Hopper",
@@ -631,7 +640,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:20:50.956Z"
+   "enriched_at": "2026-12-18T12:10:51.138Z"
   },
   "a-place-for-mom": {
    "company": "A Place for Mom",
@@ -669,7 +678,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:20:50.729Z"
+   "enriched_at": "2026-12-18T12:10:56.919Z"
   },
   "axios": {
    "company": "Axios",
@@ -699,7 +708,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:21:05.772Z"
+   "enriched_at": "2026-12-18T12:11:10.568Z"
   },
   "neo4j": {
    "company": "Neo4j",
@@ -737,7 +746,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:21:09.512Z"
+   "enriched_at": "2026-12-18T12:11:09.120Z"
   },
   "temporal": {
    "company": "Temporal",
@@ -750,7 +759,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:21:32.281Z"
+   "enriched_at": "2026-12-18T12:11:35.432Z"
   },
   "five9": {
    "company": "Five9",
@@ -763,7 +772,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:21:34.962Z"
+   "enriched_at": "2026-12-18T12:11:24.868Z"
   },
   "juniper-square": {
    "company": "Juniper Square",
@@ -776,7 +785,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:21:22.983Z"
+   "enriched_at": "2026-12-18T12:11:31.534Z"
   },
   "glean": {
    "company": "Glean",
@@ -789,7 +798,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:21:11.578Z"
+   "enriched_at": "2026-12-18T12:11:16.071Z"
   },
   "northbeam": {
    "company": "Northbeam",
@@ -802,7 +811,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:21:48.672Z"
+   "enriched_at": "2026-12-18T12:11:51.932Z"
   },
   "supabase": {
    "company": "Supabase",
@@ -824,7 +833,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:21:46.502Z"
+   "enriched_at": "2026-12-18T12:11:43.285Z"
   },
   "navan": {
    "company": "Navan",
@@ -837,7 +846,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:21:42.111Z"
+   "enriched_at": "2026-12-18T12:11:45.638Z"
   },
   "uipath": {
    "company": "UiPath",
@@ -859,19 +868,20 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:21:46.684Z"
+   "enriched_at": "2026-12-18T12:11:45.788Z"
   },
   "coursera": {
    "company": "Coursera",
-   "website_url": "https://coursera.com",
+   "website_url": "https://coursera.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:42.050Z"
+   "enriched_at": "2026-12-18T12:12:07.096Z"
   },
   "multiplymii": {
    "company": "MultiplyMii",
@@ -884,7 +894,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:22:09.805Z"
+   "enriched_at": "2026-12-18T12:12:14.103Z"
   },
   "gong": {
    "company": "Gong",
@@ -897,85 +907,109 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T11:22:06.627Z"
+   "enriched_at": "2026-12-18T12:12:13.702Z"
   },
   "fingerprint": {
    "company": "Fingerprint",
-   "website_url": "https://fingerprint.com",
+   "website_url": "https://fingerprint.com/",
    "linkedin_url": "https://www.linkedin.com/company/fingerprintjs",
    "careers_url": "https://fingerprint.com/careers/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Alina Sarkissian",
+     "title": "VP of People",
+     "source": "company website (https://fingerprint.com/about-us/)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:56.875Z"
+   "enriched_at": "2026-12-18T12:12:15.714Z"
   },
   "oddball": {
    "company": "Oddball",
-   "website_url": "https://oddball.com",
+   "website_url": "https://oddball.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:43:09.510Z"
+   "enriched_at": "2026-12-18T12:12:43.026Z"
   },
   "ashby": {
    "company": "Ashby",
-   "website_url": "https://ashby.com",
+   "website_url": "https://ashby.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:43:11.850Z"
+   "enriched_at": "2026-12-18T12:12:57.601Z"
   },
   "customer-io": {
    "company": "Customer.io",
-   "website_url": "https://customerio.com",
+   "website_url": "https://customerio.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:43:13.524Z"
+   "enriched_at": "2026-12-18T12:13:37.047Z"
   },
   "1password": {
    "company": "1Password",
-   "website_url": "https://1password.com",
+   "website_url": "https://1password.com/",
    "linkedin_url": "https://www.linkedin.com/company/1password",
    "careers_url": "https://1password.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Gabrielle Caron",
+     "title": "Senior Vice President, People",
+     "source": "company website (https://1password.com/company)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:43:20.287Z"
+   "enriched_at": "2026-12-18T12:12:30.088Z"
   },
   "hubspot": {
    "company": "HubSpot",
-   "website_url": "https://hubspotjobs.com",
+   "website_url": "https://hubspotjobs.com/",
    "linkedin_url": null,
    "careers_url": "https://hubspotjobs.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:43:24.167Z"
+   "enriched_at": "2026-12-18T12:12:36.080Z"
   },
   "dataiku": {
    "company": "Dataiku",
    "website_url": "http://www.dataiku.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/dataiku",
+   "careers_url": "https://www.dataiku.com/company/careers",
    "office_address": null,
    "city": "Paris",
    "country": null,
@@ -989,8 +1023,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:43:30.753Z"
+   "enriched_at": "2026-12-18T12:12:20.516Z"
   },
   "fireblocks": {
    "company": "Fireblocks",
@@ -1001,24 +1036,35 @@
    "city": "Tel Aviv",
    "country": "Israel",
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Sarah Hagai",
+     "title": "VP People",
+     "source": "company website (https://www.fireblocks.com/team)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:43:43.681Z"
+   "enriched_at": "2026-12-18T12:13:15.233Z"
   },
   "branch": {
    "company": "Branch",
-   "website_url": "https://branch.com",
+   "website_url": "https://branch.com/",
    "linkedin_url": "https://www.linkedin.com/company/branch-insurance",
    "careers_url": "https://www.ourbranch.com/s/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:43:46.934Z"
+   "enriched_at": "2026-12-18T12:14:02.636Z"
   },
   "ramp": {
    "company": "Ramp",
-   "website_url": "https://ramp.com",
+   "website_url": "https://ramp.com/",
    "linkedin_url": "https://www.linkedin.com/company/ramp",
    "careers_url": "https://ramp.com/careers",
    "office_address": null,
@@ -1034,41 +1080,44 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:43:48.874Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:13:30.239Z"
   },
   "included-health": {
    "company": "Included Health",
-   "website_url": "https://includedhealth.com",
+   "website_url": "https://includedhealth.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:43:55.386Z"
+   "enriched_at": "2026-12-18T12:13:09.672Z"
   },
   "fleetio": {
    "company": "Fleetio",
-   "website_url": "https://fleetio.com",
+   "website_url": "https://fleetio.com/",
    "linkedin_url": "https://www.linkedin.com/company/fleetio",
    "careers_url": "https://www.fleetio.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:43:56.143Z"
+   "enriched_at": "2026-12-18T12:13:15.336Z"
   },
   "algolia": {
    "company": "Algolia",
-   "website_url": "http://www.algolia.com",
+   "website_url": "http://www.algolia.com/",
    "linkedin_url": "https://www.linkedin.com/company/algolia",
-   "careers_url": null,
-   "office_address": null,
-   "city": "Paris",
-   "country": null,
+   "careers_url": "https://www.algolia.com/careers",
+   "office_address": "3790 El Camino Real, Unit #518, Palo Alto, USA",
+   "city": "Palo Alto",
+   "country": "USA",
    "founders": [
     {
      "name": "Julien Lemoine",
@@ -1087,24 +1136,35 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [
+    {
+     "name": "Rachel Cochran",
+     "title": "Senior VP, People",
+     "source": "company website (https://www.algolia.com/careers)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:43:58.874Z"
+   "enriched_at": "2026-12-18T12:12:44.828Z"
   },
   "welo-global": {
    "company": "Welo Global",
-   "website_url": "https://weloglobal.com",
+   "website_url": "https://weloglobal.com/",
    "linkedin_url": "https://www.linkedin.com/company/welo-global",
    "careers_url": "https://www.weloglobal.com/company/careers/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:44:07.195Z"
+   "enriched_at": "2026-12-18T12:14:26.079Z"
   },
   "docker": {
    "company": "Docker",
-   "website_url": "https://www.docker.com",
+   "website_url": "https://www.docker.com/",
    "linkedin_url": "https://www.linkedin.com/company/docker",
    "careers_url": "https://www.docker.com/careers/",
    "office_address": null,
@@ -1136,8 +1196,9 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:44:19.168Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:12:59.708Z"
   },
   "jamf": {
    "company": "Jamf",
@@ -1173,8 +1234,9 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:44:21.644Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:13:42.317Z"
   },
   "salesloft": {
    "company": "Salesloft",
@@ -1218,8 +1280,18 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:44:24.243Z"
+   "hiring_managers": [
+    {
+     "name": "Stephanie Manzelli",
+     "title": "Chief People Officer",
+     "source": "company website (https://www.salesloft.com/company/leadership)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:12:56.213Z"
   },
   "vonage": {
    "company": "Vonage",
@@ -1247,44 +1319,57 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:44:32.946Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:13:56.147Z"
   },
   "20four7va": {
    "company": "20four7VA",
-   "website_url": "https://20four7va.com",
+   "website_url": "https://20four7va.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:44:34.917Z"
+   "enriched_at": "2026-12-18T12:12:28.682Z"
   },
   "wikimedia-foundation": {
    "company": "Wikimedia Foundation",
-   "website_url": "https://wikimedia.com",
+   "website_url": "https://wikimedia.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:44:41.818Z"
+   "enriched_at": "2026-12-18T12:14:02.264Z"
   },
   "render": {
    "company": "Render",
-   "website_url": "https://render.com",
+   "website_url": "https://render.com/",
    "linkedin_url": "https://www.linkedin.com/company/renderco",
    "careers_url": "https://render.com/docs/cronjobs",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Megan Granat",
+     "title": "VP of People",
+     "source": "company website (https://render.com/about)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:44:44.089Z"
+   "enriched_at": "2026-12-18T12:14:01.951Z"
   },
   "blockchain-com": {
    "company": "Blockchain.com",
@@ -1304,8 +1389,9 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:44:47.366Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:14:15.233Z"
   },
   "percona": {
    "company": "Percona",
@@ -1316,36 +1402,39 @@
    "city": "Durham",
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:44:54.269Z"
+   "enriched_at": "2026-12-18T12:14:19.705Z"
   },
   "vetsez": {
    "company": "Vetsez",
-   "website_url": "https://vetsez.com",
+   "website_url": "https://vetsez.com/",
    "linkedin_url": "https://www.linkedin.com/company/vetsez",
    "careers_url": "https://vetsez.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:44:59.067Z"
+   "enriched_at": "2026-12-18T12:12:47.409Z"
   },
   "yugabyte": {
    "company": "Yugabyte",
-   "website_url": "https://www.yugabyte.com",
+   "website_url": "https://www.yugabyte.com/",
    "linkedin_url": "https://www.linkedin.com/company/yugabyte",
    "careers_url": "https://www.yugabyte.com/careers/",
    "office_address": null,
    "city": "Sunnyvale",
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:44:59.617Z"
+   "enriched_at": "2026-12-18T12:14:34.271Z"
   },
   "braze": {
    "company": "Braze",
-   "website_url": "https://braze.com",
+   "website_url": "https://braze.com/",
    "linkedin_url": "https://www.linkedin.com/company/792882",
    "careers_url": "https://www.braze.com/company/careers",
    "office_address": null,
@@ -1377,8 +1466,9 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:45:03.801Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:14:35.987Z"
   },
   "doximity": {
    "company": "Doximity",
@@ -1414,48 +1504,61 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:45:12.179Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:14:49.102Z"
   },
   "storyblok": {
    "company": "Storyblok",
-   "website_url": "https://storyblok.com",
+   "website_url": "https://storyblok.com/",
    "linkedin_url": "https://www.linkedin.com/company/storyblok",
    "careers_url": "https://www.storyblok.com/jobs",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Marisa Pereira",
+     "title": "VP of People & Organization",
+     "source": "email pattern on company domain",
+     "linkedin_url": null,
+     "email": "marisa.pereira@storyblok.com",
+     "email_label": "likely"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:45:18.433Z"
+   "enriched_at": "2026-12-18T12:15:20.553Z"
   },
   "descript": {
    "company": "Descript",
-   "website_url": "https://descript.com",
+   "website_url": "https://descript.com/",
    "linkedin_url": "https://www.linkedin.com/company/descript",
    "careers_url": "https://www.descript.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:45:21.833Z"
+   "enriched_at": "2026-12-18T12:14:56.677Z"
   },
   "hex": {
    "company": "Hex",
-   "website_url": "https://hex.com",
+   "website_url": "https://hex.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:45:24.180Z"
+   "enriched_at": "2026-12-18T12:16:25.890Z"
   },
   "airtable": {
    "company": "Airtable",
-   "website_url": "https://airtable.com",
+   "website_url": "https://airtable.com/",
    "linkedin_url": "https://linkedin.com/company/airtable",
    "careers_url": "https://airtable.com/careers",
    "office_address": null,
@@ -1487,8 +1590,9 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:45:31.985Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:15:10.273Z"
   },
   "xero": {
    "company": "Xero",
@@ -1508,24 +1612,35 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:45:40.314Z"
+   "enriched_at": "2026-12-18T12:14:55.193Z"
   },
   "contentstack": {
    "company": "Contentstack",
-   "website_url": "https://contentstack.com",
+   "website_url": "https://contentstack.com/",
    "linkedin_url": "https://www.linkedin.com/company/contentstack",
    "careers_url": "https://www.contentstack.com/company/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Renée Holland",
+     "title": "VP, People",
+     "source": "company website (https://www.contentstack.com/about)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:45:42.416Z"
+   "enriched_at": "2026-12-18T12:15:33.565Z"
   },
   "flexport": {
    "company": "Flexport",
-   "website_url": "https://www.flexport.com",
+   "website_url": "https://www.flexport.com/",
    "linkedin_url": "https://www.linkedin.com/company/flexport",
    "careers_url": "https://www.flexport.com/careers/",
    "office_address": "100 California Street, FL 5, San Francisco, US",
@@ -1541,20 +1656,22 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:45:43.605Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:15:31.600Z"
   },
   "discord": {
    "company": "Discord",
-   "website_url": "https://discord.com",
+   "website_url": "https://discord.com/",
    "linkedin_url": null,
    "careers_url": "https://discord.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:45:46.275Z"
+   "enriched_at": "2026-12-18T12:15:17.991Z"
   },
   "lyft": {
    "company": "Lyft",
@@ -1582,8 +1699,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:45:52.509Z"
+   "enriched_at": "2026-12-18T12:15:06.124Z"
   },
   "newsela": {
    "company": "Newsela",
@@ -1594,8 +1712,9 @@
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:45:57.438Z"
+   "enriched_at": "2026-12-18T12:15:26.634Z"
   },
   "pingcap": {
    "company": "PingCAP",
@@ -1606,68 +1725,74 @@
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:46:02.517Z"
+   "enriched_at": "2026-12-18T12:16:02.572Z"
   },
   "lattice": {
    "company": "Lattice",
-   "website_url": "https://lattice.com",
+   "website_url": "https://lattice.com/",
    "linkedin_url": "https://www.linkedin.com/company/lattice-hq",
    "careers_url": "https://lattice.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:46:04.411Z"
+   "enriched_at": "2026-12-18T12:14:57.606Z"
   },
   "raising-the-village": {
    "company": "Raising The Village",
-   "website_url": "https://raisingthevillage.com",
+   "website_url": "https://raisingthevillage.com/",
    "linkedin_url": null,
    "careers_url": "https://raisingthevillage.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:46:06.883Z"
+   "enriched_at": "2026-12-18T12:15:45.157Z"
   },
   "trueline": {
    "company": "Trueline",
-   "website_url": "https://trueline.com",
+   "website_url": "https://trueline.com/",
    "linkedin_url": null,
    "careers_url": "https://trulinerealty.com/agent-detail/Sierus-Erdelyi/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:46:20.821Z"
+   "enriched_at": "2026-12-18T12:16:06.109Z"
   },
   "sanity-io": {
    "company": "Sanity.io",
-   "website_url": "https://sanity.com",
+   "website_url": "https://sanity.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:46:24.577Z"
+   "enriched_at": "2026-12-18T12:16:04.963Z"
   },
   "sparrow": {
    "company": "Sparrow",
-   "website_url": "https://sparrow.com",
+   "website_url": "https://sparrow.com/",
    "linkedin_url": "https://www.linkedin.com/company/sparrowinc",
    "careers_url": "https://sparrow.com/careers/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:46:28.530Z"
+   "enriched_at": "2026-12-18T12:17:15.156Z"
   },
   "plaid": {
    "company": "Plaid",
@@ -1695,8 +1820,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:46:44.062Z"
+   "enriched_at": "2026-12-18T12:16:37.139Z"
   },
   "pinterest": {
    "company": "Pinterest",
@@ -1732,24 +1858,26 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:46:51.073Z"
+   "enriched_at": "2026-12-18T12:16:51.790Z"
   },
   "postscript": {
    "company": "Postscript",
-   "website_url": "https://postscript.com",
+   "website_url": "https://postscript.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:46:51.795Z"
+   "enriched_at": "2026-12-18T12:18:20.722Z"
   },
   "sourcegraph": {
    "company": "Sourcegraph",
-   "website_url": "https://sourcegraph.com",
+   "website_url": "https://sourcegraph.com/",
    "linkedin_url": "https://www.linkedin.com/company/4803356",
    "careers_url": "https://sourcegraph.com/jobs",
    "office_address": null,
@@ -1765,72 +1893,96 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:46:53.269Z"
+   "hiring_managers": [
+    {
+     "name": "Carly Jones",
+     "title": "Chief People Officer",
+     "source": "company website (https://sourcegraph.com/about)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:16:40.386Z"
   },
   "urrly": {
    "company": "Urrly",
-   "website_url": "https://urrly.com",
+   "website_url": "https://urrly.com/",
    "linkedin_url": "https://www.linkedin.com/company/urrly",
    "careers_url": "https://urrly.com/jobs",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:47:00.938Z"
+   "enriched_at": "2026-12-18T12:13:27.124Z"
   },
   "linear": {
    "company": "Linear",
-   "website_url": "https://linear.com",
+   "website_url": "https://linear.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:47:05.818Z"
+   "enriched_at": "2026-12-18T12:17:14.965Z"
   },
   "the-athletic": {
    "company": "The Athletic",
-   "website_url": "https://theathletic.com",
+   "website_url": "https://theathletic.com/",
    "linkedin_url": null,
-   "careers_url": null,
+   "careers_url": "https://www.nytimes.com/athletic/careers/",
    "office_address": null,
    "city": "San Francisco",
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:47:13.168Z"
+   "enriched_at": "2026-12-18T12:17:21.861Z"
   },
   "fastly": {
    "company": "Fastly",
-   "website_url": "https://www.fastly.com",
+   "website_url": "https://www.fastly.com/",
    "linkedin_url": "https://www.linkedin.com/company/fastly",
    "careers_url": "https://www.fastly.com/careers",
    "office_address": null,
    "city": "San Francisco",
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:47:18.874Z"
+   "enriched_at": "2026-12-18T12:17:38.754Z"
   },
   "elation-health": {
    "company": "Elation Health",
-   "website_url": "https://elationhealth.com",
+   "website_url": "https://elationhealth.com/",
    "linkedin_url": "https://www.linkedin.com/company/elationhealth",
    "careers_url": "https://www.elationhealth.com/about-us/careers/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Sarah Kasten",
+     "title": "Chief People Officer",
+     "source": "company website (https://www.elationhealth.com/about-us/)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:47:22.221Z"
+   "enriched_at": "2026-12-18T12:17:59.867Z"
   },
   "circle": {
    "company": "Circle",
-   "website_url": "https://circle.com",
+   "website_url": "https://circle.com/",
    "linkedin_url": "https://www.linkedin.com/company/circle-internet-financial",
    "careers_url": "https://careers.circle.com/",
    "office_address": null,
@@ -1854,12 +2006,22 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:47:27.485Z"
+   "hiring_managers": [
+    {
+     "name": "Brian Christman",
+     "title": "Chief People Officer",
+     "source": "company website (https://www.circle.com/about-circle)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:17:55.381Z"
   },
   "netlify": {
    "company": "Netlify",
-   "website_url": "https://www.netlify.com",
+   "website_url": "https://www.netlify.com/",
    "linkedin_url": "https://www.linkedin.com/company/netlify",
    "careers_url": "https://www.netlify.com/careers/",
    "office_address": "101 2nd St, Suite 575, San Francisco, US",
@@ -1883,84 +2045,100 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:47:36.364Z"
+   "enriched_at": "2026-12-18T12:17:59.692Z"
   },
   "showpad": {
    "company": "Showpad",
-   "website_url": "https://showpad.com",
+   "website_url": "https://showpad.com/",
    "linkedin_url": "https://www.linkedin.com/company/showpad",
    "careers_url": "https://www.showpad.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Claire Carley",
+     "title": "Senior Vice President, People",
+     "source": "company website (https://www.showpad.com/about-us)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:47:38.177Z"
+   "enriched_at": "2026-12-18T12:18:25.971Z"
   },
   "jellyfish": {
    "company": "Jellyfish",
-   "website_url": "https://jellyfish.com",
+   "website_url": "https://jellyfish.com/",
    "linkedin_url": "https://www.linkedin.com/company/jellyfishglobal",
    "careers_url": null,
    "office_address": "The Shard, 32 London Bridge St, SE1 9SG, UK",
    "city": "SE1 9SG",
    "country": "UK",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:47:42.143Z"
+   "enriched_at": "2026-12-18T12:18:03.366Z"
   },
   "scribe": {
    "company": "Scribe",
-   "website_url": "https://scribe.com",
+   "website_url": "https://scribe.com/",
    "linkedin_url": "https://www.linkedin.com/company/scribehow",
    "careers_url": "https://scribe.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:47:44.772Z"
+   "enriched_at": "2026-12-18T12:20:09.097Z"
   },
   "c3-industries": {
    "company": "C3 Industries",
-   "website_url": "https://c3industries.com",
+   "website_url": "https://c3industries.com/",
    "linkedin_url": "https://www.linkedin.com/company/c3industries",
    "careers_url": "https://c3industries.com/careers/",
    "office_address": "4420 Varsity Drive , Ann Arbor, US",
    "city": "Ann Arbor",
    "country": "US",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:47:52.580Z"
+   "enriched_at": "2026-12-18T12:18:43.215Z"
   },
   "drips": {
    "company": "Drips",
-   "website_url": "https://drips.com",
+   "website_url": "https://drips.com/",
    "linkedin_url": "https://www.linkedin.com/company/drips",
    "careers_url": "https://drips.com/company/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:48:02.804Z"
+   "enriched_at": "2026-12-18T12:16:15.086Z"
   },
   "brave": {
    "company": "Brave",
-   "website_url": "https://brave.com",
+   "website_url": "https://brave.com/",
    "linkedin_url": "https://www.linkedin.com/company/brave-software",
    "careers_url": "https://brave.com/careers/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:48:04.338Z"
+   "enriched_at": "2026-12-18T12:18:37.571Z"
   },
   "hackerone": {
    "company": "HackerOne",
-   "website_url": "https://hackerone.com",
+   "website_url": "https://hackerone.com/",
    "linkedin_url": "https://www.linkedin.com/company/hackerone",
    "careers_url": "https://www.hackerone.com/careers",
    "office_address": null,
@@ -1976,8 +2154,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:48:07.385Z"
+   "enriched_at": "2026-12-18T12:19:07.357Z"
   },
   "help-scout": {
    "company": "Help Scout",
@@ -2013,32 +2192,35 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:48:22.374Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:19:20.857Z"
   },
   "g2": {
    "company": "G2",
-   "website_url": "https://g.com",
+   "website_url": "https://g.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:48:24.159Z"
+   "enriched_at": "2026-12-18T12:19:22.401Z"
   },
   "healthie": {
    "company": "Healthie",
-   "website_url": "https://healthie.com",
+   "website_url": "https://healthie.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:48:26.451Z"
+   "enriched_at": "2026-12-18T12:19:14.280Z"
   },
   "jetbrains": {
    "company": "JetBrains",
@@ -2066,12 +2248,13 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:48:26.462Z"
+   "enriched_at": "2026-12-18T12:19:33.648Z"
   },
   "mixpanel": {
    "company": "Mixpanel",
-   "website_url": "https://developer.mixpanel.com/docs/python",
+   "website_url": "https://developer.mixpanel.com/",
    "linkedin_url": "https://www.linkedin.com/company/mixpanel-inc-",
    "careers_url": "https://mixpanel.com/jobs",
    "office_address": null,
@@ -2087,20 +2270,22 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:48:34.704Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:19:35.331Z"
   },
   "rainfocus": {
    "company": "RainFocus",
-   "website_url": "https://rainfocus.com",
+   "website_url": "https://rainfocus.com/",
    "linkedin_url": "https://linkedin.com/company/rainfocus",
    "careers_url": "https://www.rainfocus.com/company/careers/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:48:39.361Z"
+   "enriched_at": "2026-12-18T12:19:50.317Z"
   },
   "rocket-lawyer": {
    "company": "Rocket Lawyer",
@@ -2111,60 +2296,65 @@
    "city": "San Francisco",
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:48:47.606Z"
+   "enriched_at": "2026-12-18T12:19:55.048Z"
   },
   "outreach": {
    "company": "Outreach",
-   "website_url": "https://outreach.com",
+   "website_url": "https://outreach.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:48:49.574Z"
+   "enriched_at": "2026-12-18T12:19:50.307Z"
   },
   "rti-international": {
    "company": "RTI International",
-   "website_url": "https://rti.com",
+   "website_url": "https://rti.com/",
    "linkedin_url": "http://www.linkedin.com/company/rti",
    "careers_url": "https://www.rti.com/company/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:48:55.279Z"
+   "enriched_at": "2026-12-18T12:22:17.239Z"
   },
   "winrock-international": {
    "company": "Winrock International",
-   "website_url": "https://winrock.com",
+   "website_url": "https://winrock.com/",
    "linkedin_url": null,
    "careers_url": "https://winrock.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:49:13.627Z"
+   "enriched_at": "2026-12-18T12:20:17.057Z"
   },
   "snyk": {
    "company": "Snyk",
-   "website_url": "https://snyk.com",
+   "website_url": "https://snyk.com/",
    "linkedin_url": "https://www.linkedin.com/company/snyk",
    "careers_url": "https://snyk.io/careers/",
    "office_address": "100 Summer St, Floor 7, Boston, US",
    "city": "Boston",
    "country": "US",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:49:14.750Z"
+   "enriched_at": "2026-12-18T12:20:49.149Z"
   },
   "vanta": {
    "company": "Vanta",
-   "website_url": "https://vanta.com",
+   "website_url": "https://vanta.com/",
    "linkedin_url": "https://www.linkedin.com/company/vanta-security",
    "careers_url": "https://www.vanta.com/company/careers",
    "office_address": null,
@@ -2188,8 +2378,9 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:49:19.558Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:18:38.217Z"
   },
   "clickup": {
    "company": "ClickUp",
@@ -2200,29 +2391,31 @@
    "city": "San Diego",
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:49:25.207Z"
+   "enriched_at": "2026-12-18T12:18:43.289Z"
   },
   "gsd-staffing": {
    "company": "GSD Staffing",
-   "website_url": "https://gsd-staffing.com",
+   "website_url": "https://gsd-staffing.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:49:33.267Z"
+   "enriched_at": "2026-12-18T12:18:56.006Z"
   },
   "vercel": {
    "company": "Vercel",
-   "website_url": "https://vercel.com",
-   "linkedin_url": null,
-   "careers_url": null,
-   "office_address": null,
-   "city": "San Francisco",
-   "country": null,
+   "website_url": "https://vercel.com/",
+   "linkedin_url": "https://www.linkedin.com/company/vercel",
+   "careers_url": "https://vercel.com/careers",
+   "office_address": "440 N Barranca Ave #4133, Covina, US",
+   "city": "Covina",
+   "country": "US",
    "founders": [
     {
      "name": "Guillermo Rauch",
@@ -2233,60 +2426,74 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:49:35.947Z"
+   "enriched_at": "2026-12-18T12:17:07.732Z"
   },
   "descope": {
    "company": "Descope",
-   "website_url": "https://descope.com",
+   "website_url": "https://descope.com/",
    "linkedin_url": "https://www.linkedin.com/company/descope",
    "careers_url": "https://www.descope.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:49:41.166Z"
+   "enriched_at": "2026-12-18T12:20:32.224Z"
   },
   "g2i": {
    "company": "G2i",
-   "website_url": "https://g2i.com",
+   "website_url": "https://g2i.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:49:41.568Z"
+   "enriched_at": "2026-12-18T12:20:39.391Z"
   },
   "guild-education": {
    "company": "Guild Education",
-   "website_url": "https://guild.com",
+   "website_url": "https://guild.com/",
    "linkedin_url": "https://www.linkedin.com/company/guildeducation",
    "careers_url": "https://guild.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Alana Brandes",
+     "title": "Chief People Officer",
+     "source": "company website (https://guild.com/about)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:49:57.117Z"
+   "enriched_at": "2026-12-18T12:20:57.311Z"
   },
   "harvey": {
    "company": "Harvey",
-   "website_url": "https://harvey.com",
+   "website_url": "https://harvey.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:49:58.666Z"
+   "enriched_at": "2026-12-18T12:20:58.807Z"
   },
   "kinsta": {
    "company": "Kinsta",
-   "website_url": "https://kinsta.com",
+   "website_url": "https://kinsta.com/",
    "linkedin_url": "https://www.linkedin.com/company/kinsta",
    "careers_url": "https://kinsta.com/careers/",
    "office_address": null,
@@ -2302,44 +2509,74 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [
+    {
+     "name": "Mohit Rajpara",
+     "title": "Talent Acquisition Lead",
+     "source": "company website (https://kinsta.com/about-us/)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:50:10.643Z"
+   "enriched_at": "2026-12-18T12:21:16.677Z"
   },
   "karat": {
    "company": "Karat",
-   "website_url": "https://karat.com",
+   "website_url": "https://karat.com/",
    "linkedin_url": "https://www.linkedin.com/company/karat",
    "careers_url": "https://karat.com/careers/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Mala Singh",
+     "title": "Chief People Officer",
+     "source": "company website (https://karat.com/)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    },
+    {
+     "name": "Lily Thill",
+     "title": "VP of People & Culture",
+     "source": "company website (https://karat.com/about)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:50:16.215Z"
+   "enriched_at": "2026-12-18T12:21:17.502Z"
   },
   "mind-computing": {
    "company": "Mind Computing",
-   "website_url": "https://mind-computing.com",
+   "website_url": "https://mind-computing.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:50:20.460Z"
+   "enriched_at": "2026-12-18T12:21:32.423Z"
   },
   "kong": {
    "company": "Kong",
-   "website_url": "https://kong.com",
+   "website_url": "https://kong.com/",
    "linkedin_url": null,
    "careers_url": "https://kong.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:50:23.409Z"
+   "enriched_at": "2026-12-18T12:21:21.892Z"
   },
   "netomi": {
    "company": "Netomi",
@@ -2359,14 +2596,15 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:50:24.614Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:24:18.563Z"
   },
   "hootsuite": {
    "company": "Hootsuite",
-   "website_url": "http://hootsuite.com",
+   "website_url": "http://hootsuite.com/",
    "linkedin_url": "https://www.linkedin.com/company/hootsuite",
-   "careers_url": null,
+   "careers_url": "https://careers.hootsuite.com/",
    "office_address": null,
    "city": "Vancouver",
    "country": null,
@@ -2380,24 +2618,26 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:50:29.720Z"
+   "enriched_at": "2026-12-18T12:20:54.828Z"
   },
   "nivoda": {
    "company": "Nivoda",
-   "website_url": "https://nivoda.com",
+   "website_url": "https://nivoda.com/",
    "linkedin_url": "https://www.linkedin.com/company/nivoda",
    "careers_url": "https://nivoda.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:50:29.847Z"
+   "enriched_at": "2026-12-18T12:21:34.322Z"
   },
   "quora": {
    "company": "Quora",
-   "website_url": "https://www.quora.com",
+   "website_url": "https://www.quora.com/",
    "linkedin_url": "https://www.linkedin.com/company/1039156",
    "careers_url": null,
    "office_address": null,
@@ -2421,56 +2661,61 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:50:37.167Z"
+   "enriched_at": "2026-12-18T12:21:46.611Z"
   },
   "startree": {
    "company": "StarTree",
-   "website_url": "https://startree.com",
+   "website_url": "https://startree.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:50:41.133Z"
+   "enriched_at": "2026-12-18T12:22:02.214Z"
   },
   "singlestore": {
    "company": "SingleStore",
-   "website_url": "https://singlestore.com",
+   "website_url": "https://singlestore.com/",
    "linkedin_url": "https://www.linkedin.com/company/singlestore",
    "careers_url": "https://www.singlestore.com/careers/",
    "office_address": "388 Market Street, Suite 860, San Francisco, US",
    "city": "San Francisco",
    "country": "US",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:50:49.239Z"
+   "enriched_at": "2026-12-18T12:22:12.491Z"
   },
   "testgorilla": {
    "company": "TestGorilla",
-   "website_url": "https://testgorilla.com",
+   "website_url": "https://testgorilla.com/",
    "linkedin_url": "https://www.linkedin.com/company/testgorilla",
    "careers_url": "https://www.testgorilla.com/careers/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:50:55.841Z"
+   "enriched_at": "2026-12-18T12:26:44.207Z"
   },
   "triple-whale": {
    "company": "Triple Whale",
-   "website_url": "https://triplewhale.com",
+   "website_url": "https://triplewhale.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:50:57.707Z"
+   "enriched_at": "2026-12-18T12:22:16.392Z"
   },
   "path": {
    "company": "PATH",
@@ -2481,104 +2726,140 @@
    "city": "Brookline",
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Liz Storti",
+     "title": "Chief People Officer",
+     "source": "company website (https://www.pathai.com/about-us)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:00.472Z"
+   "enriched_at": "2026-12-18T12:21:58.034Z"
   },
   "timescale": {
    "company": "Timescale",
-   "website_url": "https://tigerdata.com",
+   "website_url": "https://tigerdata.com/",
    "linkedin_url": "https://www.linkedin.com/company/tigerdata",
    "careers_url": "https://www.tigerdata.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Cécile Davis",
+     "title": "VP, People",
+     "source": "company website (https://www.tigerdata.com/about)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:05.430Z"
+   "enriched_at": "2026-12-18T12:22:29.237Z"
   },
   "workos": {
    "company": "WorkOS",
-   "website_url": "https://workos.com",
+   "website_url": "https://workos.com/",
    "linkedin_url": "https://www.linkedin.com/company/workos-inc",
    "careers_url": "https://workos.com/careers",
    "office_address": "660 Market St, San Francisco, US",
    "city": "San Francisco",
    "country": "US",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:09.299Z"
+   "enriched_at": "2026-12-18T12:22:31.640Z"
   },
   "cardflight": {
    "company": "CardFlight",
-   "website_url": "https://cardflight.com",
+   "website_url": "https://cardflight.com/",
    "linkedin_url": "https://www.linkedin.com/company/swipesimple",
    "careers_url": "https://home.swipesimple.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Liam Mahoney",
+     "title": "VP, People",
+     "source": "company website (https://home.swipesimple.com/about)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:17.442Z"
+   "enriched_at": "2026-12-18T12:22:53.101Z"
   },
   "airbyte": {
    "company": "Airbyte",
-   "website_url": "https://airbyte.com",
+   "website_url": "https://airbyte.com/",
    "linkedin_url": "https://www.linkedin.com/company/airbytehq",
    "careers_url": "https://airbyte.com/company/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:17.925Z"
+   "enriched_at": "2026-12-18T12:22:36.032Z"
   },
   "viamo": {
    "company": "Viamo",
-   "website_url": "https://viamo-inc.com",
+   "website_url": "https://viamo-inc.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:19.541Z"
+   "enriched_at": "2026-12-18T12:22:38.121Z"
   },
   "developex": {
    "company": "Developex",
-   "website_url": "https://developex.com",
+   "website_url": "https://developex.com/",
    "linkedin_url": "https://www.linkedin.com/company/62967",
    "careers_url": null,
    "office_address": "1771 Robson Str. Unit 1524, Vancouver, CA",
    "city": "Vancouver",
    "country": "CA",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:32.582Z"
+   "enriched_at": "2026-12-18T12:23:09.940Z"
   },
   "carta": {
    "company": "Carta",
-   "website_url": "https://carta.com",
+   "website_url": "https://carta.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:35.803Z"
+   "enriched_at": "2026-12-18T12:23:02.598Z"
   },
   "continued": {
    "company": "Continued",
-   "website_url": "https://continued.com",
+   "website_url": "https://continued.com/",
    "linkedin_url": "https://www.linkedin.com/company/continued",
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:41.898Z"
+   "enriched_at": "2026-12-18T12:23:17.644Z"
   },
   "example-foundation": {
    "company": "Example Foundation",
@@ -2589,8 +2870,9 @@
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:44.093Z"
+   "enriched_at": "2026-12-18T12:23:04.800Z"
   },
   "dremio": {
    "company": "Dremio",
@@ -2610,12 +2892,13 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:48.286Z"
+   "enriched_at": "2026-12-18T12:23:13.239Z"
   },
   "duolingo": {
    "company": "Duolingo",
-   "website_url": "https://en.duolingo.com",
+   "website_url": "https://en.duolingo.com/",
    "linkedin_url": null,
    "careers_url": "https://careers.duolingo.com/",
    "office_address": null,
@@ -2639,8 +2922,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:50.345Z"
+   "enriched_at": "2026-12-18T12:20:31.739Z"
   },
   "focus-data": {
    "company": "Focus Data",
@@ -2651,12 +2935,13 @@
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:50.637Z"
+   "enriched_at": "2026-12-18T12:23:11.556Z"
   },
   "figma": {
    "company": "Figma",
-   "website_url": "https://www.figma.com",
+   "website_url": "https://www.figma.com/",
    "linkedin_url": "https://www.linkedin.com/company/figma",
    "careers_url": "https://www.figma.com/careers/",
    "office_address": null,
@@ -2672,14 +2957,15 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:51:56.383Z"
+   "enriched_at": "2026-12-18T12:23:28.081Z"
   },
   "cockroach-labs": {
    "company": "Cockroach Labs",
    "website_url": "http://www.cockroachlabs.com/",
    "linkedin_url": "https://www.linkedin.com/company/cockroach-labs",
-   "careers_url": null,
+   "careers_url": "https://www.cockroachlabs.com/careers/",
    "office_address": null,
    "city": "New York City",
    "country": null,
@@ -2693,44 +2979,57 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [
+    {
+     "name": "Lindsay Grenawalt",
+     "title": "Chief People Officer",
+     "source": "company website (https://www.cockroachlabs.com/about/)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:52:00.790Z"
+   "enriched_at": "2026-12-18T12:22:49.757Z"
   },
   "guidde": {
    "company": "Guidde",
-   "website_url": "https://guidde.com",
+   "website_url": "https://guidde.com/",
    "linkedin_url": "https://www.linkedin.com/company/guidde",
    "careers_url": "https://www.guidde.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:52:11.483Z"
+   "enriched_at": "2026-12-18T12:23:40.493Z"
   },
   "frontify": {
    "company": "Frontify",
-   "website_url": "https://frontify.com",
+   "website_url": "https://frontify.com/",
    "linkedin_url": "https://www.linkedin.com/company/frontify",
    "careers_url": "https://jobs.ashbyhq.com/frontify",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:52:14.874Z"
+   "enriched_at": "2026-12-18T12:23:40.745Z"
   },
   "gremlin": {
    "company": "Gremlin",
-   "website_url": "https://gremlin.com",
+   "website_url": "https://gremlin.com/",
    "linkedin_url": "https://www.linkedin.com/company/gremlin",
    "careers_url": "https://www.gremlin.com/team#careers",
    "office_address": "2093 Philadelphia Pike #1550, Claymont, US",
    "city": "Claymont",
    "country": "US",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:52:20.356Z"
+   "enriched_at": "2026-12-18T12:23:53.416Z"
   },
   "hackerrank": {
    "company": "HackerRank",
@@ -2746,15 +3045,16 @@
   },
   "healthjoy": {
    "company": "HealthJoy",
-   "website_url": "https://healthjoy.com",
+   "website_url": "https://healthjoy.com/",
    "linkedin_url": "https://www.linkedin.com/company/healthjoy",
    "careers_url": "https://www.healthjoy.com/company/about#careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:52:25.553Z"
+   "enriched_at": "2026-12-18T12:23:51.964Z"
   },
   "influxdata": {
    "company": "InfluxData",
@@ -2765,20 +3065,40 @@
    "city": "San Francisco",
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Yvette La Rue",
+     "title": "VP of People",
+     "source": "company website (https://www.influxdata.com/about/)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:52:31.221Z"
+   "enriched_at": "2026-12-18T12:23:56.511Z"
   },
   "klaviyo": {
    "company": "Klaviyo",
-   "website_url": "https://www.klaviyo.com/fr/",
+   "website_url": "https://www.klaviyo.com/",
    "linkedin_url": "https://www.linkedin.com/company/klaviyo",
    "careers_url": "https://www.klaviyo.com/careers",
    "office_address": null,
    "city": "Massachusetts",
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Carmel Galvin",
+     "title": "Chief people officer",
+     "source": "company website (https://www.klaviyo.com/about)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:52:35.201Z"
+   "enriched_at": "2026-12-18T12:23:56.261Z"
   },
   "kraken": {
    "company": "Kraken",
@@ -2798,8 +3118,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:52:38.810Z"
+   "enriched_at": "2026-12-18T12:21:26.398Z"
   },
   "human-api": {
    "company": "Human API",
@@ -2831,116 +3152,135 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:52:57.500Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:24:04.910Z"
   },
   "loop-returns": {
    "company": "Loop Returns",
-   "website_url": "https://loopreturns.com",
+   "website_url": "https://loopreturns.com/",
    "linkedin_url": "https://www.linkedin.com/company/loop-returns",
    "careers_url": "https://www.loopreturns.com/careers/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:52:57.941Z"
+   "enriched_at": "2026-12-18T12:24:22.496Z"
   },
   "lifespan": {
    "company": "Lifespan",
-   "website_url": "https://lifespan.com",
+   "website_url": "https://lifespan.com/",
    "linkedin_url": null,
    "careers_url": "https://lifespan.com/pages/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:53:01.000Z"
+   "enriched_at": "2026-12-18T12:24:20.512Z"
   },
   "magellan-ai": {
    "company": "Magellan AI",
-   "website_url": "https://magellan-ai.com",
+   "website_url": "https://magellan-ai.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:53:02.081Z"
+   "enriched_at": "2026-12-18T12:24:14.146Z"
   },
   "planetscale": {
    "company": "PlanetScale",
-   "website_url": "https://planetscale.com",
+   "website_url": "https://planetscale.com/",
    "linkedin_url": "https://www.linkedin.com/company/planetscale",
    "careers_url": "https://planetscale.com/careers",
    "office_address": "WeWork c/o PlanetScale, 535 Mission Street, 14th Floor, San Francisco, US",
    "city": "San Francisco",
    "country": "US",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:53:12.172Z"
+   "enriched_at": "2026-12-18T12:24:35.007Z"
   },
   "paymentology": {
    "company": "Paymentology",
-   "website_url": "https://paymentology.com",
+   "website_url": "https://paymentology.com/",
    "linkedin_url": "https://www.linkedin.com/company/paymentology",
    "careers_url": "https://www.paymentology.com/en/about-us/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Fleur Bona",
+     "title": "Chief People Officer",
+     "source": "company website (https://www.paymentology.com/en/team)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:53:16.146Z"
+   "enriched_at": "2026-12-18T12:24:40.736Z"
   },
   "pendo": {
    "company": "Pendo",
-   "website_url": "https://pendo.com",
+   "website_url": "https://pendo.com/",
    "linkedin_url": "https://www.linkedin.com/company/pendo-io",
    "careers_url": "https://www.pendo.io/careers/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:53:25.899Z"
+   "enriched_at": "2026-12-18T12:24:46.699Z"
   },
   "persona": {
    "company": "Persona",
-   "website_url": "https://persona.com",
+   "website_url": "https://persona.com/",
    "linkedin_url": "https://www.linkedin.com/company/markupgrade",
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:53:26.064Z"
+   "enriched_at": "2026-12-18T12:24:45.347Z"
   },
   "spekit": {
    "company": "Spekit",
-   "website_url": "https://spekit.com",
+   "website_url": "https://spekit.com/",
    "linkedin_url": "https://www.linkedin.com/company/spekit",
    "careers_url": "https://www.spekit.com/careers",
    "office_address": "3301 Lawrence St Suite #1, Denver",
    "city": "Denver",
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:53:40.634Z"
+   "enriched_at": "2026-12-18T12:25:09.949Z"
   },
   "rillet": {
    "company": "Rillet",
-   "website_url": "https://rillet.com",
+   "website_url": "https://rillet.com/",
    "linkedin_url": "https://www.linkedin.com/company/team-rillet",
    "careers_url": "https://www.rillet.com/about/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:53:41.908Z"
+   "enriched_at": "2026-12-18T12:25:08.375Z"
   },
   "swissborg": {
    "company": "Swissborg",
@@ -2951,60 +3291,65 @@
    "city": "Paris",
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:53:50.854Z"
+   "enriched_at": "2026-12-18T12:25:39.022Z"
   },
   "ro": {
    "company": "Ro",
-   "website_url": "https://ro.com",
+   "website_url": "https://ro.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:53:51.033Z"
+   "enriched_at": "2026-12-18T12:25:15.887Z"
   },
   "semperis": {
    "company": "Semperis",
-   "website_url": "https://semperis.com",
+   "website_url": "https://semperis.com/",
    "linkedin_url": "https://www.linkedin.com/company/semperis",
    "careers_url": "https://www.semperis.com/careers/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:54:04.941Z"
+   "enriched_at": "2026-12-18T12:25:39.562Z"
   },
   "synthetic": {
    "company": "Synthetic",
-   "website_url": "https://synthetic.com",
+   "website_url": "https://synthetic.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:54:08.457Z"
+   "enriched_at": "2026-12-18T12:26:13.051Z"
   },
   "third-and-grove": {
    "company": "Third and Grove",
-   "website_url": "https://thirdandgrove.com",
+   "website_url": "https://thirdandgrove.com/",
    "linkedin_url": "https://www.linkedin.com/company/third-and-grove",
    "careers_url": "https://thirdandgrove.breezy.hr/",
    "office_address": "333 Washington St, Suite 326, Boston, US",
    "city": "Boston",
    "country": "US",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:54:09.073Z"
+   "enriched_at": "2026-12-18T12:26:46.625Z"
   },
   "terra": {
    "company": "Terra",
-   "website_url": "https://terra.com",
+   "website_url": "https://terra.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -3020,8 +3365,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:54:13.371Z"
+   "enriched_at": "2026-12-18T12:26:31.542Z"
   },
   "toptal": {
    "company": "Toptal",
@@ -3049,12 +3395,13 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:54:16.724Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:26:57.280Z"
   },
   "trustly": {
    "company": "Trustly",
-   "website_url": "https://www.trustly.com",
+   "website_url": "https://www.trustly.com/",
    "linkedin_url": "https://www.linkedin.com/company/trustly",
    "careers_url": "https://www.trustly.com/us/careers",
    "office_address": null,
@@ -3086,8 +3433,9 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:54:23.927Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T12:27:09.839Z"
   },
   "box": {
    "company": "Box",
@@ -3098,9 +3446,87 @@
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T16:04:55.353Z"
+   "enriched_at": "2026-12-18T12:22:53.947Z"
+  },
+  "tomoshibi-inc": {
+   "company": "株式会社ともしび (Tomoshibi Inc.)",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T13:59:12.089Z"
+  },
+  "cloudinary": {
+   "company": "Cloudinary",
+   "website_url": "https://cloudinary.com/",
+   "linkedin_url": "https://www.linkedin.com/company/cloudinary",
+   "careers_url": "https://cloudinary.com/careers",
+   "office_address": null,
+   "city": "Sunnyvale",
+   "country": null,
+   "founders": [
+    {
+     "name": "Itai Lahan",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/itail",
+     "source": "email pattern on company domain",
+     "email": "itai.lahan@cloudinary.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Tal Lev-Ami",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/tallevami",
+     "source": "email pattern on company domain",
+     "email": "tal.levami@cloudinary.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Nadav Soferman",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/nadavsoferman",
+     "source": "email pattern on company domain",
+     "email": "nadav.soferman@cloudinary.com",
+     "email_label": "likely"
+    }
+   ],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T13:59:27.927Z"
+  },
+  "plat4mation": {
+   "company": "Plat4mation",
+   "website_url": "https://plat4mation.com/",
+   "linkedin_url": "https://www.linkedin.com/company/plat4mation",
+   "careers_url": "https://plat4mation.com/our-careers/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T13:59:39.499Z"
+  },
+  "planar-systems": {
+   "company": "Planar Systems",
+   "website_url": "https://planar-systems.com/",
+   "linkedin_url": null,
+   "careers_url": "https://planar-systems.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T14:03:44.795Z"
   }
  },
- "generatedAt": "2026-12-18T11:22:09.806Z"
+ "generatedAt": "2026-12-18T14:03:45.008Z"
 }
