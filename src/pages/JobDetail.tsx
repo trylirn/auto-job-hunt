@@ -224,7 +224,9 @@ const JobDetail = () => {
 
         {/* Resume check first: above the header/apply button and description */}
         <div className="mt-4">
-          <ResumeCheckCta jobSlug={job.slug || job.id} locked={job.members_only} />
+          <ResumeCheckCta jobSlug={job.slug || job.id} locked={job.members_only}
+            jobTitle={job.title} company={job.company}
+            jobDescription={displayDescription || ""} />
         </div>
 
         {/* Header card */}

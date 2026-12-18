@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
@@ -37,10 +37,30 @@ describe("Resume check CTA on job pages", () => {
     expect(screen.getByRole("link", { name: /Unlock unlimited resume checks/ }))
       .toHaveAttribute("href", "/pricing");
   });
-  it("members go straight to the checker for this job", () => {
-    render(<MemoryRouter><ResumeCheckCta jobSlug="abc" /></MemoryRouter>);
-    expect(screen.getByRole("link", { name: "Check my resume against this job" }))
-      .toHaveAttribute("href", "/resume-check?job=abc");
+  it("members check inline on the job page, without navigating", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        source: "ai", score: 82, verdict: "Strong match", summary: "Good fit.",
+        matched_keywords: ["CRM"], missing_keywords: ["analytics"],
+        strengths: ["Relevant onboarding experience"], gaps: ["Add metrics"],
+        fixes: ["Quantify results"], bullet_rewrites: [],
+      }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<MemoryRouter><ResumeCheckCta jobSlug="abc" jobTitle="Ops Lead" company="Acme"
+      jobDescription={"Lead operations and CRM onboarding for distributed teams. ".repeat(5)} /></MemoryRouter>);
+    // No link to another page for members.
+    expect(screen.queryByRole("link", { name: "Check my resume against this job" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Check my resume against this job/ }));
+    fireEvent.change(screen.getByLabelText(/paste your resume/i),
+      { target: { value: "Operations coordinator with CRM onboarding experience. ".repeat(10) } });
+    fireEvent.click(screen.getByRole("button", { name: /Run check/ }));
+    expect(await screen.findByText("Good areas")).toBeInTheDocument();
+    expect(screen.getByText("Improvement areas")).toBeInTheDocument();
+    expect(screen.getByText("82")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("/api/resume-check", expect.objectContaining({ method: "POST" }));
+    vi.unstubAllGlobals();
   });
 });
 
