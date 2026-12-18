@@ -35,6 +35,7 @@ import {
   ALL_BOARDS, seedRegistry, claimDueBoards, recordBoardResult,
   canonicalUrl, sha256Hex, jobFingerprint,
 } from "./board-registry.js";
+import { collapseJobs, capJobs, collapseExisting, capExisting } from "./collapse.js";
 
 // Workers Free allows 50 subrequests per invocation. 331 boards / 8 slices
 // = ~41 board calls per slice invocation, leaving headroom for D1 batches,
@@ -605,8 +606,9 @@ const INSERT_SQL = `INSERT OR IGNORE INTO jobs
   (id, title, company, location, job_type, category, description,
    clean_description, apply_url, url, source, external_id, posted_at, salary,
    tags, company_logo, is_remote, listing_type, slug, created_at, updated_at,
-   board_id, canonical_url, canonical_url_hash, fingerprint, last_seen_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'job', ?, ?, ?, ?, ?, ?, ?, ?)`;
+   board_id, canonical_url, canonical_url_hash, fingerprint, last_seen_at,
+   apply_variants)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'job', ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 function insertStatement(db, job, nowIso) {
   const id = crypto.randomUUID();
@@ -635,7 +637,8 @@ function insertStatement(db, job, nowIso) {
     job.canonical_url || null,
     job.canonical_url_hash || null,
     job.fingerprint || null,
-    nowIso
+    nowIso,
+    job.apply_variants?.length ? JSON.stringify(job.apply_variants) : null
   );
   return { stmt, id, slug };
 }
@@ -673,13 +676,36 @@ async function ensureRegistrySchema(db) {
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (source, slug))`).run();
   await db.prepare("CREATE INDEX IF NOT EXISTS ats_boards_due ON ats_boards (status, next_fetch_at, tier)").run();
-  for (const col of ["board_id TEXT", "canonical_url TEXT", "canonical_url_hash TEXT", "fingerprint TEXT", "last_seen_at TEXT"]) {
+  for (const col of ["board_id TEXT", "canonical_url TEXT", "canonical_url_hash TEXT", "fingerprint TEXT", "last_seen_at TEXT", "apply_variants TEXT"]) {
     try { await db.prepare(`ALTER TABLE jobs ADD COLUMN ${col}`).run(); } catch { /* exists */ }
   }
   await db.prepare("CREATE INDEX IF NOT EXISTS jobs_board_last_seen ON jobs (board_id, archived_at, last_seen_at)").run();
   await db.prepare("CREATE INDEX IF NOT EXISTS jobs_fingerprint ON jobs (fingerprint)").run();
   await db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS jobs_canonical_url_unique
     ON jobs (canonical_url_hash) WHERE canonical_url_hash IS NOT NULL`).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS jobs_company_title ON jobs (archived_at, company, title)").run();
+}
+
+/** Bounded duplicate-collapse + cap pass; never breaks the calling task. */
+async function collapsePass(db, maxGroups) {
+  try {
+    try { await db.prepare("ALTER TABLE jobs ADD COLUMN apply_variants TEXT").run(); } catch { /* exists */ }
+    const nowIso = new Date().toISOString();
+    const collapsed = await collapseExisting(db, { maxGroups, nowIso });
+    const capped = await capExisting(db, { nowIso });
+    const urls = [...collapsed.goneUrls, ...capped.goneUrls, ...collapsed.keeperUrls];
+    const indexnow = urls.length ? await submitIndexNow(urls) : [];
+    if (collapsed.archived || capped.archived) {
+      console.log(`Collapse pass: ${collapsed.merged_groups} groups merged, ${collapsed.archived} duplicates archived, ${capped.archived} over-cap archived`, JSON.stringify(capped.cappedCompanies));
+    }
+    return {
+      merged_groups: collapsed.merged_groups, duplicates_archived: collapsed.archived,
+      over_cap_archived: capped.archived, capped_companies: capped.cappedCompanies, indexnow,
+    };
+  } catch (e) {
+    console.warn("Collapse pass failed:", e?.message || e);
+    return { error: e?.message || String(e) };
+  }
 }
 
 async function fetchSlice(env, sliceIndex) {
@@ -712,13 +738,19 @@ async function fetchSlice(env, sliceIndex) {
       })
       .map((j) => ({ ...j, is_remote: true, listing_type: "job", board_id: board.id }));
 
+    // Collapse per-country duplicates into one listing carrying all
+    // eligibility labels + direct apply links, then cap staffing /
+    // aggregator boards (newest first) so they cannot dominate.
+    const collapsedJobs = collapseJobs(remote.filter(isPublishable));
+    const { kept: cappedJobs, capped: cappedCount } = capJobs(collapsedJobs, board);
     const publishable = [];
-    for (const j of remote.filter(isPublishable)) {
+    for (const j of cappedJobs) {
       const key = `${j.source}\u0000${j.external_id}`;
       const canon = canonicalUrl(j.url);
       const fp = jobFingerprint(j);
       if (seenCanonical.has(key) || (canon && seenCanonical.has(canon)) || seenFingerprint.has(fp)) continue;
       seenCanonical.add(key);
+      for (const vid of j.variant_external_ids || []) seenCanonical.add(`${j.source}\u0000${vid}`);
       if (canon) seenCanonical.add(canon);
       seenFingerprint.add(fp);
       j.canonical_url = canon;
@@ -729,6 +761,8 @@ async function fetchSlice(env, sliceIndex) {
 
     const stats = perSource[board.source] ??= { boards: 0, fetched: 0, remote: 0, publishable: 0, inserted: 0 };
     stats.boards++; stats.fetched += jobs.length; stats.remote += remote.length; stats.publishable += publishable.length;
+    stats.collapsed = (stats.collapsed || 0) + collapsedJobs.reduce((n, j) => n + (j.collapsed_count ? j.collapsed_count - 1 : 0), 0);
+    stats.capped = (stats.capped || 0) + cappedCount;
     let boardInserted = 0;
 
     for (let i = 0; i < publishable.length; i += INSERT_BATCH) {
@@ -754,6 +788,31 @@ async function fetchSlice(env, sliceIndex) {
             }
           } catch (err) { skipped++; console.error(`Insert error (${board.id}):`, err?.message || err); }
         }
+      }
+      // Refresh kept rows: merged eligibility labels / apply variants,
+      // and un-archive a listing the board still publishes (it may have
+      // been archived as a duplicate or over-cap in an earlier pass).
+      try {
+        await db.batch(batch.map((j) => db.prepare(
+          `UPDATE jobs SET location = ?, apply_variants = ?, archived_at = NULL,
+             last_seen_at = ?, board_id = COALESCE(board_id, ?), updated_at = ?
+           WHERE source = ? AND external_id = ?`
+        ).bind(j.location || null,
+          j.apply_variants?.length ? JSON.stringify(j.apply_variants) : null,
+          nowIso, board.id, nowIso, board.source, j.external_id)));
+      } catch (e) { console.warn("kept-row refresh failed:", e?.message || e); }
+      // Archive live duplicate variant rows (featured rows are left for
+      // the DB collapse pass, which prefers them as keeper).
+      const variantIds = batch.flatMap((j) => j.variant_external_ids || []);
+      for (let k = 0; k < variantIds.length; k += 50) {
+        const chunk = variantIds.slice(k, k + 50);
+        const placeholders = chunk.map(() => "?").join(",");
+        try {
+          await db.prepare(
+            `UPDATE jobs SET archived_at = ?, last_seen_at = ?, updated_at = ?
+             WHERE source = ? AND is_featured = 0 AND external_id IN (${placeholders})`
+          ).bind(nowIso, nowIso, nowIso, board.source, ...chunk).run();
+        } catch (e) { console.warn("variant archive failed:", e?.message || e); }
       }
       // Touch last_seen for existing rows too (stale-archive signal).
       for (let k = 0; k < batch.length; k += 50) {
@@ -798,12 +857,13 @@ async function fetchSlice(env, sliceIndex) {
   });
   console.log(`Done: ${inserted} new, ${processed} processed, ${skipped} skipped (of ${fetched} fetched, ${boardsOk} boards ok, ${boardsFailed} failed)`);
 
+  const collapse = await collapsePass(db, 25);
   let indexnow = [];
   if (newJobUrls.length) {
     indexnow = await submitIndexNow([...newJobUrls.slice(0, 1000), "https://eplicant.com/remote-jobs"]);
   }
   return {
-    success: true, task: "fetch", slice: sliceIndex,
+    success: true, task: "fetch", slice: sliceIndex, collapse,
     boards_claimed: boards.length, boards_ok: boardsOk, boards_failed: boardsFailed,
     registry_boards: ALL_BOARDS.length, seeded: seed.seeded,
     fetched, per_source: perSource, processed, inserted,
@@ -895,6 +955,10 @@ async function archiveExpired(env) {
     archivedStale = results;
   } catch (e) { console.warn("stale archive skipped:", e?.message || e); }
 
+  // Collapse per-country duplicates + cap staffing/aggregator boards
+  // (full pass daily; bounded passes also run in fetch/Buffer cycles).
+  const collapse = await collapsePass(db, 500);
+
   // Archived URLs return 410 Gone, so tell IndexNow now.
   const goneUrls = [...archived, ...nonRemote, ...archivedStale].map(jobUrl);
   const indexnow = goneUrls.length ? await submitIndexNow(goneUrls) : [];
@@ -917,6 +981,7 @@ async function archiveExpired(env) {
     archived: archived.length,
     archived_not_remote: archivedNotRemote,
     archived_stale: archivedStale.length,
+    collapse,
     unfeatured: unfeatured.length,
     indexnow,
   };
@@ -1037,7 +1102,12 @@ async function runTask(env, task, sliceIndex, options = {}) {
     if (task === "fetch") result = await fetchSlice(env, sliceIndex);
     else if (task === "archive") result = await archiveExpired(env);
     else if (task === "cleanup") result = await cleanupOld(env);
-    else if (task === "buffer") result = await postNextJobToBuffer(env, options);
+    else if (task === "buffer") {
+      // Dedupe/cap before posting so LinkedIn never gets a duplicate
+      // variant or an over-cap staffing listing.
+      const collapse = options.dryRun ? null : await collapsePass(env.DB, 25);
+      result = { ...(await postNextJobToBuffer(env, options)), collapse };
+    }
     else throw new Error(`Unknown task: ${task}`);
     const finishedAt = new Date();
     await logRun(env, {

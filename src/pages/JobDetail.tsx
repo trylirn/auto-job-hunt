@@ -176,6 +176,10 @@ const JobDetail = () => {
   const applyEmail = isEmailApply ? decodeURIComponent(applyUrl!.slice(7).split("?")[0]) : null;
   const deadline = getDeadlineInfo(job.apply_before_date);
   const eligibility = eligibilityOf(job.location);
+  const variantLocations = [...new Set(
+    (job.apply_variants ?? []).map((v) => v.location).filter(Boolean) as string[]
+  )];
+  const variantLinks = (job.apply_variants ?? []).filter((v) => v.url);
   const source = sourceLabel(job.source);
   const closed = !!job.archived_at;
 
@@ -190,6 +194,9 @@ const JobDetail = () => {
 
   const glance: { label: string; value: React.ReactNode }[] = [
     { label: "Eligibility", value: <EligibilityBadge location={job.location} /> },
+    ...(variantLocations.length > 1
+      ? [{ label: "Hiring in", value: variantLocations.join(", ") }]
+      : []),
     { label: "Employment type", value: job.job_type || "Not stated" },
     ...(job.category ? [{ label: "Category", value: job.category }] : []),
     { label: "Salary", value: job.salary
@@ -280,6 +287,23 @@ const JobDetail = () => {
                     <p className={`mt-1 text-center text-xs sm:text-right ${deadline.urgent ? "font-semibold text-orange-700" : "text-muted-foreground"}`}>
                       {deadline.label}
                     </p>
+                  )}
+                  {variantLocations.length > 1 && (
+                    <div className="mt-3 text-left text-xs text-muted-foreground sm:text-right">
+                      <p>Hiring in: {variantLocations.join(", ")}</p>
+                      {variantLinks.length > 1 && (
+                        <ul className="mt-1.5 space-y-1">
+                          {variantLinks.map((v) => (
+                            <li key={`${v.location}-${v.url}`}>
+                              <a href={v.url!} target="_blank" rel="noopener noreferrer"
+                                className="font-medium text-primary underline underline-offset-2">
+                                Apply — {v.location || "employer site"}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   )}
                 </>
               )}

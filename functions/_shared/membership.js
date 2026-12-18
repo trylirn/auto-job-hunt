@@ -44,6 +44,11 @@ export function gateJob(job, isMember) {
     apply_url: null,
     url: null,
     external_id: null,
+    // Collapsed per-country duplicates: eligibility labels stay
+    // public, each direct apply link is members-only like apply_url.
+    apply_variants: Array.isArray(job.apply_variants)
+      ? job.apply_variants.map((v) => ({ location: v.location ?? null, url: null }))
+      : job.apply_variants ?? null,
     description: stripLinks(job.description),
     clean_description: stripLinks(job.clean_description),
     members_only: true,

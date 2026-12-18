@@ -11,9 +11,9 @@ import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
-const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills)});
+const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills),apply_variants:parse(r.apply_variants)});
 const post=r=>r&&({...r,tags:parse(r.tags),citations:parse(r.citations)});
-const COLS="id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,skills,employment_type,is_featured,featured_until";
+const COLS="id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,skills,employment_type,is_featured,featured_until,apply_variants";
 const esc=s=>String(s).replace(/[%_\\]/g,'\\$&');
 async function hash(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
 const b64=a=>btoa(String.fromCharCode(...a)); const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -76,9 +76,14 @@ async function session(env,uid){const t=crypto.randomUUID()+crypto.randomUUID();
 // snapshot for public reads instead of a 500. Never edge-cached (below).
 function fallback(p,m,q){const fb=snapshotFallback(p,m,q);
  return fb?J(fb.body,fb.status,{'X-Eplicant-Fallback':'snapshot','Cache-Control':'no-store'}):null}
+let variantsReady=null;
+function ensureVariantsColumn(env){
+ if(!variantsReady){try{variantsReady=env.DB.prepare("ALTER TABLE jobs ADD COLUMN apply_variants TEXT").run()
+  .catch(()=>{})}catch{variantsReady=Promise.resolve()}}return variantsReady}
 async function handler({request,env,params}){
  const url=new URL(request.url),p=(params.path||[]).join('/'),q=url.searchParams,m=request.method;
  if(!env.DB)return fallback(p,m,q)||J({error:'Database not configured'},503);
+ if(p==='jobs'||p.startsWith('jobs/'))await ensureVariantsColumn(env);
  try{
  if(p==='jobs'&&m==='GET'){const w=["archived_at IS NULL","(source IS NULL OR source<>'himalayas')","(apply_before_date IS NULL OR apply_before_date>=date('now'))"],a=[];
   const like=(cols,v)=>{w.push('('+cols.map(c=>`${c} LIKE ? ESCAPE '\\'`).join(' OR ')+')');cols.forEach(()=>a.push('%'+esc(v)+'%'))};

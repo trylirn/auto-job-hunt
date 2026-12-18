@@ -72,13 +72,12 @@ describe("Resume check CTA on job pages", () => {
   });
 });
 
-describe("Marketing template includes benefits", () => {
-  it("Buffer LinkedIn post lists all locked features", () => {
+describe("Marketing template", () => {
+  it("Buffer LinkedIn post has no members-unlock line (Isaac, 2026-12-18)", () => {
     const msg = buildBufferMessage({ title: "Ops Lead", company: "Acme", slug: "ops", location: "Remote" });
-    expect(msg).toContain("apply link");
-    expect(msg).toContain("founder & HR contacts where available")
-    expect(msg).toContain("rolling out in batches");
-    expect(msg).toContain("unlimited AI resume checks");
-    expect(msg).toContain("https://eplicant.com/pricing");
+    expect(msg).not.toContain("Members unlock");
+    expect(msg).not.toContain("founder & HR contacts");
+    expect(msg).not.toContain("unlimited AI resume checks");
+    expect(msg).toContain("https://eplicant.com/job/ops");
   });
 });
