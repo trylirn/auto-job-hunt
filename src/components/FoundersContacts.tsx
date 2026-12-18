@@ -69,10 +69,10 @@ function PeopleSection({ title, people, name, locked, compact }: {
                 <Mail className="h-4 w-4" aria-hidden="true" />
                 <span className="select-none blur-[3px]" aria-hidden="true">name@company.com</span>
               </span>
-              <span>{kind} contacts for {name} appear here for members as they are researched.</span>
+              <span>{kind} contacts for {name} are coming soon — we are rolling contacts out in batches, company by company.</span>
             </p>
           ) : (
-            <p>{kind} contacts for {name} have not been added yet — we research them company by company, and they will appear here unlocked for you.</p>
+            <p>{kind} contacts for {name} are coming soon — contacts are rolling out in batches, and this company has not been added yet.</p>
           )}
         </div>
       )}
@@ -106,8 +106,8 @@ export function FoundersContacts({ company, name, compact = false }: {
           </h2>
           <p className="mt-1 text-sm text-ink-2">
             {locked
-              ? `Founder and hiring manager LinkedIn profiles and business email contacts at ${name} are for members.`
-              : `Founder and hiring manager LinkedIn profiles and business email contacts at ${name}, unlocked for you.`}
+              ? `Founder & HR contacts at ${name} are members-only where available. Contacts are coming soon for more companies, rolling out in batches.`
+              : `Founder & HR contacts at ${name}, unlocked for you where available. More companies are coming soon as contacts roll out in batches.`}
           </p>
         </div>
         {company === undefined ? null : locked
@@ -147,7 +147,7 @@ export function FoundersContacts({ company, name, compact = false }: {
 
       {locked && company !== undefined && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <LockCta what="founder and hiring manager contacts" />
+          <LockCta what="founder & HR contacts where available" />
           <span className="text-sm text-muted-foreground">From $6 for 7 days — apply links unlock too.</span>
         </div>
       )}

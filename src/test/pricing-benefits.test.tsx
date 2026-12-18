@@ -26,7 +26,8 @@ describe("Pricing lists every locked benefit", () => {
       expect(screen.getAllByText(b.title).length).toBeGreaterThanOrEqual(3); // card + table + plan checklists
     }
     expect(screen.getByText(/Search and browse every remote job/)).toBeInTheDocument();
-    expect(screen.getAllByText("Members only")).toHaveLength(3);
+    expect(screen.getAllByText("Members only")).toHaveLength(2);
+    expect(screen.getByText(/Members only · coming soon for more companies/)).toBeInTheDocument();
   });
 });
 
@@ -75,7 +76,8 @@ describe("Marketing template includes benefits", () => {
   it("Buffer LinkedIn post lists all locked features", () => {
     const msg = buildBufferMessage({ title: "Ops Lead", company: "Acme", slug: "ops", location: "Remote" });
     expect(msg).toContain("apply link");
-    expect(msg).toContain("founder and hiring manager contacts");
+    expect(msg).toContain("founder & HR contacts where available")
+    expect(msg).toContain("rolling out in batches");
     expect(msg).toContain("unlimited AI resume checks");
     expect(msg).toContain("https://eplicant.com/pricing");
   });

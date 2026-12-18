@@ -15,7 +15,7 @@ export const HOME_FAQS: { question: string; answer: string }[] = [
   {
     question: "Do I apply through Eplicant?",
     answer:
-      "No. Searching Eplicant is free. Members unlock the apply link, founder and hiring manager contacts, and unlimited AI resume checks; the Apply button then takes you to the employer's own application page, where you apply directly. There is no fee per application, and Eplicant never collects your application.",
+      "No. Searching Eplicant is free. Members unlock the apply link, founder & HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks; the Apply button then takes you to the employer's own application page, where you apply directly. There is no fee per application, and Eplicant never collects your application.",
   },
   {
     question: "Why does a job say “eligibility not stated”?",

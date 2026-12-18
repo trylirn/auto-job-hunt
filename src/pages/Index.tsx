@@ -224,7 +224,7 @@ const Index = () => {
               body: "Compare your resume with the posting, see the keywords and gaps, and add examples that show how you meet the requirements.",
               cta: "Check your resume", href: "/resume-check" },
             { icon: ExternalLink, title: "Apply on the company's site",
-              body: "Members unlock the apply link on every listing, and it opens the company's own posting. There is no fee per application.",
+              body: "Members unlock the apply link on every listing, and it opens the company's own posting. Founder & HR contacts are available for some companies now and coming soon for more, rolling out in batches. There is no fee per application.",
               cta: "See what members get", href: "/pricing" },
             { icon: Mail, title: "Let new jobs come to you",
               body: "Get the free weekly newsletter with new remote roles and roles closing soon, so you do not have to keep checking the board.",

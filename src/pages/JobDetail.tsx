@@ -271,7 +271,7 @@ const JobDetail = () => {
                 <>
                   <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="w-full sm:w-auto" />
                   <p className="mt-2 text-center text-xs text-muted-foreground sm:text-right">
-                    {job.members_only ? "Members get the apply link + founder and hiring manager contacts" : isEmailApply && applyEmail
+                    {job.members_only ? "Members get the apply link + founder & HR contacts where available (coming soon for more companies, rolling out in batches)" : isEmailApply && applyEmail
                       ? <>Send your application to <a href={applyUrl!} className="font-medium text-primary underline underline-offset-2">{applyEmail}</a></>
                       : "Apply on the employer's site"}
                   </p>

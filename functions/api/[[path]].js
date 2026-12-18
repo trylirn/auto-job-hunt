@@ -7,6 +7,7 @@ import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode }
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
 import { validateInput, aiCheck, heuristicCheck } from '../_shared/resume-check.js';
 import { cleanTargets, findpeopleEmails, MAX_DAILY_EMAIL_CALLS } from '../_shared/enrich-emails.js';
+import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -104,8 +105,11 @@ async function handler({request,env,params}){
   const mem=await membership(request,env);return J({jobs:results.map(r=>gateJob(job(r),mem.member)),member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size)})}
  if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r)return J({error:'Job not found'},404);const mem=await membership(request,env);return J(gateJob(job(r),mem.member))}
  if(p==='jobs'&&m==='POST'){const d=await request.json();for(const f of['title','company','location','job_type','description','submitter_email'])if(!d[f])return J({error:`Missing ${f}`},400);
+  const sc=normalizeSubmissionContacts(d.contacts);if(sc.error)return J({error:sc.error},400);
   const id=crypto.randomUUID(),slug=(d.title+'-'+d.company).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+id.slice(0,6),u=await user(request,env);
-  await env.DB.prepare(`INSERT INTO jobs(id,title,company,location,job_type,category,description,clean_description,apply_url,url,salary,submitter_email,is_remote,listing_type,source,payment_status,posted_at,slug,owner_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,'user_submission','free',CURRENT_TIMESTAMP,?,?)`).bind(id,d.title,d.company,d.location,d.job_type,d.category||null,d.description,d.description,d.apply_url,d.apply_url,d.salary||null,d.submitter_email,d.listing_type||'job',slug,u?.id||null).run();return J({ok:true,id,slug},201)}
+  await env.DB.prepare(`INSERT INTO jobs(id,title,company,location,job_type,category,description,clean_description,apply_url,url,salary,submitter_email,is_remote,listing_type,source,payment_status,posted_at,slug,owner_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,'user_submission','free',CURRENT_TIMESTAMP,?,?)`).bind(id,d.title,d.company,d.location,d.job_type,d.category||null,d.description,d.description,d.apply_url,d.apply_url,d.salary||null,d.submitter_email,d.listing_type||'job',slug,u?.id||null).run();
+  const contacts_stored=await storeSubmissionContacts(env,id,d.company,sc.contacts);
+  return J({ok:true,id,slug,contacts_stored},201)}
  if(p==='companies'||p.startsWith('companies/')){const w=["archived_at IS NULL","(source IS NULL OR source<>'himalayas')","(apply_before_date IS NULL OR apply_before_date>=date('now'))","(listing_type IS NULL OR listing_type<>'opportunity')"],a=[];
   const slugify=v=>String(v).toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   let profiles={...(enrichment.companies||{})};

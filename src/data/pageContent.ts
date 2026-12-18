@@ -115,7 +115,7 @@ export const COUNTRY_GUIDE: ContentSection[] = [
     heading: "Remote jobs you can do from {name}: how this list works",
     paragraphs: [
       "Every role on this page mentions {name} in its stated eligibility, and there are currently {count} live roles in the list. That matters because 'remote' on its own tells you nothing about where you may live: employers restrict hiring for payroll, tax, legal and time-zone reasons, and applying to a role that excludes your country usually ends in an automatic rejection. Here, the location line has already been checked against the employer's own listing, so you can spend your time on fit rather than eligibility detective work.",
-      "Listings come from employers' own hiring systems — Greenhouse, Lever, Ashby and Breezy — and are regularly re-checked. New roles appear as employers publish them and closed roles are removed, which is why the count on this page moves. Searching is free; members unlock each listing's apply link, founder and hiring manager contacts, and unlimited AI resume checks, then apply on the employer's own site with no fee per application. Eplicant does not collect applications. If a role asks you to pay for equipment, training or an application, it is not legitimate — report it and walk away.",
+      "Listings come from employers' own hiring systems — Greenhouse, Lever, Ashby, Breezy and other employer hiring systems — and are regularly re-checked. New roles appear as employers publish them and closed roles are removed, which is why the count on this page moves. Searching is free; members unlock each listing's apply link, founder & HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks, then apply on the employer's own site with no fee per application. Eplicant does not collect applications. If a role asks you to pay for equipment, training or an application, it is not legitimate — report it and walk away.",
     ],
   },
   {
@@ -261,7 +261,7 @@ export const ABOUT_SECTIONS: ContentSection[] = [
   {
     heading: "How listings get here",
     paragraphs: [
-      "We collect live roles directly from employers' hiring systems — Greenhouse, Lever, Ashby and Breezy — and regularly check those feeds. New roles appear as employers publish them; roles that disappear from the source feed are removed here too, so you don't waste time applying to jobs that have already closed. Employers can also post a remote role directly, free of charge, provided the role is fully remote and states where candidates may live. Hybrid and on-site roles are excluded, and listings that ask applicants for money are removed when reported.",
+      "We collect live roles directly from employers' hiring systems — Greenhouse, Lever, Ashby, Breezy and other employer hiring systems — and regularly check those feeds. New roles appear as employers publish them; roles that disappear from the source feed are removed here too, so you don't waste time applying to jobs that have already closed. Employers can also post a remote role directly, free of charge, provided the role is fully remote and states where candidates may live. Hybrid and on-site roles are excluded, and listings that ask applicants for money are removed when reported.",
     ],
   },
   {
@@ -277,9 +277,15 @@ export const ABOUT_SECTIONS: ContentSection[] = [
     ],
   },
   {
+    heading: "Membership, contacts and resume checks",
+    paragraphs: [
+      "Searching and browsing Eplicant are free. Optional membership, paid through Gumroad, unlocks the direct apply link on every listing and unlimited AI resume checks against job descriptions. Founder & HR contacts are available for some companies now and coming soon for more, rolling out in batches; where available, members can see the email and LinkedIn details we have researched, labelled verified, published or likely. Coverage is not complete yet, contacts can change, and membership does not guarantee a contact for any particular company — please do not buy it on that basis. Accounts are handled through Clerk (Google or email sign-in). Resume checks use AI to compare your uploaded CV with a job description and give you feedback in the second person; your resume is processed for the check and is not stored on Eplicant. Employers posting a job may optionally share founder or HR contact details for review; sharing is never required to post.",
+    ],
+  },
+  {
     heading: "What Eplicant is not",
     paragraphs: [
-      "Eplicant is not a recruitment agency — we don't screen, shortlist or place candidates, and we are not the employer for any role listed. Searching is free; members unlock apply links, founder and hiring manager contacts, and unlimited AI resume checks, with no fee per application. We don't collect your application: Apply always goes to the employer's own site. If a listing ever asks you for money, it isn't from us and it almost certainly isn't from a real employer. Report it from the listing page and walk away. Spotted a broken listing, a company we should cover, or something we could do better? We read everything sent through the contact page.",
+      "Eplicant is not a recruitment agency — we don't screen, shortlist or place candidates, and we are not the employer for any role listed. Searching is free; members unlock apply links, founder & HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks, with no fee per application. We don't collect your application: Apply always goes to the employer's own site. If a listing ever asks you for money, it isn't from us and it almost certainly isn't from a real employer. Report it from the listing page and walk away. Spotted a broken listing, a company we should cover, or something we could do better? We read everything sent through the contact page.",
     ],
   },
 ];
@@ -288,7 +294,7 @@ export const SUBMIT_GUIDE: ContentSection[] = [
   {
     heading: "Posting a remote job on Eplicant: how it works",
     paragraphs: [
-      "Posting is free, needs no account, and your listing goes live immediately with the eligibility label you state. Candidates apply through your own application link or email address — Eplicant never sits between you and applicants, never collects applications on your behalf. Searching is free for candidates; members unlock apply links and contacts, with no fee per application. Listings are re-checked regularly, and hybrid or on-site roles are removed: this board is for fully remote roles only, and keeping that promise is what makes the audience worth reaching. If you hire through Greenhouse, Lever, Ashby or Breezy, your roles may already be picked up automatically from your own hiring system, so check the companies list before posting a duplicate.",
+      "Posting is free, needs no account, and your listing goes live immediately with the eligibility label you state. Candidates apply through your own application link or email address — Eplicant never sits between you and applicants, never collects applications on your behalf. Searching is free for candidates; members unlock apply links and contacts, with no fee per application. Listings are re-checked regularly, and hybrid or on-site roles are removed: this board is for fully remote roles only, and keeping that promise is what makes the audience worth reaching.",
       "The most important field on the form is where candidates may live. Choose worldwide only if you can genuinely employ someone anywhere; otherwise name the regions or countries you hire in. That choice becomes the eligibility label on your listing, and it is the first thing candidates check. Roles with clear eligibility receive fewer but far better-matched applications, because people who cannot be hired where they live filter themselves out before applying. Vague wording such as 'remote' with no location, by contrast, attracts applications you will have to reject for payroll or legal reasons that have nothing to do with the candidate's ability.",
     ],
   },

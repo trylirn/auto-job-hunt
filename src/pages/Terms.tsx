@@ -8,7 +8,7 @@ const Terms = () => (
     <Header />
     <main className="container max-w-3xl py-10 prose prose-sm">
       <h1 className="font-display text-3xl font-bold mb-6">Terms of Service</h1>
-      <p className="text-muted-foreground">Last updated: {new Date().toLocaleDateString()}</p>
+      <p className="text-muted-foreground">Last updated: 18 December 2026</p>
 
       <p>
         These Terms of Service ("Terms") govern your access to and use of eplicant.com and any
@@ -37,10 +37,10 @@ const Terms = () => (
 
       <h2 className="font-display text-xl font-semibold mt-8">3. Use of the Service</h2>
       <p>
-        You may browse listings, search the board, subscribe to our newsletter, and follow the
-        application link or application email address to apply directly with the listed
-        organisation. The Service is provided for personal, non-commercial use by individuals
-        exploring remote roles.
+        You may browse and search listings free of charge, subscribe to our newsletter, and —
+        with membership, as described below — unlock apply links and apply directly with the
+        listed organisation. The Service is provided for personal, non-commercial use by
+        individuals exploring remote roles.
       </p>
 
       <h2 className="font-display text-xl font-semibold mt-8">3a. Posting a Job</h2>
@@ -53,6 +53,36 @@ const Terms = () => (
         duplicated, not remote, or misleading. Submitted contact emails are used only to
         administer the listing and are never displayed publicly unless you include them as the
         application address.
+      </p>
+
+      <h2 className="font-display text-xl font-semibold mt-8">3b. Membership and Payments (Gumroad)</h2>
+      <p>
+        Optional membership unlocks the direct apply link on every listing and unlimited AI
+        resume checks. Founder &amp; HR contacts are available for some companies now and
+        coming soon for more, rolling out in batches; where available, members may see
+        researched email and LinkedIn details labelled verified, published or likely.
+        Coverage is not complete, contacts may be unavailable, incomplete or out of date, and
+        we do not guarantee a contact for any particular company or person. Do not purchase
+        membership expecting contacts for every company.
+      </p>
+      <p>
+        Membership is sold and billed through Gumroad in USD: a $6 one-time 7-day pass (no
+        auto-renewal), $20 per month, or $40 per 3 months, as shown at checkout. Use the same
+        email at checkout and on your Eplicant account so access can be granted. Subscriptions
+        renew until cancelled; you can cancel from your Eplicant account page or Gumroad, and
+        cancellation normally keeps access until the end of the paid period. Refunds, taxes and
+        payment processing are handled under Gumroad's terms; contact us promptly about billing
+        errors. There is no fee per application, and employers must never charge applicants.
+      </p>
+
+      <h2 className="font-display text-xl font-semibold mt-8">3c. AI Resume Checks and Contacts</h2>
+      <p>
+        Resume checks use AI (currently DeepSeek) to compare the resume text you upload with a
+        job description and provide a score and suggestions. Feedback is guidance only, may be
+        wrong, and does not guarantee interviews or employment. Do not upload information you
+        are not entitled to share. Contact details are provided for legitimate job-search
+        outreach only; you must not spam, harass, scrape, resell or misuse them, and you must
+        respect a person's request not to be contacted.
       </p>
 
       <h2 className="font-display text-xl font-semibold mt-8">4. User Conduct</h2>
@@ -86,10 +116,11 @@ const Terms = () => (
 
       <h2 className="font-display text-xl font-semibold mt-8">7. Accounts &amp; Security</h2>
       <p>
-        Eplicant does not require an account to browse or apply. Where you provide an email
-        address (for example, to subscribe to the newsletter), you are responsible for ensuring
-        the email is yours and accurate. Notify us promptly if you believe your email is being
-        used on the Service without your permission.
+        Eplicant does not require an account to search or browse. Accounts are provided through
+        Clerk (Google or email sign-in) and are needed for membership features. You are
+        responsible for your account, sign-in method and email accuracy, and for activity under
+        your account. Notify us promptly if you believe your account or email is being used
+        without your permission.
       </p>
 
       <h2 className="font-display text-xl font-semibold mt-8">8. Disclaimer</h2>

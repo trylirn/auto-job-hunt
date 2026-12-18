@@ -32,6 +32,14 @@ const schema = z.object({
   apply_email: z.string().trim().max(255).optional().or(z.literal("")),
   description: z.string().trim().min(50, "Description needs at least 50 characters").max(10000),
   submitter_email: z.string().trim().email("Enter a valid email address").max(255),
+  founder_name: z.string().trim().max(120).optional().or(z.literal("")),
+  founder_title: z.string().trim().max(120).optional().or(z.literal("")),
+  founder_email: z.string().trim().max(255).optional().or(z.literal("")),
+  founder_linkedin: z.string().trim().max(500).optional().or(z.literal("")),
+  hr_name: z.string().trim().max(120).optional().or(z.literal("")),
+  hr_title: z.string().trim().max(120).optional().or(z.literal("")),
+  hr_email: z.string().trim().max(255).optional().or(z.literal("")),
+  hr_linkedin: z.string().trim().max(500).optional().or(z.literal("")),
   is_remote: z.literal(true, {
     errorMap: () => ({ message: "Eplicant only accepts fully remote roles" }),
   }),
@@ -50,6 +58,16 @@ const schema = z.object({
   if (val.apply_method === "email" && !z.string().email().safeParse(val.apply_email).success) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["apply_email"], message: "Enter a valid application email address" });
   }
+  for (const role of ["founder", "hr"] as const) {
+    const email = val[`${role}_email`];
+    if (email && !z.string().email().safeParse(email).success) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [`${role}_email`], message: "Enter a valid email or leave it blank" });
+    }
+    const linkedin = val[`${role}_linkedin`];
+    if (linkedin && !/^https:\/\/(www\.)?linkedin\.com\//i.test(linkedin)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [`${role}_linkedin`], message: "Enter an https://linkedin.com URL or leave it blank" });
+    }
+  }
 });
 
 type FormState = {
@@ -58,6 +76,8 @@ type FormState = {
   eligibility_detail: string; job_type: string; category: string; salary: string;
   apply_method: "url" | "email"; apply_url: string; apply_email: string;
   description: string; submitter_email: string; is_remote: boolean;
+  founder_name: string; founder_title: string; founder_email: string; founder_linkedin: string;
+  hr_name: string; hr_title: string; hr_email: string; hr_linkedin: string;
 };
 
 const Submit = () => {
@@ -69,6 +89,8 @@ const Submit = () => {
     title: "", company: "", eligibility: "", eligibility_detail: "",
     job_type: "", category: "", salary: "", apply_method: "url",
     apply_url: "", apply_email: "", description: "", submitter_email: "",
+    founder_name: "", founder_title: "", founder_email: "", founder_linkedin: "",
+    hr_name: "", hr_title: "", hr_email: "", hr_linkedin: "",
     is_remote: false,
   });
   const update = <K extends keyof FormState>(k: K, v: FormState[K]) =>
@@ -108,6 +130,10 @@ const Submit = () => {
           job_type: d.job_type, category: d.category || null,
           salary: d.salary || null, apply_url: applyTarget, url: applyTarget,
           description: cleanDescription, submitter_email: d.submitter_email,
+          contacts: {
+            founder: { name: d.founder_name, title: d.founder_title, email: d.founder_email, linkedin_url: d.founder_linkedin },
+            hr: { name: d.hr_name, title: d.hr_title, email: d.hr_email, linkedin_url: d.hr_linkedin },
+          },
           is_remote: true, listing_type: "job",
         }),
       });
@@ -296,6 +322,49 @@ const Submit = () => {
                   </p>
                   {fieldError("submitter_email")}
                 </div>
+                <fieldset className="rounded-lg border border-border p-4 sm:col-span-2">
+                  <legend className="px-1 font-semibold text-ink">Founder &amp; HR contacts (optional)</legend>
+                  <p className="text-[13px] leading-relaxed text-muted-foreground">
+                    Not mandatory — your job posts either way. If you share a founder or HR
+                    contact, we store it for review and may show it to Eplicant members on your
+                    company or job page. Only share details you are authorised to share, ideally
+                    with the person's permission. See our <Link to="/privacy" className="font-medium text-primary hover:underline">privacy policy</Link>.
+                  </p>
+                  <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                    {([
+                      ["founder", "Founder"], ["hr", "HR / hiring manager"],
+                    ] as const).map(([role, label]) => (
+                      <div key={role} className="grid gap-4">
+                        <h3 className="font-semibold text-ink">{label} contact</h3>
+                        <div>
+                          <Label htmlFor={`${role}_name`}>{label} name (optional)</Label>
+                          <Input id={`${role}_name`} value={form[`${role}_name`]}
+                            onChange={(e) => update(`${role}_name`, e.target.value)} className={inputCls} />
+                        </div>
+                        <div>
+                          <Label htmlFor={`${role}_title`}>{label} title (optional)</Label>
+                          <Input id={`${role}_title`} value={form[`${role}_title`]}
+                            onChange={(e) => update(`${role}_title`, e.target.value)}
+                            placeholder={role === "founder" ? "Co-founder / CEO" : "Head of Talent"} className={inputCls} />
+                        </div>
+                        <div>
+                          <Label htmlFor={`${role}_email`}>{label} email (optional)</Label>
+                          <Input id={`${role}_email`} type="email" inputMode="email" value={form[`${role}_email`]}
+                            onChange={(e) => update(`${role}_email`, e.target.value)}
+                            aria-invalid={!!errors[`${role}_email`]} className={inputCls} />
+                          {fieldError(`${role}_email`)}
+                        </div>
+                        <div>
+                          <Label htmlFor={`${role}_linkedin`}>{label} LinkedIn (optional)</Label>
+                          <Input id={`${role}_linkedin`} type="url" value={form[`${role}_linkedin`]}
+                            onChange={(e) => update(`${role}_linkedin`, e.target.value)}
+                            placeholder="https://www.linkedin.com/in/…" aria-invalid={!!errors[`${role}_linkedin`]} className={inputCls} />
+                          {fieldError(`${role}_linkedin`)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </fieldset>
                 <div className="flex min-h-11 items-center gap-3 sm:col-span-2">
                   <Checkbox id="is_remote" className="shrink-0" checked={form.is_remote}
                     onCheckedChange={(v) => update("is_remote", !!v)} />
@@ -320,11 +389,6 @@ const Submit = () => {
               <p className="mt-5 border-t border-primary/15 pt-4 text-[15px] leading-relaxed text-ink-2">
                 <strong className="text-ink">Price: free.</strong> Posting costs nothing
                 today. If that ever changes, it will be stated here plainly — not in fine print.
-              </p>
-              <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-                Hiring through Greenhouse, Lever, Ashby or Breezy? Your roles may
-                already be picked up automatically —{" "}
-                <Link to="/companies" className="font-medium text-primary hover:underline">check the companies list</Link>.
               </p>
             </aside>
           </div>

@@ -94,7 +94,7 @@ export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescript
                 Unlock unlimited resume checks — from $6
               </Link>
               <p className="mt-2 text-center text-xs text-muted-foreground">
-                Also unlocks every apply link and founder and hiring manager contacts.
+                Also unlocks every apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches).
               </p>
             </>
           ) : (

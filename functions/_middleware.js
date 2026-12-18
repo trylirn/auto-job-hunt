@@ -1032,7 +1032,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
 <h1>${esc(live.title)} @ ${esc(live.company)}</h1>
 <p>${esc(live.company)} is hiring a remote ${esc(live.title)}${loc ? ` (${esc(loc)})` : ""}.</p>
 <ul>${facts}</ul>
-<p><a href="/pricing">Members get the apply link and founder and hiring manager contacts — see pricing</a></p>
+<p><a href="/pricing">Members get the apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches) — see pricing</a></p>
 <h2>About the role</h2>
 ${descriptionHtml}
 </article>
@@ -1052,7 +1052,7 @@ ${jobList(similar)}
       "/submit": sectionsHtml(PAGE_CONTENT.SUBMIT_GUIDE),
       "/newsletter": sectionsHtml(PAGE_CONTENT.NEWSLETTER_GUIDE),
       "/tools": sectionsHtml(PAGE_CONTENT.TOOLS_GUIDE),
-      "/resume-check": `<h2>How it works</h2><p>Upload your resume as a PDF or .txt, pick a live Eplicant job or paste any job description, and get an AI match score with matched and missing keywords, strengths, gaps, priority fixes and rewritten bullets.</p><h2>Unlimited for members</h2><p>Every Eplicant plan — including the $6 7-day pass — includes unlimited resume checks, alongside apply links and founder and hiring manager contacts. <a href="/pricing">See pricing</a>.</p><h2>Private by default</h2><p>Your resume is processed for the check only and is not stored on Eplicant.</p>`,
+      "/resume-check": `<h2>How it works</h2><p>Upload your resume as a PDF or .txt, pick a live Eplicant job or paste any job description, and get an AI match score with matched and missing keywords, strengths, gaps, priority fixes and rewritten bullets.</p><h2>Unlimited for members</h2><p>Every Eplicant plan — including the $6 7-day pass — includes unlimited resume checks, alongside apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches). <a href="/pricing">See pricing</a>.</p><h2>Private by default</h2><p>Your resume is processed for the check only and is not stored on Eplicant.</p>`,
       "/contact": `<p>Questions about a listing, partnerships, or posting a role? Get in touch with the Eplicant team.</p>
 <p><a href="/faq">Frequently asked questions</a> · <a href="/submit">Post a remote job</a></p>`,
     }[route.path] ?? "";
@@ -1376,7 +1376,7 @@ export async function llmsResponse(env, head) {
     "",
     "> Eplicant is a remote-only job board — fully remote roles across every industry in one searchable place.",
     "",
-    "Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded. Searching is free; members unlock apply links, founder and hiring manager contacts, and unlimited AI resume checks.",
+    "Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded. Searching is free; members unlock apply links, founder & HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
     "",
     "## Pages",
     "",
@@ -1385,7 +1385,7 @@ export async function llmsResponse(env, head) {
     `- [Remote jobs by country](${SITE_URL}/jobs/in): Remote roles grouped by the country you can work from.`,
     `- [Companies hiring remotely](${SITE_URL}/companies): Every employer with live remote openings, and all of each company's roles.`,
     `- [Career advice](${SITE_URL}/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.`,
-    `- [Pricing](${SITE_URL}/pricing): Searching is free. Members get every apply link, founder and hiring manager contacts and unlimited AI resume checks, from a $6 7-day pass.`,
+    `- [Pricing](${SITE_URL}/pricing): Searching is free. Members get every apply link, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and unlimited AI resume checks, from a $6 7-day pass.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. Unlimited for members.`,
     `- [FAQ](${SITE_URL}/faq): How applying, posting and the newsletter work.`,
     `- [Newsletter](${SITE_URL}/newsletter): Weekly curated digest of new remote jobs.`,

@@ -42,7 +42,7 @@ const FAQS = [
   },
   {
     question: "Is it free?",
-    answer: "Yes. Subscribing is free, and searching Eplicant is free too. Members unlock apply links and founder and hiring manager contacts, but the digest itself costs nothing.",
+    answer: "Yes. Subscribing is free, and searching Eplicant is free too. Members unlock apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches), but the digest itself costs nothing.",
   },
   {
     question: "Which jobs are included?",

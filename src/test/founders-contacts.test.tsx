@@ -23,7 +23,7 @@ describe("Founders, hiring managers & contacts panel", () => {
     expect(screen.getByRole("link", { name: /Careers page/ })).toBeInTheDocument();
     expect(screen.getByText("Ada Founder")).toBeInTheDocument();
     expect(screen.getByText("Members only")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Unlock the founder and hiring manager contacts/ })).toHaveAttribute("href", "/pricing");
+    expect(screen.getByRole("link", { name: /Unlock the founder & HR contacts where available/ })).toHaveAttribute("href", "/pricing");
     expect(screen.queryByRole("link", { name: /LinkedIn profile/ })).not.toBeInTheDocument();
   });
 
@@ -35,7 +35,7 @@ describe("Founders, hiring managers & contacts panel", () => {
     expect(screen.getByRole("link", { name: /LinkedIn profile/ })).toHaveAttribute("href", "https://linkedin.com/in/ada");
     expect(screen.getByRole("link", { name: /ada@acme\.com/ })).toHaveAttribute("href", "mailto:ada@acme.com");
     expect(screen.getByText("verified")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Unlock the founder and hiring manager contacts/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Unlock the founder & HR contacts where available/ })).not.toBeInTheDocument();
   });
 
   it("hiring managers shown alongside founders, gated the same way", () => {
@@ -62,9 +62,9 @@ describe("Founders, hiring managers & contacts panel", () => {
   it("company with no enrichment still shows the panel (locked preview / not-added note)", () => {
     const { unmount } = show({ ...base, website_url: null, linkedin_url: null, careers_url: null, city: null, country: null });
     expect(screen.getByRole("heading", { name: /Founders, hiring managers & contacts/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Unlock the founder and hiring manager contacts/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Unlock the founder & HR contacts where available/ })).toBeInTheDocument();
     unmount();
     show({ ...base, member: true, founders: [] });
-    expect(screen.getAllByText(/have not been added yet/)).toHaveLength(2);
+    expect(screen.getAllByText(/are coming soon — contacts are rolling out in batches/)).toHaveLength(2);
   });
 });

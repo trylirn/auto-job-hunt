@@ -9,8 +9,8 @@ export const MEMBER_BENEFITS = [
   },
   {
     key: "founder-contacts", // founders + hiring managers
-    title: "Founder & hiring manager contacts",
-    detail: "Founder and hiring manager email and LinkedIn on company and job pages, labelled verified, published or likely, as researched company by company.",
+    title: "Founder & HR contacts — rolling out in batches",
+    detail: "Available for some companies now and coming soon for more, rolling out in batches. Where available, founder and HR email and LinkedIn appear on company and job pages, labelled verified, published or likely. Coverage is not complete yet — please do not buy membership expecting contacts for every company.",
   },
   {
     key: "resume-checks",
@@ -28,4 +28,4 @@ export const FREE_FEATURES = [
 
 /** One-line benefits summary for marketing copy (LinkedIn/Medium/Substack). */
 export const MEMBER_BENEFITS_LINE =
-  "Members unlock every apply link, founder and hiring manager contacts (email + LinkedIn) and unlimited AI resume checks against any job description — from a $6 7-day pass.";
+  "Members unlock every apply link, founder & HR contacts where available (email + LinkedIn; coming soon for more companies, rolling out in batches) and unlimited AI resume checks against any job description — from a $6 7-day pass.";

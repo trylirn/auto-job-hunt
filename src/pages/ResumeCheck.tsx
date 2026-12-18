@@ -126,7 +126,7 @@ export default function ResumeCheck() {
               <h2 className="mt-3 text-xl font-bold">Members only</h2>
               <p className="mt-2 text-slate-600">
                 Unlimited resume checks are included with every plan — including the $6 7-day
-                pass — alongside apply links and founder and hiring manager contacts.
+                pass — alongside apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches).
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link to="/pricing" className="inline-flex min-h-11 items-center rounded-full bg-[#F17821] px-6 py-2.5 font-semibold text-white hover:bg-orange-600">

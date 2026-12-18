@@ -139,8 +139,8 @@ const Pricing = () => {
     overlayCheckoutUrl(data?.plans?.[plan]?.checkout_url, me?.email);
 
   const meta = buildMeta({
-    title: "Pricing — Apply Links, Founder & Hiring Manager Contacts and Resume Checks",
-    description: "Searching Eplicant is free. Members get every apply link, founder and hiring manager contacts and unlimited AI resume checks, from a $6 7-day pass.",
+    title: "Pricing — Apply Links, Founder & HR Contacts (Rolling Out) and Resume Checks",
+    description: "Searching Eplicant is free. Members get every apply link, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and unlimited AI resume checks, from a $6 7-day pass.",
     path: "/pricing",
   });
   const confirming = (pending || paidReturn) && !me?.member && !timedOut;
@@ -151,15 +151,15 @@ const Pricing = () => {
         <div className="container py-14 md:py-20">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-[#F17821]">Pricing</p>
           <h1 className="mt-4 max-w-3xl font-sans font-extrabold tracking-tight text-[clamp(2rem,4vw,3.2rem)] leading-[1.05]">
-            Unlock apply links, founder and hiring manager contacts and unlimited AI resume checks
+            Unlock apply links and unlimited AI resume checks — founder & HR contacts rolling out in batches
           </h1>
           <p className="mt-5 max-w-xl text-lg text-slate-600">
-            Browse and search Eplicant free. Membership opens the direct application link on every listing, shows founder and hiring manager email and LinkedIn details on company pages, and includes unlimited AI resume checks against any job description.
+            Browse and search Eplicant free. Membership opens the direct application link on every listing and includes unlimited AI resume checks against any job description. Founder & HR contacts are available for some companies now and coming soon for more, rolling out in batches — coverage is not complete yet, so please do not buy expecting contacts for every company.
           </p>
           {paidReturn && me?.member && (
             <p className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-              Payment confirmed — you're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""}. Apply links, founder and hiring manager contacts and unlimited resume checks are unlocked.
+              Payment confirmed — you're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""}. Apply links, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and unlimited resume checks are unlocked.
             </p>
           )}
           {confirming && (
@@ -177,7 +177,7 @@ const Pricing = () => {
             <p className="mt-5 inline-block rounded-full bg-orange-50 px-4 py-2 text-sm text-orange-800">
               {me.owner_access
                 ? "Owner access — permanent full access, no subscription needed. Checkout below still works for testing payments."
-                : <>You're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — apply links, founder and hiring manager contacts and <Link className="font-semibold underline" to="/resume-check">unlimited AI resume checks</Link> are unlocked.</>}
+                : <>You're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — apply links, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and <Link className="font-semibold underline" to="/resume-check">unlimited AI resume checks</Link> are unlocked.</>}
             </p>
           )}
           <h2 className="mt-12 text-2xl font-extrabold tracking-tight">What membership unlocks</h2>
@@ -189,7 +189,7 @@ const Pricing = () => {
                   <span className="inline-flex rounded-2xl bg-orange-50 p-3 text-[#F17821]"><Icon className="h-6 w-6" aria-hidden="true" /></span>
                   <h3 className="mt-4 font-bold">{b.title}</h3>
                   <p className="mt-2 text-sm text-slate-600">{b.detail}</p>
-                  <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-orange-700"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> Members only</p>
+                  <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-orange-700"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> {b.key === "founder-contacts" ? "Members only · coming soon for more companies" : "Members only"}</p>
                 </article>
               );
             })}
