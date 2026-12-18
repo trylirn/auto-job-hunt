@@ -115,6 +115,60 @@ export const STATIC_ROUTES: StaticRoute[] = [
     priority: 0.7,
   },
   {
+    path: "/answers",
+    title: "Is Eplicant Legit? Pricing & Eligibility Answers",
+    description:
+      "Direct answers: is Eplicant legit, what it costs ($6 pass, $20/month, $40/3 months), what membership unlocks, and how eligibility labels work.",
+    indexable: true,
+    changefreq: "monthly",
+    priority: 0.6,
+  },
+  {
+    path: "/alternatives",
+    title: "Remote Job Board Alternatives, Compared Honestly",
+    description:
+      "Remotive, Remote OK, We Work Remotely, Wellfound and Eplicant compared: cost, eligibility labels, applying, contacts — including where Eplicant loses.",
+    indexable: true,
+    changefreq: "monthly",
+    priority: 0.6,
+  },
+  {
+    path: "/vs/remotive",
+    title: "Eplicant vs Remotive: Which Remote Job Board Fits?",
+    description:
+      "Eplicant vs Remotive compared honestly: free preview vs free search, eligibility labels, pricing, contacts and resume checks — and where Remotive wins.",
+    indexable: true,
+    changefreq: "monthly",
+    priority: 0.6,
+  },
+  {
+    path: "/vs/remoteok",
+    title: "Eplicant vs Remote OK: Which Remote Job Board Fits?",
+    description:
+      "Eplicant vs Remote OK compared honestly: volume and filters vs eligibility labels, pricing, contacts and resume checks — and where Remote OK wins.",
+    indexable: true,
+    changefreq: "monthly",
+    priority: 0.6,
+  },
+  {
+    path: "/vs/we-work-remotely",
+    title: "Eplicant vs We Work Remotely: Which Board Fits?",
+    description:
+      "Eplicant vs We Work Remotely compared honestly: free applying vs eligibility labels, pricing, contacts and resume checks — and where WWR wins.",
+    indexable: true,
+    changefreq: "monthly",
+    priority: 0.6,
+  },
+  {
+    path: "/vs/wellfound",
+    title: "Eplicant vs Wellfound: Which Job Board Fits You?",
+    description:
+      "Eplicant vs Wellfound compared honestly: free startup applying vs remote-only eligibility labels, pricing, contacts and resume checks.",
+    indexable: true,
+    changefreq: "monthly",
+    priority: 0.6,
+  },
+  {
     path: "/profile",
     title: "Profile — Payments & Subscription",
     description: "Manage your Eplicant membership, payments and subscription.",

@@ -1,8 +1,10 @@
 # Eplicant
 
-> Eplicant is a remote-only job board — fully remote roles across every industry in one searchable place.
+> Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks.
 
-Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded. Searching is free; members unlock apply links, founder and hiring manager contacts, and unlimited AI resume checks.
+Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded.
+
+Searching and company profiles on Eplicant are free. Membership is $6 for a 7-day pass (one-time, does not auto-renew), $20 for 1 month, or $40 for 3 months, paid in USD via Gumroad. Members unlock every apply link, founder and HR contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. There is no fee per application.
 
 Note: /llms.txt and /llm.txt are generated dynamically by functions/_middleware.js (latest jobs, articles and companies included); this static file is only a fallback.
 
@@ -16,6 +18,12 @@ Note: /llms.txt and /llm.txt are generated dynamically by functions/_middleware.
 - [Pricing](https://eplicant.com/pricing): Searching is free. Members get every apply link, founder and hiring manager contacts and unlimited AI resume checks, from a $6 7-day pass.
 - [AI resume check](https://eplicant.com/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. Unlimited for members.
 - [FAQ](https://eplicant.com/faq): How applying, posting and the newsletter work.
+- [Is Eplicant legit? Answers](https://eplicant.com/answers): Is Eplicant legit, what it costs ($6 7-day pass, $20/month, $40/3 months via Gumroad), what membership unlocks, and how eligibility labels work.
+- [Remote job board alternatives](https://eplicant.com/alternatives): Remotive, Remote OK, We Work Remotely, Wellfound and Eplicant compared honestly, including where Eplicant loses.
+- [Eplicant vs Remotive](https://eplicant.com/vs/remotive): Honest comparison, including where Remotive wins.
+- [Eplicant vs Remote OK](https://eplicant.com/vs/remoteok): Honest comparison, including where Remote OK wins.
+- [Eplicant vs We Work Remotely](https://eplicant.com/vs/we-work-remotely): Honest comparison, including where We Work Remotely wins.
+- [Eplicant vs Wellfound](https://eplicant.com/vs/wellfound): Honest comparison, including where Wellfound wins.
 - [Newsletter](https://eplicant.com/newsletter): Weekly curated digest of new remote jobs.
 - [About](https://eplicant.com/about): Our mission, what we do, and who we serve.
 - [Submit](https://eplicant.com/submit): Post a job for free — no account required.

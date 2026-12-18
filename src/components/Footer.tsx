@@ -17,11 +17,19 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/tools", label: "Salary tools" },
     { to: "/resume-check", label: "AI resume check" },
     { to: "/faq", label: "FAQ" },
+    { to: "/answers", label: "Is Eplicant legit?" },
     { to: "/pricing", label: "Pricing" },
   ]},
   { title: "Employers", links: [
     { to: "/submit", label: "Post a job" },
     { to: "/contact", label: "Contact" },
+  ]},
+  { title: "Compare", links: [
+    { to: "/alternatives", label: "Alternatives compared" },
+    { to: "/vs/remotive", label: "Eplicant vs Remotive" },
+    { to: "/vs/remoteok", label: "Eplicant vs Remote OK" },
+    { to: "/vs/we-work-remotely", label: "Eplicant vs We Work Remotely" },
+    { to: "/vs/wellfound", label: "Eplicant vs Wellfound" },
   ]},
   { title: "Company", links: [
     { to: "/about", label: "About" },
@@ -53,7 +61,7 @@ export function Footer() {
               Listings refresh regularly from employers' own hiring systems.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 sm:gap-8">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 sm:gap-8">
             {COLS.map((col) => (
               <nav key={col.title} aria-label={col.title}>
                 <h2 className="mb-4 text-xs font-bold uppercase tracking-[0.08em] text-white">{col.title}</h2>

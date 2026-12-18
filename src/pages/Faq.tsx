@@ -63,6 +63,7 @@ const Faq = () => {
         </Accordion>
 
         <p className="mt-8 text-[15px] text-muted-foreground">
+          Is Eplicant legit, and what does it cost? <Link to="/answers" className="font-medium text-primary hover:underline">Direct answers on pricing and eligibility</Link>, or compare boards on the <Link to="/alternatives" className="font-medium text-primary hover:underline">alternatives page</Link>.<br />
           Still stuck? <Link to="/contact" className="font-medium text-primary hover:underline">Contact us</Link> or
           read more <Link to="/about" className="font-medium text-primary hover:underline">about Eplicant</Link>.
         </p>

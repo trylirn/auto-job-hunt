@@ -285,6 +285,21 @@ const Index = () => {
         </div>
       </section>
 
+      <section className="container py-10 md:py-12" aria-labelledby="home-compare">
+        <h2 id="home-compare" className="text-[1.375rem] md:text-[1.625rem]">Comparing remote job boards?</h2>
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
+          Honest comparisons — including where the other board wins and where applying is free.
+        </p>
+        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[15px]">
+          <li><Link className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" to="/alternatives">Remote job board alternatives</Link></li>
+          <li><Link className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" to="/vs/remotive">Eplicant vs Remotive</Link></li>
+          <li><Link className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" to="/vs/remoteok">Eplicant vs Remote OK</Link></li>
+          <li><Link className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" to="/vs/we-work-remotely">Eplicant vs We Work Remotely</Link></li>
+          <li><Link className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" to="/vs/wellfound">Eplicant vs Wellfound</Link></li>
+          <li><Link className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" to="/answers">Is Eplicant legit?</Link></li>
+        </ul>
+      </section>
+
       {/* Browse links (homeInternalLinks — shared with SEO renderer) */}
       <nav aria-label="Browse remote jobs" className="border-t border-border">
         <div className="container grid gap-8 py-10 text-[13px] sm:grid-cols-3">

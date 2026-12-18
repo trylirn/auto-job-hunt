@@ -104,7 +104,7 @@ export const organizationJsonLd = {
   url: SITE_URL,
   logo: SITE_LOGO,
   description:
-    "A remote-only job board — fully remote jobs across every industry, in one place.",
+    "Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks.",
 };
 
 export const websiteJsonLd = {
@@ -112,6 +112,8 @@ export const websiteJsonLd = {
   "@type": "WebSite",
   name: SITE_NAME,
   url: SITE_URL,
+  description:
+    "Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks.",
 };
 
 export interface Crumb {

@@ -252,6 +252,19 @@ const Pricing = () => {
               );
             })}
           </div>
+          <div className="mt-12 max-w-5xl rounded-3xl border border-slate-200 p-6">
+            <h2 className="text-xl font-extrabold tracking-tight">Not sure Eplicant is the right board?</h2>
+            <p className="mt-2 text-slate-600">Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks.</p>
+            <p className="mt-2 text-slate-600">Some boards let you apply free, and we say so plainly in our comparisons:</p>
+            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
+              <li><Link className="inline-flex min-h-11 items-center font-medium text-[#F17821] hover:underline" to="/answers">Is Eplicant legit? Pricing answers</Link></li>
+              <li><Link className="inline-flex min-h-11 items-center font-medium text-[#F17821] hover:underline" to="/alternatives">Alternatives compared</Link></li>
+              <li><Link className="inline-flex min-h-11 items-center font-medium text-[#F17821] hover:underline" to="/vs/remotive">vs Remotive</Link></li>
+              <li><Link className="inline-flex min-h-11 items-center font-medium text-[#F17821] hover:underline" to="/vs/remoteok">vs Remote OK</Link></li>
+              <li><Link className="inline-flex min-h-11 items-center font-medium text-[#F17821] hover:underline" to="/vs/we-work-remotely">vs We Work Remotely</Link></li>
+              <li><Link className="inline-flex min-h-11 items-center font-medium text-[#F17821] hover:underline" to="/vs/wellfound">vs Wellfound</Link></li>
+            </ul>
+          </div>
           <p className="mt-8 text-sm text-slate-500">
             {!me
               ? <>Use the same email at checkout and on Eplicant — <Link className="underline" to="/login">sign in or create an account</Link> first so your membership unlocks instantly.</>

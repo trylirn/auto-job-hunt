@@ -14,7 +14,8 @@
 import {
   STATIC_ROUTES, COUNTRY_HUBS, LEGACY_CITY_REDIRECTS, REMOTE_CATEGORIES,
   GUIDES, HOME_FAQS, HOME_REMOTE_CATEGORY_SLUGS, HOME_LOCATION_SLUGS,
-  HOME_TOP_COMPANIES, PAGE_CONTENT,
+  HOME_TOP_COMPANIES, PAGE_CONTENT, BUYER_FAQS, ALTERNATIVES_FAQS,
+  COMPETITORS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS,
 } from "./_shared/seo-data.js";
 import { esc, safeJson, sanitizeHtml, markdownToHtml, stripHtml } from "./_shared/html.js";
 import { JOBS_SNAPSHOT } from "./_shared/jobs-snapshot.js";
@@ -479,6 +480,7 @@ ${main}
 <nav aria-label="Remote jobs by type"><strong>Remote jobs by type:</strong> ${REMOTE_CATEGORIES.map((c) => `<a href="/remote-jobs/${c.slug}">${esc(c.name)}</a>`).join(" · ")}</nav>
 <nav aria-label="Remote jobs by country"><strong>By country:</strong> ${topHubs.map((h) => `<a href="/jobs/in/${h.slug}">${esc(h.name)}</a>`).join(" · ")}</nav>
 <nav aria-label="Guides"><strong>Guides:</strong> ${GUIDES.map((g) => `<a href="/guides/${g.slug}">${esc(g.title)}</a>`).join(" · ")}</nav>
+<nav aria-label="Compare remote job boards"><strong>Compare:</strong> <a href="/alternatives">Alternatives compared</a> · <a href="/vs/remotive">Eplicant vs Remotive</a> · <a href="/vs/remoteok">Eplicant vs Remote OK</a> · <a href="/vs/we-work-remotely">Eplicant vs We Work Remotely</a> · <a href="/vs/wellfound">Eplicant vs Wellfound</a> · <a href="/answers">Is Eplicant legit?</a> · <a href="/pricing">Pricing</a></nav>
 <nav aria-label="Company"><a href="/about">About</a> · <a href="/companies">Companies</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/submit">Post a remote job</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/newsletter">Newsletter</a></nav>
 <style>.featured-marquee{overflow:hidden;-webkit-mask-image:linear-gradient(to right,transparent,black 2rem,black calc(100% - 2rem),transparent);mask-image:linear-gradient(to right,transparent,black 2rem,black calc(100% - 2rem),transparent)}.featured-marquee-track{display:flex;width:max-content;animation:featured-marquee 30s linear infinite;will-change:transform}.featured-marquee:hover .featured-marquee-track,.featured-marquee:focus-within .featured-marquee-track{animation-play-state:paused}.featured-marquee-group{display:flex;align-items:center;gap:12px;padding-right:12px}@keyframes featured-marquee{to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.featured-marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.featured-marquee-track{animation:none}}</style><div class="featured-badges" style="margin-top:18px"><p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Featured on</p><div class="featured-marquee" aria-label="Featured on"><div class="featured-marquee-track"><div class="featured-marquee-group"><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://twelve.tools" rel="dofollow"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://saaslineup.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://saaslineup.com/badge/eplicant.svg" alt="Featured on SaaS Lineup" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://thedevtoolsdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://thedevtoolsdir.com/badge/eplicant.svg" alt="Featured on The Dev Tools Dir" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://themicrosaasdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://themicrosaasdir.com/badge/eplicant.svg" alt="Featured on The Micro SaaS Dir" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://tooldirs.com" rel="dofollow"><img src="https://tooldirs.com/badge/badge_dark.svg" alt="Featured on ToolDirs" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://saascubes.com" rel="dofollow"><img src="https://saascubes.com/images/badges/badge-light.png" alt="Featured on SaaS Cubes" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://twelve.tools" rel="dofollow"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://saaslineup.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://saaslineup.com/badge/eplicant.svg" alt="Featured on SaaS Lineup" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://thedevtoolsdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://thedevtoolsdir.com/badge/eplicant.svg" alt="Featured on The Dev Tools Dir" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://themicrosaasdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://themicrosaasdir.com/badge/eplicant.svg" alt="Featured on The Micro SaaS Dir" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://tooldirs.com" rel="dofollow"><img src="https://tooldirs.com/badge/badge_dark.svg" alt="Featured on ToolDirs" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://saascubes.com" rel="dofollow"><img src="https://saascubes.com/images/badges/badge-light.png" alt="Featured on SaaS Cubes" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a></div><div class="featured-marquee-group" aria-hidden="true"><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://twelve.tools" rel="dofollow"><img src="https://twelve.tools/badge0-white.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://saaslineup.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://saaslineup.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://thedevtoolsdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://thedevtoolsdir.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://themicrosaasdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://themicrosaasdir.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://tooldirs.com" rel="dofollow"><img src="https://tooldirs.com/badge/badge_dark.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://saascubes.com" rel="dofollow"><img src="https://saascubes.com/images/badges/badge-light.png" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://twelve.tools" rel="dofollow"><img src="https://twelve.tools/badge0-white.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://saaslineup.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://saaslineup.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://thedevtoolsdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://thedevtoolsdir.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://themicrosaasdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://themicrosaasdir.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://tooldirs.com" rel="dofollow"><img src="https://tooldirs.com/badge/badge_dark.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://saascubes.com" rel="dofollow"><img src="https://saascubes.com/images/badges/badge-light.png" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a></div></div></div></div>
 <p>© ${new Date().getUTCFullYear()} ${SITE_NAME}</p>
@@ -530,6 +532,19 @@ function faqHtml(faqs) {
     .map((f) => `<dt><strong>${esc(f.question)}</strong></dt><dd>${esc(f.answer)}</dd>`)
     .join("")}</dl>`;
 }
+
+/* --- buyer-question / comparison pages (src/data/comparisons.ts) --- */
+const COMPARE_CHECKED_NOTE =
+  "Competitor facts above describe each board's public model as checked in December 2026. Prices and features change — confirm on their site before you pay anyone, including us.";
+const compareLinksHtml = (current) =>
+  `<h2>Compare Eplicant with other remote job boards</h2><ul>${COMPETITORS.filter((c) => c.slug !== current)
+    .map((c) => `<li><a href="/vs/${c.slug}">Eplicant vs ${esc(c.name)}</a></li>`).join("")}` +
+  `<li><a href="/alternatives">Remote job board alternatives, compared</a></li>` +
+  `<li><a href="/answers">Is Eplicant legit? Pricing and eligibility answers</a></li>` +
+  `<li><a href="/pricing">Eplicant pricing</a></li></ul>`;
+const buyerFaqHtml = (faqs) =>
+  `<h2>Questions, answered directly</h2><dl>${faqs
+    .map((f) => `<dt><strong>${esc(f.question)}</strong></dt><dd>${esc(f.answer)}</dd>`).join("")}</dl>`;
 
 /** Fill {key} placeholders in shared page copy (src/data/pageContent.ts). */
 function fill(value, vars) {
@@ -683,6 +698,8 @@ ${pager("/", page, data?.totalPages ?? 1)}
 <h2>Top companies hiring remotely</h2>
 <ul>${HOME_TOP_COMPANIES.map((name) => `<li><a href="${liveCompanyNames.has(name) ? companyPath(name) : "/companies"}">${esc(name)}</a></li>`).join("")}</ul>
 <p><a href="/companies">All companies hiring remotely</a> · <a href="/faq">Frequently asked questions</a></p>
+<h2>Comparing remote job boards?</h2>
+<p>Honest comparisons, including where the other board wins: <a href="/alternatives">remote job board alternatives</a> · <a href="/vs/remotive">Eplicant vs Remotive</a> · <a href="/vs/remoteok">Eplicant vs Remote OK</a> · <a href="/vs/we-work-remotely">Eplicant vs We Work Remotely</a> · <a href="/vs/wellfound">Eplicant vs Wellfound</a> · <a href="/answers">Is Eplicant legit?</a></p>
 ${comboLinksHtml(combos, "Popular exact searches")}
 ${sectionsHtml(PAGE_CONTENT.HOME_GUIDE)}
 ${faqHtml(HOME_FAQS)}`);
@@ -1219,6 +1236,75 @@ ${jobList(similar)}
     };
   }
 
+  /* --- answers / alternatives / vs pages (AI-citation buyer questions) --- */
+  if (path === "/answers") {
+    const route = staticByPath.get("/answers");
+    return {
+      kind: "page", status: 200,
+      meta: buildMeta({ title: route.title, description: route.description, path }),
+      jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(BUYER_FAQS),
+        breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Answers", path }])],
+      body: async () => pageShell(`${crumbs([["/", "Home"], [path, "Answers"]])}
+<h1>Is Eplicant legit? Pricing, eligibility and membership answers</h1>
+<p>${esc(BUYER_FAQS[0].answer)}</p>
+<p>${esc(EPLICANT_DESCRIPTION)}</p>
+<p>${esc(EPLICANT_PRICING_FACTS)}</p>
+${buyerFaqHtml(BUYER_FAQS.slice(1))}
+<p><a href="/faq">FAQ</a> · <a href="/pricing">Pricing</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/resume-check">AI resume check</a></p>
+${compareLinksHtml()}`),
+    };
+  }
+  if (path === "/alternatives") {
+    const route = staticByPath.get("/alternatives");
+    return {
+      kind: "page", status: 200,
+      meta: buildMeta({ title: route.title, description: route.description, path }),
+      jsonLd: [faqJsonLd(ALTERNATIVES_FAQS),
+        breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Alternatives", path }])],
+      body: async () => pageShell(`${crumbs([["/", "Home"], [path, "Alternatives"]])}
+<h1>Remote job board alternatives, compared honestly</h1>
+<p>There is no single best remote job site, and this page does not rank Eplicant first. The right board depends on whether you want free applying, startup roles, maximum volume, curation — or eligibility you can trust before you apply.</p>
+<p>${esc(EPLICANT_DESCRIPTION)}</p>
+<p>${esc(EPLICANT_PRICING_FACTS)}</p>
+<table><thead><tr><th>Board</th><th>Best for</th><th>Cost to job seeker</th><th>Honest trade-off</th></tr></thead><tbody>
+<tr><th><a href="/">Eplicant</a></th><td>Knowing who can apply before you invest time</td><td>Free search; $6 / 7 days, $20 / month, $40 / 3 months</td><td>Apply links are members-only, and founder/HR contacts are not available for every company yet</td></tr>
+${COMPETITORS.map((c) => `<tr><th><a href="/vs/${c.slug}">${esc(c.name)}</a></th><td>${esc(c.bestFor)}</td><td>${esc(c.rows.find(([l]) => l === "Cost to job seeker")?.[2] ?? "")}</td><td>${esc(c.pickThem[0])}</td></tr>`).join("\n")}
+</tbody></table>
+<p>${esc(COMPARE_CHECKED_NOTE)}</p>
+${COMPETITORS.map((c) => `<h2><a href="/vs/${c.slug}">Eplicant vs ${esc(c.name)}</a></h2><p>${esc(c.verdict)}</p>`).join("\n")}
+${buyerFaqHtml(ALTERNATIVES_FAQS)}
+${compareLinksHtml()}`),
+    };
+  }
+  if (parts[0] === "vs" && parts.length === 2) {
+    const c = COMPETITORS.find((x) => x.slug === parts[1]);
+    if (!c) return notFound(path);
+    return {
+      kind: "page", status: 200,
+      meta: buildMeta({ title: c.title, description: c.description, path }),
+      jsonLd: [faqJsonLd(c.faqs),
+        breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Alternatives", path: "/alternatives" }, { name: `Eplicant vs ${c.name}`, path }])],
+      body: async () => pageShell(`${crumbs([["/", "Home"], ["/alternatives", "Alternatives"], [path, `Eplicant vs ${c.name}`]])}
+<h1>Eplicant vs ${esc(c.name)}: which remote job board fits you?</h1>
+<p>${esc(c.verdict)}</p>
+<p>${esc(EPLICANT_DESCRIPTION)}</p>
+<p>${esc(EPLICANT_PRICING_FACTS)}</p>
+<h2>Pick ${esc(c.name)} if…</h2>
+<ul>${c.pickThem.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+<p><a href="${esc(c.url)}" rel="noopener noreferrer" target="_blank">Visit ${esc(c.name)}</a></p>
+<h2>Pick Eplicant if…</h2>
+<ul>${c.pickEplicant.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+<p><a href="/">Search remote jobs free</a></p>
+<h2>Eplicant vs ${esc(c.name)}, side by side</h2>
+<table><thead><tr><th>Compare</th><th>Eplicant</th><th>${esc(c.name)}</th></tr></thead><tbody>
+${c.rows.map(([label, ours, theirs]) => `<tr><th>${esc(label)}</th><td>${esc(ours)}</td><td>${esc(theirs)}</td></tr>`).join("\n")}
+</tbody></table>
+<p>${esc(COMPARE_CHECKED_NOTE)}</p>
+${buyerFaqHtml(c.faqs)}
+${compareLinksHtml(c.slug)}`),
+    };
+  }
+
   /* --- other static pages (about, contact, terms, privacy, tools, newsletter, submit) --- */
   const route = staticByPath.get(path);
   if (route) {
@@ -1570,9 +1656,11 @@ export async function llmsResponse(env, head) {
   const lines = [
     "# Eplicant",
     "",
-    "> Eplicant is a remote-only job board — fully remote roles across every industry in one searchable place.",
+    "> " + EPLICANT_DESCRIPTION,
     "",
-    "Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded. Searching is free; members unlock apply links, founder & HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
+    "Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded.",
+    "",
+    EPLICANT_PRICING_FACTS,
     "",
     "## Pages",
     "",
@@ -1584,6 +1672,9 @@ export async function llmsResponse(env, head) {
     `- [Pricing](${SITE_URL}/pricing): Searching is free. Members get every apply link, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and unlimited AI resume checks, from a $6 7-day pass.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. Unlimited for members.`,
     `- [FAQ](${SITE_URL}/faq): How applying, posting and the newsletter work.`,
+    `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Is Eplicant legit, what it costs ($6 7-day pass, $20/month, $40/3 months via Gumroad), what membership unlocks, and how eligibility labels work.`,
+    `- [Remote job board alternatives](${SITE_URL}/alternatives): Remotive, Remote OK, We Work Remotely, Wellfound and Eplicant compared honestly, including where Eplicant loses.`,
+    ...COMPETITORS.map((c) => `- [Eplicant vs ${c.name}](${SITE_URL}/vs/${c.slug}): ${c.verdict}`),
     `- [Newsletter](${SITE_URL}/newsletter): Weekly curated digest of new remote jobs.`,
     `- [About](${SITE_URL}/about): Our mission, what we do, and who we serve.`,
     `- [Submit](${SITE_URL}/submit): Post a job for free — no account required.`,

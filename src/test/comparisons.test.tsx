@@ -1,0 +1,90 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/components/Layout", () => ({
+  Layout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
+vi.mock("@/components/Seo", () => ({ Seo: () => null }));
+
+import { AlternativesPage, AnswersPage, VsPage } from "@/pages/Compare";
+import {
+  ALTERNATIVES_FAQS, BUYER_FAQS, COMPETITORS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS,
+} from "@/data/comparisons";
+import { STATIC_ROUTES } from "@/lib/routes";
+import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import { llmsResponse, pageShell, robotsResponse } from "../../functions/_middleware.js";
+
+describe("AI-citation buyer pages", () => {
+  it("registers answers, alternatives and every vs page as indexable (sitemap)", () => {
+    for (const path of ["/answers", "/alternatives", ...COMPETITORS.map((c) => `/vs/${c.slug}`)]) {
+      const route = STATIC_ROUTES.find((r) => r.path === path);
+      expect(route, path).toBeTruthy();
+      expect(route!.indexable).toBe(true);
+      expect(route!.title.length).toBeLessThanOrEqual(68);
+    }
+    expect(COMPETITORS.map((c) => c.slug)).toEqual(
+      ["remotive", "remoteok", "we-work-remotely", "wellfound"]);
+  });
+
+  it("uses one verbatim description in schema and stays honest on pricing/contacts", () => {
+    expect(organizationJsonLd.description).toBe(EPLICANT_DESCRIPTION);
+    expect(websiteJsonLd.description).toBe(EPLICANT_DESCRIPTION);
+    for (const fact of ["$6", "$20", "$40", "Gumroad", "not every company"]) {
+      expect(EPLICANT_PRICING_FACTS).toContain(fact);
+    }
+    const all = JSON.stringify({ BUYER_FAQS, ALTERNATIVES_FAQS, COMPETITORS });
+    expect(all).not.toMatch(/work from anywhere|#1|best remote job site is Eplicant/i);
+    expect(all).toContain("rolling out in batches");
+  });
+
+  it("every competitor page says where they win, with a real comparison table", () => {
+    for (const c of COMPETITORS) {
+      expect(c.pickThem.length).toBeGreaterThanOrEqual(3);
+      expect(c.pickEplicant.length).toBeGreaterThanOrEqual(3);
+      expect(c.rows.length).toBeGreaterThanOrEqual(7);
+      expect(c.verdict).toContain(`Pick ${c.name} if`);
+      expect(c.verdict).toContain("Pick Eplicant if");
+    }
+    render(
+      <MemoryRouter initialEntries={["/vs/we-work-remotely"]}>
+        <Routes><Route path="/vs/:competitor" element={<VsPage />} /></Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { name: "Eplicant vs We Work Remotely: which remote job board fits you?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pick We Work Remotely if…" })).toBeInTheDocument();
+    expect(screen.getByText(EPLICANT_DESCRIPTION)).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByText(/free to browse and apply/i)).toBeInTheDocument();
+  });
+
+  it("answers and alternatives render exact buyer questions without self-ranking", () => {
+    const { unmount } = render(<MemoryRouter><AnswersPage /></MemoryRouter>);
+    expect(screen.getByRole("heading", { name: /Is Eplicant legit\?/ })).toBeInTheDocument();
+    expect(screen.getByText("How much does Eplicant cost?")).toBeInTheDocument();
+    expect(screen.getByText("Are all jobs on Eplicant open worldwide?")).toBeInTheDocument();
+    unmount();
+    render(<MemoryRouter><AlternativesPage /></MemoryRouter>);
+    expect(screen.getByText(/does not rank Eplicant first/)).toBeInTheDocument();
+    for (const c of COMPETITORS) {
+      expect(screen.getAllByRole("link", { name: new RegExp(c.name) }).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("robots allows every AI search bot and llms/footer link the new pages", async () => {
+    const robots = await robotsResponse(false).text();
+    for (const bot of ["OAI-SearchBot", "ChatGPT-User", "GPTBot", "Claude-SearchBot", "PerplexityBot"]) {
+      expect(robots).toContain(`User-agent: ${bot}\nAllow: /`);
+    }
+    const llms = await (await llmsResponse({}, false)).text();
+    expect(llms).toContain(EPLICANT_DESCRIPTION);
+    expect(llms).toContain("$6 for a 7-day pass");
+    for (const path of ["/answers", "/alternatives", ...COMPETITORS.map((c) => `/vs/${c.slug}`)]) {
+      expect(llms).toContain(`https://eplicant.com${path}`);
+    }
+    const footer = pageShell("<p>Body</p>").slice(pageShell("<p>Body</p>").indexOf("<footer"));
+    for (const path of ["/answers", "/alternatives", ...COMPETITORS.map((c) => `/vs/${c.slug}`)]) {
+      expect(footer).toContain(`href="${path}"`);
+    }
+  });
+});
