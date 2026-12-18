@@ -1,7 +1,11 @@
-// Client-side resume file reading: .txt directly, .pdf via a small
-// text extractor (FlateDecode streams + Tj/TJ operators). The file
-// never leaves the browser until the member runs a check, and the
-// extracted text is shown for review/editing before sending.
+// Client-side resume file reading: .txt directly, .pdf via pdf.js
+// (lazy-loaded on upload only). pdf.js is required for real-world
+// CVs: Google Docs / Word PDFs encode text as CID hex glyphs
+// (<00AD> Tj) mapped through ToUnicode CMaps, which a naive
+// Tj-string extractor reads as empty — that caused
+// "Resume text is too short" on valid PDFs. The legacy extractor
+// remains as a fallback. The file never leaves the browser until
+// the member runs a check.
 
 export async function readResumeFile(file: File): Promise<string> {
   if (/\.txt$/i.test(file.name) || file.type.startsWith("text/")) {
@@ -53,7 +57,52 @@ async function inflate(bytes: Uint8Array): Promise<string | null> {
   return null;
 }
 
+async function extractPdfTextPdfJs(data: Uint8Array): Promise<string> {
+  const [pdfjs, worker] = await Promise.all([
+    import("pdfjs-dist/legacy/build/pdf.mjs"),
+    import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"),
+  ]);
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  let doc;
+  try {
+    doc = await pdfjs.getDocument({ data: data.slice() }).promise;
+  } catch {
+    // Non-browser/test environments cannot load the ?url worker;
+    // pdf.js fake-worker mode still extracts correctly there.
+    pdfjs.GlobalWorkerOptions.workerSrc = "";
+    doc = await pdfjs.getDocument({ data: data.slice() }).promise;
+  }
+  const pages: string[] = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const tc = await page.getTextContent();
+    pages.push(
+      tc.items
+        .map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : " ") : ""))
+        .join(""),
+    );
+  }
+  await doc.destroy();
+  return pages.join("\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export async function extractPdfText(data: Uint8Array): Promise<string> {
+  let best = "";
+  try {
+    best = await extractPdfTextPdfJs(data);
+  } catch { /* fall through to legacy extractor */ }
+  if (best.replace(/\s/g, "").length < 100) {
+    const legacy = await extractPdfTextLegacy(data);
+    if (legacy.length > best.length) best = legacy;
+  }
+  return best;
+}
+
+async function extractPdfTextLegacy(data: Uint8Array): Promise<string> {
   const latin = new TextDecoder("latin1").decode(data);
   const chunks: string[] = [];
   const streamRe = /stream\r?\n/g;
