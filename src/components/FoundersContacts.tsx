@@ -1,22 +1,93 @@
 import { Briefcase, Building2, Globe, Linkedin, Lock, Mail, MapPin, Users } from "lucide-react";
-import type { CompanySummary } from "@/hooks/useJobs";
+import type { CompanySummary, Founder } from "@/hooks/useJobs";
 import { LockCta } from "@/pages/Pricing";
 
 /**
- * Prominent "Founders & contacts" panel shown on every company page and
- * every job page. Business contacts (website, company LinkedIn, careers,
- * office) are public; founder email/LinkedIn are members-only — the API
- * strips them for non-members (contact_locked), so this only ever renders
- * a blurred preview for them. The panel renders even when a company has
- * no enrichment yet, so users can always find where contacts live.
+ * Prominent contacts panel on every company page and job page.
+ * Business contacts (website, company LinkedIn, careers, office) are
+ * public; founder and hiring-manager email/LinkedIn are members-only —
+ * the API strips them for non-members (contact_locked), so this only
+ * ever renders a blurred preview for them. Sections render even when a
+ * company has no researched contacts yet, honestly labelled.
  */
+function PersonList({ people, compact, kind }: { people: Founder[]; compact: boolean; kind: string }) {
+  return (
+    <ul className={`mt-3 grid gap-3 ${compact ? "" : "sm:grid-cols-2"}`}>
+      {people.map((f) => (
+        <li key={f.name} className="rounded-lg border border-border bg-card p-4">
+          <span className="font-semibold text-ink">{f.name}</span>
+          {f.title && <span className="block text-[13px] text-muted-foreground">{f.title}</span>}
+          {f.contact_locked ? (
+            <span className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm" aria-label={`${kind} contact locked for members`}>
+              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                <Linkedin className="h-4 w-4" aria-hidden="true" />
+                <span className="select-none blur-[3px]" aria-hidden="true">linkedin.com/in/contact</span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                <span className="select-none blur-[3px]" aria-hidden="true">name@company.com</span>
+              </span>
+              <Lock className="h-4 w-4 text-[#B34A08]" aria-hidden="true" />
+            </span>
+          ) : (
+            <span className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+              {f.linkedin_url
+                ? <a href={f.linkedin_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:underline"><Linkedin className="h-4 w-4" aria-hidden="true" />LinkedIn profile</a>
+                : <span className="text-muted-foreground">LinkedIn not listed yet</span>}
+              {f.email
+                ? <a href={`mailto:${f.email}`} className="inline-flex min-h-11 items-center gap-1 break-all font-medium text-primary hover:underline"><Mail className="h-4 w-4 shrink-0" aria-hidden="true" />{f.email}</a>
+                : <span className="text-muted-foreground">Email not listed yet</span>}
+              {f.email && f.email_label && (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold capitalize">{f.email_label}</span>
+              )}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PeopleSection({ title, people, name, locked, compact }: {
+  title: string; people: Founder[]; name: string; locked: boolean; compact: boolean;
+}) {
+  const kind = title === "Founders" ? "Founder" : "Hiring manager";
+  return (
+    <div className="mt-5">
+      <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">{title}</h3>
+      {people.length > 0 ? (
+        <PersonList people={people} compact={compact} kind={kind} />
+      ) : (
+        <div className="mt-3 rounded-lg border border-dashed border-border bg-card p-4 text-sm text-ink-2">
+          {locked ? (
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                <Linkedin className="h-4 w-4" aria-hidden="true" />
+                <span className="select-none blur-[3px]" aria-hidden="true">linkedin.com/in/contact</span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                <span className="select-none blur-[3px]" aria-hidden="true">name@company.com</span>
+              </span>
+              <span>{kind} contacts for {name} appear here for members as they are researched.</span>
+            </p>
+          ) : (
+            <p>{kind} contacts for {name} have not been added yet — we research them company by company, and they will appear here unlocked for you.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function FoundersContacts({ company, name, compact = false }: {
   company?: CompanySummary | null;
   name: string;
   compact?: boolean;
 }) {
   const founders = company?.founders ?? [];
-  const locked = founders.some((f) => f.contact_locked) || company?.member === false;
+  const hiringManagers = company?.hiring_managers ?? [];
+  const locked = [...founders, ...hiringManagers].some((f) => f.contact_locked) || company?.member === false;
   const business = [
     company?.website_url && { label: "Company website", href: company.website_url, Icon: Globe },
     company?.linkedin_url && { label: "Company LinkedIn", href: company.linkedin_url, Icon: Linkedin },
@@ -31,12 +102,12 @@ export function FoundersContacts({ company, name, compact = false }: {
         <div>
           <h2 id="founders-contacts" className="flex items-center gap-2 text-[1.375rem] font-bold text-ink">
             <Users className="h-6 w-6 text-[#E06A14]" aria-hidden="true" />
-            Founders &amp; contacts
+            Founders, hiring managers &amp; contacts
           </h2>
           <p className="mt-1 text-sm text-ink-2">
             {locked
-              ? `Founder LinkedIn profiles and business email contacts at ${name} are for members.`
-              : `Founder LinkedIn profiles and business email contacts at ${name}, unlocked for you.`}
+              ? `Founder and hiring manager LinkedIn profiles and business email contacts at ${name} are for members.`
+              : `Founder and hiring manager LinkedIn profiles and business email contacts at ${name}, unlocked for you.`}
           </p>
         </div>
         {company === undefined ? null : locked
@@ -66,68 +137,21 @@ export function FoundersContacts({ company, name, compact = false }: {
       )}
 
       {company === undefined ? (
-        <p className="mt-4 rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground" aria-busy="true">Loading founder and business contacts…</p>
-      ) : founders.length > 0 ? (
-        <ul className={`mt-4 grid gap-3 ${compact ? "" : "sm:grid-cols-2"}`}>
-          {founders.map((f) => (
-            <li key={f.name} className="rounded-lg border border-border bg-card p-4">
-              <span className="font-semibold text-ink">{f.name}</span>
-              {f.title && <span className="block text-[13px] text-muted-foreground">{f.title}</span>}
-              {f.contact_locked ? (
-                <span className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm" aria-label="Founder contact locked for members">
-                  <span className="inline-flex items-center gap-1 text-muted-foreground">
-                    <Linkedin className="h-4 w-4" aria-hidden="true" />
-                    <span className="select-none blur-[3px]" aria-hidden="true">linkedin.com/in/founder</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-muted-foreground">
-                    <Mail className="h-4 w-4" aria-hidden="true" />
-                    <span className="select-none blur-[3px]" aria-hidden="true">founder@company.com</span>
-                  </span>
-                  <Lock className="h-4 w-4 text-[#B34A08]" aria-hidden="true" />
-                </span>
-              ) : (
-                <span className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
-                  {f.linkedin_url
-                    ? <a href={f.linkedin_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:underline"><Linkedin className="h-4 w-4" aria-hidden="true" />LinkedIn profile</a>
-                    : <span className="text-muted-foreground">LinkedIn not listed yet</span>}
-                  {f.email
-                    ? <a href={`mailto:${f.email}`} className="inline-flex min-h-11 items-center gap-1 break-all font-medium text-primary hover:underline"><Mail className="h-4 w-4 shrink-0" aria-hidden="true" />{f.email}</a>
-                    : <span className="text-muted-foreground">Email not listed yet</span>}
-                  {f.email && f.email_label && (
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold capitalize">{f.email_label}</span>
-                  )}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <p className="mt-4 rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground" aria-busy="true">Loading founder, hiring manager and business contacts…</p>
       ) : (
-        <div className="mt-4 rounded-lg border border-dashed border-border bg-card p-4 text-sm text-ink-2">
-          {locked ? (
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <span className="inline-flex items-center gap-1 text-muted-foreground">
-                <Linkedin className="h-4 w-4" aria-hidden="true" />
-                <span className="select-none blur-[3px]" aria-hidden="true">linkedin.com/in/founder</span>
-              </span>
-              <span className="inline-flex items-center gap-1 text-muted-foreground">
-                <Mail className="h-4 w-4" aria-hidden="true" />
-                <span className="select-none blur-[3px]" aria-hidden="true">founder@company.com</span>
-              </span>
-              <span>Founder contacts for {name} appear here for members as they are researched.</span>
-            </p>
-          ) : (
-            <p>Founder contacts for {name} have not been added yet — we research them company by company, and they will appear here unlocked for you.</p>
-          )}
-        </div>
+        <>
+          <PeopleSection title="Founders" people={founders} name={name} locked={locked} compact={compact} />
+          <PeopleSection title="Hiring managers" people={hiringManagers} name={name} locked={locked} compact={compact} />
+        </>
       )}
 
       {locked && company !== undefined && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <LockCta what="founder contacts" />
+          <LockCta what="founder and hiring manager contacts" />
           <span className="text-sm text-muted-foreground">From $6 for 7 days — apply links unlock too.</span>
         </div>
       )}
-      {founders.some((f) => f.email && f.email_label) && (
+      {[...founders, ...hiringManagers].some((f) => f.email && f.email_label) && (
         <p className="mt-3 text-[13px] text-muted-foreground">
           Email labels: verified = confirmed deliverable, published = listed on the company website, likely = inferred from the company's email pattern.
         </p>

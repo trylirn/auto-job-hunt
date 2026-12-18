@@ -48,7 +48,7 @@ describe("Marketing template includes benefits", () => {
   it("Buffer LinkedIn post lists all locked features", () => {
     const msg = buildBufferMessage({ title: "Ops Lead", company: "Acme", slug: "ops", location: "Remote" });
     expect(msg).toContain("apply link");
-    expect(msg).toContain("founder contacts");
+    expect(msg).toContain("founder and hiring manager contacts");
     expect(msg).toContain("unlimited AI resume checks");
     expect(msg).toContain("https://eplicant.com/pricing");
   });

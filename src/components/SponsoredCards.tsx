@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Briefcase, Rocket } from "lucide-react";
-import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
 
 interface Listing {
@@ -9,7 +8,7 @@ interface Listing {
   website_url: string; target_url: string | null; tagline: string | null;
 }
 
-/** Paid top cards. Rendered above the job list; empty state is just the CTA. */
+/** Paid top cards. Rendered above the job list; no promo card when empty. */
 export const SponsoredCards = () => {
   const { data } = useQuery({
     queryKey: ["sponsored"],
@@ -44,11 +43,6 @@ export const SponsoredCards = () => {
           </span>
         </a>
       ))}
-      <p className="text-right text-xs text-muted-foreground">
-        <Link to="/sponsored" className="font-medium underline-offset-2 hover:underline">
-          List your company here — $45 for 30 days
-        </Link>
-      </p>
     </div>
   );
 };

@@ -139,8 +139,8 @@ const Pricing = () => {
     overlayCheckoutUrl(data?.plans?.[plan]?.checkout_url, me?.email);
 
   const meta = buildMeta({
-    title: "Pricing — Apply Links, Founder Contacts and Resume Checks",
-    description: "Searching Eplicant is free. Members get every apply link, founder contacts and unlimited AI resume checks, from a $6 7-day pass.",
+    title: "Pricing — Apply Links, Founder & Hiring Manager Contacts and Resume Checks",
+    description: "Searching Eplicant is free. Members get every apply link, founder and hiring manager contacts and unlimited AI resume checks, from a $6 7-day pass.",
     path: "/pricing",
   });
   const confirming = (pending || paidReturn) && !me?.member && !timedOut;
@@ -151,15 +151,15 @@ const Pricing = () => {
         <div className="container py-14 md:py-20">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-[#F17821]">Pricing</p>
           <h1 className="mt-4 max-w-3xl font-sans font-extrabold tracking-tight text-[clamp(2rem,4vw,3.2rem)] leading-[1.05]">
-            Unlock apply links, founder contacts and unlimited AI resume checks
+            Unlock apply links, founder and hiring manager contacts and unlimited AI resume checks
           </h1>
           <p className="mt-5 max-w-xl text-lg text-slate-600">
-            Browse and search Eplicant free. Membership opens the direct application link on every listing, shows founder email and LinkedIn details on company pages, and includes unlimited AI resume checks against any job description.
+            Browse and search Eplicant free. Membership opens the direct application link on every listing, shows founder and hiring manager email and LinkedIn details on company pages, and includes unlimited AI resume checks against any job description.
           </p>
           {paidReturn && me?.member && (
             <p className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-              Payment confirmed — you're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""}. Apply links, founder contacts and unlimited resume checks are unlocked.
+              Payment confirmed — you're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""}. Apply links, founder and hiring manager contacts and unlimited resume checks are unlocked.
             </p>
           )}
           {confirming && (
@@ -177,7 +177,7 @@ const Pricing = () => {
             <p className="mt-5 inline-block rounded-full bg-orange-50 px-4 py-2 text-sm text-orange-800">
               {me.owner_access
                 ? "Owner access — permanent full access, no subscription needed. Checkout below still works for testing payments."
-                : <>You're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — apply links, founder contacts and <Link className="font-semibold underline" to="/resume-check">unlimited AI resume checks</Link> are unlocked.</>}
+                : <>You're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — apply links, founder and hiring manager contacts and <Link className="font-semibold underline" to="/resume-check">unlimited AI resume checks</Link> are unlocked.</>}
             </p>
           )}
           <h2 className="mt-12 text-2xl font-extrabold tracking-tight">What membership unlocks</h2>

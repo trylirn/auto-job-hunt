@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, ExternalLink, Globe2, RefreshCw, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ExternalLink, FileCheck2, Globe2, Mail, Search } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { JobBrowser } from "@/components/JobBrowser";
@@ -79,7 +79,7 @@ const Index = () => {
       <section className="border-b border-border bg-card">
         <div className="container py-8 sm:py-10 md:py-16">
           <p className="text-xs font-bold uppercase tracking-[0.08em] text-primary">
-            Worldwide-remote jobs, checked every 2 hours
+            Worldwide-remote jobs
           </p>
           <h1 className="mt-3 max-w-3xl text-[clamp(2rem,9vw,3.5rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink">
             Remote jobs you can actually apply to — from <span className="text-primary">anywhere</span>.
@@ -215,22 +215,38 @@ const Index = () => {
       {/* How it works */}
       <section className="container py-10 md:py-12" aria-labelledby="how-it-works">
         <h2 id="how-it-works" className="text-[1.375rem] md:text-[1.625rem]">How Eplicant works</h2>
-        <ol className="mt-6 grid gap-6 md:grid-cols-3">
+        <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: RefreshCw, title: "We watch employers' hiring systems",
-              body: "Greenhouse, Lever, Ashby and Breezy feeds are re-checked every 2 hours. New roles appear fast; closed roles are removed." },
-            { icon: Globe2, title: "We label who can apply",
-              body: "Every listing carries an eligibility label taken from the employer's own words — worldwide, a named region, or named countries." },
-            { icon: ExternalLink, title: "You apply with the employer",
-              body: "Members open the employer's own apply page directly. We never collect applications on an employer's behalf." },
+            { icon: Search, title: "Find a role",
+              body: "Filter remote jobs by title, category and who can actually apply — worldwide, a named region, or your country — then open the ones that fit.",
+              cta: "Search jobs", href: "#jobs" },
+            { icon: FileCheck2, title: "Tailor your resume",
+              body: "Compare your resume with the posting, see the keywords and gaps, and add examples that show how you meet the requirements.",
+              cta: "Check your resume", href: "/resume-check" },
+            { icon: ExternalLink, title: "Apply on the company's site",
+              body: "Members unlock the apply link on every listing, and it opens the company's own posting. There is no fee per application.",
+              cta: "See what members get", href: "/pricing" },
+            { icon: Mail, title: "Let new jobs come to you",
+              body: "Get the free weekly newsletter with new remote roles and roles closing soon, so you do not have to keep checking the board.",
+              cta: "Get the newsletter", href: "/newsletter" },
           ].map((step, i) => (
             <li key={step.title} className="flex gap-4">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-blue-50 text-primary">
                 <step.icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <h3 className="text-[1.0625rem] text-ink">{i + 1}. {step.title}</h3>
+                <p className="text-xs font-bold tabular-nums text-muted-foreground">0{i + 1}</p>
+                <h3 className="mt-0.5 text-[1.0625rem] text-ink">{step.title}</h3>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{step.body}</p>
+                {step.href.startsWith("#") ? (
+                  <a href={step.href} className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline">
+                    {step.cta} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <Link to={step.href} className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline">
+                    {step.cta} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             </li>
           ))}

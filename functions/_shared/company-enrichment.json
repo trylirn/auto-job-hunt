@@ -2,7 +2,7 @@
  "companies": {
   "samsara": {
    "company": "Samsara",
-   "website_url": "https://samsara.com",
+   "website_url": "https://samsara.com/",
    "linkedin_url": "https://www.linkedin.com/company/samsara",
    "careers_url": "https://www.samsara.com/company/careers",
    "office_address": null,
@@ -26,20 +26,22 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:40:06.488Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T11:18:25.857Z"
   },
   "elastic": {
    "company": "Elastic",
-   "website_url": "https://elastic.co",
+   "website_url": "https://elastic.com/",
    "linkedin_url": "https://www.linkedin.com/company/elastic-co",
    "careers_url": "https://www.elastic.co/careers",
-   "office_address": null,
-   "city": null,
-   "country": null,
+   "office_address": "4030 Smith Road, Cincinnati, US",
+   "city": "Cincinnati",
+   "country": "US",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:39:57.406Z"
+   "enriched_at": "2026-12-18T11:18:11.408Z"
   },
   "affirm": {
    "company": "Affirm",
@@ -67,12 +69,13 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:40:00.746Z"
+   "enriched_at": "2026-12-18T11:18:04.014Z"
   },
   "brex": {
    "company": "Brex",
-   "website_url": "https://brex.com",
+   "website_url": "https://brex.com/",
    "linkedin_url": "https://www.linkedin.com/company/brexhq",
    "careers_url": null,
    "office_address": null,
@@ -96,8 +99,9 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:40:07.929Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T11:18:07.830Z"
   },
   "gitlab": {
    "company": "GitLab",
@@ -108,12 +112,13 @@
    "city": "San Francisco",
    "country": "US",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:40:10.046Z"
+   "enriched_at": "2026-12-18T11:18:22.707Z"
   },
   "coinbase": {
    "company": "Coinbase",
-   "website_url": "https://www.coinbase.com",
+   "website_url": "https://www.coinbase.com/",
    "linkedin_url": "https://www.linkedin.com/company/coinbase",
    "careers_url": null,
    "office_address": null,
@@ -137,8 +142,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:40:09.976Z"
+   "enriched_at": "2026-12-18T11:18:24.276Z"
   },
   "stripe": {
    "company": "Stripe",
@@ -166,8 +172,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T16:03:32.240Z"
+   "enriched_at": "2026-12-18T11:18:25.278Z"
   },
   "mozilla": {
    "company": "Mozilla",
@@ -178,8 +185,9 @@
    "city": "San Francisco",
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T16:03:57.668Z"
+   "enriched_at": "2026-12-18T11:19:22.654Z"
   },
   "reddit": {
    "company": "Reddit",
@@ -207,8 +215,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T16:03:41.124Z"
+   "enriched_at": "2026-12-18T11:18:54.789Z"
   },
   "twilio": {
    "company": "Twilio",
@@ -228,20 +237,22 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:40:28.556Z"
+   "enriched_at": "2026-12-18T11:18:48.930Z"
   },
   "dropbox": {
    "company": "Dropbox",
-   "website_url": "https://dropbox.com",
+   "website_url": "https://dropbox.com/",
    "linkedin_url": "https://www.linkedin.com/company/dropbox",
    "careers_url": null,
    "office_address": "1800 Owens Street, San Francisco, US",
    "city": "San Francisco",
    "country": "US",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:40:45.736Z"
+   "enriched_at": "2026-12-18T11:19:01.490Z"
   },
   "grafana-labs": {
    "company": "Grafana Labs",
@@ -252,8 +263,18 @@
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Alice Farrell",
+     "title": "VP of People, Grafana Labs",
+     "source": "company website (https://grafana.com/careers/)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T16:03:32.591Z"
+   "enriched_at": "2026-12-18T11:19:18.457Z"
   },
   "databricks": {
    "company": "Databricks",
@@ -297,8 +318,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:40:53.698Z"
+   "enriched_at": "2026-12-18T11:19:21.664Z"
   },
   "datadog": {
    "company": "Datadog",
@@ -326,8 +348,18 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
+   "hiring_managers": [
+    {
+     "name": "David Galloreese",
+     "title": "Chief People Officer",
+     "source": "company website (https://www.datadoghq.com/about/leadership/)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T16:03:59.300Z"
+   "enriched_at": "2026-12-18T11:19:35.688Z"
   },
   "instacart": {
    "company": "Instacart",
@@ -355,32 +387,35 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T16:04:01.486Z"
+   "enriched_at": "2026-12-18T11:19:49.411Z"
   },
   "clickhouse": {
    "company": "ClickHouse",
-   "website_url": "https://clickhouse.com",
+   "website_url": "https://clickhouse.com/",
    "linkedin_url": "https://www.linkedin.com/company/clickhouseinc",
    "careers_url": "https://clickhouse.com/company/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:41:03.404Z"
+   "enriched_at": "2026-12-18T11:19:09.400Z"
   },
   "fivetran": {
    "company": "Fivetran",
-   "website_url": "https://fivetran.com",
+   "website_url": "https://fivetran.com/",
    "linkedin_url": "https://www.linkedin.com/company/fivetran",
    "careers_url": "https://www.fivetran.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:40:59.896Z"
+   "enriched_at": "2026-12-18T11:19:35.776Z"
   },
   "snowflake": {
    "company": "Snowflake",
@@ -400,12 +435,13 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T16:04:16.062Z"
+   "enriched_at": "2026-12-18T11:20:14.567Z"
   },
   "doordash": {
    "company": "DoorDash",
-   "website_url": "https://www.doordash.com/",
+   "website_url": "https://doordashusa.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -421,8 +457,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:41:03.346Z"
+   "enriched_at": "2026-12-18T11:19:45.408Z"
   },
   "mongodb": {
    "company": "MongoDB",
@@ -433,8 +470,9 @@
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T16:04:11.339Z"
+   "enriched_at": "2026-12-18T11:20:44.246Z"
   },
   "qualtrics": {
    "company": "Qualtrics",
@@ -470,44 +508,57 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:41:16.596Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T11:19:55.841Z"
   },
   "okta": {
    "company": "Okta",
-   "website_url": "https://okta.com",
+   "website_url": "https://okta.com/",
    "linkedin_url": "https://www.linkedin.com/company/okta-inc-",
    "careers_url": "https://www.okta.com/company/careers/",
    "office_address": "100 First Street, San Francisco, US",
    "city": "San Francisco",
    "country": "US",
    "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Rebecca Port",
+     "title": "Chief People Officer",
+     "source": "company website (https://www.okta.com/company/leadership/)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:41:24.360Z"
+   "enriched_at": "2026-12-18T11:20:21.718Z"
   },
   "wiz": {
    "company": "Wiz",
-   "website_url": "https://wiz.io",
+   "website_url": "https://wizinc.com/",
    "linkedin_url": "https://linkedin.com/company/wizsecurity",
-   "careers_url": "https://www.wiz.io/careers",
+   "careers_url": "https://wizinc.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:41:38.080Z"
+   "enriched_at": "2026-12-18T11:20:37.648Z"
   },
   "nice-incontact": {
    "company": "Nice InContact",
-   "website_url": "https://nice.com",
+   "website_url": "https://nice.com/",
    "linkedin_url": "https://www.linkedin.com/company/nice-systems",
    "careers_url": "https://www.nice.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:41:40.092Z"
+   "enriched_at": "2026-12-18T11:20:26.867Z"
   },
   "mercury": {
    "company": "Mercury",
@@ -518,8 +569,9 @@
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T16:04:17.376Z"
+   "enriched_at": "2026-12-18T11:21:01.732Z"
   },
   "digitalocean": {
    "company": "DigitalOcean",
@@ -539,8 +591,9 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:41:33.105Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T11:20:39.225Z"
   },
   "hopper": {
    "company": "Hopper",
@@ -576,12 +629,13 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T16:04:23.903Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T11:20:50.956Z"
   },
   "a-place-for-mom": {
    "company": "A Place for Mom",
-   "website_url": "http://www.aplaceformom.com/",
+   "website_url": "https://a-place-for-mom.com/",
    "linkedin_url": "https://www.linkedin.com/company/a-place-for-mom",
    "careers_url": "https://www.aplaceformom.com/about/careers",
    "office_address": null,
@@ -613,12 +667,13 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:41:46.654Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T11:20:50.729Z"
   },
   "axios": {
    "company": "Axios",
-   "website_url": "https://axios.com",
+   "website_url": "https://axios.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -642,8 +697,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:41:55.445Z"
+   "enriched_at": "2026-12-18T11:21:05.772Z"
   },
   "neo4j": {
    "company": "Neo4j",
@@ -679,68 +735,74 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "source": "wikidata+company website+wikipedia",
-   "enriched_at": "2026-12-17T15:41:55.782Z"
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-18T11:21:09.512Z"
   },
   "temporal": {
    "company": "Temporal",
-   "website_url": "https://temporal.com",
+   "website_url": "https://temporal.com/",
    "linkedin_url": "https://www.linkedin.com/company/temporal-technologies",
    "careers_url": "https://temporal.io/careers",
    "office_address": "2337 148th Ave NE, #1335, Bellevue, US",
    "city": "Bellevue",
    "country": "US",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:03.918Z"
+   "enriched_at": "2026-12-18T11:21:32.281Z"
   },
   "five9": {
    "company": "Five9",
-   "website_url": "https://five.com",
+   "website_url": "https://five.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:06.926Z"
+   "enriched_at": "2026-12-18T11:21:34.962Z"
   },
   "juniper-square": {
    "company": "Juniper Square",
-   "website_url": "https://junipersquare.com",
+   "website_url": "https://junipersquare.com/",
    "linkedin_url": "https://www.linkedin.com/company/juniper-square",
    "careers_url": "https://www.junipersquare.com/company/careers/life-at-jsq",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:13.806Z"
+   "enriched_at": "2026-12-18T11:21:22.983Z"
   },
   "glean": {
    "company": "Glean",
-   "website_url": "https://gleanwork.com",
+   "website_url": "https://gleanwork.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:24.734Z"
+   "enriched_at": "2026-12-18T11:21:11.578Z"
   },
   "northbeam": {
    "company": "Northbeam",
-   "website_url": "https://northbeam.com",
+   "website_url": "https://northbeam.com/",
    "linkedin_url": "https://www.linkedin.com/company/northbeam",
    "careers_url": "https://job-boards.greenhouse.io/northbeam/jobs/4557274006",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:25.217Z"
+   "enriched_at": "2026-12-18T11:21:48.672Z"
   },
   "supabase": {
    "company": "Supabase",
@@ -760,8 +822,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:26.100Z"
+   "enriched_at": "2026-12-18T11:21:46.502Z"
   },
   "navan": {
    "company": "Navan",
@@ -772,8 +835,9 @@
    "city": "Palo Alto",
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:29.364Z"
+   "enriched_at": "2026-12-18T11:21:42.111Z"
   },
   "uipath": {
    "company": "UiPath",
@@ -793,8 +857,9 @@
      "email_label": null
     }
    ],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:34.190Z"
+   "enriched_at": "2026-12-18T11:21:46.684Z"
   },
   "coursera": {
    "company": "Coursera",
@@ -810,27 +875,29 @@
   },
   "multiplymii": {
    "company": "MultiplyMii",
-   "website_url": "https://multiplymii.com",
+   "website_url": "https://multiplymii.com/",
    "linkedin_url": "https://www.linkedin.com/company/31020363",
    "careers_url": "https://home.careers.multiplymii.com/",
    "office_address": "6 Eu Tong Sen Street #10-15, Singapore, SG",
    "city": "Singapore",
    "country": "SG",
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:45.587Z"
+   "enriched_at": "2026-12-18T11:22:09.805Z"
   },
   "gong": {
    "company": "Gong",
-   "website_url": "https://gongio.com",
+   "website_url": "https://gongio.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
+   "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-17T15:42:51.430Z"
+   "enriched_at": "2026-12-18T11:22:06.627Z"
   },
   "fingerprint": {
    "company": "Fingerprint",
@@ -3035,5 +3102,5 @@
    "enriched_at": "2026-12-17T16:04:55.353Z"
   }
  },
- "generatedAt": "2026-12-17T16:07:04.284Z"
+ "generatedAt": "2026-12-18T11:22:09.806Z"
 }

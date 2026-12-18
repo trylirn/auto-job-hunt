@@ -153,7 +153,7 @@ const JobDetail = () => {
           <h1 className="text-2xl font-bold text-ink">This role is no longer listed</h1>
           <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground">
             It has closed or been removed from the employer's hiring system.
-            Browse current openings instead — new roles are checked every 2 hours.
+            Browse current openings instead — new roles are checked regularly.
           </p>
           <Button asChild className="mt-6 rounded-lg">
             <Link to="/"><ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />Back to jobs</Link>
@@ -254,7 +254,7 @@ const JobDetail = () => {
                 )}
                 {source && <span className="font-mono text-[11px]">{source}</span>}
                 <span
-                  title="We re-check employers' hiring feeds every 2 hours and remove roles that disappear."
+                  title="We regularly check employers' hiring feeds and remove roles that disappear."
                   className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-primary">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Source checked
                 </span>
@@ -269,7 +269,7 @@ const JobDetail = () => {
                 <>
                   <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="w-full sm:w-auto" />
                   <p className="mt-2 text-center text-xs text-muted-foreground sm:text-right">
-                    {job.members_only ? "Members get the apply link + founder contacts" : isEmailApply && applyEmail
+                    {job.members_only ? "Members get the apply link + founder and hiring manager contacts" : isEmailApply && applyEmail
                       ? <>Send your application to <a href={applyUrl!} className="font-medium text-primary underline underline-offset-2">{applyEmail}</a></>
                       : "Apply on the employer's site"}
                   </p>

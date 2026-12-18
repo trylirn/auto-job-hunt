@@ -57,7 +57,7 @@ export function buildBufferMessage(job) {
     "",
     "🧑‍💼 Share this with your network or tag someone who might benefit.",
     "",
-    "🔓 Members unlock every apply link, founder contacts (email + LinkedIn) and unlimited AI resume checks against any job description — from a $6 7-day pass: https://eplicant.com/pricing",
+    "🔓 Members unlock every apply link, founder and hiring manager contacts (email + LinkedIn) and unlimited AI resume checks against any job description — from a $6 7-day pass: https://eplicant.com/pricing",
     "",
     "📬 Subscribe to the Eplicant newsletter for weekly remote jobs: https://eplicant.com/newsletter",
     "",

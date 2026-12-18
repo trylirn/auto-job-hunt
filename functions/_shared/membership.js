@@ -50,7 +50,7 @@ export function gateJob(job, isMember) {
   };
 }
 
-/** Founder name/title stay public; email + LinkedIn are members-only. */
+/** Founder/hiring-manager name/title stay public; email + LinkedIn members-only. */
 export function gateFounders(founders, isMember) {
   return (founders || []).map((f) =>
     isMember
@@ -58,6 +58,7 @@ export function gateFounders(founders, isMember) {
       : { ...f, email: null, email_label: null, linkedin_url: null, contact_locked: true },
   );
 }
+export const gateContacts = gateFounders;
 
 /**
  * Resolve the charge for an item key ('pass'|'month'|'quarter'|'sponsored').

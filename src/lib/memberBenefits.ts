@@ -8,9 +8,9 @@ export const MEMBER_BENEFITS = [
     detail: "Direct application link on every job listing — no hunting through company sites.",
   },
   {
-    key: "founder-contacts",
-    title: "Founder contacts",
-    detail: "Founder email and LinkedIn on company and job pages, labelled verified, published or likely.",
+    key: "founder-contacts", // founders + hiring managers
+    title: "Founder & hiring manager contacts",
+    detail: "Founder and hiring manager email and LinkedIn on company and job pages, labelled verified, published or likely, as researched company by company.",
   },
   {
     key: "resume-checks",
@@ -28,4 +28,4 @@ export const FREE_FEATURES = [
 
 /** One-line benefits summary for marketing copy (LinkedIn/Medium/Substack). */
 export const MEMBER_BENEFITS_LINE =
-  "Members unlock every apply link, founder contacts (email + LinkedIn) and unlimited AI resume checks against any job description — from a $6 7-day pass.";
+  "Members unlock every apply link, founder and hiring manager contacts (email + LinkedIn) and unlimited AI resume checks against any job description — from a $6 7-day pass.";

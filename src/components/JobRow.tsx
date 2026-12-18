@@ -53,9 +53,9 @@ export function EligibilityBadge({ location, className }: { location: string | n
   );
 }
 
+// ATS source (Greenhouse/Lever/etc.) stays internal — never shown in UI.
 const SOURCE_LABELS: Record<string, string> = {
-  greenhouse: "via Greenhouse", lever: "via Lever", ashby: "via Ashby",
-  breezy: "via Breezy", user_submission: "Posted on Eplicant",
+  user_submission: "Posted on Eplicant",
 };
 export const sourceLabel = (source: string | null | undefined) =>
   source ? SOURCE_LABELS[source.toLowerCase()] ?? null : null;

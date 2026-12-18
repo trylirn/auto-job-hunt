@@ -38,7 +38,7 @@ export function ResumeCheckCta({ jobSlug, locked }: { jobSlug: string; locked?: 
               Unlock unlimited resume checks — from $6
             </Link>
             <p className="mt-2 text-center text-xs text-muted-foreground">
-              Also unlocks every apply link and founder contacts.
+              Also unlocks every apply link and founder and hiring manager contacts.
             </p>
           </>
         ) : (

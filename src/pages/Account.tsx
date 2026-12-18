@@ -49,7 +49,7 @@ const Account = () => {
                 <h2 className="mt-2 text-xl font-bold">{LABEL[me.plan || ""] || "Membership"} — active</h2>
                 <p className="mt-2 text-slate-600">
                   {me.owner_access
-                    ? <>Permanent full access — apply links and founder contacts are unlocked.</>
+                    ? <>Permanent full access — apply links and founder and hiring manager contacts are unlocked.</>
                     : me.plan === "pass"
                     ? <>Your pass runs until <strong>{expiry}</strong>. It does not auto-renew — subscribe monthly or buy another $6 pass when it ends.</>
                     : <>Full access until <strong>{expiry}</strong>, then it renews automatically unless you unsubscribe.</>}
@@ -58,7 +58,7 @@ const Account = () => {
             ) : (
               <>
                 <h2 className="mt-2 text-xl font-bold">No active membership</h2>
-                <p className="mt-2 text-slate-600">{expiry ? `Your last membership ended ${expiry}. ` : ""}Searching is free; membership unlocks apply links and founder contacts.</p>
+                <p className="mt-2 text-slate-600">{expiry ? `Your last membership ended ${expiry}. ` : ""}Searching is free; membership unlocks apply links and founder and hiring manager contacts.</p>
               </>
             )}
 
@@ -119,7 +119,7 @@ const Account = () => {
                 <>
                   <p className="mt-2 text-slate-600">
                     No active subscription on {me.email}, so there is nothing to unsubscribe from.
-                    Subscribe to unlock apply links and founder contacts — you can unsubscribe here any time.
+                    Subscribe to unlock apply links and founder and hiring manager contacts — you can unsubscribe here any time.
                     If you subscribed with a different email, manage that subscription on Gumroad.
                   </p>
                   <div className="mt-5 flex flex-wrap gap-3">

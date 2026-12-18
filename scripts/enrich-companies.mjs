@@ -9,9 +9,11 @@
 // pattern evidenced by other published addresses on the same domain.
 // Usage: node scripts/enrich-companies.mjs [--limit N] [--offset N]
 import { readFileSync, writeFileSync } from 'node:fs';
+import { extractHiringManagers } from './hiring-managers.mjs';
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > -1 ? +process.argv[i + 1] : d; };
 const limit = arg('--limit', Infinity), offset = arg('--offset', 0);
-const only = (process.argv[process.argv.indexOf('--only')+1]||'').split(',').filter(Boolean);
+const onlyIdx = process.argv.indexOf('--only');
+const only = (onlyIdx > -1 ? process.argv[onlyIdx+1]||'' : '').split(',').filter(Boolean);
 const slugify = s => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const UA = { 'User-Agent': 'EplicantBot/1.0 (+https://eplicant.com/companies)' };
 const get = async (u, t = 8000) => { try { const r = await fetch(u, { headers: UA, redirect: 'follow', signal: AbortSignal.timeout(t) }); return r.ok ? { url: r.url, text: (await r.text()).slice(0, 900000) } : null; } catch { return null; } };
@@ -70,10 +72,10 @@ async function wikidata(name, domain) {
 }
 
 async function crawl(site) {
-  const out = { linkedin_url: null, careers_url: null, office_address: null, emails: [], founderLinks: {} };
+  const out = { linkedin_url: null, careers_url: null, office_address: null, emails: [], founderLinks: {}, hiringManagers: [] };
   if (!site) return out;
   let base; try { base = new URL(site); } catch { return out; }
-  for (const path of ['/', '/about', '/team', '/contact', '/careers']) {
+  for (const path of ['/', '/about', '/team', '/about-us', '/leadership', '/contact', '/careers']) {
     const page = await get(new URL(path, base).href); if (!page) continue;
     const html = page.text;
     out.linkedin_url ??= html.match(/https?:\/\/(?:www\.)?linkedin\.com\/company\/[A-Za-z0-9\-_%]+/)?.[0] || null;
@@ -84,6 +86,10 @@ async function crawl(site) {
     if (addr && !out.office_address) out.office_address = { address: [addr[1], addr[2], addr[3]].filter(Boolean).join(', '), city: addr[2], country: addr[3] || null };
     for (const m of html.matchAll(/href=["'](https?:\/\/(?:www\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%]+)["'][^>]*>([^<]{2,60})</gi))
       out.founderLinks[m[2].trim().toLowerCase()] = m[1];
+    // Hiring/talent/people leaders named with their title on own pages.
+    for (const hm of extractHiringManagers(html, page.url))
+      if (!out.hiringManagers.some(x => x.name.toLowerCase() === hm.name.toLowerCase()))
+        out.hiringManagers.push(hm);
   }
   out.emails = [...new Set(out.emails)];
   return out;
@@ -127,8 +133,10 @@ async function enrich(co) {
   const site = [prev.website_url, wd?.website_url].find(u=>u&&!badUrl(u)&&domainOk(u,domain)) || (domain ? `https://${domain}` : null);
   const web = await crawl(site);
   const founders = mergeFounders(prev.founders, wd?.founders).filter(f=>!(wd?.excluded||[]).includes(f.name)&&!/\b(foundation|inc\.?|llc|corporation|company)$/i.test(f.name));
+  const hiring_managers = mergeFounders(prev.hiring_managers, web.hiringManagers)
+    .filter(h => !founders.some(f => f.name.toLowerCase() === h.name.toLowerCase())).slice(0, 3);
   const workEmails = web.emails.filter(e => domain && e.endsWith('@' + domain) && !/^(info|hello|contact|support|sales|press|careers|jobs|privacy|legal|noreply|no-reply|security|abuse|webmaster|admin)@/.test(e));
-  for (const f of founders) {
+  for (const f of [...founders, ...hiring_managers]) {
     f.linkedin_url ??= web.founderLinks[f.name.toLowerCase()] || null;
     if (!f.email && domain) {
       const [first, ...rest] = f.name.toLowerCase().replace(/[^a-z ]/g, '').split(' '); const last = rest.at(-1) || '';
@@ -149,7 +157,7 @@ async function enrich(co) {
     office_address: web.office_address?.address || prev.office_address || null,
     city: web.office_address?.city || wd?.city || prev.city || null,
     country: web.office_address?.country || wd?.country || prev.country || null,
-    founders, source: 'wikidata+company website' + (monidCalls ? '+findpeople.so' : ''),
+    founders, hiring_managers, source: 'wikidata+company website' + (monidCalls ? '+findpeople.so' : ''),
     enriched_at: new Date().toISOString(),
   };
   return seed.companies[slug];
@@ -159,7 +167,7 @@ const todo = (only.length?companies.filter(c=>only.includes(c.slug)):companies.s
 let done = 0;
 const queue = [...todo];
 await Promise.all(Array.from({ length: 4 }, async () => {
-  while (queue.length) { const co = queue.shift(); const r = await enrich(co); done++; console.log(`${done}/${todo.length}`, co.company, 'founders', r.founders.length, 'city', r.city || '-'); }
+  while (queue.length) { const co = queue.shift(); const r = await enrich(co); done++; console.log(`${done}/${todo.length}`, co.company, 'founders', r.founders.length, 'hiring', (r.hiring_managers||[]).length, 'city', r.city || '-'); }
 }));
 seed.generatedAt = new Date().toISOString();
 writeFileSync(seedPath, JSON.stringify(seed, null, 1));
@@ -169,6 +177,10 @@ console.log(JSON.stringify({
   withFounders: all.filter(c => c.founders.length).length,
   founders: all.reduce((n, c) => n + c.founders.length, 0),
   founderLinkedin: all.flatMap(c => c.founders).filter(f => f.linkedin_url).length,
+  withHiringManagers: all.filter(c => (c.hiring_managers||[]).length).length,
+  hiringManagers: all.reduce((n, c) => n + (c.hiring_managers||[]).length, 0),
+  hiringManagerLinkedin: all.flatMap(c => c.hiring_managers||[]).filter(f => f.linkedin_url).length,
+  hiringEmails: Object.fromEntries(['verified', 'published', 'likely'].map(l => [l, all.flatMap(c => c.hiring_managers||[]).filter(f => f.email_label === l).length])),
   emails: Object.fromEntries(['verified', 'published', 'likely'].map(l => [l, all.flatMap(c => c.founders).filter(f => f.email_label === l).length])),
   website: all.filter(c => c.website_url).length,
   companyLinkedin: all.filter(c => c.linkedin_url).length,

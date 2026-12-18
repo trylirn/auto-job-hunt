@@ -19,7 +19,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/",
     title: "Remote Jobs Labelled by Who Can Apply",
     description:
-      "Live fully remote jobs from employers' own hiring systems, each labelled by who can apply: worldwide, a named region, or a named country. Checked every 2 hours.",
+      "Live fully remote jobs from employers' own hiring systems, each labelled by who can apply: worldwide, a named region, or a named country.",
     indexable: true,
     changefreq: "daily",
     priority: 1.0,
@@ -98,9 +98,9 @@ export const STATIC_ROUTES: StaticRoute[] = [
   },
   {
     path: "/pricing",
-    title: "Pricing — Apply Links, Founder Contacts and Resume Checks",
+    title: "Pricing — Apply Links, Founder & Hiring Manager Contacts and Resume Checks",
     description:
-      "Searching Eplicant is free. Members get every apply link, founder contacts and unlimited AI resume checks, from a $6 7-day pass.",
+      "Searching Eplicant is free. Members get every apply link, founder and hiring manager contacts and unlimited AI resume checks, from a $6 7-day pass.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.7,

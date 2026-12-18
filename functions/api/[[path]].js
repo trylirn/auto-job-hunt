@@ -2,7 +2,7 @@ import { COUNTRY_HUBS } from '../_shared/seo-data.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
 import enrichment from '../_shared/company-enrichment.json';
-import { gateJob, gateFounders, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from '../_shared/membership.js';
+import { gateJob, gateFounders, gateContacts, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from '../_shared/membership.js';
 import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode } from '../_shared/google-auth.js';
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
 import { validateInput, aiCheck, heuristicCheck } from '../_shared/resume-check.js';
@@ -111,15 +111,19 @@ async function handler({request,env,params}){
   let profiles={...(enrichment.companies||{})};
   try{const{results:pr}=await env.DB.prepare("SELECT * FROM company_profiles").all();
    const{results:fr}=await env.DB.prepare("SELECT * FROM company_founders").all();
-   for(const r of pr){const seedF=profiles[r.slug]?.founders||[];const by=new Map(seedF.map(f=>[f.name.toLowerCase(),{...f}]));
-     for(const f of fr.filter(f=>f.company===r.company)){const k=f.name.toLowerCase();by.set(k,{...by.get(k),...Object.fromEntries(Object.entries(f).filter(([,v])=>v!=null))})}
-     profiles[r.slug]={...profiles[r.slug],...Object.fromEntries(Object.entries(r).filter(([,v])=>v!=null)),founders:[...by.values()]}}
+   let hr=[];try{hr=(await env.DB.prepare("SELECT * FROM company_hiring_managers").all()).results}catch{/* migration 0012 pending */}
+   const merge=(seedList,rows,company)=>{const by=new Map((seedList||[]).map(f=>[f.name.toLowerCase(),{...f}]));
+     for(const f of rows.filter(f=>f.company===company)){const k=f.name.toLowerCase();by.set(k,{...by.get(k),...Object.fromEntries(Object.entries(f).filter(([,v])=>v!=null))})}
+     return [...by.values()]};
+   for(const r of pr){profiles[r.slug]={...profiles[r.slug],...Object.fromEntries(Object.entries(r).filter(([,v])=>v!=null)),
+     founders:merge(profiles[r.slug]?.founders,fr,r.company),
+     hiring_managers:merge(profiles[r.slug]?.hiring_managers,hr,r.company)}}
   }catch{/* migration 0005 not applied yet: seed data only */}
   const search=(q.get('search')||'').toLowerCase();
   const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT 500`).bind(...a).all();
   const mem=await membership(request,env);let out=results.map(r=>{const e=profiles[slugify(r.company)]||{};return{...r,slug:slugify(r.company),
    website_url:e.website_url||null,linkedin_url:e.linkedin_url||null,careers_url:e.careers_url||null,
-   office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:gateFounders(e.founders,mem.member),member:mem.member}});
+   office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:gateFounders(e.founders,mem.member),hiring_managers:gateContacts(e.hiring_managers,mem.member),member:mem.member}});
   if(p.startsWith('companies/')){const slug=decodeURIComponent(p.slice(10));const co=out.find(c=>c.slug===slug);
    return co?J({company:co}):J({error:'Company not found'},404)}
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
@@ -193,6 +197,7 @@ async function handler({request,env,params}){
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS enrichment_email_calls(day TEXT PRIMARY KEY,calls INTEGER NOT NULL DEFAULT 0)`).run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_profiles(company TEXT PRIMARY KEY,slug TEXT UNIQUE NOT NULL,website_url TEXT,linkedin_url TEXT,careers_url TEXT,office_address TEXT,city TEXT,country TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_founders(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_hiring_managers(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`).run();
   const day=new Date().toISOString().slice(0,10);
   const used=(await env.DB.prepare("SELECT calls FROM enrichment_email_calls WHERE day=?").bind(day).first())?.calls||0;
   const allowed=Math.min(targets.length,Math.max(0,MAX_DAILY_EMAIL_CALLS-used));
@@ -204,13 +209,14 @@ async function handler({request,env,params}){
   for(const r of out.results){if(!r.found)continue;
    const slug=r.slug||r.company.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
    await env.DB.prepare("INSERT INTO company_profiles(company,slug,website_url,source) VALUES(?,?,?,?) ON CONFLICT(company) DO UPDATE SET updated_at=CURRENT_TIMESTAMP").bind(r.company,slug,'https://'+r.domain,'findpeople.so via Monid').run();
-   await env.DB.prepare(`INSERT INTO company_founders(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
-    ON CONFLICT(company,name) DO UPDATE SET email=excluded.email,email_label=excluded.email_label,source=excluded.source,linkedin_url=COALESCE(excluded.linkedin_url,company_founders.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
-    .bind(crypto.randomUUID(),r.company,r.name,'Founder',r.linkedin_url,r.found.email,r.found.email_label,r.found.source).run();stored++}
+   const tbl=r.role==='hiring_manager'?'company_hiring_managers':'company_founders';
+   await env.DB.prepare(`INSERT INTO ${tbl}(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
+    ON CONFLICT(company,name) DO UPDATE SET email=excluded.email,email_label=excluded.email_label,source=excluded.source,title=COALESCE(excluded.title,${tbl}.title),linkedin_url=COALESCE(excluded.linkedin_url,${tbl}.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
+    .bind(crypto.randomUUID(),r.company,r.name,r.title||(r.role==='hiring_manager'?'Hiring Manager':'Founder'),r.linkedin_url,r.found.email,r.found.email_label,r.found.source).run();stored++}
   return J({ok:true,endpoint:out.endpoint,calls:out.calls,used_today:used+batch.length,cap:MAX_DAILY_EMAIL_CALLS,stored,
    found:out.results.filter(r=>r.found).length,
    verified:out.results.filter(r=>r.found?.email_label==='verified').length,
-   results:out.results.map(r=>({company:r.company,name:r.name,found:!!r.found,email_label:r.found?.email_label||null,error:r.error||null}))},
+   results:out.results.map(r=>({company:r.company,name:r.name,role:r.role||'founder',found:!!r.found,email_label:r.found?.email_label||null,error:r.error||null}))},
    200,{'Cache-Control':'no-store'})}
  // Unlimited resume checks (members + owner). Privacy: resume/JD text
  // is processed in-memory only, never written to D1/logs, no-store reply.

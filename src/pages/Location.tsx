@@ -175,7 +175,7 @@ export default function LocationPage() {
               No remote roles for {hub.displayName} right now
             </h3>
             <p className="mt-1 text-muted-foreground">
-              Employers' hiring systems are re-checked every 2 hours — or browse worldwide roles open from anywhere.
+              Employers' hiring systems are regularly re-checked — or browse worldwide roles open from anywhere.
             </p>
             <Link to="/" className="mt-3 inline-flex min-h-11 items-center text-sm text-primary hover:underline">
               Browse all remote jobs →

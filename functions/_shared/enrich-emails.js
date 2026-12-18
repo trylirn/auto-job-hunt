@@ -1,4 +1,4 @@
-// Owner-only founder email enrichment via Monid / findpeople.so.
+// Owner-only founder/hiring-manager email enrichment via Monid / findpeople.so.
 // MONID_API_KEY lives only as a Cloudflare Pages secret, so lookups run
 // server-side. Free tier: 30 email calls/day — enforced in D1 by caller.
 // Only findpeople's verified flag may label an email 'verified'.
@@ -17,6 +17,8 @@ export function cleanTargets(input) {
     if (seen.has(key)) continue;
     seen.add(key);
     out.push({ company, name, domain,
+      role: t?.role === 'hiring_manager' ? 'hiring_manager' : 'founder',
+      title: String(t?.title || '').trim().slice(0, 120) || null,
       slug: String(t?.slug || '').trim().slice(0, 120) || null,
       linkedin_url: /^https:\/\/(www\.)?linkedin\.com\/in\//.test(t?.linkedin_url || '') ? t.linkedin_url : null });
     if (out.length >= MAX_DAILY_EMAIL_CALLS) break;

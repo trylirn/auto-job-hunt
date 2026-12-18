@@ -21,7 +21,6 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
   ]},
   { title: "Employers", links: [
     { to: "/submit", label: "Post a job" },
-    { to: "/sponsored", label: "List your company" },
     { to: "/contact", label: "Contact" },
   ]},
   { title: "Company", links: [
@@ -51,7 +50,7 @@ export function Footer() {
               Fully remote jobs, with where you can actually apply from stated up front.
             </p>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#8FA9BE]">
-              Listings refresh every 2 hours from employers' own hiring systems.
+              Listings refresh regularly from employers' own hiring systems.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 sm:gap-8">

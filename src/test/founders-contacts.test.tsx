@@ -14,16 +14,16 @@ const base: CompanySummary = {
 const show = (company: CompanySummary) =>
   render(<MemoryRouter><FoundersContacts company={company} name="Acme" /></MemoryRouter>);
 
-describe("Founders & contacts panel", () => {
+describe("Founders, hiring managers & contacts panel", () => {
   it("non-member sees business contacts, founder names and a locked preview, never the real contacts", () => {
     show({ ...base, founders: [{ name: "Ada Founder", title: "CEO", email: null, linkedin_url: null, contact_locked: true }] });
-    expect(screen.getByRole("heading", { name: /Founders & contacts/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Founders, hiring managers & contacts/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Company website/ })).toHaveAttribute("href", "https://acme.com");
     expect(screen.getByRole("link", { name: /Company LinkedIn/ })).toHaveAttribute("href", "https://linkedin.com/company/acme");
     expect(screen.getByRole("link", { name: /Careers page/ })).toBeInTheDocument();
     expect(screen.getByText("Ada Founder")).toBeInTheDocument();
     expect(screen.getByText("Members only")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Unlock the founder contacts/ })).toHaveAttribute("href", "/pricing");
+    expect(screen.getByRole("link", { name: /Unlock the founder and hiring manager contacts/ })).toHaveAttribute("href", "/pricing");
     expect(screen.queryByRole("link", { name: /LinkedIn profile/ })).not.toBeInTheDocument();
   });
 
@@ -35,7 +35,22 @@ describe("Founders & contacts panel", () => {
     expect(screen.getByRole("link", { name: /LinkedIn profile/ })).toHaveAttribute("href", "https://linkedin.com/in/ada");
     expect(screen.getByRole("link", { name: /ada@acme\.com/ })).toHaveAttribute("href", "mailto:ada@acme.com");
     expect(screen.getByText("verified")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Unlock the founder contacts/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Unlock the founder and hiring manager contacts/ })).not.toBeInTheDocument();
+  });
+
+  it("hiring managers shown alongside founders, gated the same way", () => {
+    const { unmount } = show({ ...base,
+      founders: [{ name: "Ada Founder", title: "CEO", email: null, linkedin_url: null, contact_locked: true }],
+      hiring_managers: [{ name: "Hana Hiring", title: "Head of Talent", email: null, linkedin_url: null, contact_locked: true }] });
+    expect(screen.getByRole("heading", { name: "Hiring managers" })).toBeInTheDocument();
+    expect(screen.getByText("Hana Hiring")).toBeInTheDocument();
+    expect(screen.getByText("Head of Talent")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /hana@/i })).not.toBeInTheDocument();
+    unmount();
+    show({ ...base, member: true, hiring_managers: [{ name: "Hana Hiring", title: "Head of Talent",
+      email: "hana@acme.com", email_label: "published", linkedin_url: "https://linkedin.com/in/hana" }] });
+    expect(screen.getByRole("link", { name: /hana@acme\.com/ })).toHaveAttribute("href", "mailto:hana@acme.com");
+    expect(screen.getByText("published")).toBeInTheDocument();
   });
 
   it("member with missing founder data is told honestly, panel still prominent", () => {
@@ -46,10 +61,10 @@ describe("Founders & contacts panel", () => {
 
   it("company with no enrichment still shows the panel (locked preview / not-added note)", () => {
     const { unmount } = show({ ...base, website_url: null, linkedin_url: null, careers_url: null, city: null, country: null });
-    expect(screen.getByRole("heading", { name: /Founders & contacts/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Unlock the founder contacts/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Founders, hiring managers & contacts/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Unlock the founder and hiring manager contacts/ })).toBeInTheDocument();
     unmount();
     show({ ...base, member: true, founders: [] });
-    expect(screen.getByText(/have not been added yet/)).toBeInTheDocument();
+    expect(screen.getAllByText(/have not been added yet/)).toHaveLength(2);
   });
 });

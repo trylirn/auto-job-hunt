@@ -186,7 +186,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
             <div className="rounded-[10px] border border-border bg-card px-5 py-10 text-center sm:px-6">
               <h3 className="text-xl">First listings are on their way</h3>
               <p className="mx-auto mt-2 max-w-md text-[15px] text-muted-foreground">
-                Eplicant re-checks employers' hiring systems every 2 hours — new roles
+                Eplicant regularly checks employers' hiring systems — new roles
                 will appear here as they're found.
               </p>
               <div className="mx-auto mt-6 max-w-lg text-left">
