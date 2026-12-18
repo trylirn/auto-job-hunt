@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  CheckCircle2, ChevronDown, FileSearch, FileUp, Loader2, Lock, Sparkles, TrendingUp,
+  CheckCircle2, FileSearch, Loader2, Lock, TrendingUp,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { readResumeFile } from "@/lib/resumeFile";
@@ -16,18 +16,15 @@ interface Result {
 const strip = (s = "") => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 /**
- * Compact resume-check card at the top of job pages. Members run the
- * check inline here — no navigation — and see score, good areas and
- * improvement areas in a small collapsible panel. Non-members see a
- * locked preview so the paid benefit is visible. The full checker at
- * /resume-check remains for direct use against any job description.
+ * Compact resume-check card at the top of job pages. Members simply
+ * upload a CV — no navigation, dropdown or paste box — the check runs
+ * in the background and score, good areas and improvement areas appear
+ * compactly here. Non-members see a locked preview.
  */
 export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescription }: {
   jobSlug: string; locked?: boolean;
   jobTitle?: string; company?: string; jobDescription?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const [resume, setResume] = useState("");
   const [fileName, setFileName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -60,7 +57,6 @@ export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescript
     setError("");
     try {
       const text = await readResumeFile(f);
-      setResume(text);
       setFileName(f.name);
       void run(text); // check straight away, in the background
     } catch (e) {
@@ -102,49 +98,27 @@ export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescript
               </p>
             </>
           ) : (
-            <button type="button" aria-expanded={open} aria-controls="inline-resume-check"
-              onClick={() => setOpen((v) => !v)}
-              className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#F17821] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-orange-600 lg:mt-0">
-              Check my resume against this job
-              <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
-            </button>
+            <>
+              <input ref={fileRef} type="file" accept=".pdf,.txt,application/pdf,text/plain"
+                className="sr-only" aria-label="Upload CV PDF or text file"
+                onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={busy}
+                className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#F17821] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-orange-600 disabled:opacity-70 lg:mt-0">
+                {busy
+                  ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Checking your CV…</>
+                  : "Check my resume against this job"}
+              </button>
+              <p className="mt-2 text-center text-xs text-muted-foreground">
+                {fileName ? fileName : "Upload a PDF or .txt CV — runs here, not stored."}
+              </p>
+            </>
           )}
         </div>
       </div>
 
-      {!locked && open && (
-        <div id="inline-resume-check" className="mt-4 rounded-lg bg-white p-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <input ref={fileRef} type="file" accept=".pdf,.txt,application/pdf,text/plain"
-              className="sr-only" aria-label="Upload resume PDF or text file"
-              onChange={(e) => onFile(e.target.files?.[0])} />
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={busy}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:border-slate-500 disabled:opacity-60">
-              <FileUp className="h-4 w-4" aria-hidden="true" />
-              {fileName ? `Uploaded: ${fileName}` : "Upload PDF or .txt"}
-            </button>
-            <span className="text-xs text-slate-500">
-              Runs here in the background. Not stored on Eplicant.
-            </span>
-          </div>
-          <label className="mt-3 block text-sm font-medium" htmlFor="inline-resume-text">
-            …or paste your resume
-          </label>
-          <textarea id="inline-resume-text" value={resume}
-            onChange={(e) => setResume(e.target.value)}
-            rows={4} placeholder="Paste your resume text here"
-            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 text-base" />
-          {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-          <button type="button" onClick={() => run(resume)} disabled={busy || resume.trim().length < 200}
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#F17821] px-6 py-2.5 text-sm font-bold text-white hover:bg-orange-600 disabled:opacity-60">
-            {busy
-              ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Checking…</>
-              : <><Sparkles className="h-4 w-4" aria-hidden="true" /> {result ? "Re-check" : "Run check"}</>}
-          </button>
-          {resume.trim().length > 0 && resume.trim().length < 200 && (
-            <span className="ml-3 text-xs text-slate-500">Add a fuller resume (200+ characters).</span>
-          )}
-
+      {!locked && (error || result) && (
+        <div className="mt-4 rounded-lg bg-white p-4">
+          {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
           {result && (
             <div className="mt-4 border-t border-slate-100 pt-4" aria-live="polite">
               <div className="flex items-center gap-3">
@@ -203,25 +177,6 @@ export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescript
                 </div>
               </div>
 
-              {(result.strengths.length > 3 || result.gaps.length + result.fixes.length > 3
-                || result.bullet_rewrites.length > 0) && (
-                <details className="mt-3 text-sm">
-                  <summary className="cursor-pointer font-semibold text-[#F17821]">
-                    More detail{result.bullet_rewrites.length ? " and rewritten bullets" : ""}
-                  </summary>
-                  <div className="mt-2 space-y-2 text-slate-700">
-                    {result.strengths.slice(3).map((s) => <p key={s}>✓ {s}</p>)}
-                    {[...result.gaps, ...result.fixes].slice(3).map((s) => <p key={s}>• {s}</p>)}
-                    {result.bullet_rewrites.map((b, i) => (
-                      <div key={i} className="rounded-xl bg-slate-50 p-3">
-                        {b.before && <p className="text-slate-500 line-through">{b.before}</p>}
-                        <p className="mt-1 font-medium text-slate-900">{b.after}</p>
-                        {b.why && <p className="mt-1 text-slate-500">{b.why}</p>}
-                      </div>
-                    ))}
-                  </div>
-                </details>
-              )}
             </div>
           )}
         </div>

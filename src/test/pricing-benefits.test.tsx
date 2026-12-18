@@ -52,10 +52,17 @@ describe("Resume check CTA on job pages", () => {
       jobDescription={"Lead operations and CRM onboarding for distributed teams. ".repeat(5)} /></MemoryRouter>);
     // No link to another page for members.
     expect(screen.queryByRole("link", { name: "Check my resume against this job" })).toBeNull();
+    // No dropdown, paste box or separate run button: upload only.
+    expect(screen.queryByLabelText(/paste your resume/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Run check/ })).toBeNull();
+    const input = screen.getByLabelText(/Upload CV/i);
+    const clickSpy = vi.spyOn(input, "click");
     fireEvent.click(screen.getByRole("button", { name: /Check my resume against this job/ }));
-    fireEvent.change(screen.getByLabelText(/paste your resume/i),
-      { target: { value: "Operations coordinator with CRM onboarding experience. ".repeat(10) } });
-    fireEvent.click(screen.getByRole("button", { name: /Run check/ }));
+    expect(clickSpy).toHaveBeenCalled();
+    const text = "Operations coordinator with CRM onboarding experience. ".repeat(10);
+    const file = new File([text], "cv.txt", { type: "text/plain" });
+    Object.defineProperty(file, "text", { value: async () => text });
+    fireEvent.change(input, { target: { files: [file] } });
     expect(await screen.findByText("Good areas")).toBeInTheDocument();
     expect(screen.getByText("Improvement areas")).toBeInTheDocument();
     expect(screen.getByText("82")).toBeInTheDocument();
