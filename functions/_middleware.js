@@ -1635,7 +1635,7 @@ export async function onRequest(context) {
   const variant = generated ? "gen" : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v2-upload-only/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v3-pdf-worker/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

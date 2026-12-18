@@ -13,7 +13,7 @@ export async function readResumeFile(file: File): Promise<string> {
   }
   if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
     const text = await extractPdfText(new Uint8Array(await file.arrayBuffer()));
-    if (text.replace(/\s/g, "").length < 100) {
+    if (text.replace(/\s/g, "").length < 200) {
       throw new Error(
         "Could not extract text from that PDF (it may be a scanned image). Please upload a text-based PDF or .txt CV.",
       );
@@ -58,18 +58,23 @@ async function inflate(bytes: Uint8Array): Promise<string | null> {
 }
 
 async function extractPdfTextPdfJs(data: Uint8Array): Promise<string> {
-  const [pdfjs, worker] = await Promise.all([
+  const [pdfjs, workerModule] = await Promise.all([
     import("pdfjs-dist/legacy/build/pdf.mjs"),
-    import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"),
+    import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker"),
   ]);
-  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   let doc;
   try {
+    // Vite ?worker + workerPort is the reliable browser route; a
+    // bare ?url .mjs workerSrc can fail to start in production,
+    // silently dropping extraction to the legacy fallback.
+    pdfjs.GlobalWorkerOptions.workerPort = new workerModule.default();
     doc = await pdfjs.getDocument({ data: data.slice() }).promise;
   } catch {
-    // Non-browser/test environments cannot load the ?url worker;
-    // pdf.js fake-worker mode still extracts correctly there.
-    pdfjs.GlobalWorkerOptions.workerSrc = "";
+    pdfjs.GlobalWorkerOptions.workerPort = null;
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+      "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+      import.meta.url,
+    ).toString();
     doc = await pdfjs.getDocument({ data: data.slice() }).promise;
   }
   const pages: string[] = [];
@@ -95,7 +100,7 @@ export async function extractPdfText(data: Uint8Array): Promise<string> {
   try {
     best = await extractPdfTextPdfJs(data);
   } catch { /* fall through to legacy extractor */ }
-  if (best.replace(/\s/g, "").length < 100) {
+  if (best.replace(/\s/g, "").length < 200) {
     const legacy = await extractPdfTextLegacy(data);
     if (legacy.length > best.length) best = legacy;
   }
