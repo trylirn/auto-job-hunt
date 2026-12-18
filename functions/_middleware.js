@@ -592,7 +592,7 @@ async function resolve(env, url, bot) {
       meta,
       jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(HOME_FAQS)],
       body: async () =>
-        pageShell(`<h1>Remote jobs you can actually apply to — from anywhere</h1>
+        pageShell(`<h1>Remote jobs labelled by who can apply</h1>
 <p>Eplicant collects live fully remote roles from employers' own hiring systems and labels every one by who can apply: worldwide, a named region, or a named country. No guesswork, no stale posts. ${data ? `${data.total.toLocaleString("en-US")} live remote jobs.` : ""}</p>
 <h2>Latest remote jobs</h2>
 ${jobList(data?.rows ?? [])}
@@ -746,8 +746,8 @@ ${faqHtml(cat.faqs)}
         ? await listCompanies(env, { limit: 100, offset: (page - 1) * 100 })
         : [];
       const meta = withPager(buildMeta({
-        title: "Companies Hiring Remotely",
-        description: "Browse companies with live fully remote openings on Eplicant — see every remote role each employer is hiring for right now.",
+        title: "Companies Hiring Remotely Right Now",
+        description: "See which companies are hiring remotely today, how many roles each has open, and which are open worldwide. Search free on Eplicant.",
         path: "/companies",
         noindex: total < HUB_MIN_JOBS,
       }), "/companies", page, totalPages);
@@ -786,7 +786,7 @@ ${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`),
     if (page > data.totalPages) return notFound(path);
     const meta = withPager(buildMeta({
       title: `Remote Jobs at ${found.company}`,
-      description: `${found.company} is hiring for ${data.total} fully remote role${data.total === 1 ? "" : "s"} right now. See every live opening, where you can work from, and apply directly with the employer.`,
+      description: `${found.company} is hiring for ${data.total} fully remote role${data.total === 1 ? "" : "s"} right now. See every live opening, where you can work from, and unlock the apply link as a member.`,
       path: cPath,
       image: found.logo || SITE_LOGO,
       noindex: data.total < HUB_MIN_JOBS,
@@ -819,7 +819,7 @@ ${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`),
       body: async () =>
         pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"], [cPath, found.company]])}
 <h1>Remote jobs at ${esc(found.company)}</h1>
-<p>${esc(found.company)} has ${data.total.toLocaleString("en-US")} live fully remote opening${data.total === 1 ? "" : "s"} on Eplicant. Every listing links directly to the employer — apply there, no Eplicant account needed.</p>
+<p>${esc(found.company)} has ${data.total.toLocaleString("en-US")} live fully remote opening${data.total === 1 ? "" : "s"} on Eplicant. Searching is free; members unlock each apply link and apply directly with the employer.</p>
 ${jobList(data.rows)}
 ${pager(cPath, page, data.totalPages)}
 <h2>More remote jobs</h2>
@@ -1078,22 +1078,34 @@ ${jobList(similar)}
 
 /* --------------------------------------------------------------- sitemaps */
 
+/** YYYY-MM-DD lastmod, or null for missing/invalid/future dates. A wrong
+ * lastmod (e.g. stamping every page with today) teaches Google to ignore
+ * the field, so unknown dates are omitted instead of invented. */
+export function validLastmod(value) {
+  if (!value) return null;
+  const day = String(value).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const ms = Date.parse(`${day}T00:00:00Z`);
+  if (!Number.isFinite(ms) || ms > Date.now()) return null;
+  return day;
+}
+
 function urlset(entries) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${entries
-  .map((e) => `  <url><loc>${esc(e.loc)}</loc>${e.lastmod ? `<lastmod>${esc(String(e.lastmod).slice(0, 10))}</lastmod>` : ""}</url>`)
+  .map((e) => `  <url><loc>${esc(e.loc)}</loc>${validLastmod(e.lastmod) ? `<lastmod>${validLastmod(e.lastmod)}</lastmod>` : ""}</url>`)
   .join("\n")}
 </urlset>
 `;
 }
 
 export function sitemapIndex(entries) {
-  // lastmod per child: job-driven sets change on the 2-hourly fetch, so
-  // today's date is honest for them; blog uses its latest published_at.
+  // lastmod per child only where a real date is known (latest job update,
+  // latest blog post); omitted elsewhere rather than stamped with today.
   return `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${entries.map((e) => `  <sitemap><loc>${SITE_URL}/${e.name}</loc>${e.lastmod ? `<lastmod>${esc(String(e.lastmod).slice(0, 10))}</lastmod>` : ""}</sitemap>`).join("\n")}
+${entries.map((e) => `  <sitemap><loc>${SITE_URL}/${e.name}</loc>${validLastmod(e.lastmod) ? `<lastmod>${validLastmod(e.lastmod)}</lastmod>` : ""}</sitemap>`).join("\n")}
 </sitemapindex>
 `;
 }
@@ -1104,11 +1116,11 @@ async function pagesEntries(env) {
   // conditionally. Everything is de-duplicated by URL at the end, so a
   // regenerated seo-data.js can never produce duplicate sitemap entries.
   const statics = STATIC_ROUTES.filter((r) => r.indexable && r.path !== "/companies")
-    .map((r) => ({ loc: `${SITE_URL}${r.path === "/" ? "/" : r.path}`, lastmod: today() }));
+    .map((r) => ({ loc: `${SITE_URL}${r.path === "/" ? "/" : r.path}` }));
   const extra = [];
-  if (!statics.some((e) => e.loc === `${SITE_URL}/faq`)) extra.push({ loc: `${SITE_URL}/faq`, lastmod: today() });
-  if ((await countCompanies(env)) >= HUB_MIN_JOBS) extra.push({ loc: `${SITE_URL}/companies`, lastmod: today() });
-  const guides = GUIDES.map((g) => ({ loc: `${SITE_URL}/guides/${g.slug}`, lastmod: today() }));
+  if (!statics.some((e) => e.loc === `${SITE_URL}/faq`)) extra.push({ loc: `${SITE_URL}/faq` });
+  if ((await countCompanies(env)) >= HUB_MIN_JOBS) extra.push({ loc: `${SITE_URL}/companies` });
+  const guides = GUIDES.map((g) => ({ loc: `${SITE_URL}/guides/${g.slug}` }));
 
   // Same count the hub page uses, so a hub noindexed for being thin is never
   // listed — one pass over live locations, not one COUNT scan per hub
@@ -1119,7 +1131,7 @@ async function pagesEntries(env) {
   const locs = (locRows ?? []).map((r) => String(r.location));
   const hubs = COUNTRY_HUBS
     .filter((h) => locs.filter((l) => hubLocationMatches(h.locationQuery, l)).length >= HUB_MIN_JOBS)
-    .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}`, lastmod: today() }));
+    .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}` }));
 
   const seen = new Set();
   return [...statics, ...extra, ...guides, ...hubs].filter((e) =>
@@ -1139,7 +1151,7 @@ async function categoryEntries(env) {
       const terms = c.titleTerms.map((t) => t.toLowerCase());
       return titles.filter((t) => terms.some((term) => t.includes(term))).length >= HUB_MIN_JOBS;
     })
-    .map((c) => ({ loc: `${SITE_URL}/remote-jobs/${c.slug}`, lastmod: today() }));
+    .map((c) => ({ loc: `${SITE_URL}/remote-jobs/${c.slug}` }));
 }
 
 /** Company hubs at/above the thin threshold only (matches page noindex). */
@@ -1210,7 +1222,7 @@ async function jobEntries(env, chunk = 1) {
   return out;
 }
 
-async function blogEntries(env) {
+export async function blogEntries(env) {
   try {
   const { results } = await db(env)
     .prepare(
@@ -1223,16 +1235,22 @@ async function blogEntries(env) {
     )
     .bind(new Date().toISOString())
     .all();
+  const seen = new Set();
   return (results ?? [])
     .filter((p) => {
+      if (!p.slug || seen.has(p.slug) || !validLastmod(p.published_at)) return false;
       const text = stripHtml(p.content_html) || (p.content_markdown || "").replace(/[#*_>`]/g, "");
-      return text.trim().length >= MIN_POST_CHARS;
+      if (text.trim().length < MIN_POST_CHARS) return false;
+      seen.add(p.slug);
+      return true;
     })
     .map((p) => ({ loc: `${SITE_URL}/blog/${p.slug}`, lastmod: p.published_at }));
   } catch {
-    // D1 quota/outage: list the static fallback posts instead of 503.
-    return staticPostsList(5000)
-      .map((p) => ({ loc: `${SITE_URL}/blog/${p.slug}`, lastmod: p.published_at }));
+    // D1 quota/outage: return no blog entries. The static fallback posts
+    // are the guides, already listed at /guides/:slug in sitemap-pages;
+    // listing them again as /blog/:slug would put duplicate URLs in the
+    // sitemap. An empty blog sitemap during an outage beats duplicates.
+    return [];
   }
 }
 
@@ -1243,14 +1261,18 @@ async function sitemapResponse(env, pathname, head) {
     if (pathname === "/sitemap.xml") {
       const chunks = await jobSitemapChunks(env);
       const blog = await blogEntries(env).catch(() => []);
+      const latestJob = await db(env)
+        .prepare(`SELECT MAX(COALESCE(updated_at, created_at)) AS latest FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
+        .first().catch(() => null);
       body = sitemapIndex([
-        { name: "sitemap-pages.xml", lastmod: today() },
+        { name: "sitemap-pages.xml" },
         ...Array.from({ length: chunks }, (_, i) => ({
-          name: i === 0 ? "sitemap-jobs.xml" : `sitemap-jobs-${i + 1}.xml`, lastmod: today(),
+          name: i === 0 ? "sitemap-jobs.xml" : `sitemap-jobs-${i + 1}.xml`,
+          lastmod: latestJob?.latest || undefined,
         })),
-        { name: "sitemap-categories.xml", lastmod: today() },
-        { name: "sitemap-companies.xml", lastmod: today() },
-        { name: "sitemap-blog.xml", lastmod: blog[0]?.lastmod || today() },
+        { name: "sitemap-categories.xml" },
+        { name: "sitemap-companies.xml" },
+        { name: "sitemap-blog.xml", lastmod: blog[0]?.lastmod || undefined },
       ]);
     } else if (pathname === "/sitemap-pages.xml") {
       body = urlset(await pagesEntries(env));
@@ -1348,13 +1370,13 @@ Sitemap: ${SITE_URL}/sitemap-blog.xml
   });
 }
 
-async function llmsResponse(env, head) {
+export async function llmsResponse(env, head) {
   const lines = [
     "# Eplicant",
     "",
     "> Eplicant is a remote-only job board — fully remote roles across every industry in one searchable place.",
     "",
-    "Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded. Every listing links directly to the original employer.",
+    "Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded. Searching is free; members unlock apply links, founder and hiring manager contacts, and unlimited AI resume checks.",
     "",
     "## Pages",
     "",
@@ -1363,6 +1385,8 @@ async function llmsResponse(env, head) {
     `- [Remote jobs by country](${SITE_URL}/jobs/in): Remote roles grouped by the country you can work from.`,
     `- [Companies hiring remotely](${SITE_URL}/companies): Every employer with live remote openings, and all of each company's roles.`,
     `- [Career advice](${SITE_URL}/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.`,
+    `- [Pricing](${SITE_URL}/pricing): Searching is free. Members get every apply link, founder and hiring manager contacts and unlimited AI resume checks, from a $6 7-day pass.`,
+    `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. Unlimited for members.`,
     `- [FAQ](${SITE_URL}/faq): How applying, posting and the newsletter work.`,
     `- [Newsletter](${SITE_URL}/newsletter): Weekly curated digest of new remote jobs.`,
     `- [About](${SITE_URL}/about): Our mission, what we do, and who we serve.`,

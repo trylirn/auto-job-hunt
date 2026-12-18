@@ -45,13 +45,16 @@ export function absoluteUrl(path: string): string {
 /** Bing flags titles over 70 characters; Google shows about 60. Stay under both limits where possible. */
 export const MAX_TITLE_CHARS = 68;
 
-/** Cut to `max` characters at a word boundary, adding "…". */
+/** Cut to `max` characters at a word boundary. No ellipsis: a truncated
+ * job title ending in "…" reads as broken in search results. */
 function cutWords(text: string, max: number): string {
-  const clean = text.replace(/\s+/g, " ").trim();
+  const clean = String(text).replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
-  const cut = clean.slice(0, max - 1);
+  const cut = clean.slice(0, max);
   const lastSpace = cut.lastIndexOf(" ");
-  return `${(lastSpace > max * 0.5 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:–—-]+$/, "")}…`;
+  return (lastSpace > max * 0.5 ? cut.slice(0, lastSpace) : cut)
+    .replace(/[\s,.;:–—-]+$/, "")
+    .replace(/\s+(?:and|or|the|a|an|of|for|to|in|at|with|&)$/i, "");
 }
 
 export function clampTitle(title: string): string {
@@ -109,11 +112,6 @@ export const websiteJsonLd = {
   "@type": "WebSite",
   name: SITE_NAME,
   url: SITE_URL,
-  potentialAction: {
-    "@type": "SearchAction",
-    target: `${SITE_URL}/?q={search_term_string}`,
-    "query-input": "required name=search_term_string",
-  },
 };
 
 export interface Crumb {
@@ -186,6 +184,12 @@ export const REGION_TO_COUNTRIES: Record<string, string[]> = {
   "Central Asia": ["Kazakhstan", "Uzbekistan"],
   Oceania: ["Australia", "New Zealand"],
   "North America": ["United States", "Canada", "Mexico"],
+  Americas: ["United States", "Canada", "Mexico", "Brazil", "Colombia"],
+  EMEA: ["United Kingdom", "Germany", "France", "United Arab Emirates", "South Africa"],
+  APAC: ["Australia", "Singapore", "India", "Japan", "Philippines"],
+  "European Union": ["Germany", "France", "Netherlands", "Spain", "Ireland"],
+  Africa: ["Nigeria", "Kenya", "South Africa", "Ghana", "Egypt"],
+  Asia: ["India", "Singapore", "Philippines", "Indonesia", "Japan"],
 };
 
 
@@ -197,50 +201,97 @@ export function isWorldwideLocation(location: string | null | undefined): boolea
   return /(?:^|[,;\-\u2013\u2014]\s*)(global|anywhere)\s*$/i.test(v) || /^global\b/i.test(v);
 }
 
+const KNOWN_COUNTRIES: string[] = "United States|United Kingdom|Canada|Mexico|Brazil|Argentina|Chile|Colombia|Peru|Uruguay|Costa Rica|Panama|Guatemala|Ecuador|Bolivia|Paraguay|Venezuela|Dominican Republic|Jamaica|Trinidad and Tobago|Ireland|Germany|France|Spain|Portugal|Italy|Netherlands|Belgium|Switzerland|Austria|Sweden|Norway|Denmark|Finland|Poland|Czechia|Czech Republic|Romania|Bulgaria|Hungary|Greece|Ukraine|Serbia|Croatia|Estonia|Lithuania|Latvia|Slovakia|Slovenia|Iceland|Luxembourg|Malta|Cyprus|Turkey|Israel|United Arab Emirates|Saudi Arabia|Qatar|Kuwait|Jordan|Lebanon|Egypt|Morocco|Tunisia|Algeria|Nigeria|Ghana|Kenya|Uganda|Tanzania|Rwanda|Ethiopia|Senegal|South Africa|Botswana|Zambia|Zimbabwe|Angola|Mozambique|Cameroon|India|Pakistan|Bangladesh|Sri Lanka|Nepal|Philippines|Indonesia|Malaysia|Singapore|Thailand|Vietnam|Japan|South Korea|China|Hong Kong|Taiwan|Australia|New Zealand|Kazakhstan|Uzbekistan".split("|");
+/** Segment-exact aliases only, so "can" in prose never becomes Canada. */
 const COUNTRY_ALIASES: Record<string, string> = {
-  us: "United States", usa: "United States", "u.s.": "United States",
-  "u.s.a.": "United States", "united states of america": "United States",
-  uk: "United Kingdom", "u.k.": "United Kingdom", england: "United Kingdom",
+  us: "United States", usa: "United States", "u.s": "United States",
+  "u.s.a": "United States", "united states of america": "United States",
+  uk: "United Kingdom", "u.k": "United Kingdom", england: "United Kingdom",
   scotland: "United Kingdom", wales: "United Kingdom",
+  "northern ireland": "United Kingdom", can: "Canada", mex: "Mexico",
+  uae: "United Arab Emirates", holland: "Netherlands", deutschland: "Germany",
+  "republic of ireland": "Ireland", korea: "South Korea",
 };
-/** Canonical country name from a raw ATS location, or null if not cleanly one country. */
-export function canonicalCountry(location: string | null | undefined): string | null {
-  if (!location) return null;
-  let v = String(location).trim();
-  v = v.replace(/\((?:remote|hybrid)\)/gi, " ")
-       .replace(/\b(?:fully\s+)?remote\b/gi, " ")
-       .replace(/\bwork from home\b/gi, " ")
-       .replace(/[\-\u2013\u2014|/]+/g, ",")
-       .replace(/\s+/g, " ").trim().replace(/^,+|,+$|\s+,/g, "").trim();
-  if (!v || /\d/.test(v)) return null;
-  const parts = v.split(",").map((x) => x.trim()).filter(Boolean);
-  const last = parts[parts.length - 1]?.toLowerCase();
-  if (last && COUNTRY_ALIASES[last]) return COUNTRY_ALIASES[last];
-  // Single clean segment only: "France" yes; "Vienna, Vienna, Austria" -> Austria
-  // is handled above only for aliases, so accept a trailing known-style name
-  // when every earlier segment looks like a city (no region codes list).
-  if (parts.length === 1 && /^[A-Za-z][A-Za-z .'-]{1,40}$/.test(parts[0]) &&
-      !/^(emea|apac|amer|latam|global|anywhere|worldwide|europe|asia|africa|oceania|caribbean)$/i.test(parts[0])) {
-    return parts[0];
+/**
+ * Countries a raw ATS location explicitly names, in order, de-duplicated.
+ * Whitelist-only: a city/state/region phrase ("New York", "California",
+ * "in the US" handled via the alias, "Toro") never becomes a junk Country
+ * in JobPosting schema. Multiple named countries all count
+ * ("Remote (United States | Canada)" -> both).
+ */
+export function applicantCountries(location: string | null | undefined): string[] {
+  if (!location || isWorldwideLocation(location)) return [];
+  const segments = String(location)
+    .replace(/[()\[\]]/g, ",")
+    .split(/[,;|/:\u2013\u2014]+|\s+-\s+|\s+(?:or|and)\s+/i)
+    .map((x) => x.replace(/\b(?:fully\s+)?remote\b/gi, " ")
+      .replace(/\b(?:hybrid|work from home|select locations|all locations|only|based|within)\b/gi, " ")
+      .replace(/[\s.]+/g, " ").trim())
+    .filter(Boolean);
+  const found: string[] = [];
+  const add = (name) => { if (name && !found.includes(name)) found.push(name); };
+  for (const seg of segments) {
+    const lower = seg.toLowerCase().replace(/\.$/, "");
+    if (COUNTRY_ALIASES[lower]) { add(COUNTRY_ALIASES[lower]); continue; }
+    const exact = KNOWN_COUNTRIES.find((c) => c.toLowerCase() === lower);
+    if (exact) { add(exact); continue; }
+    // Hyphen-joined codes: "US-Remote" (remote already stripped), "DE-Germany".
+    const hyphen = seg.split("-").map((x) => x.trim().toLowerCase()).filter(Boolean);
+    const hyphenHit = hyphen.map((h) => COUNTRY_ALIASES[h] ||
+      KNOWN_COUNTRIES.find((c) => c.toLowerCase() === h)).find(Boolean);
+    if (hyphenHit) { add(hyphenHit); continue; }
+    // Known country as a whole phrase inside the segment
+    // ("remote within Canada", "in the United States"), longest name first
+    // so "South Africa" wins over any shorter overlap.
+    const phrase = [...KNOWN_COUNTRIES].sort((a, b) => b.length - a.length)
+      .find((c) => new RegExp(`\\b${c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(seg));
+    if (phrase) add(phrase);
   }
-  if (parts.length > 1) {
-    const tail = parts[parts.length - 1];
-    if (/^[A-Za-z][A-Za-z .'-]{2,40}$/.test(tail) && !/^(emea|apac|amer|latam)$/i.test(tail)) return tail;
+  return found;
+}
+/** Canonical country name, or null unless exactly one country is named. */
+export function canonicalCountry(location: string | null | undefined): string | null {
+  const countries = applicantCountries(location);
+  return countries.length === 1 ? countries[0] : null;
+}
+
+const REGION_PATTERNS: [RegExp, string][] = [
+  [/\bemea\b/i, "EMEA"], [/\bapac\b|\basia[- ]pacific\b/i, "APAC"],
+  [/\bamer\b|\bamericas\b/i, "Americas"], [/\blatam\b|\blatin america\b/i, "Latin America"],
+  [/\beuropean union\b/i, "European Union"], [/\bnorth america\b/i, "North America"],
+  [/\bsub[- ]saharan africa\b/i, "Sub-Saharan Africa"],
+  [/\beast africa\b/i, "East Africa"], [/\bwest africa\b/i, "West Africa"],
+  [/\bsouthern africa\b/i, "Southern Africa"], [/\bnorth africa\b/i, "North Africa"],
+  [/\bmiddle east\b/i, "Middle East"], [/\bmena\b/i, "MENA"],
+  [/\bsoutheast asia\b/i, "Southeast Asia"], [/\bsouth asia\b/i, "South Asia"],
+  [/\beast asia\b/i, "East Asia"], [/\bcentral asia\b/i, "Central Asia"],
+  [/\bwestern europe\b/i, "Western Europe"], [/\beastern europe\b/i, "Eastern Europe"],
+  [/\bcaribbean\b/i, "Caribbean"], [/\boceania\b/i, "Oceania"],
+  [/\beurope\b/i, "Europe"], [/\bafrica\b/i, "Africa"], [/\basia\b/i, "Asia"],
+];
+export function regionCountries(location: string | null | undefined): string[] | null {
+  if (!location) return null;
+  for (const [re, key] of REGION_PATTERNS) {
+    if (re.test(String(location))) return REGION_TO_COUNTRIES[key] ?? null;
   }
   return null;
 }
 
 function applicantLocationRequirements(location: string | null) {
-  if (!location || isWorldwideLocation(location)) {
-    return { "@type": "Country", name: "Anywhere" };
+  // Worldwide only when the employer said so. An empty/"Remote" location is
+  // eligibility-not-stated, never "Anywhere".
+  if (isWorldwideLocation(location)) return { "@type": "Country", name: "Anywhere" };
+  const countries = applicantCountries(location);
+  if (countries.length) {
+    const req = countries.map((name) => ({ "@type": "Country", name }));
+    return req.length === 1 ? req[0] : req;
   }
-  const region = REGION_TO_COUNTRIES[location];
+  const region = regionCountries(location);
   if (region) return region.map((name) => ({ "@type": "Country", name }));
-  const country = canonicalCountry(location);
-  // Omit rather than emit a junk Country name ("Remote - France", "Texas Remote"):
-  // Google requires applicantLocationRequirements for TELECOMMUTE, so callers
-  // only set TELECOMMUTE when this returns a value.
-  return country ? { "@type": "Country", name: country } : null;
+  // Omit rather than emit a junk Country name: Google requires
+  // applicantLocationRequirements for TELECOMMUTE, so callers only set
+  // TELECOMMUTE when this returns a value.
+  return null;
 }
 
 const ATS_HOSTS = /(^|\.)(greenhouse\.io|ashbyhq\.com|lever\.co|breezy\.hr|workable\.com|smartrecruiters\.com|recruitee\.com|teamtailor\.com|bamboohr\.com|jobvite\.com|icims\.com|myworkdayjobs\.com|successfactors\.com|taleo\.net)$/i;
@@ -280,6 +331,8 @@ export interface JobPostingInput {
   apply_url?: string | null;
   slug?: string | null;
   apply_before_date?: string | null;
+  created_at?: string | null;
+  company_logo?: string | null;
 }
 
 /**
@@ -295,18 +348,28 @@ export function jobPostingJsonLd(
   const plainDescription = stripHtml(job.clean_description || job.description || "");
 
   const jobPath = job.slug || job.id;
-  const datePosted = job.posted_at || new Date().toISOString();
+  const now = Date.now();
+  const postedRaw = job.posted_at || job.created_at;
+  const postedMs = postedRaw ? Date.parse(postedRaw) : NaN;
+  // Invalid or future-dated postings would fail Google's JobPosting checks.
+  const datePosted = Number.isFinite(postedMs) && postedMs <= now
+    ? new Date(postedMs).toISOString() : new Date(now).toISOString();
 
   let validThrough: string | undefined;
-  const deadline = job.apply_before_date ? new Date(job.apply_before_date) : null;
-  if (deadline && !Number.isNaN(deadline.getTime())) {
-    validThrough = deadline.toISOString();
+  if (job.apply_before_date) {
+    const raw = String(job.apply_before_date).trim();
+    // A date-only deadline runs to the end of that day, not its first second.
+    const deadlineMs = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+      ? Date.parse(`${raw}T23:59:59.999Z`) : Date.parse(raw);
+    // Past/invalid deadlines are omitted, never replaced with a fabricated
+    // +30 days (Google drops postings whose validThrough has passed).
+    if (Number.isFinite(deadlineMs) && deadlineMs > now && deadlineMs > Date.parse(datePosted)) {
+      validThrough = new Date(deadlineMs).toISOString();
+    }
   } else {
     const d = new Date(datePosted);
-    if (!Number.isNaN(d.getTime())) {
-      d.setDate(d.getDate() + 30);
-      if (d.getTime() > Date.now()) validThrough = d.toISOString();
-    }
+    d.setDate(d.getDate() + 30);
+    if (d.getTime() > now) validThrough = d.toISOString();
   }
 
   const host = safeHostname(job.apply_url);
@@ -324,6 +387,7 @@ export function jobPostingJsonLd(
     hiringOrganization: {
       "@type": "Organization",
       name: job.company,
+      ...(job.company_logo ? { logo: job.company_logo } : {}),
       ...(host && !ATS_HOSTS.test(host) ? { sameAs: `https://${host}` } : {}),
     },
     datePosted,
@@ -332,7 +396,7 @@ export function jobPostingJsonLd(
   };
 
   const officeRequired = isOfficeRequired(`${job.location ?? ""} ${plainDescription}`);
-  const isRegion = job.location ? job.location in REGION_TO_COUNTRIES : false;
+  const isRegion = regionCountries(job.location) !== null;
   const isGlobal = isWorldwideLocation(job.location);
 
   if (job.location && !isRegion && !isGlobal && !job.is_remote) {
@@ -342,18 +406,26 @@ export function jobPostingJsonLd(
     };
   }
 
-  const applicantReq = (job.is_remote || isGlobal || isRegion) && !officeRequired
+  const applicantReq = (job.is_remote || isGlobal || isRegion || applicantCountries(job.location).length > 0) && !officeRequired
     ? applicantLocationRequirements(job.location ?? null) : null;
   if (applicantReq) {
     jsonLd.jobLocationType = "TELECOMMUTE";
     jsonLd.applicantLocationRequirements = applicantReq;
     if (!jsonLd.jobLocation && job.location && !isGlobal) {
-      const country = isRegion ? REGION_TO_COUNTRIES[job.location][0] : canonicalCountry(job.location);
+      const country = regionCountries(job.location)?.[0] ?? canonicalCountry(job.location);
       if (country) jsonLd.jobLocation = {
         "@type": "Place",
         address: { "@type": "PostalAddress", addressCountry: country },
       };
     }
+  }
+
+  if (!applicantReq && !jsonLd.jobLocation && job.location && !isGlobal) {
+    // No clean applicant country: still give Google a place, as locality.
+    jsonLd.jobLocation = {
+      "@type": "Place",
+      address: { "@type": "PostalAddress", addressLocality: String(job.location).trim() },
+    };
   }
 
   const employment = normalizeEmploymentType(job.job_type);
@@ -457,6 +529,7 @@ export interface JobSeoInput {
   title: string;
   company: string;
   location?: string | null;
+  salary?: string | null;
   is_remote?: boolean | null;
   clean_description?: string | null;
   description?: string | null;
@@ -468,7 +541,16 @@ export function jobPath(job: { id: string; slug?: string | null }): string {
 
 /** "United Kingdom", "Worldwide", or "" when we only know it's remote. */
 export function jobLocationLabel(location: string | null | undefined): string {
-  const v = (location || "").trim();
+  let v = (location || "").replace(/\s+/g, " ").trim();
+  if (!v || /^remote$/i.test(v)) return "";
+  if (isWorldwideLocation(v)) return "Worldwide";
+  // "Remote - United States" / "United States (Remote)" -> "United States":
+  // the title already says Remote, repeating it wastes title characters.
+  v = v.replace(/^remote\s*[-–—:,|]\s*/i, "")
+       .replace(/\s*[-–—:,|]\s*remote$/i, "")
+       .replace(/\s*\((?:remote|hybrid)\)\s*$/i, "")
+       .replace(/^remote\s+(?=[A-Z])/, "")
+       .trim();
   if (!v || /^remote$/i.test(v)) return "";
   if (/^(global|anywhere|worldwide)$/i.test(v)) return "Worldwide";
   return v;
@@ -498,23 +580,24 @@ export function jobTitleTag(job: JobSeoInput): string {
   const candidates = [
     `${t} at ${c} (Remote${loc ? `, ${loc}` : ""}) — ${SITE_NAME}`,
     `${t} at ${c} (Remote${loc ? `, ${loc}` : ""})`,
-    `${t} at ${c}${loc ? ` (${loc})` : " (Remote)"}`,
+    `${t} at ${c} (Remote${loc ? `, ${loc}` : ""})`,
   ];
   for (const candidate of candidates) {
     if (candidate.length <= MAX_TITLE_CHARS) return candidate;
   }
-  const tail = ` at ${c}${loc ? ` (${loc})` : ""}`;
+  const tail = ` at ${c} (Remote${loc ? `, ${loc}` : ""})`;
   const room = MAX_TITLE_CHARS - tail.length;
   if (room >= 20) return `${cutWords(t, room)}${tail}`;
-  return cutWords(`${t}${loc ? ` (${loc})` : ""}`, MAX_TITLE_CHARS);
+  return cutWords(`${t} (Remote${loc ? `, ${loc}` : ""})`, MAX_TITLE_CHARS);
 }
 
 /** Meta description for a job page — unique per listing. */
 export function jobMetaDescription(job: JobSeoInput): string {
   const loc = jobLocationLabel(job.location);
   const plain = stripHtml(job.clean_description || job.description);
-  const lead = `${job.company} is hiring a remote ${job.title}${loc ? ` (${loc})` : ""}.`;
-  return clampDescription(plain ? `${lead} ${plain}` : `${lead} Read the full role and apply on the employer's site.`);
+  const salary = job.salary ? ` Salary: ${String(job.salary).replace(/\s+/g, " ").trim()}.` : "";
+  const lead = `${job.company} is hiring a remote ${job.title}${loc ? ` (${loc})` : ""}.${salary} Search free; members unlock the apply link and contacts.`;
+  return clampDescription(plain ? `${lead} ${plain}` : `${lead} Read the full role before you apply.`);
 }
 
 /** Should search engines index this job page? */
@@ -578,7 +661,8 @@ const TRACKING_PARAM = /^(utm_\w+|gclid|fbclid|msclkid|ref|source)$/i;
 
 /**
  * Adjust a page's meta for the URL's query string:
- * - `?page=N` (N>1): own canonical, "Page N" in title + description.
+ * - `?page=N` (N>1): noindex,follow with own canonical + "Page N" title
+ *   (paginated copies must not compete with page 1 in the index).
  * - any filter/search param: noindex, canonical stays on the clean page.
  * Used by <Seo> in the browser AND by the edge function, so both agree.
  */
@@ -609,6 +693,7 @@ export function applyQueryToMeta(meta: PageMeta, search: string): PageMeta {
     title: withBrand.length <= MAX_TITLE_CHARS ? withBrand : `${cutWords(base, MAX_TITLE_CHARS - 10)} (Page ${page})`,
     description: clampDescription(`Page ${page}. ${meta.description}`),
     canonical: `${meta.canonical}?page=${page}`,
+    noindex: true,
   };
 }
 

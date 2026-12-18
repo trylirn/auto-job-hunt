@@ -2,7 +2,7 @@
 
 > Eplicant is a remote-only job board — fully remote roles across every industry in one searchable place.
 
-Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded. Every listing links directly to the original employer.
+Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded. Searching is free; members unlock apply links, founder and hiring manager contacts, and unlimited AI resume checks.
 
 Note: /llms.txt and /llm.txt are generated dynamically by functions/_middleware.js (latest jobs, articles and companies included); this static file is only a fallback.
 
@@ -13,6 +13,8 @@ Note: /llms.txt and /llm.txt are generated dynamically by functions/_middleware.
 - [Remote jobs by country](https://eplicant.com/jobs/in): Remote roles grouped by the country you can work from.
 - [Companies hiring remotely](https://eplicant.com/companies): Every employer with live remote openings, and all of each company's roles.
 - [Career advice](https://eplicant.com/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.
+- [Pricing](https://eplicant.com/pricing): Searching is free. Members get every apply link, founder and hiring manager contacts and unlimited AI resume checks, from a $6 7-day pass.
+- [AI resume check](https://eplicant.com/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. Unlimited for members.
 - [FAQ](https://eplicant.com/faq): How applying, posting and the newsletter work.
 - [Newsletter](https://eplicant.com/newsletter): Weekly curated digest of new remote jobs.
 - [About](https://eplicant.com/about): Our mission, what we do, and who we serve.

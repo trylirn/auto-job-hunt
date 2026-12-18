@@ -82,7 +82,7 @@ const Index = () => {
             Worldwide-remote jobs
           </p>
           <h1 className="mt-3 max-w-3xl text-[clamp(2rem,9vw,3.5rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink">
-            Remote jobs you can actually apply to — from <span className="text-primary">anywhere</span>.
+            Remote jobs labelled by <span className="text-primary">who can apply</span>.
           </h1>
           <p className="mt-4 max-w-2xl text-[1.0625rem] leading-relaxed text-ink-2">
             Eplicant collects live roles from employers' own hiring systems and labels

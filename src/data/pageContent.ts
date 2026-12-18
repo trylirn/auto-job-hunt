@@ -35,7 +35,7 @@ export const FAQ_EXTRA: FaqEntry[] = [
   {
     question: "How do I apply for a job on Eplicant?",
     answer:
-      "Open a listing and use its apply link — applications go directly to the employer on their own site or applicant tracking system. Eplicant does not charge job seekers and you never need an account to apply. Before you spend time on an application, check the eligibility label: it tells you whether the employer accepts candidates worldwide, only in a named region, or only in named countries.",
+      "Open a listing and use its apply link — applications go directly to the employer on their own site or applicant tracking system. Searching is free; members unlock the apply link and contacts, and there is no fee per application. Before you spend time on an application, check the eligibility label: it tells you whether the employer accepts candidates worldwide, only in a named region, or only in named countries.",
   },
   {
     question: "Are all jobs on Eplicant fully remote?",

@@ -73,10 +73,10 @@ export function NewsletterSignup({ variant = "panel", id = "newsletter" }:
       <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
         <div>
           <h2 id={`${id}-heading`} className="text-2xl text-white md:text-[1.625rem]">
-            New worldwide-remote jobs, once a week.
+            New remote jobs, labelled by eligibility, once a week.
           </h2>
           <p className="mt-2 max-w-md text-[15px] leading-relaxed text-blue-100">
-            One email with the freshest roles you can apply to from anywhere.
+            One email with the freshest roles, labelled by who can apply.
             No spam, unsubscribe in one click.
           </p>
         </div>

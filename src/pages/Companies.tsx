@@ -55,8 +55,8 @@ export const Companies = () => {
     (!letter || c.company.trim().toUpperCase().startsWith(letter))
   );
   const meta = buildMeta({
-    title: "Companies Hiring Remotely",
-    description: "Browse companies with live fully remote roles on Eplicant, including how many roles are open worldwide.",
+    title: "Companies Hiring Remotely Right Now",
+    description: "See which companies are hiring remotely today, how many roles each has open, and which are open worldwide. Search free on Eplicant.",
     path: "/companies",
     // Thin until HUB_MIN_JOBS companies have live roles (middleware/sitemap agree).
     noindex: isLoading || companies.length < HUB_MIN_JOBS,
@@ -150,7 +150,7 @@ export const CompanyPage = () => {
   const others = companies.filter((c) => c.company !== co?.company).slice(0, 6);
   const meta = buildMeta({
     title: `Remote Jobs at ${name}`,
-    description: `Live fully remote roles at ${name} on Eplicant, with eligibility labelled on every listing.`,
+    description: `${name} is hiring remotely${co ? ` for ${co.jobs} live role${co.jobs === 1 ? "" : "s"}` : ""}. See every opening, where you can work from, and unlock the apply link as a member.`,
     path: `/companies/${slug}`,
     // Thin company hub (< HUB_MIN_JOBS roles) or unknown/gone company (the
     // middleware serves 404/410; React must not re-render it indexable).
