@@ -692,7 +692,12 @@ async function collapsePass(db, maxGroups) {
     try { await db.prepare("ALTER TABLE jobs ADD COLUMN apply_variants TEXT").run(); } catch { /* exists */ }
     const nowIso = new Date().toISOString();
     const collapsed = await collapseExisting(db, { maxGroups, nowIso });
-    const capped = await capExisting(db, { nowIso });
+    // If the group bound was hit, duplicates remain: skip caps this
+    // pass so a board like Bjakcareer is collapsed, not cap-archived
+    // while its duplicate groups are still being merged.
+    const capped = collapsed.groups_checked >= maxGroups
+      ? { archived: 0, goneUrls: [], cappedCompanies: [], skipped: "duplicates remain" }
+      : await capExisting(db, { nowIso });
     const urls = [...collapsed.goneUrls, ...capped.goneUrls, ...collapsed.keeperUrls];
     const indexnow = urls.length ? await submitIndexNow(urls) : [];
     if (collapsed.archived || capped.archived) {
@@ -857,7 +862,7 @@ async function fetchSlice(env, sliceIndex) {
   });
   console.log(`Done: ${inserted} new, ${processed} processed, ${skipped} skipped (of ${fetched} fetched, ${boardsOk} boards ok, ${boardsFailed} failed)`);
 
-  const collapse = await collapsePass(db, 25);
+  const collapse = await collapsePass(db, 50);
   let indexnow = [];
   if (newJobUrls.length) {
     indexnow = await submitIndexNow([...newJobUrls.slice(0, 1000), "https://eplicant.com/remote-jobs"]);
@@ -1105,7 +1110,7 @@ async function runTask(env, task, sliceIndex, options = {}) {
     else if (task === "buffer") {
       // Dedupe/cap before posting so LinkedIn never gets a duplicate
       // variant or an over-cap staffing listing.
-      const collapse = options.dryRun ? null : await collapsePass(env.DB, 25);
+      const collapse = options.dryRun ? null : await collapsePass(env.DB, 100);
       result = { ...(await postNextJobToBuffer(env, options)), collapse };
     }
     else throw new Error(`Unknown task: ${task}`);
