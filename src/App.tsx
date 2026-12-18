@@ -20,6 +20,7 @@ import Blog from "./pages/Blog";
 import ArticlePage from "./pages/Article";
 import GuidePage from "./pages/Guide";
 import RemoteCategoryPage, { RemoteCategoriesIndex } from "./pages/RemoteCategory";
+import RemoteCategoryCountryPage from "./pages/RemoteCategoryCountry";
 import { Companies, CompanyPage } from "./pages/Companies";
 import Faq from "./pages/Faq";
 import Pricing from "./pages/Pricing";
@@ -83,6 +84,7 @@ const App = () => (
             <Route path="/profile" element={<Account />} />
             <Route path="/account" element={<Account />} />
             <Route path="/sponsored" element={<Sponsored />} />
+            <Route path="/remote-jobs/:category/in/:country" element={<RemoteCategoryCountryPage />} />
             <Route path="/remote-jobs/:category" element={<RemoteCategoryPage />} />
             <Route path="/jobs/in/cities/:city" element={<LegacyCityRedirect />} />
             <Route path="/jobs/in/:country" element={<CountryOrLegacyRoute />} />

@@ -7,6 +7,8 @@ import { JobRow, JobRowSkeleton } from "@/components/JobRow";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { Button } from "@/components/ui/button";
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
+import { COUNTRY_HUBS } from "@/data/countryHubs";
+import { REGION_HUB_SLUGS, hubPlaceName } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 25;
@@ -17,17 +19,26 @@ interface Props {
   fixedTitleAny?: string[];
   /** Fixed company (company pages). */
   fixedCompany?: string;
+  /** Fixed eligibility locationQuery (exact-question combo pages) — hides the location filter. */
+  fixedLocation?: string;
   heading?: string;
   /** Show the zero-jobs launch panel instead of filtered-empty copy. */
   launchEmptyState?: boolean;
 }
 
-export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptyState }: Props) {
+export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading, launchEmptyState }: Props) {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const cat = params.get("cat") ?? "";
   const type = params.get("type") ?? "";
-  const worldwide = params.get("where") === "worldwide";
+  const whereRaw = (params.get("where") || params.get("location") || params.get("country") || "").toLowerCase();
+  const whereHub = COUNTRY_HUBS.find((h) =>
+    h.slug === whereRaw ||
+    (whereRaw === "worldwide" && h.slug === "usa-global") ||
+    h.name.toLowerCase() === whereRaw ||
+    h.locationQuery.toLowerCase() === whereRaw);
+  const worldwide = whereHub?.slug === "usa-global";
+  const location = fixedLocation ?? whereHub?.locationQuery ?? "";
   const salary = params.get("salary") === "1";
   const week = params.get("posted") === "week";
   const sort = params.get("sort") === "closing" ? "closing" : "posted_at";
@@ -62,16 +73,16 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
     search: q, titleAny, jobType: type, page, pageSize: PAGE_SIZE,
     sortBy: sort as "posted_at" | "closing", listingType: "jobs" as const,
     dateRange: week ? ("week" as const) : ("" as const),
-    company: fixedCompany ?? "", worldwide, salaryStated: salary,
+    company: fixedCompany ?? "", location, worldwide: false, salaryStated: salary,
   };
   const { data, isLoading, isError, refetch, isFetching } = useJobs(query);
-  const { data: worldwideData } = useJobs({ ...query, page: 1, pageSize: 1, worldwide: true, countOnly: true });
+  const { data: worldwideData } = useJobs({ ...query, page: 1, pageSize: 1, location: "", worldwide: true, countOnly: true });
 
   const jobs = data?.jobs ?? [];
   const total = data?.totalCount ?? 0;
   const totalPages = data?.totalPages ?? 1;
   const worldwideCount = worldwide ? total : worldwideData?.totalCount;
-  const anyFilter = !!(q || cat || type || worldwide || salary || week || sort === "closing");
+  const anyFilter = !!(q || cat || type || whereHub || salary || week || sort === "closing");
   const listTop = useRef<HTMLDivElement>(null);
 
   const goPage = (p: number) => {
@@ -80,7 +91,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
   };
   const clearAll = () => setParams((prev) => {
     const n = new URLSearchParams(prev);
-    ["q", "cat", "type", "where", "salary", "posted", "sort", "page"].forEach((k) => n.delete(k));
+    ["q", "cat", "type", "where", "location", "country", "salary", "posted", "sort", "page"].forEach((k) => n.delete(k));
     return n;
   });
 
@@ -120,11 +131,31 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
           )}
         </div>
         <div className="mt-2.5 flex max-w-full gap-2 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <button type="button" aria-pressed={worldwide}
-            onClick={() => setParam("where", worldwide ? "" : "worldwide")}
-            className={cn(chip(worldwide), worldwide && "border-green-700 bg-green-700 text-white")}>
-            <Globe2 className="h-4 w-4" aria-hidden="true" />Worldwide only
-          </button>
+          {!fixedLocation && (
+            <>
+              <button type="button" aria-pressed={worldwide}
+                onClick={() => setParam("where", worldwide ? "" : "worldwide")}
+                className={cn(chip(worldwide), worldwide && "border-green-700 bg-green-700 text-white")}>
+                <Globe2 className="h-4 w-4" aria-hidden="true" />Worldwide only
+              </button>
+              <label htmlFor="filter-where" className="sr-only">Who can apply (country or region)</label>
+              <select id="filter-where" aria-label="Who can apply: country, region or worldwide"
+                value={whereHub?.slug ?? ""}
+                onChange={(e) => setParam("where", e.target.value === "usa-global" ? "worldwide" : e.target.value)}
+                className={cn(selectCls, "min-w-[11rem] flex-1 sm:flex-none")}>
+                <option value="">Any eligibility</option>
+                <option value="usa-global">Open worldwide</option>
+                <optgroup label="Open to people in…">
+                  {COUNTRY_HUBS.filter((h) => h.slug !== "usa-global" && !REGION_HUB_SLUGS.has(h.slug))
+                    .map((h) => <option key={h.slug} value={h.slug}>{h.name}</option>)}
+                </optgroup>
+                <optgroup label="Regions">
+                  {COUNTRY_HUBS.filter((h) => REGION_HUB_SLUGS.has(h.slug))
+                    .map((h) => <option key={h.slug} value={h.slug}>{h.name}</option>)}
+                </optgroup>
+              </select>
+            </>
+          )}
           {!fixedTitleAny && (
             <>
               <label htmlFor="filter-category" className="sr-only">Category</label>
@@ -163,6 +194,9 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
       {!isLoading && !isError && total > 0 && (
         <p className="mt-2 text-sm tabular-nums text-muted-foreground" aria-live="polite">
           <strong className="font-semibold text-ink">{total.toLocaleString()} {total === 1 ? "job" : "jobs"}</strong>
+          {whereHub && !fixedLocation && (
+            <> · open to people in {hubPlaceName(whereHub)}</>
+          )}
           {!worldwide && worldwideCount !== undefined && worldwideCount > 0 && (
             <> · {worldwideCount.toLocaleString()} worldwide</>
           )}
@@ -207,9 +241,9 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, heading, launchEmptySt
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 {anyFilter && <Button onClick={clearAll} className="rounded-lg">Clear filters</Button>}
-                {worldwide && worldwideCount !== undefined && (
+                {whereHub && !fixedLocation && (
                   <Button variant="outline" className="rounded-lg" onClick={() => setParam("where", "")}>
-                    Show region-restricted roles too
+                    Show roles for every eligibility
                   </Button>
                 )}
                 <Button asChild variant="outline" className="rounded-lg">

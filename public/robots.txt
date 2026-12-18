@@ -5,6 +5,13 @@ Disallow: /*?q=
 Disallow: /*?search=
 Disallow: /*?filter=
 
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
+
 User-agent: GPTBot
 Allow: /
 Disallow: /api/
@@ -13,6 +20,13 @@ Disallow: /*?search=
 Disallow: /*?filter=
 
 User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
+
+User-agent: Claude-SearchBot
 Allow: /
 Disallow: /api/
 Disallow: /*?q=

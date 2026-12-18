@@ -651,6 +651,92 @@ export function parseSalary(raw: string): Record<string, unknown> | null {
   };
 }
 
+
+/* ------------------------------------------- Exact-question hub titles
+ * ChatGPT-search style landing pages: one page per exact question
+ * ("348 remote project manager jobs open to people in Canada"), with the
+ * live count + current month in the <title>. Counts are real live counts
+ * from the same query that lists the jobs — never rounded up or invented.
+ * Combo pages (category x country) only index/sitemap at COMBO_MIN_JOBS+
+ * so thin combinations never become doorway spam. */
+
+export const COMBO_MIN_JOBS = 8;
+
+/** Region hubs get country-hub pages but no category combos (overlap). */
+export const REGION_HUB_SLUGS = new Set([
+  "sub-saharan-africa", "east-africa", "west-africa", "southern-africa",
+  "mena", "europe", "latin-america", "asia-pacific",
+]);
+
+/** Short role label used in exact-question titles/H1s. */
+export const CATEGORY_SHORT_LABELS: Record<string, string> = {
+  "software-engineering": "Software Engineering",
+  design: "Design",
+  "product-management": "Product Manager",
+  data: "Data",
+  marketing: "Marketing",
+  sales: "Sales",
+  "customer-support": "Customer Support",
+  operations: "Operations",
+  finance: "Finance",
+  "hr-recruiting": "HR & Recruiting",
+};
+
+export function categoryShortLabel(cat: { slug: string; name: string } | undefined | null): string {
+  return CATEGORY_SHORT_LABELS[cat?.slug] || cat?.name || "Remote";
+}
+
+/** "Dec 2026" (UTC, so server and client agree). */
+export function monthYearLabel(date = new Date()) {
+  return date.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+/** "Canada" / "the United States" / "worldwide" for eligibility copy. */
+export function hubPlaceName(hub: { slug: string; name: string } | undefined | null): string {
+  if (!hub || hub.slug === "usa-global") return "worldwide";
+  if (["united-states", "united-kingdom", "netherlands", "philippines"].includes(hub.slug)) {
+    return `the ${hub.name}`;
+  }
+  return hub.name;
+}
+
+const fmtCount = (n: number) => Number(n || 0).toLocaleString("en-US");
+
+/** "{n} Remote Product Manager Jobs — Canada, Dec 2026" */
+export function comboTitle(count: number, cat: { slug: string; name: string }, hub: { slug: string; name: string }, date: Date = new Date()): string {
+  const label = categoryShortLabel(cat);
+  if (hub?.slug === "usa-global") {
+    return `${fmtCount(count)} Remote ${label} Jobs Open Worldwide — ${monthYearLabel(date)}`;
+  }
+  return `${fmtCount(count)} Remote ${label} Jobs — ${hub.name}, ${monthYearLabel(date)}`;
+}
+
+/** Exact-question H1: the sentence a person would ask ChatGPT. */
+export function comboHeading(count: number, cat: { slug: string; name: string }, hub: { slug: string; name: string }): string {
+  const label = categoryShortLabel(cat).toLowerCase();
+  if (hub?.slug === "usa-global") {
+    return `${fmtCount(count)} remote ${label} jobs open to anyone, anywhere`;
+  }
+  return `${fmtCount(count)} remote ${label} jobs open to people in ${hubPlaceName(hub)}`;
+}
+
+export function comboPath(catSlug: string, hubSlug: string): string {
+  return `/remote-jobs/${catSlug}/in/${hubSlug}`;
+}
+
+/** "{n} Remote Product Manager Jobs — Dec 2026" (category hub title). */
+export function categoryCountTitle(count: number, cat: { slug: string; name: string }, date: Date = new Date()): string {
+  return `${fmtCount(count)} Remote ${categoryShortLabel(cat)} Jobs — ${monthYearLabel(date)}`;
+}
+
+/** "{n} Remote Jobs — Canada, Dec 2026" (country hub title). */
+export function hubCountTitle(count: number, hub: { slug: string; name: string }, date: Date = new Date()): string {
+  if (hub?.slug === "usa-global") {
+    return `${fmtCount(count)} Remote Jobs Open Worldwide — ${monthYearLabel(date)}`;
+  }
+  return `${fmtCount(count)} Remote Jobs — ${hub.name}, ${monthYearLabel(date)}`;
+}
+
 /* ------------------------------------------------- Pagination and filters */
 
 /** Country hubs with fewer live jobs than this are noindexed + left out of the sitemap. */
@@ -682,7 +768,8 @@ export function applyQueryToMeta(meta: PageMeta, search: string): PageMeta {
   const paginated =
     canonicalPath === "/" ||
     canonicalPath === "/companies" ||
-    /^\/(jobs\/in|remote-jobs|companies)\/[^/]+$/.test(canonicalPath);
+    /^\/(jobs\/in|remote-jobs|companies)\/[^/]+$/.test(canonicalPath) ||
+    /^\/remote-jobs\/[^/]+\/in\/[^/]+$/.test(canonicalPath);
   if (!paginated) return { ...meta, noindex: true };
 
   const suffix = ` — ${SITE_NAME}`;

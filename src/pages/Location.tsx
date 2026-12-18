@@ -1,7 +1,8 @@
 import { useState, useCallback, useMemo } from "react";
 import { useParams, Link, useSearchParams, Navigate } from "react-router-dom";
 import { Seo } from "@/components/Seo";
-import { HUB_MIN_JOBS, clampDescription } from "@/lib/seo";
+import { HUB_MIN_JOBS, REGION_HUB_SLUGS, buildMeta, categoryShortLabel, comboPath, hubCountTitle, hubPlaceName, monthYearLabel } from "@/lib/seo";
+import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JobCard } from "@/components/JobCard";
@@ -58,8 +59,16 @@ export default function LocationPage() {
 
   const canonical = `${SITE}${hub.urlPath}`;
   const heading = hubHeading({ slug: hub.slug, name: hub.displayName });
-  const title = `${heading} — Eplicant`;
-  const description = clampDescription(hub.blurb);
+  const hubRef = { slug: hub.slug, name: hub.displayName };
+  const meta = buildMeta({
+    title: data ? hubCountTitle(data.totalCount, hubRef) : heading,
+    description: data
+      ? `${data.totalCount.toLocaleString()} live fully remote jobs explicitly open to people in ${hubPlaceName(hubRef)} (${monthYearLabel()}). ${hub.blurb}`
+      : hub.blurb,
+    path: hub.urlPath,
+  });
+  const title = meta.title;
+  const description = meta.description;
 
   const jobs = data?.jobs ?? [];
   // Hubs with only a handful of jobs are thin pages: keep them out of the index.
@@ -190,6 +199,26 @@ export default function LocationPage() {
           vars={{ name: hub.displayName, count: (data?.totalCount ?? 0).toLocaleString() }}
         />
       </section>
+
+      {!REGION_HUB_SLUGS.has(hub.slug) && (
+        <section className="border-t bg-card">
+          <div className="container py-8 md:py-12">
+            <h2 className="font-display text-lg font-semibold md:text-xl mb-4">
+              Remote jobs by type, open to people in {hubPlaceName(hubRef)}
+            </h2>
+            <ul className="flex flex-wrap gap-2">
+              {REMOTE_CATEGORIES.map((c) => (
+                <li key={c.slug}>
+                  <Link to={comboPath(c.slug, hub.slug)}
+                    className="inline-flex min-h-11 items-center rounded-full border bg-background px-3.5 text-sm hover:border-primary/40 hover:text-foreground">
+                    Remote {categoryShortLabel(c).toLowerCase()} jobs open to people in {hubPlaceName(hubRef)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       <section className="border-t bg-card">
         <div className="container py-8 md:py-12">

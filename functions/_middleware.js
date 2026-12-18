@@ -24,7 +24,9 @@ import {
   articleJsonLd, breadcrumbJsonLd, buildMeta, clampDescription, faqJsonLd,
   isBot, jobIsIndexable, jobLocationLabel, jobMetaDescription, jobPath,
   jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
-  jobDuplicateKey, MIN_POST_CHARS,
+  jobDuplicateKey, MIN_POST_CHARS, COMBO_MIN_JOBS, REGION_HUB_SLUGS,
+  categoryShortLabel, comboHeading, comboPath, comboTitle,
+  categoryCountTitle, hubCountTitle, hubPlaceName, monthYearLabel,
 } from "./_shared/seo.js";
 import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.js";
 
@@ -245,13 +247,18 @@ async function listPosts(env, limit = 50) {
 }
 
 /** Companies with live jobs, most openings first. Slug derived in JS. */
-async function listCompanies(env, { limit = 100, offset = 0, titleAny } = {}) {
+async function listCompanies(env, { limit = 100, offset = 0, titleAny, location } = {}) {
   try {
   const where = [LIVE_SQL, NOT_EXPIRED_SQL];
   const args = [];
   if (titleAny?.length) {
     where.push(`(${titleAny.map(() => "title LIKE ? ESCAPE '\\'").join(" OR ")})`);
     for (const t of titleAny) args.push(likePattern(t));
+  }
+  if (location) {
+    const special = locationQuerySql(location);
+    if (special) where.push(special);
+    else { where.push("location LIKE ? ESCAPE '\\'"); args.push(likePattern(location)); }
   }
   const { results } = await db(env)
     .prepare(
@@ -276,6 +283,77 @@ async function countCompanies(env) {
     .first();
   return row?.n ?? 0;
   } catch { return JOBS_SNAPSHOT.counts.companies; }
+}
+
+/* ------------------------------------- exact-question combo hubs
+ * One page per exact question: /remote-jobs/:category/in/:country
+ * ("remote product manager jobs open to people in Canada"). Only
+ * combinations with COMBO_MIN_JOBS+ live jobs are indexed, sitemapped
+ * or internally linked — thin combinations stay noindex so this never
+ * becomes doorway spam. Region hubs are excluded (they overlap the
+ * country pages); worldwide is included as its own eligibility. */
+
+export const COMBO_HUBS = COUNTRY_HUBS.filter((h) => !REGION_HUB_SLUGS.has(h.slug));
+
+/** Pure counter (unit-tested): rows of {title, location} -> Map key -> n. */
+export function comboCountsFromRows(rows) {
+  const counts = new Map();
+  const locCache = new Map(); // location string -> hub slugs it matches
+  const hubsFor = (location) => {
+    const key = String(location ?? "");
+    if (!locCache.has(key)) {
+      locCache.set(key, COMBO_HUBS.filter((h) => hubLocationMatches(h.locationQuery, key)).map((h) => h.slug));
+    }
+    return locCache.get(key);
+  };
+  for (const r of rows ?? []) {
+    const title = String(r.title ?? "").toLowerCase();
+    const cats = REMOTE_CATEGORIES.filter((c) =>
+      c.titleTerms.some((t) => title.includes(t.toLowerCase())));
+    if (!cats.length) continue;
+    for (const hubSlug of hubsFor(r.location)) {
+      for (const c of cats) {
+        const k = `${c.slug}|${hubSlug}`;
+        counts.set(k, (counts.get(k) ?? 0) + 1);
+      }
+    }
+  }
+  return counts;
+}
+
+/** Live combo counts, one title+location pass (bot bodies/sitemap only,
+ * both edge-cached). Snapshot fallback when D1 is unavailable. */
+async function comboCounts(env) {
+  try {
+    const { results } = await db(env)
+      .prepare(`SELECT title, location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND location IS NOT NULL`)
+      .all();
+    return comboCountsFromRows(results ?? []);
+  } catch {
+    return comboCountsFromRows(snapJobs());
+  }
+}
+
+/** Indexable combos as {cat, hub, n}, biggest first, optionally filtered. */
+export function indexableCombos(counts, { catSlug, hubSlug, limit = 12 } = {}) {
+  const out = [];
+  for (const [k, n] of counts) {
+    if (n < COMBO_MIN_JOBS) continue;
+    const [c, h] = k.split("|");
+    if (catSlug && c !== catSlug) continue;
+    if (hubSlug && h !== hubSlug) continue;
+    const cat = categoryBySlug.get(c);
+    const hub = hubBySlug.get(h);
+    if (cat && hub) out.push({ cat, hub, n });
+  }
+  return out.sort((a, b) => b.n - a.n).slice(0, limit);
+}
+
+function comboLinksHtml(combos, heading) {
+  if (!combos.length) return "";
+  return `<h2>${esc(heading)}</h2>
+<ul>${combos.map(({ cat, hub, n }) =>
+    `<li><a href="${comboPath(cat.slug, hub.slug)}">${esc(comboHeading(n, cat, hub))}</a></li>`).join("")}</ul>`;
 }
 
 /**
@@ -591,8 +669,9 @@ async function resolve(env, url, bot) {
       status: 200,
       meta,
       jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(HOME_FAQS)],
-      body: async () =>
-        pageShell(`<h1>Remote jobs labelled by who can apply</h1>
+      body: async () => {
+        const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { limit: 8 });
+        return pageShell(`<h1>Remote jobs labelled by who can apply</h1>
 <p>Eplicant collects live fully remote roles from employers' own hiring systems and labels every one by who can apply: worldwide, a named region, or a named country. No guesswork, no stale posts. ${data ? `${data.total.toLocaleString("en-US")} live remote jobs.` : ""}</p>
 <h2>Latest remote jobs</h2>
 ${jobList(data?.rows ?? [])}
@@ -604,8 +683,10 @@ ${pager("/", page, data?.totalPages ?? 1)}
 <h2>Top companies hiring remotely</h2>
 <ul>${HOME_TOP_COMPANIES.map((name) => `<li><a href="${liveCompanyNames.has(name) ? companyPath(name) : "/companies"}">${esc(name)}</a></li>`).join("")}</ul>
 <p><a href="/companies">All companies hiring remotely</a> · <a href="/faq">Frequently asked questions</a></p>
+${comboLinksHtml(combos, "Popular exact searches")}
 ${sectionsHtml(PAGE_CONTENT.HOME_GUIDE)}
-${faqHtml(HOME_FAQS)}`),
+${faqHtml(HOME_FAQS)}`);
+      },
     };
   }
 
@@ -633,8 +714,8 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`),
       const data = await listJobs(env, { page, location: hub.locationQuery, withRows: bot });
       if (page > data.totalPages) return notFound(path);
       const meta = withPager(buildMeta({
-        title: hub.heading,
-        description: hub.blurb,
+        title: hubCountTitle(data.total, hub),
+        description: `${data.total.toLocaleString("en-US")} live fully remote jobs explicitly open to people in ${hubPlaceName(hub)} (${monthYearLabel()}). ${hub.blurb}`,
         path: hubPath,
         noindex: data.total < HUB_MIN_JOBS,
       }), hubPath, page, data.totalPages);
@@ -649,8 +730,9 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`),
             { name: hub.name, path: hubPath },
           ]),
         ],
-        body: async () =>
-          pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"], [hubPath, hub.name]])}
+        body: async () => {
+          const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { hubSlug: hub.slug, limit: 10 });
+          return pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"], [hubPath, hub.name]])}
 <h1>${esc(hub.heading)}</h1><p>${esc(hub.blurb)}</p>
 <p>${data.total.toLocaleString("en-US")} jobs found.</p>
 ${jobList(data.rows)}
@@ -660,7 +742,9 @@ ${pager(hubPath, page, data.totalPages)}
 <p><a href="/companies">Companies hiring remotely</a></p>
 <h2>Other locations</h2>
 <ul>${COUNTRY_HUBS.filter((h) => h.slug !== hub.slug).slice(0, 12).map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.name)}</a></li>`).join("")}</ul>
-${sectionsHtml(PAGE_CONTENT.COUNTRY_GUIDE, { name: hub.name, count: data.total.toLocaleString("en-US") })}`),
+${comboLinksHtml(combos, `Remote jobs by type, open to people in ${hubPlaceName(hub)}`)}
+${sectionsHtml(PAGE_CONTENT.COUNTRY_GUIDE, { name: hub.name, count: data.total.toLocaleString("en-US") })}`);
+        },
       };
     }
     return notFound(path);
@@ -682,6 +766,95 @@ ${sectionsHtml(PAGE_CONTENT.COUNTRY_GUIDE, { name: hub.name, count: data.total.t
 ${sectionsHtml(PAGE_CONTENT.CATEGORIES_INDEX_GUIDE)}`),
       };
     }
+    /* Exact-question combo: /remote-jobs/:category/in/:country */
+    if (parts.length === 4 && parts[2] === "in") {
+      const cat = categoryBySlug.get(parts[1].toLowerCase());
+      const hub = hubBySlug.get(parts[3].toLowerCase());
+      if (!cat) return notFound(path);
+      if (!hub || REGION_HUB_SLUGS.has(hub.slug)) {
+        return { kind: "redirect", to: hub ? `/jobs/in/${hub.slug}` : `/remote-jobs/${cat.slug}` };
+      }
+      const cPath = comboPath(cat.slug, hub.slug);
+      const data = await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: bot });
+      if (page > data.totalPages) return notFound(path);
+      const label = categoryShortLabel(cat);
+      const place = hubPlaceName(hub);
+      const heading = comboHeading(data.total, cat, hub);
+      const faqs = [
+        {
+          question: `How many remote ${label.toLowerCase()} jobs are open to people in ${place} right now?`,
+          answer: `${data.total.toLocaleString("en-US")} live fully remote ${label.toLowerCase()} jobs on Eplicant are explicitly open to people in ${place} (${monthYearLabel()}). The count comes from the same live listings shown on this page and changes as employers post and close roles.`,
+        },
+        {
+          question: `Can I apply for these ${label.toLowerCase()} jobs from ${place}?`,
+          answer: hub.slug === "usa-global"
+            ? "Yes. Every role on this page is explicitly open worldwide, with no country restriction in the employer's listing. Always confirm the eligibility line in the full job description before applying."
+            : `Yes, if you are based in ${place}. Every role here is explicitly labelled open to ${place} in the employer's own listing. Roles open worldwide are listed separately, and you can apply for those from ${place} too.`,
+        },
+        {
+          question: "How do I apply?",
+          answer: "Searching and reading every listing is free. Members unlock the direct apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
+        },
+      ];
+      return {
+        kind: "page",
+        status: 200,
+        meta: withPager(buildMeta({
+          title: comboTitle(data.total, cat, hub),
+          description: `${heading} (${monthYearLabel()}). Every listing is fully remote and explicitly labelled by who can apply. Searching is free; members unlock apply links and contacts.`,
+          path: cPath,
+          noindex: data.total < COMBO_MIN_JOBS,
+        }), cPath, page, data.totalPages),
+        jsonLd: [
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Remote jobs by type", path: "/remote-jobs" },
+            { name: cat.name, path: `/remote-jobs/${cat.slug}` },
+            { name: hub.name, path: cPath },
+          ]),
+          {
+            "@context": "https://schema.org", "@type": "CollectionPage",
+            name: heading, url: absoluteUrl(cPath),
+            isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
+          },
+          {
+            "@context": "https://schema.org", "@type": "ItemList",
+            name: heading, numberOfItems: data.total,
+            itemListElement: data.rows.map((j, i) => ({
+              "@type": "ListItem", position: (page - 1) * PAGE_SIZE + i + 1,
+              name: j.title, url: absoluteUrl(jobPath(j)),
+            })),
+          },
+          faqJsonLd(faqs),
+        ],
+        body: async () => {
+          const rows = data.rows.length
+            ? data.rows
+            : (await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: true })).rows;
+          const topCompanies = await listCompanies(env, { limit: 12, titleAny: cat.titleTerms, location: hub.locationQuery }).catch(() => []);
+          const counts = await comboCounts(env).catch(() => new Map());
+          const siblings = indexableCombos(counts, { catSlug: cat.slug, limit: 12 })
+            .filter((c) => c.hub.slug !== hub.slug);
+          const samePlace = indexableCombos(counts, { hubSlug: hub.slug, limit: 10 })
+            .filter((c) => c.cat.slug !== cat.slug);
+          return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [`/remote-jobs/${cat.slug}`, cat.name], [cPath, hub.name]])}
+<h1>${esc(heading)}</h1>
+<p>Updated ${monthYearLabel()}. These are live, fully remote ${esc(label.toLowerCase())} roles whose employer listing explicitly says people in ${esc(place)} can apply — labelled from the employer's own words, not guessed. Searching is free; members unlock each apply link and apply directly with the employer.</p>
+${jobList(rows)}
+${pager(cPath, page, data.totalPages)}
+${topCompanies.length ? `<h2>Companies hiring remote ${esc(label.toLowerCase())} roles open to ${esc(place)}</h2>
+<ul>${topCompanies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> (${c.n})</li>`).join("")}</ul>` : ""}
+<h2>Common remote ${esc(label.toLowerCase())} roles</h2>
+<ul>${cat.roles.map((r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.summary)}</li>`).join("")}</ul>
+<h2>Skills employers look for</h2>
+<ul>${cat.skills.map((sk) => `<li>${esc(sk)}</li>`).join("")}</ul>
+${faqHtml(faqs)}
+${comboLinksHtml(siblings, `Remote ${label.toLowerCase()} jobs in other countries`)}
+${comboLinksHtml(samePlace, `Other remote jobs open to people in ${place}`)}
+<p><a href="/remote-jobs/${cat.slug}">All remote ${esc(label.toLowerCase())} jobs</a> · <a href="/jobs/in/${hub.slug}">All remote jobs open to people in ${esc(place)}</a>${hub.slug !== "usa-global" ? ` · <a href="${comboPath(cat.slug, "usa-global")}">Remote ${esc(label.toLowerCase())} jobs open worldwide</a>` : ""} · <a href="/companies">Companies hiring remotely</a></p>`);
+        },
+      };
+    }
     const cat = parts.length === 2 ? categoryBySlug.get(parts[1]) : undefined;
     if (!cat) return notFound(path);
     const catPath = `/remote-jobs/${cat.slug}`;
@@ -694,7 +867,8 @@ ${sectionsHtml(PAGE_CONTENT.CATEGORIES_INDEX_GUIDE)}`),
       status: 200,
       meta: withPager(
         buildMeta({
-          title: cat.metaTitle, description: cat.metaDescription, path: catPath,
+          title: categoryCountTitle(data.total, cat),
+          description: `${data.total.toLocaleString("en-US")} live remote ${categoryShortLabel(cat).toLowerCase()} jobs (${monthYearLabel()}), each labelled by who can apply. ${cat.metaDescription}`, path: catPath,
           noindex: data.total < HUB_MIN_JOBS,
         }),
         catPath, page, data.totalPages
@@ -712,6 +886,7 @@ ${sectionsHtml(PAGE_CONTENT.CATEGORIES_INDEX_GUIDE)}`),
           ? data.rows
           : (await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true })).rows;
         const topCompanies = await listCompanies(env, { limit: 12, titleAny: cat.titleTerms }).catch(() => []);
+        const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { catSlug: cat.slug, limit: 12 });
         return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [catPath, cat.name]])}
 <h1>${esc(cat.metaTitle)}</h1><p>${esc(cat.intro)}</p>
 <p>${data.total.toLocaleString("en-US")} live remote ${esc(cat.name.toLowerCase())} jobs.</p>
@@ -720,8 +895,8 @@ ${jobList(rows)}
 ${pager(catPath, page, data.totalPages)}
 ${topCompanies.length ? `<h2>Companies hiring remote ${esc(cat.name.toLowerCase())} roles</h2>
 <ul>${topCompanies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> (${c.n})</li>`).join("")}</ul>` : ""}
-<h2>Remote jobs by country</h2>
-<ul>${["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya", "europe"].map((s) => hubBySlug.get(s)).filter(Boolean).map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>
+${combos.length ? comboLinksHtml(combos, `Remote ${categoryShortLabel(cat).toLowerCase()} jobs by country`) : `<h2>Remote jobs by country</h2>
+<ul>${["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya", "europe"].map((s) => hubBySlug.get(s)).filter(Boolean).map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>`}
 <h2>Common remote roles</h2>
 <ul>${cat.roles.map((r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.summary)}</li>`).join("")}</ul>
 <h2>Skills employers look for</h2>
@@ -1039,7 +1214,7 @@ ${descriptionHtml}
 ${sectionsHtml(PAGE_CONTENT.JOB_GUIDE, { title: live.title, company: live.company, location: loc || "eligibility not stated" })}
 <h2>Similar remote jobs</h2>
 ${jobList(similar)}
-<p><a href="${companyPath(live.company)}">More remote jobs at ${esc(live.company)}</a> · ${cat ? `<a href="/remote-jobs/${cat.slug}">More remote ${esc(cat.name.toLowerCase())} jobs</a> · ` : ""}${hub ? `<a href="/jobs/in/${hub.slug}">${esc(hub.heading)}</a> · ` : ""}<a href="/">All remote jobs</a></p>`);
+<p><a href="${companyPath(live.company)}">More remote jobs at ${esc(live.company)}</a> · ${cat ? `<a href="/remote-jobs/${cat.slug}">More remote ${esc(cat.name.toLowerCase())} jobs</a> · ` : ""}${hub ? `<a href="/jobs/in/${hub.slug}">${esc(hub.heading)}</a> · ` : ""}${cat && hub && !REGION_HUB_SLUGS.has(hub.slug) ? `<a href="${comboPath(cat.slug, hub.slug)}">Remote ${esc(categoryShortLabel(cat).toLowerCase())} jobs open to people in ${esc(hubPlaceName(hub))}</a> · ` : ""}<a href="/">All remote jobs</a></p>`);
       },
     };
   }
@@ -1152,6 +1327,13 @@ async function categoryEntries(env) {
       return titles.filter((t) => terms.some((term) => t.includes(term))).length >= HUB_MIN_JOBS;
     })
     .map((c) => ({ loc: `${SITE_URL}/remote-jobs/${c.slug}` }));
+}
+
+/** Exact-question combos at/above COMBO_MIN_JOBS only (matches page noindex). */
+export async function comboEntries(env) {
+  const counts = await comboCounts(env);
+  return indexableCombos(counts, { limit: 10000 })
+    .map(({ cat, hub }) => ({ loc: `${SITE_URL}${comboPath(cat.slug, hub.slug)}` }));
 }
 
 /** Company hubs at/above the thin threshold only (matches page noindex). */
@@ -1283,7 +1465,7 @@ async function sitemapResponse(env, pathname, head) {
       }
       body = urlset(await jobEntries(env, chunk));
     } else if (pathname === "/sitemap-categories.xml") {
-      body = urlset(await categoryEntries(env));
+      body = urlset([...(await categoryEntries(env)), ...(await comboEntries(env))]);
     } else if (pathname === "/sitemap-companies.xml") {
       body = urlset(await companyEntries(env));
     } else if (pathname === "/sitemap-blog.xml") {
@@ -1320,6 +1502,13 @@ Disallow: /*?q=
 Disallow: /*?search=
 Disallow: /*?filter=
 
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
+
 User-agent: GPTBot
 Allow: /
 Disallow: /api/
@@ -1328,6 +1517,13 @@ Disallow: /*?search=
 Disallow: /*?filter=
 
 User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?filter=
+
+User-agent: Claude-SearchBot
 Allow: /
 Disallow: /api/
 Disallow: /*?q=
@@ -1397,6 +1593,10 @@ export async function llmsResponse(env, head) {
     "",
     ...REMOTE_CATEGORIES.map((c) => `- [${c.metaTitle}](${SITE_URL}/remote-jobs/${c.slug}): ${c.metaDescription}`),
     "",
+    "## Remote jobs by country (who can apply)",
+    "",
+    ...COMBO_HUBS.map((h) => `- [${h.heading}](${SITE_URL}/jobs/in/${h.slug}): Fully remote jobs explicitly open to people in ${hubPlaceName(h)}.`),
+    "",
     "## Guides",
     "",
     ...GUIDES.map((g) => `- [${g.title}](${SITE_URL}/guides/${g.slug}): ${g.metaDescription}`),
@@ -1426,6 +1626,13 @@ export async function llmsResponse(env, head) {
       for (const j of latest) {
         const loc = jobLocationLabel(j.location);
         lines.push(`- [${j.title} at ${j.company}](${SITE_URL}${jobPath(j)})${loc ? ` (${loc})` : ""}`);
+      }
+    }
+    const combos = indexableCombos(await comboCounts(env), { limit: 15 });
+    if (combos.length) {
+      lines.push("", "## Popular exact searches", "");
+      for (const { cat, hub, n } of combos) {
+        lines.push(`- [${comboHeading(n, cat, hub)}](${SITE_URL}${comboPath(cat.slug, hub.slug)}): Live count, updated ${monthYearLabel()}.`);
       }
     }
     const topCompanies = (await listCompanies(env, { limit: 20 })).filter((c) => c.n >= HUB_MIN_JOBS);
@@ -1544,7 +1751,8 @@ async function handleRequest(context) {
     const pageNum = /^\d+$/.test(rawPage ?? "") ? parseInt(rawPage, 10) : NaN;
     const paginated =
       path === "/" || path === "/companies" ||
-      /^\/(jobs\/in|remote-jobs|companies)\/[^/]+$/.test(path);
+      /^\/(jobs\/in|remote-jobs|companies)\/[^/]+$/.test(path) ||
+      /^\/remote-jobs\/[^/]+\/in\/[^/]+$/.test(path);
     if (!paginated || !Number.isFinite(pageNum) || pageNum <= 1) {
       const clean = new URL(url);
       clean.searchParams.delete("page");
@@ -1635,7 +1843,7 @@ export async function onRequest(context) {
   const variant = generated ? "gen" : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v3-pdf-worker/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v4-chatgpt-search/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

@@ -9,7 +9,8 @@ import { REMOTE_CATEGORIES, getRemoteCategory } from "@/data/remoteCategories";
 import { useSalaryData } from "@/hooks/useSalaryData";
 import { useCategoryCounts, useJobs } from "@/hooks/useJobs";
 import { computeBenchmarks, formatUsd, LEVELS } from "@/lib/salaryBenchmarks";
-import { breadcrumbJsonLd, buildMeta, faqJsonLd, absoluteUrl, HUB_MIN_JOBS } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMeta, faqJsonLd, absoluteUrl, HUB_MIN_JOBS, categoryCountTitle, categoryShortLabel, comboPath, hubPlaceName, monthYearLabel } from "@/lib/seo";
+import { COUNTRY_HUBS } from "@/data/countryHubs";
 import { getStaticRoute } from "@/lib/routes";
 import NotFound from "./NotFound";
 import { CATEGORY_GUIDE, CATEGORIES_INDEX_GUIDE } from "@/data/pageContent";
@@ -31,7 +32,11 @@ const RemoteCategoryPage = () => {
   // noindex. Unknown count (still loading) stays noindex so React never
   // flips a thin hub to index,follow after load.
   const meta = buildMeta({
-    title: cat.metaTitle, description: cat.metaDescription, path,
+    title: listData ? categoryCountTitle(listData.totalCount, cat) : cat.metaTitle,
+    description: listData
+      ? `${listData.totalCount.toLocaleString()} live remote ${categoryShortLabel(cat).toLowerCase()} jobs (${monthYearLabel()}), each labelled by who can apply. ${cat.metaDescription}`
+      : cat.metaDescription,
+    path,
     noindex: !listData || listData.totalCount < HUB_MIN_JOBS,
   });
   const rows = LEVELS.map((l) => bench.find((b) => b.level === l)).filter(Boolean) as typeof bench;
@@ -152,7 +157,21 @@ const RemoteCategoryPage = () => {
         </div>
 
         <section className="mt-12 border-t border-border pt-8">
-          <h2 className="text-xl text-ink">Other categories</h2>
+          <h2 className="text-xl text-ink">Remote {categoryShortLabel(cat).toLowerCase()} jobs by country</h2>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya"]
+              .map((slug) => COUNTRY_HUBS.find((h) => h.slug === slug))
+              .filter(Boolean)
+              .map((h) => (
+                <li key={h!.slug}>
+                  <Link to={comboPath(cat.slug, h!.slug)}
+                    className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
+                    Remote {categoryShortLabel(cat).toLowerCase()} jobs open to people in {hubPlaceName(h!)}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+          <h2 className="mt-10 text-xl text-ink">Other categories</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
             {REMOTE_CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => (
               <li key={c.slug}>

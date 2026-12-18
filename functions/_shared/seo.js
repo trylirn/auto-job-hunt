@@ -494,6 +494,92 @@ export function parseSalary(raw) {
   };
 }
 
+
+/* ------------------------------------------- Exact-question hub titles
+ * ChatGPT-search style landing pages: one page per exact question
+ * ("348 remote project manager jobs open to people in Canada"), with the
+ * live count + current month in the <title>. Counts are real live counts
+ * from the same query that lists the jobs — never rounded up or invented.
+ * Combo pages (category x country) only index/sitemap at COMBO_MIN_JOBS+
+ * so thin combinations never become doorway spam. */
+
+export const COMBO_MIN_JOBS = 8;
+
+/** Region hubs get country-hub pages but no category combos (overlap). */
+export const REGION_HUB_SLUGS = new Set([
+  "sub-saharan-africa", "east-africa", "west-africa", "southern-africa",
+  "mena", "europe", "latin-america", "asia-pacific",
+]);
+
+/** Short role label used in exact-question titles/H1s. */
+export const CATEGORY_SHORT_LABELS = {
+  "software-engineering": "Software Engineering",
+  design: "Design",
+  "product-management": "Product Manager",
+  data: "Data",
+  marketing: "Marketing",
+  sales: "Sales",
+  "customer-support": "Customer Support",
+  operations: "Operations",
+  finance: "Finance",
+  "hr-recruiting": "HR & Recruiting",
+};
+
+export function categoryShortLabel(cat) {
+  return CATEGORY_SHORT_LABELS[cat?.slug] || cat?.name || "Remote";
+}
+
+/** "Dec 2026" (UTC, so server and client agree). */
+export function monthYearLabel(date = new Date()) {
+  return date.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+/** "Canada" / "the United States" / "worldwide" for eligibility copy. */
+export function hubPlaceName(hub) {
+  if (!hub || hub.slug === "usa-global") return "worldwide";
+  if (["united-states", "united-kingdom", "netherlands", "philippines"].includes(hub.slug)) {
+    return `the ${hub.name}`;
+  }
+  return hub.name;
+}
+
+const fmtCount = (n) => Number(n || 0).toLocaleString("en-US");
+
+/** "{n} Remote Product Manager Jobs — Canada, Dec 2026" */
+export function comboTitle(count, cat, hub, date = new Date()) {
+  const label = categoryShortLabel(cat);
+  if (hub?.slug === "usa-global") {
+    return `${fmtCount(count)} Remote ${label} Jobs Open Worldwide — ${monthYearLabel(date)}`;
+  }
+  return `${fmtCount(count)} Remote ${label} Jobs — ${hub.name}, ${monthYearLabel(date)}`;
+}
+
+/** Exact-question H1: the sentence a person would ask ChatGPT. */
+export function comboHeading(count, cat, hub) {
+  const label = categoryShortLabel(cat).toLowerCase();
+  if (hub?.slug === "usa-global") {
+    return `${fmtCount(count)} remote ${label} jobs open to anyone, anywhere`;
+  }
+  return `${fmtCount(count)} remote ${label} jobs open to people in ${hubPlaceName(hub)}`;
+}
+
+export function comboPath(catSlug, hubSlug) {
+  return `/remote-jobs/${catSlug}/in/${hubSlug}`;
+}
+
+/** "{n} Remote Product Manager Jobs — Dec 2026" (category hub title). */
+export function categoryCountTitle(count, cat, date = new Date()) {
+  return `${fmtCount(count)} Remote ${categoryShortLabel(cat)} Jobs — ${monthYearLabel(date)}`;
+}
+
+/** "{n} Remote Jobs — Canada, Dec 2026" (country hub title). */
+export function hubCountTitle(count, hub, date = new Date()) {
+  if (hub?.slug === "usa-global") {
+    return `${fmtCount(count)} Remote Jobs Open Worldwide — ${monthYearLabel(date)}`;
+  }
+  return `${fmtCount(count)} Remote Jobs — ${hub.name}, ${monthYearLabel(date)}`;
+}
+
 /* ------------------------------------------------- Pagination and filters */
 
 const TRACKING_PARAM = /^(utm_\w+|gclid|fbclid|msclkid|ref|source)$/i;
@@ -520,7 +606,8 @@ export function applyQueryToMeta(meta, search) {
   const paginated =
     canonicalPath === "/" ||
     canonicalPath === "/companies" ||
-    /^\/(jobs\/in|remote-jobs|companies)\/[^/]+$/.test(canonicalPath);
+    /^\/(jobs\/in|remote-jobs|companies)\/[^/]+$/.test(canonicalPath) ||
+    /^\/remote-jobs\/[^/]+\/in\/[^/]+$/.test(canonicalPath);
   if (!paginated) return { ...meta, noindex: true };
 
   const suffix = ` — ${SITE_NAME}`;
