@@ -151,13 +151,7 @@ export default function ResumeCheck() {
                   <FileUp className="h-4 w-4" aria-hidden="true" />
                   {fileName ? `Uploaded: ${fileName}` : "Upload PDF or .txt"}
                 </button>
-                <label className="mt-5 block text-sm font-medium" htmlFor="resume-text">
-                  …or paste your resume
-                </label>
-                <textarea id="resume-text" value={resume} onChange={(e) => setResume(e.target.value)}
-                  rows={14} placeholder="Paste your full resume text here"
-                  className="mt-2 w-full rounded-2xl border border-slate-300 bg-white p-4 text-base" />
-                <p className="mt-2 text-xs text-slate-500">{resume.trim().length} characters</p>
+                <p className="mt-3 text-xs text-slate-500">Upload only — PDF or .txt, not stored.</p>
               </div>
 
               <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">

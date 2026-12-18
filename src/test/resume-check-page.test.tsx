@@ -23,11 +23,11 @@ describe("Resume check page", () => {
     expect(screen.getByText(/not stored on/)).toBeInTheDocument();
   });
 
-  it("shows upload/paste + job picker for members and owner", () => {
+  it("shows upload-only + job picker for members and owner", () => {
     me.current = { email: "nokunato@gmail.com", member: true, owner_access: true };
     render(<MemoryRouter><ResumeCheck /></MemoryRouter>);
     expect(screen.getByRole("button", { name: /Upload PDF/ })).toBeInTheDocument();
-    expect(screen.getByLabelText(/paste your resume/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/paste your resume/i)).toBeNull();
     expect(screen.getByLabelText(/Pick a live Eplicant job/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/paste any job description/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Check my resume/ })).toBeInTheDocument();

@@ -152,7 +152,7 @@ export function validateInput(body) {
   const jd = stripHtml(body?.job_description || "").slice(0, RESUME_LIMITS.jobDescription);
   const jobTitle = String(body?.job_title || "").trim().slice(0, 160);
   if (resume.length < RESUME_LIMITS.minResume)
-    return { error: "Resume text is too short — upload a PDF or paste your full resume." };
+    return { error: "Resume text is too short — upload a PDF or .txt CV." };
   if (jd.length < RESUME_LIMITS.minJob)
     return { error: "Job description is too short — pick a job or paste the full description." };
   return { resume, jd, jobTitle };

@@ -1052,7 +1052,7 @@ ${jobList(similar)}
       "/submit": sectionsHtml(PAGE_CONTENT.SUBMIT_GUIDE),
       "/newsletter": sectionsHtml(PAGE_CONTENT.NEWSLETTER_GUIDE),
       "/tools": sectionsHtml(PAGE_CONTENT.TOOLS_GUIDE),
-      "/resume-check": `<h2>How it works</h2><p>Upload your resume as a PDF or paste the text, pick a live Eplicant job or paste any job description, and get an AI match score with matched and missing keywords, strengths, gaps, priority fixes and rewritten bullets.</p><h2>Unlimited for members</h2><p>Every Eplicant plan — including the $6 7-day pass — includes unlimited resume checks, alongside apply links and founder and hiring manager contacts. <a href="/pricing">See pricing</a>.</p><h2>Private by default</h2><p>Your resume is processed for the check only and is not stored on Eplicant.</p>`,
+      "/resume-check": `<h2>How it works</h2><p>Upload your resume as a PDF or .txt, pick a live Eplicant job or paste any job description, and get an AI match score with matched and missing keywords, strengths, gaps, priority fixes and rewritten bullets.</p><h2>Unlimited for members</h2><p>Every Eplicant plan — including the $6 7-day pass — includes unlimited resume checks, alongside apply links and founder and hiring manager contacts. <a href="/pricing">See pricing</a>.</p><h2>Private by default</h2><p>Your resume is processed for the check only and is not stored on Eplicant.</p>`,
       "/contact": `<p>Questions about a listing, partnerships, or posting a role? Get in touch with the Eplicant team.</p>
 <p><a href="/faq">Frequently asked questions</a> · <a href="/submit">Post a remote job</a></p>`,
     }[route.path] ?? "";
@@ -1635,7 +1635,7 @@ export async function onRequest(context) {
   const variant = generated ? "gen" : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v2-upload-only/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

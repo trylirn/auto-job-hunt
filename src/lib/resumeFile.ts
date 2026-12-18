@@ -11,12 +11,12 @@ export async function readResumeFile(file: File): Promise<string> {
     const text = await extractPdfText(new Uint8Array(await file.arrayBuffer()));
     if (text.replace(/\s/g, "").length < 100) {
       throw new Error(
-        "Could not extract text from that PDF (it may be a scanned image). Paste your resume text instead.",
+        "Could not extract text from that PDF (it may be a scanned image). Please upload a text-based PDF or .txt CV.",
       );
     }
     return text;
   }
-  throw new Error("Upload a PDF or .txt file, or paste your resume text.");
+  throw new Error("Upload a PDF or .txt CV.");
 }
 
 function unescapePdf(s: string): string {
