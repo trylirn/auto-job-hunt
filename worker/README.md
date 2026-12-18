@@ -9,12 +9,18 @@ paused, matching the Supabase `fetch-jobs` state.
 
 | Cron           | Task                                                                 |
 | -------------- | -------------------------------------------------------------------- |
-| `0 */2 * * *` | Fetch **all** Greenhouse/Lever/Ashby/Breezy boards: scheduled run self-calls slice 0 via the `SELF` service binding, each slice chains the next (8 slices, ~41 boards each) — all 331 boards in one event, every 2 hours |
+| `0 */2 * * *` | Fetch **due** boards from the D1 registry (`ats_boards`, migration 0013): curated Greenhouse/Lever/Ashby/Breezy tier A every 2h, Common-Crawl-discovered boards (incl. SmartRecruiters/Workable/Recruitee/Personio/Teamtailor) tier B 12h / tier C 24h. 8 chained slices claim up to 120 due boards each |
 | `17 3 * * *`   | Archive deadline-passed + office-required listings, unfeature expired, then delete old listings |
 | `*/45 * * * *` | Post the newest unposted live job to Buffer/LinkedIn (one per run, `shareNow`) |
 
-Board lists live in `src/ats-companies.js` (generated; regenerate with
-`bun scripts/generate-cloudflare-data.mjs` from the repo root).
+Board lists: curated in `src/ats-companies.js`; discovered boards in
+`src/ats-boards.generated.js`, regenerated with
+`node scripts/discover-ats-boards.mjs` (Common Crawl URL-index slug
+discovery, verified against each ATS vendor's public endpoint; no
+RemJobs/LinkedIn/Crunchbase scraping). The Worker self-seeds the D1
+registry from both lists and records per-board yield/failure backoff.
+Cross-source dedupe uses canonical apply URL hash + fingerprint;
+board jobs unseen for 7 days are archived by the daily archive task.
 
 ## Endpoints
 

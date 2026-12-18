@@ -120,7 +120,11 @@ async function handler({request,env,params}){
      hiring_managers:merge(profiles[r.slug]?.hiring_managers,hr,r.company)}}
   }catch{/* migration 0005 not applied yet: seed data only */}
   const search=(q.get('search')||'').toLowerCase();
-  const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT 500`).bind(...a).all();
+  // Search in SQL before LIMIT so companies beyond the top 500 by job
+  // count stay findable as the board registry scales to thousands.
+  const cw=[...w],ca=[...a];
+  if(search&&!p.startsWith('companies/')){cw.push('LOWER(company) LIKE ?');ca.push('%'+search+'%')}
+  const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${cw.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT ${p.startsWith('companies/')?5000:1000}`).bind(...ca).all();
   const mem=await membership(request,env);let out=results.map(r=>{const e=profiles[slugify(r.company)]||{};return{...r,slug:slugify(r.company),
    website_url:e.website_url||null,linkedin_url:e.linkedin_url||null,careers_url:e.careers_url||null,
    office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:gateFounders(e.founders,mem.member),hiring_managers:gateContacts(e.hiring_managers,mem.member),member:mem.member}});

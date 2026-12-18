@@ -11,10 +11,8 @@ workers_dev = true
 [observability]
 enabled = true
 
-# Every 2 hours fetch ALL ATS boards: the scheduled invocation self-calls
-# slice 0 via the SELF service binding below and each slice chains the next
-# (8 slices of ~41 boards), so one event covers all 331 boards while every
-# invocation stays within Workers Free's 50-subrequest limit.
+# Every 2 hours fetch due ATS boards from the D1 registry: 8 chained slices
+# claim up to 120 due boards each (curated tier A 2h, discovered B 12h/C 24h).
 # Daily at 03:17 UTC archive + clean up. Every 45 minutes post the newest
 # unposted job to Buffer/LinkedIn (channel 6a9985ca065799be467eb4f9;
 # BUFFER_LINKEDIN_CHANNEL_ID overrides).

@@ -9,11 +9,9 @@
 //   - supabase/functions/_shared/indexnow.ts
 //
 // Schedule (worker/wrangler.toml):
-//   0 */2 * * *   fetch ALL ATS boards: the scheduled invocation self-calls
-//                 slice 0 via the SELF service binding, and each slice
-//                 invocation chains the next (0 -> 1 -> ... -> 7), so all
-//                 331 boards are covered in one 2-hourly event while every
-//                 invocation stays within Workers Free's subrequest cap.
+//   0 */2 * * *   fetch due ATS boards from the D1 registry (curated tier A
+//                 every 2h; Common-Crawl-discovered tier B 12h / C 24h).
+//                 8 chained slices claim up to 120 due boards each.
 //   17 3 * * *    archive expired / non-remote, then clean up old listings
 //   */45 * * * *  post the newest unposted job to Buffer/LinkedIn
 //                 (src/buffer.js; needs BUFFER_ACCESS_TOKEN secret,
@@ -32,6 +30,11 @@ import {
   BREEZY_COMPANIES,
 } from "./ats-companies.js";
 import { postNextJobToBuffer } from "./buffer.js";
+import { NEW_ATS_FETCHERS } from "./ats-adapters.js";
+import {
+  ALL_BOARDS, seedRegistry, claimDueBoards, recordBoardResult,
+  canonicalUrl, sha256Hex, jobFingerprint,
+} from "./board-registry.js";
 
 // Workers Free allows 50 subrequests per invocation. 331 boards / 8 slices
 // = ~41 board calls per slice invocation, leaving headroom for D1 batches,
@@ -46,7 +49,7 @@ const INSERT_BATCH = 500;
 // Hard cap on outbound fetch() calls per invocation, reserving the rest of
 // the Free-plan 50 for D1 + IndexNow. Breezy hydration is the only
 // discretionary fetch and is trimmed first when the budget runs low.
-const MAX_FETCH_SUBREQUESTS = 44;
+const MAX_FETCH_SUBREQUESTS = 600; // Workers Paid; Breezy hydration budget
 let fetchSubrequests = 0;
 const USER_AGENT = "EplicantBot/1.0 (+https://eplicant.com)";
 
@@ -601,8 +604,9 @@ function isPublishable(j) {
 const INSERT_SQL = `INSERT OR IGNORE INTO jobs
   (id, title, company, location, job_type, category, description,
    clean_description, apply_url, url, source, external_id, posted_at, salary,
-   tags, company_logo, is_remote, listing_type, slug, created_at, updated_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'job', ?, ?, ?)`;
+   tags, company_logo, is_remote, listing_type, slug, created_at, updated_at,
+   board_id, canonical_url, canonical_url_hash, fingerprint, last_seen_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'job', ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 function insertStatement(db, job, nowIso) {
   const id = crypto.randomUUID();
@@ -626,149 +630,184 @@ function insertStatement(db, job, nowIso) {
     job.company_logo || null,
     slug,
     nowIso,
+    nowIso,
+    job.board_id || null,
+    job.canonical_url || null,
+    job.canonical_url_hash || null,
+    job.fingerprint || null,
     nowIso
   );
   return { stmt, id, slug };
 }
 
+const ADAPTER_DEPS = () => ({ timedFetch, htmlToText, strOrNull, isoOrNull, logo: atsCompanyLogo });
+
+async function fetchBoardJobs(board, db) {
+  const c = { name: board.name, slug: board.slug };
+  switch (board.source) {
+    case "greenhouse": return fetchGreenhouseBoards([c]);
+    case "lever": return fetchLeverBoards([c]);
+    case "ashby": return fetchAshbyBoards([c]);
+    case "breezy": return fetchBreezyBoards([c], db);
+    default: {
+      const fn = NEW_ATS_FETCHERS[board.source];
+      if (!fn) throw new Error(`No adapter for ${board.source}`);
+      return fn(board, ADAPTER_DEPS());
+    }
+  }
+}
+
+/** Self-heal registry schema (migration 0013) so deploy order cannot break fetch. */
+async function ensureRegistrySchema(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS ats_boards (
+    id TEXT PRIMARY KEY, source TEXT NOT NULL, slug TEXT NOT NULL,
+    company_name TEXT NOT NULL, host TEXT,
+    status TEXT NOT NULL DEFAULT 'active', tier TEXT NOT NULL DEFAULT 'B',
+    fetch_interval_minutes INTEGER NOT NULL DEFAULT 720,
+    next_fetch_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_attempt_at TEXT, last_success_at TEXT, last_http_status INTEGER,
+    last_error TEXT, consecutive_failures INTEGER NOT NULL DEFAULT 0,
+    jobs_seen_last INTEGER, remote_jobs_last INTEGER, inserted_last INTEGER,
+    discovered_via TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (source, slug))`).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS ats_boards_due ON ats_boards (status, next_fetch_at, tier)").run();
+  for (const col of ["board_id TEXT", "canonical_url TEXT", "canonical_url_hash TEXT", "fingerprint TEXT", "last_seen_at TEXT"]) {
+    try { await db.prepare(`ALTER TABLE jobs ADD COLUMN ${col}`).run(); } catch { /* exists */ }
+  }
+  await db.prepare("CREATE INDEX IF NOT EXISTS jobs_board_last_seen ON jobs (board_id, archived_at, last_seen_at)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS jobs_fingerprint ON jobs (fingerprint)").run();
+  await db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS jobs_canonical_url_unique
+    ON jobs (canonical_url_hash) WHERE canonical_url_hash IS NOT NULL`).run();
+}
+
 async function fetchSlice(env, sliceIndex) {
   fetchSubrequests = 0;
   const db = env.DB;
-  // INSERT OR IGNORE dedupes only via migration 0002's partial unique index
-  // on (source, external_id). Without it every run would duplicate
-  // the whole board, so refuse to fetch until it exists.
   const indexRow = await db
-    .prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'jobs_source_external_id_unique'"
-    )
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'jobs_source_external_id_unique'")
     .first();
   if (!indexRow) {
-    throw new Error(
-      "Dedupe index jobs_source_external_id_unique missing — apply migrations/0002_phase2.sql to eplicant-db before fetching"
-    );
+    throw new Error("Dedupe index jobs_source_external_id_unique missing — apply migrations/0002_phase2.sql to eplicant-db before fetching");
   }
+  await ensureRegistrySchema(db);
+  const seed = await seedRegistry(db);
+  const boards = await claimDueBoards(db, 150);
   const nowIso = new Date().toISOString();
-  // Global round-robin across all 331 boards (cumulative offsets per
-  // source) balances slices at 40-42 boards instead of per-source slicing,
-  // which stacked remainders into 44-board slices.
-  const offsets = {
-    greenhouse: 0,
-    lever: GREENHOUSE_COMPANIES.length,
-    ashby: GREENHOUSE_COMPANIES.length + LEVER_COMPANIES.length,
-    breezy:
-      GREENHOUSE_COMPANIES.length + LEVER_COMPANIES.length + ASHBY_COMPANIES.length,
-  };
-  const slice = (list, offset) =>
-    list.filter((_, i) => (offset + i) % SLICES === sliceIndex);
-
-  let fetched = 0;
-  let processed = 0;
-  let inserted = 0;
-  let skipped = 0;
+  let fetched = 0, processed = 0, inserted = 0, skipped = 0, boardsOk = 0, boardsFailed = 0;
   const newJobUrls = [];
   const perSource = {};
+  const seenCanonical = new Set();
+  const seenFingerprint = new Set();
 
-  const publish = async (label, jobs) => {
+  const publish = async (board, jobs) => {
     fetched += jobs.length;
     const remote = jobs
       .filter((j) => {
         if (NOT_REMOTE_RE.test(`${j.title ?? ""} ${j.location ?? ""}`)) return false;
-        // ATS-declared hybrid/on-site (Lever/Ashby workplaceType) is a veto,
-        // however often the description mentions "remote".
         if (j.workplace_type && NOT_REMOTE_RE.test(j.workplace_type)) return false;
-        // "Remote" mentioned somewhere isn't enough: reject office-day roles
-        // and roles with no explicit remote evidence (see hasRemoteEvidence).
         if (isOfficeRequired(j)) return false;
         return hasRemoteEvidence(j);
       })
-      .map((j) => ({ ...j, is_remote: true, listing_type: "job" }));
+      .map((j) => ({ ...j, is_remote: true, listing_type: "job", board_id: board.id }));
 
-    // Quality gate, then de-dupe within the batch on (source, external_id).
-    const seen = new Set();
-    const publishable = remote.filter(isPublishable).filter((j) => {
+    const publishable = [];
+    for (const j of remote.filter(isPublishable)) {
       const key = `${j.source}\u0000${j.external_id}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+      const canon = canonicalUrl(j.url);
+      const fp = jobFingerprint(j);
+      if (seenCanonical.has(key) || (canon && seenCanonical.has(canon)) || seenFingerprint.has(fp)) continue;
+      seenCanonical.add(key);
+      if (canon) seenCanonical.add(canon);
+      seenFingerprint.add(fp);
+      j.canonical_url = canon;
+      j.canonical_url_hash = canon ? await sha256Hex(canon) : null;
+      j.fingerprint = fp;
+      publishable.push(j);
+    }
 
-    const stats = {
-      fetched: jobs.length,
-      remote: remote.length,
-      publishable: publishable.length,
-      inserted: 0,
-    };
-    perSource[label] = stats;
-    console.log(
-      `${label}: fetched ${stats.fetched}, remote ${stats.remote}, publishable ${stats.publishable}`
-    );
+    const stats = perSource[board.source] ??= { boards: 0, fetched: 0, remote: 0, publishable: 0, inserted: 0 };
+    stats.boards++; stats.fetched += jobs.length; stats.remote += remote.length; stats.publishable += publishable.length;
+    let boardInserted = 0;
 
     for (let i = 0; i < publishable.length; i += INSERT_BATCH) {
       const batch = publishable.slice(i, i + INSERT_BATCH);
       processed += batch.length;
       const rows = batch.map((j) => insertStatement(db, j, nowIso));
       try {
-        // INSERT OR IGNORE + the partial unique index on
-        // (source, external_id): meta.changes is 1 only for genuinely new
-        // rows, which is exactly the set IndexNow needs.
         const results = await db.batch(rows.map((r) => r.stmt));
         results.forEach((r, idx) => {
           if ((r?.meta?.changes ?? 0) > 0) {
-            inserted++;
-            stats.inserted++;
+            inserted++; boardInserted++; stats.inserted++;
             newJobUrls.push(jobUrl(rows[idx]));
           }
         });
       } catch (e) {
-        // D1 batch is atomic; fall back to row-by-row so one bad row cannot
-        // lose the whole batch.
-        console.error(`Insert batch error (${label}), retrying singly:`, e?.message || e);
+        console.error(`Insert batch error (${board.id}), retrying singly:`, e?.message || e);
         for (const row of rows) {
           try {
             const r = await row.stmt.run();
             if ((r?.meta?.changes ?? 0) > 0) {
-              inserted++;
-              stats.inserted++;
+              inserted++; boardInserted++; stats.inserted++;
               newJobUrls.push(jobUrl(row));
             }
-          } catch (err) {
-            skipped++;
-            console.error(`Insert error (${label}):`, err?.message || err);
-          }
+          } catch (err) { skipped++; console.error(`Insert error (${board.id}):`, err?.message || err); }
         }
       }
+      // Touch last_seen for existing rows too (stale-archive signal).
+      for (let k = 0; k < batch.length; k += 50) {
+        const chunk = batch.slice(k, k + 50);
+        const placeholders = chunk.map(() => "?").join(",");
+        try {
+          await db.prepare(
+            `UPDATE jobs SET last_seen_at = ?, board_id = COALESCE(board_id, ?)
+             WHERE source = ? AND external_id IN (${placeholders})`
+          ).bind(nowIso, board.id, board.source, ...chunk.map((j) => j.external_id)).run();
+        } catch (e) { console.warn("last_seen touch failed:", e?.message || e); }
+      }
     }
+    return { seen: jobs.length, remote: remote.length, inserted: boardInserted };
   };
 
-  console.log(`Fetching ATS slice ${sliceIndex + 1}/${SLICES}...`);
-  await publish("greenhouse", await fetchGreenhouseBoards(slice(GREENHOUSE_COMPANIES, offsets.greenhouse)));
-  await publish("lever", await fetchLeverBoards(slice(LEVER_COMPANIES, offsets.lever)));
-  await publish("ashby", await fetchAshbyBoards(slice(ASHBY_COMPANIES, offsets.ashby)));
-  await publish("breezy", await fetchBreezyBoards(slice(BREEZY_COMPANIES, offsets.breezy), db));
-  console.log(`Done: ${inserted} new, ${processed} processed, ${skipped} skipped (of ${fetched} fetched)`);
+  // Per-source concurrency cap = per-host politeness (each ATS is one host,
+  // except subdomain ATSs where it still bounds total vendor load).
+  const semaphores = new Map();
+  const withSourceLimit = async (source, fn) => {
+    const sem = semaphores.get(source) ?? { active: 0, queue: [] };
+    semaphores.set(source, sem);
+    if (sem.active >= 4) await new Promise((r) => sem.queue.push(r));
+    sem.active++;
+    try { return await fn(); }
+    finally { sem.active--; sem.queue.shift()?.(); }
+  };
+
+  console.log(`Fetching slice ${sliceIndex + 1}/${SLICES}: ${boards.length} due boards (registry ${ALL_BOARDS.length}, seeded ${seed.seeded})`);
+  await mapLimit(boards, 10, async (board) => {
+    try {
+      const jobs = await withSourceLimit(board.source, () => fetchBoardJobs(board, db));
+      const stats = await publish(board, jobs);
+      boardsOk++;
+      await recordBoardResult(db, board, { ok: true, seen: stats.seen, remote: stats.remote, inserted: stats.inserted });
+    } catch (e) {
+      boardsFailed++;
+      console.log(`Board failed ${board.id}: ${e?.message || e}`);
+      await recordBoardResult(db, board, { ok: false, error: e?.message || String(e) });
+    }
+    return [];
+  });
+  console.log(`Done: ${inserted} new, ${processed} processed, ${skipped} skipped (of ${fetched} fetched, ${boardsOk} boards ok, ${boardsFailed} failed)`);
 
   let indexnow = [];
   if (newJobUrls.length) {
-    indexnow = await submitIndexNow([
-      ...newJobUrls,
-      "https://eplicant.com/",
-      "https://eplicant.com/remote-jobs",
-      "https://eplicant.com/jobs/in",
-    ]);
+    indexnow = await submitIndexNow([...newJobUrls.slice(0, 1000), "https://eplicant.com/remote-jobs"]);
   }
-
   return {
-    success: true,
-    task: "fetch",
-    slice: sliceIndex,
-    fetched,
-    per_source: perSource,
-    processed,
-    inserted,
-    new_urls: newJobUrls.length,
-    skipped,
-    fetch_subrequests: fetchSubrequests,
-    indexnow,
+    success: true, task: "fetch", slice: sliceIndex,
+    boards_claimed: boards.length, boards_ok: boardsOk, boards_failed: boardsFailed,
+    registry_boards: ALL_BOARDS.length, seeded: seed.seeded,
+    fetched, per_source: perSource, processed, inserted,
+    new_urls: newJobUrls.length, skipped, fetch_subrequests: fetchSubrequests, indexnow,
   };
 }
 
@@ -843,8 +882,21 @@ async function archiveExpired(env) {
     console.log(`Archived ${archivedNotRemote} listings that require office attendance`);
   }
 
+  // Stale board jobs: not seen on their board for 7+ days (registry era).
+  let archivedStale = [];
+  try {
+    const { results } = await db.prepare(
+      `UPDATE jobs SET archived_at = ?, updated_at = ?
+       WHERE archived_at IS NULL AND board_id IS NOT NULL
+         AND last_seen_at IS NOT NULL
+         AND datetime(last_seen_at) < datetime(?, '-7 days')
+       RETURNING id, slug`
+    ).bind(nowIso, nowIso, nowIso).all();
+    archivedStale = results;
+  } catch (e) { console.warn("stale archive skipped:", e?.message || e); }
+
   // Archived URLs return 410 Gone, so tell IndexNow now.
-  const goneUrls = [...archived, ...nonRemote].map(jobUrl);
+  const goneUrls = [...archived, ...nonRemote, ...archivedStale].map(jobUrl);
   const indexnow = goneUrls.length ? await submitIndexNow(goneUrls) : [];
 
   // 2. Clear is_featured when featured_until has passed.
@@ -864,6 +916,7 @@ async function archiveExpired(env) {
     task: "archive",
     archived: archived.length,
     archived_not_remote: archivedNotRemote,
+    archived_stale: archivedStale.length,
     unfeatured: unfeatured.length,
     indexnow,
   };
