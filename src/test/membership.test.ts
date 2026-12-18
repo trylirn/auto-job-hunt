@@ -77,6 +77,9 @@ describe("membership gating", () => {
     expect(gumroadPlan({ price: 4000 })).toBe("quarter");
     expect(gumroadPlan({ recurrence: "monthly" })).toBe("month");
     expect(gumroadPlan({ price: "123" })).toBeNull();
+    // Discount/tax must not misclassify: recurrence + hint beat price.
+    expect(gumroadPlan({ price: "2000", recurrence: "quarterly" })).toBe("quarter");
+    expect(gumroadPlan({ price: "2200", url_params: { plan: "month" } })).toBe("month");
   });
   it("verifies seller_id and classifies grant/refund/cancel", () => {
     const env = { GUMROAD_SELLER_ID: "s1" };

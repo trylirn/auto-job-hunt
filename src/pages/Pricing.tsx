@@ -213,7 +213,7 @@ const Pricing = () => {
           </div>
           <div className="mt-10 grid max-w-5xl gap-5 md:grid-cols-3">
             {PLANS.map((p) => {
-              const enabled = !!data?.enabled && !!data?.plans?.[p.key]?.checkout_url;
+              const enabled = !!data?.plans?.[p.key]?.checkout_url && (p.key === "pass" || !!data?.enabled);
               return (
                 <article key={p.key}
                   className={`flex flex-col rounded-3xl border bg-slate-50 shadow-sm p-7 ${p.featured ? "border-[#F17821]" : "border-slate-200"}`}>

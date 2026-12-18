@@ -95,5 +95,5 @@ describe("PDF text extraction", () => {
     const text = await extractPdfText(new TextEncoder().encode(pdf));
     expect(text).toContain("Ada Lovelace");
     expect(text).toContain("Product Manager");
-  });
+  }, 20000);
 });

@@ -53,7 +53,7 @@ function Menu({ name, email, avatar, member, onManage, onSignOut }: {
       {!member && (
         <Link to="/pricing"
           className="hidden h-9 items-center whitespace-nowrap rounded-full bg-[#F17821] px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#d96a1a] md:inline-flex">
-          Unlock for $20/month
+          Unlock from $6
         </Link>
       )}
       <div ref={ref} className="relative">
@@ -102,7 +102,7 @@ function SignedOut() {
     <div className="flex shrink-0 items-center gap-2">
       <Link to="/pricing"
         className="hidden h-9 items-center whitespace-nowrap rounded-full bg-[#F17821] px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#d96a1a] md:inline-flex">
-        Unlock for $20/month
+        Unlock from $6
       </Link>
       <Link to="/login" aria-label="Sign in"
         className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-card px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-muted/70">

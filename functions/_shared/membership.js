@@ -191,14 +191,16 @@ export function gumroadPlan(data = {}) {
   if (/\b(pass|7[\s-]*days?|one[\s-]*time|weekly|1\s*week)\b/.test(text)) return "pass";
   if (/\b(quarter|3\s*months?|90\s*days?)\b/.test(text)) return "quarter";
   if (/\b(month|30\s*days?)\b/.test(text)) return "month";
-  const price = Number(data.price);
-  const byPrice = Object.entries(PLANS).find(([, p]) => p.usd * 100 === price);
-  if (byPrice) return byPrice[0];
+  // Recurrence + our checkout hint beat price: discounts/tax change the
+  // amount paid (e.g. quarter discounted to $20 must not grant month).
   const rec = String(data.recurrence || "").toLowerCase();
   if (rec === "quarterly") return "quarter";
   if (rec === "monthly") return "month";
   const hinted = data.url_params?.plan;
-  return PLANS[hinted] ? hinted : null;
+  if (PLANS[hinted]) return hinted;
+  const price = Number(data.price);
+  const byPrice = Object.entries(PLANS).find(([, p]) => p.usd * 100 === price);
+  return byPrice ? byPrice[0] : null;
 }
 
 /**
