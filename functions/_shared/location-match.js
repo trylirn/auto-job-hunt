@@ -12,6 +12,30 @@ export function isWorldwideLocation(location) {
   return /(?:^|[,;\-–—]\s*)(global|anywhere)\s*$/i.test(v) || /^global\b/i.test(v);
 }
 
+// Region eligibility aliases: a role explicitly open to EMEA is open to
+// people in Europe/MENA/Africa; APAC includes Asia-Pacific; LATAM is
+// Latin America. Country-specific labels never widen to a whole region.
+const REGION_MATCHERS = {
+  europe: [/\beurope\b/i, /\bemea\b/i, /\beuropean union\b/i],
+  "latin america": [/\blatin america\b/i, /\blatam\b/i, /\bamericas\b/i],
+  "asia-pacific": [/\basia[- ]pacific\b/i, /\bapac\b/i, /\basia\b/i],
+  mena: [/\bmena\b/i, /\bmiddle east\b/i, /\bemea\b/i],
+  "sub-saharan africa": [/\bsub[- ]saharan africa\b/i, /\bemea\b/i],
+  "east africa": [/\beast africa\b/i, /\bemea\b/i],
+  "west africa": [/\bwest africa\b/i, /\bemea\b/i],
+  "southern africa": [/\bsouthern africa\b/i, /\bemea\b/i],
+};
+const REGION_SQL_PATTERNS = {
+  europe: ["%europe%", "%emea%", "%european union%"],
+  "latin america": ["%latin america%", "%latam%", "%americas%"],
+  "asia-pacific": ["%asia-pacific%", "%asia pacific%", "%apac%", "%asia%"],
+  mena: ["%mena%", "%middle east%", "%emea%"],
+  "sub-saharan africa": ["%sub-saharan africa%", "%emea%"],
+  "east africa": ["%east africa%", "%emea%"],
+  "west africa": ["%west africa%", "%emea%"],
+  "southern africa": ["%southern africa%", "%emea%"],
+};
+
 const US_RE = /\bunited states\b|\busa\b|\bu\.s\.a?\.?(?=[\s,;)\]]|$)|\bus\b/i;
 const UK_RE = /\bunited kingdom\b|\buk\b|\bu\.k\.(?=[\s,;)\]]|$)|\bengland\b|\bscotland\b|\bwales\b/i;
 
@@ -27,6 +51,7 @@ export function hubLocationMatches(locationQuery, location) {
   if (q === "global" || q === "worldwide") return isWorldwideLocation(loc);
   if (q === "united states") return US_RE.test(loc);
   if (q === "united kingdom") return UK_RE.test(loc) || /uk&i/i.test(loc);
+  if (REGION_MATCHERS[q]) return REGION_MATCHERS[q].some((re) => re.test(loc));
   return loc.toLowerCase().includes(q);
 }
 
@@ -52,5 +77,8 @@ export function locationQuerySql(locationQuery) {
   if (q === "global" || q === "worldwide") return WORLDWIDE_SQL;
   if (q === "united states") return US_SQL;
   if (q === "united kingdom") return UK_SQL;
+  if (REGION_SQL_PATTERNS[q]) {
+    return `(${REGION_SQL_PATTERNS[q].map((pat) => `location LIKE '${pat}'`).join(" OR ")})`;
+  }
   return null;
 }

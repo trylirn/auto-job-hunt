@@ -12,6 +12,17 @@ export function isWorldwideLocation(location: string | null | undefined): boolea
   return /(?:^|[,;\-–—]\s*)(global|anywhere)\s*$/i.test(v) || /^global\b/i.test(v);
 }
 
+const REGION_MATCHERS: Record<string, RegExp[]> = {
+  europe: [/\beurope\b/i, /\bemea\b/i, /\beuropean union\b/i],
+  "latin america": [/\blatin america\b/i, /\blatam\b/i, /\bamericas\b/i],
+  "asia-pacific": [/\basia[- ]pacific\b/i, /\bapac\b/i, /\basia\b/i],
+  mena: [/\bmena\b/i, /\bmiddle east\b/i, /\bemea\b/i],
+  "sub-saharan africa": [/\bsub[- ]saharan africa\b/i, /\bemea\b/i],
+  "east africa": [/\beast africa\b/i, /\bemea\b/i],
+  "west africa": [/\bwest africa\b/i, /\bemea\b/i],
+  "southern africa": [/\bsouthern africa\b/i, /\bemea\b/i],
+};
+
 const US_RE = /\bunited states\b|\busa\b|\bu\.s\.a?\.?(?=[\s,;)\]]|$)|\bus\b/i;
 const UK_RE = /\bunited kingdom\b|\buk\b|\bu\.k\.(?=[\s,;)\]]|$)|\bengland\b|\bscotland\b|\bwales\b/i;
 
@@ -30,5 +41,6 @@ export function hubLocationMatches(
   if (q === "global" || q === "worldwide") return isWorldwideLocation(loc);
   if (q === "united states") return US_RE.test(loc);
   if (q === "united kingdom") return UK_RE.test(loc) || /uk&i/i.test(loc);
+  if (REGION_MATCHERS[q]) return REGION_MATCHERS[q].some((re) => re.test(loc));
   return loc.toLowerCase().includes(q);
 }

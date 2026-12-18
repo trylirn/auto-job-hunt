@@ -29,6 +29,16 @@ describe("hubLocationMatches", () => {
     expect(hubLocationMatches("United Kingdom", "Remote - UK")).toBe(true);
     expect(hubLocationMatches("United Kingdom", "Remote - Ukraine")).toBe(false);
   });
+  it("region hubs match eligibility aliases, country labels do not widen", () => {
+    expect(hubLocationMatches("Europe", "Remote - EMEA")).toBe(true);
+    expect(hubLocationMatches("Europe", "Remote (European Union)")).toBe(true);
+    expect(hubLocationMatches("Europe", "Remote - Germany")).toBe(false);
+    expect(hubLocationMatches("Latin America", "Remote - LATAM")).toBe(true);
+    expect(hubLocationMatches("Asia-Pacific", "Remote - APAC")).toBe(true);
+    expect(hubLocationMatches("MENA", "Remote - Middle East")).toBe(true);
+    expect(hubLocationMatches("East Africa", "Remote - EMEA")).toBe(true);
+    expect(hubLocationMatches("East Africa", "Remote - Kenya")).toBe(false);
+  });
   it("worldwide hub uses explicit worldwide only", () => {
     expect(hubLocationMatches("Global", "Worldwide")).toBe(true);
     expect(hubLocationMatches("Global", "Remote, Anywhere in North America")).toBe(false);
