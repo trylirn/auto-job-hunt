@@ -1,7 +1,8 @@
 # Eplicant marketing copy — member benefits (standing rule, Isaac 2026-12-17)
 
-Every marketing post from now on (LinkedIn/Buffer, Medium, Substack, and any
-new channel) must include the paid member benefits. Searching is free;
+Every marketing post from now on (Medium, Substack, and any new channel,
+except LinkedIn/Buffer job posts) must include the paid member benefits.
+Searching is free;
 membership locks these three features:
 
 1. **Every apply link unlocked** — direct application link on every listing.
@@ -17,8 +18,9 @@ Canonical line (keep in sync with `src/lib/memberBenefits.ts`):
 > unlimited AI resume checks against any job description — from a $6 7-day pass.
 
 ## LinkedIn (Buffer auto-posts)
-Template lives in `worker/src/buffer.js` (`buildBufferMessage`) and already
-includes the benefits line + pricing link in every job post. Keep it there.
+Template lives in `worker/src/buffer.js` (`buildBufferMessage`). Per Isaac
+2026-12-18, do NOT include the members-unlock benefits line or pricing link
+in LinkedIn job posts. Keep the newsletter subscribe and follow lines.
 
 ## Medium / Substack articles
 - Include one benefits paragraph near the end of every article, with
