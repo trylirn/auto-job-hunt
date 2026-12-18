@@ -41,7 +41,13 @@ export async function fetchSmartRecruitersBoard(board, deps) {
     offset += content.length;
     if (offset >= (data.totalFound ?? 0)) break;
   }
-  const remote = jobs.filter((j) => j.location?.remote === true && j.location?.hybrid !== true).slice(0, 50);
+  const byRef = new Map();
+  for (const j of jobs) {
+    const key = j.refNumber || j.id;
+    const prev = byRef.get(key);
+    if (!prev || j.language?.code === "en" || j.defaultJobAd) byRef.set(key, j);
+  }
+  const remote = [...byRef.values()].filter((j) => j.location?.remote === true && j.location?.hybrid !== true).slice(0, 50);
   const out = [];
   for (const j of remote) {
     let description = null;
@@ -112,7 +118,7 @@ export async function fetchRecruiteeBoard(board, deps) {
       posted_at: deps.isoOrNull(j.published_at || j.created_at),
       tags: j.department ? [String(j.department)] : null,
       is_remote: j.remote === true,
-      workplace_type: j.remote ? "remote" : null,
+      workplace_type: j.hybrid ? "hybrid" : j.on_site ? "on-site" : j.remote ? "remote" : null,
     });
   });
 }
@@ -155,8 +161,36 @@ export async function fetchPersonioBoard(board, deps) {
   return [];
 }
 
-// Teamtailor public RSS feed.
+// Teamtailor public JSON Feed (structured JobPosting data), RSS fallback.
 export async function fetchTeamtailorBoard(board, deps) {
+  const { data } = await getJson(deps, `https://${board.slug}.teamtailor.com/jobs.json`);
+  if (Array.isArray(data?.items)) {
+    return data.items.map((item) => {
+      const jp = item._jobposting || {};
+      const addr = jp.jobLocation?.[0]?.address || {};
+      const remote = jp.jobLocationType === "TELECOMMUTE";
+      const eligibility = jp.applicantLocationRequirements?.name;
+      const loc = remote
+        ? (eligibility ? `Remote (${eligibility})` : "Remote")
+        : [addr.addressLocality, addr.addressCountry].filter(Boolean).join(", ") || "See posting";
+      const salary = jp.baseSalary?.value?.value
+        ? `${jp.baseSalary.currency || ""} ${jp.baseSalary.value.value} ${jp.baseSalary.value.unitText || ""}`.trim()
+        : null;
+      return base(board, deps, {
+        title: item.title || "Untitled",
+        company: jp.hiringOrganization?.name || data.title || board.name,
+        location: loc,
+        job_type: deps.strOrNull(jp.employmentType),
+        description: item.content_html ? deps.htmlToText(item.content_html) : null,
+        url: item.url,
+        external_id: `${board.slug}-${jp.identifier?.value || item.id}`,
+        posted_at: deps.isoOrNull(item.date_published || jp.datePosted),
+        salary,
+        is_remote: remote,
+        workplace_type: remote ? "remote" : null,
+      });
+    }).filter((j) => j.url);
+  }
   const res = await deps.timedFetch(`https://${board.slug}.teamtailor.com/jobs.rss`);
   if (!res.ok) return [];
   const text = await res.text();
