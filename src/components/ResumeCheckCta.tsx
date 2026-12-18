@@ -140,7 +140,7 @@ export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescript
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                   <h4 className="flex items-center gap-1.5 text-sm font-bold text-green-800">
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Good areas
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> What looks good for you
                   </h4>
                   {!!result.strengths.length && (
                     <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-slate-700">
@@ -155,12 +155,12 @@ export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescript
                     </p>
                   )}
                   {!result.strengths.length && !result.matched_keywords.length && (
-                    <p className="mt-1.5 text-sm text-slate-500">No clear strengths matched yet.</p>
+                    <p className="mt-1.5 text-sm text-slate-500">You have no clear matched strengths yet.</p>
                   )}
                 </div>
                 <div>
                   <h4 className="flex items-center gap-1.5 text-sm font-bold text-orange-800">
-                    <TrendingUp className="h-4 w-4" aria-hidden="true" /> Improvement areas
+                    <TrendingUp className="h-4 w-4" aria-hidden="true" /> Where you can improve
                   </h4>
                   {!!(result.gaps.length || result.fixes.length) && (
                     <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-slate-700">

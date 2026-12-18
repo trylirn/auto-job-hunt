@@ -63,8 +63,8 @@ describe("Resume check CTA on job pages", () => {
     const file = new File([text], "cv.txt", { type: "text/plain" });
     Object.defineProperty(file, "text", { value: async () => text });
     fireEvent.change(input, { target: { files: [file] } });
-    expect(await screen.findByText("Good areas")).toBeInTheDocument();
-    expect(screen.getByText("Improvement areas")).toBeInTheDocument();
+    expect(await screen.findByText("What looks good for you")).toBeInTheDocument();
+    expect(screen.getByText("Where you can improve")).toBeInTheDocument();
     expect(screen.getByText("82")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("/api/resume-check", expect.objectContaining({ method: "POST" }));
     vi.unstubAllGlobals();

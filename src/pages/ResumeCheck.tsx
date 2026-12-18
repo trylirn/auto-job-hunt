@@ -222,14 +222,14 @@ export default function ResumeCheck() {
 
                   <div className="mt-6 grid gap-6 md:grid-cols-2">
                     <div>
-                      <h3 className="font-bold">Matched keywords</h3>
+                      <h3 className="font-bold">Keywords in your resume</h3>
                       <p className="mt-2 flex flex-wrap gap-1.5">
                         {result.matched_keywords.length
                           ? result.matched_keywords.map((k) => (
                             <span key={k} className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-800">{k}</span>))
                           : <span className="text-sm text-slate-500">None yet.</span>}
                       </p>
-                      <h3 className="mt-5 font-bold">Missing keywords</h3>
+                      <h3 className="mt-5 font-bold">Keywords missing from your resume</h3>
                       <p className="mt-2 flex flex-wrap gap-1.5">
                         {result.missing_keywords.length
                           ? result.missing_keywords.map((k) => (
@@ -239,14 +239,14 @@ export default function ResumeCheck() {
                     </div>
                     <div>
                       {!!result.strengths.length && <>
-                        <h3 className="font-bold">Strengths</h3>
+                        <h3 className="font-bold">Your strengths</h3>
                         <ul className="mt-2 space-y-1.5 text-sm text-slate-700">
                           {result.strengths.map((s) => (
                             <li key={s} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" aria-hidden="true" />{s}</li>))}
                         </ul>
                       </>}
                       {!!result.gaps.length && <>
-                        <h3 className="mt-5 font-bold">Gaps</h3>
+                        <h3 className="mt-5 font-bold">Where you can improve</h3>
                         <ul className="mt-2 space-y-1.5 text-sm text-slate-700">
                           {result.gaps.map((s) => (
                             <li key={s} className="flex gap-2"><XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />{s}</li>))}

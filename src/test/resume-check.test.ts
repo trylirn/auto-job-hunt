@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { validateInput, extractKeywords, heuristicCheck, aiCheck, normalizeResult } from "../../functions/_shared/resume-check.js";
+import { validateInput, extractKeywords, heuristicCheck, aiCheck, normalizeResult, buildPrompt } from "../../functions/_shared/resume-check.js";
 import { extractPdfText } from "@/lib/resumeFile";
 
 const JD = `Senior Product Manager. Own the product roadmap, run user research,
@@ -36,6 +36,15 @@ describe("heuristic fallback", () => {
   });
   it("extracts repeated JD keywords", () => {
     expect(extractKeywords(JD).join(" ")).toMatch(/roadmap|analytics/);
+  });
+  it("speaks to you directly, never third person", () => {
+    const r = heuristicCheck(RESUME, JD);
+    const text = [r.summary, ...r.strengths, ...r.gaps, ...r.fixes].join(" ");
+    expect(text).toMatch(/\byou\b|\byour\b/i);
+    expect(text).not.toMatch(/candidate|applicant/i);
+    const prompt = buildPrompt(RESUME, JD, "PM");
+    expect(prompt).toMatch(/second person/i);
+    expect(prompt).toMatch(/never say "the candidate"/i);
   });
   it("weak resume scores lower and lists gaps", () => {
     const weak = heuristicCheck("Cook. Made food. Cleaned kitchen. ".repeat(10), JD);

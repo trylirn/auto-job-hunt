@@ -84,16 +84,16 @@ export function heuristicCheck(resume, jd) {
   const score = clampScore(coverage * 65 + quantRatio * 20 + sectionScore * 15);
 
   const strengths = [], gaps = [], fixes = [];
-  if (matched.length) strengths.push(`Covers ${matched.length} of the job's key terms (${matched.slice(0, 6).join(", ")}).`);
-  if (quantified >= 3) strengths.push(`${quantified} bullets include numbers — quantified impact reads well to recruiters and ATS ranking.`);
-  if (sections.skills) strengths.push("Has a dedicated skills section, which ATS parsers index reliably.");
-  if (missing.length) gaps.push(`Missing key terms from the job description: ${missing.slice(0, 8).join(", ")}.`);
-  if (quantRatio < 0.3) gaps.push("Few bullets quantify results — add metrics (%, $, time saved, team size, volume).");
+  if (matched.length) strengths.push(`You cover ${matched.length} of the job's key terms (${matched.slice(0, 6).join(", ")}).`);
+  if (quantified >= 3) strengths.push(`You quantify your impact in ${quantified} bullets — your numbers read well to recruiters and ATS ranking.`);
+  if (sections.skills) strengths.push("You have a dedicated skills section, which ATS parsers index reliably.");
+  if (missing.length) gaps.push(`Your resume is missing key terms from the job description: ${missing.slice(0, 8).join(", ")}.`);
+  if (quantRatio < 0.3) gaps.push("You quantify few of your results — add metrics (%, $, time saved, team size, volume) to your bullets.");
   for (const [name, ok] of Object.entries(sections))
-    if (!ok) gaps.push(`No clear ${name} section detected.`);
+    if (!ok) gaps.push(`Your resume has no clear ${name} section.`);
   if (missing.length) fixes.push(`Weave the missing terms (${missing.slice(0, 5).join(", ")}) into your skills section and experience bullets — only where they are truthful.`);
   fixes.push("Mirror the job title and top requirements in your summary line.");
-  fixes.push("Start bullets with strong verbs (led, built, cut, grew) and end with a measurable result.");
+  fixes.push("Start your bullets with strong verbs (led, built, cut, grew) and end with a measurable result.");
   if (!sections.contact) fixes.push("Add a plain-text email address near the top so parsers can extract it.");
 
   const weak = bullets.filter((l) => !/\d/.test(l)).slice(0, 3);
@@ -106,7 +106,7 @@ export function heuristicCheck(resume, jd) {
   return normalizeResult({
     score,
     verdict: score >= 75 ? "Strong match" : score >= 55 ? "Decent match — targeted edits will help" : score >= 35 ? "Partial match — significant gaps" : "Weak match for this role",
-    summary: `Keyword coverage ${matched.length}/${keywords.length}. ${missing.length ? `Biggest wins: add ${missing.slice(0, 4).join(", ")} where truthful and quantify more bullets.` : "Coverage is strong; polish bullets with metrics."}`,
+    summary: `Your resume covers ${matched.length} of ${keywords.length} key terms. ${missing.length ? `Your biggest wins: add ${missing.slice(0, 4).join(", ")} where truthful for you and quantify more of your bullets.` : "Your coverage is strong; polish your bullets with metrics."}`,
     matched_keywords: matched, missing_keywords: missing,
     strengths, gaps, fixes, bullet_rewrites,
   }, "heuristic");
@@ -114,8 +114,9 @@ export function heuristicCheck(resume, jd) {
 
 export function buildPrompt(resume, jd, jobTitle) {
   return [
-    "You are an expert resume coach and ATS specialist. Compare the resume against the job description.",
-    "Be specific and honest. Never invent experience the candidate does not have; suggest adding a keyword only where it could truthfully apply, and flag it as such.",
+    "You are an expert resume coach and ATS specialist. Compare the user's resume against the job description.",
+    "Write every feedback field (verdict, summary, strengths, gaps, fixes and bullet rewrite reasons) in direct second person, speaking to the user as \"you\" and \"your\". Never use third person for the user: never say \"the candidate\", \"the applicant\", \"they\", \"them\" or \"their\" about the user. Example: \"Your background is in data and operations, so you are a weak fit for this engineering leadership role\" — not \"The candidate's resume shows...\".",
+    "Be specific and honest. Never invent experience you do not have; suggest adding a keyword only where it could truthfully apply to you, and flag it as such.",
     "Return ONLY valid JSON with this shape:",
     '{"score":0-100,"verdict":"short label","summary":"2-3 sentences","matched_keywords":[],"missing_keywords":[],"strengths":[],"gaps":[],"fixes":[],"bullet_rewrites":[{"before":"original bullet","after":"rewritten bullet with metric placeholder if needed","why":"one line"}]}',
     "Score = overall fit for THIS job (keyword/skills coverage, seniority, evidence of impact).",
