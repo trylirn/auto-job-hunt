@@ -91,7 +91,9 @@ const Privacy = () => (
         <li><strong>Clerk</strong> — account sign-in (Google or email) and account security.</li>
         <li><strong>Gumroad</strong> — membership checkout, billing, receipts and subscription management.</li>
         <li><strong>DeepSeek</strong> — AI processing of resume text and job descriptions for resume checks you request; content is sent for that check and is not stored on Eplicant.</li>
-        <li><strong>Email delivery providers</strong> — to send the newsletter.</li>
+        <li><strong>Plunk (self-hosted by us) and Amazon SES</strong> — to manage newsletter
+        subscriptions and send the newsletter. Every newsletter email includes a one-click
+        unsubscribe link; unsubscribing stops marketing email.</li>
         <li><strong>Analytics providers</strong> (such as Google Analytics and PostHog, where enabled) — to understand site traffic in aggregate.</li>
       </ul>
       <p>

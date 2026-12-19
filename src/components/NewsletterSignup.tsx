@@ -3,8 +3,10 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 
-const SUBSCRIBE_ENDPOINT =
-  "https://script.google.com/macros/s/AKfycbxX2sGsTeq3Dxliq0duBvWq2gluYuEjEdotLID_u-obgzSAuXI_ByQX8zisMCCrNL6a/exec";
+// Server-side endpoint: upserts the contact into self-hosted Plunk
+// (secret key never reaches the browser) and queues in D1 if Plunk is
+// not configured yet, so no signup is lost during the migration.
+const SUBSCRIBE_ENDPOINT = "/api/newsletter/subscribe";
 
 type Status = "idle" | "loading" | "success" | "error";
 
@@ -12,6 +14,7 @@ type Status = "idle" | "loading" | "success" | "error";
 export function NewsletterSignup({ variant = "panel", id = "newsletter" }:
   { variant?: "panel" | "inline" | "bare"; id?: string }) {
   const [email, setEmail] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot, humans never fill this
   const [status, setStatus] = useState<Status>("idle");
   const inputId = `${id}-email`;
 
@@ -22,8 +25,13 @@ export function NewsletterSignup({ variant = "panel", id = "newsletter" }:
     try {
       const res = await fetch(SUBSCRIBE_ENDPOINT, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ email }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          website,
+          source: id,
+          page: window.location.pathname,
+        }),
       });
       if (!res.ok) throw new Error("Request failed");
       setStatus("success");
@@ -48,6 +56,8 @@ export function NewsletterSignup({ variant = "panel", id = "newsletter" }:
     <>
       <form onSubmit={handleSubmit} className="flex w-full min-w-0 flex-col gap-2 sm:flex-row">
         <label htmlFor={inputId} className="sr-only">Email address</label>
+        <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)}
+          tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
         <Input id={inputId} type="email" inputMode="email" required autoComplete="email"
           placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
           aria-invalid={status === "error"}

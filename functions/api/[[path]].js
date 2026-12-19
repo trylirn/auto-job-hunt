@@ -9,6 +9,7 @@ import { validateInput, aiCheck, heuristicCheck } from '../_shared/resume-check.
 import { cleanTargets, findpeopleEmails, MAX_DAILY_EMAIL_CALLS } from '../_shared/enrich-emails.js';
 import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
+import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
 const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills),apply_variants:parse(r.apply_variants)});
@@ -157,7 +158,70 @@ async function handler({request,env,params}){
  if(p==='salary'){const {results}=await env.DB.prepare("SELECT title,salary,created_at FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND salary IS NOT NULL AND salary<>'' AND (source IS NULL OR source<>'himalayas') ORDER BY created_at DESC LIMIT 1000").all();const ds=results.map(r=>r.created_at).sort();return J({rows:results.map(({title,salary})=>({title,salary})),oldest:ds[0]||null,newest:ds.at(-1)||null})}
  if(p==='posts'){const {results}=await env.DB.prepare("SELECT id,slug,title,excerpt,content_markdown,content_html,seo_title,meta_description,cover_image_url,author,category,tags,citations,published_at FROM posts ORDER BY published_at DESC LIMIT 100").all();return J(results.map(post))}
  if(p.startsWith('posts/')){const slug=decodeURIComponent(p.slice(6));const r=await env.DB.prepare("SELECT * FROM posts WHERE slug=?").bind(slug).first();return J(r?post(r):staticPost(slug))}
- if(p==='newsletter')return J(await env.DB.prepare("SELECT * FROM newsletters WHERE expires_at IS NULL OR expires_at>=CURRENT_TIMESTAMP ORDER BY created_at DESC LIMIT 1").first());
+ if(p==='newsletter'&&m==='GET')return J(await env.DB.prepare("SELECT * FROM newsletters WHERE expires_at IS NULL OR expires_at>=CURRENT_TIMESTAMP ORDER BY created_at DESC LIMIT 1").first());
+ // Newsletter subscribe -> self-hosted Plunk (secret key server-side only).
+ // D1 keeps the consent record and queues the signup if Plunk is not
+ // configured yet or briefly unreachable, so no subscriber is lost during
+ // the migration. Owner syncs the queue via admin/newsletter/sync-pending.
+ const ensureNewsletterSchema=()=>env.DB.prepare(`CREATE TABLE IF NOT EXISTS newsletter_subscribers(
+  email TEXT PRIMARY KEY,status TEXT NOT NULL DEFAULT 'subscribed',source TEXT,signup_page TEXT,
+  consent_at TEXT,plunk_contact_id TEXT,plunk_sync_status TEXT NOT NULL DEFAULT 'pending',
+  plunk_synced_at TEXT,unsubscribed_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+ if(p==='newsletter/subscribe'&&m==='POST'){
+  const origin=request.headers.get('Origin');
+  if(origin&&new URL(origin).host!==url.host)return J({error:'Bad origin'},403,{'Cache-Control':'no-store'});
+  const d=await request.json().catch(()=>({}));
+  if(d.website||d.company_url)return J({ok:true,subscribed:true},200,{'Cache-Control':'no-store'}); // honeypot
+  const email=normalizeEmail(d.email);
+  if(!email)return J({error:'Enter a valid email address'},400,{'Cache-Control':'no-store'});
+  const source=String(d.source||'newsletter-form').slice(0,80),page=String(d.page||'/newsletter').slice(0,200);
+  const consentAt=new Date().toISOString();
+  await ensureNewsletterSchema();
+  await env.DB.prepare(`INSERT INTO newsletter_subscribers(email,status,source,signup_page,consent_at,plunk_sync_status,unsubscribed_at,updated_at)
+   VALUES(?,'subscribed',?,?,?,'pending',NULL,CURRENT_TIMESTAMP)
+   ON CONFLICT(email) DO UPDATE SET status='subscribed',source=excluded.source,signup_page=excluded.signup_page,
+   consent_at=excluded.consent_at,plunk_sync_status='pending',unsubscribed_at=NULL,updated_at=CURRENT_TIMESTAMP`)
+   .bind(email,source,page,consentAt).run();
+  let synced=false;
+  try{const out=await subscribeToPlunk(env,{email,source,page,consentAt});synced=out.synced;
+   if(synced)await env.DB.prepare("UPDATE newsletter_subscribers SET plunk_sync_status='synced',plunk_contact_id=COALESCE(?,plunk_contact_id),plunk_synced_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE email=?")
+    .bind(out.contactId,email).run();
+  }catch{await env.DB.prepare("UPDATE newsletter_subscribers SET plunk_sync_status='failed',updated_at=CURRENT_TIMESTAMP WHERE email=?").bind(email).run()}
+  return J({ok:true,subscribed:true,provider:'plunk',synced,queued:!synced},201,{'Cache-Control':'no-store'})}
+ // Plunk workflow webhook (contact.unsubscribed / contact.subscribed) keeps
+ // the D1 consent record in step. Configure a workflow Webhook step with
+ // header X-Plunk-Webhook-Secret and body {"email":"{{email}}","event":"contact.unsubscribed"}.
+ if(p==='newsletter/plunk-webhook'&&m==='POST'){
+  if(!env.PLUNK_WEBHOOK_SECRET||request.headers.get('x-plunk-webhook-secret')!==env.PLUNK_WEBHOOK_SECRET)
+   return J({error:'Bad secret'},401,{'Cache-Control':'no-store'});
+  const d=await request.json().catch(()=>({}));
+  const email=normalizeEmail(d.email||d.contact?.email);
+  const event=String(d.event||d.type||'');
+  if(!email||!['contact.unsubscribed','contact.subscribed'].includes(event))
+   return J({ok:true,ignored:true},200,{'Cache-Control':'no-store'});
+  await ensureNewsletterSchema();
+  const unsub=event==='contact.unsubscribed';
+  await env.DB.prepare(`INSERT INTO newsletter_subscribers(email,status,source,plunk_sync_status,unsubscribed_at,updated_at)
+   VALUES(?,?,'plunk-webhook','synced',?,CURRENT_TIMESTAMP)
+   ON CONFLICT(email) DO UPDATE SET status=excluded.status,unsubscribed_at=excluded.unsubscribed_at,updated_at=CURRENT_TIMESTAMP`)
+   .bind(email,unsub?'unsubscribed':'subscribed',unsub?new Date().toISOString():null).run();
+  return J({ok:true},200,{'Cache-Control':'no-store'})}
+ if(p==='admin/newsletter/status'&&m==='GET'){const mem=await membership(request,env);
+  if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
+  await ensureNewsletterSchema();
+  const counts=await env.DB.prepare("SELECT status,plunk_sync_status,COUNT(*) n FROM newsletter_subscribers GROUP BY status,plunk_sync_status").all();
+  return J({plunk_configured:plunkConfig(env).configured,segment_configured:!!plunkConfig(env).segmentId,counts:counts.results},200,{'Cache-Control':'no-store'})}
+ if(p==='admin/newsletter/sync-pending'&&m==='POST'){const mem=await membership(request,env);
+  if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
+  if(!plunkConfig(env).configured)return J({error:'PLUNK_API_URL / PLUNK_SECRET_KEY not set'},503,{'Cache-Control':'no-store'});
+  await ensureNewsletterSchema();
+  const {results}=await env.DB.prepare("SELECT email,source,signup_page,consent_at FROM newsletter_subscribers WHERE status='subscribed' AND plunk_sync_status<>'synced' ORDER BY created_at ASC LIMIT 100").all();
+  let synced=0,failed=0;
+  for(const r of results){try{const out=await subscribeToPlunk(env,{email:r.email,source:r.source,page:r.signup_page,consentAt:r.consent_at});
+    await env.DB.prepare("UPDATE newsletter_subscribers SET plunk_sync_status='synced',plunk_contact_id=COALESCE(?,plunk_contact_id),plunk_synced_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE email=?").bind(out.contactId,r.email).run();synced++}
+   catch{failed++}}
+  return J({ok:true,attempted:results.length,synced,failed},200,{'Cache-Control':'no-store'})}
  if(p==='auth/register'&&m==='POST'){const d=await request.json();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email||'')||(d.password||'').length<8)return J({error:'Valid email and 8+ character password required'},400);
   const salt=crypto.getRandomValues(new Uint8Array(16)),id=crypto.randomUUID();
   try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,display_name) VALUES(?,?,?,?)").bind(id,d.email.toLowerCase(),b64(salt)+':'+await hash(d.password,salt),d.display_name||null).run()}catch{return J({error:'Email already registered'},409)}
