@@ -69,6 +69,17 @@ const LIVE_SQL =
   "archived_at IS NULL AND (source IS NULL OR source <> 'himalayas') " +
   "AND (listing_type IS NULL OR listing_type <> 'opportunity')";
 const NOT_EXPIRED_SQL = "(apply_before_date IS NULL OR apply_before_date >= date('now'))";
+// Primary copy only (oldest live copy of same company+title): duplicate copies
+// canonicalise to it, so hubs/similar lists must link the primary, not copies.
+const PRIMARY_JOB_SQL = `NOT EXISTS (
+  SELECT 1 FROM jobs older
+  WHERE older.company = jobs.company AND older.title = jobs.title
+    AND (older.archived_at IS NULL AND (older.source IS NULL OR older.source <> 'himalayas')
+         AND (older.listing_type IS NULL OR older.listing_type <> 'opportunity'))
+    AND (older.apply_before_date IS NULL OR older.apply_before_date >= date('now'))
+    AND (older.created_at < jobs.created_at
+         OR (older.created_at = jobs.created_at AND older.id < jobs.id))
+)`;
 
 const JOB_COLS =
   "id,slug,title,company,company_logo,location,is_remote,job_type,employment_type," +
@@ -114,7 +125,7 @@ const likePattern = (v) => `%${String(v).replace(/[%_\\]/g, "\\$&")}%`;
 async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, withRows = true, withCount = true } = {}) {
   try {
   // Unexpired too: an expired job's page is 410, so hubs must not list/count it.
-  const where = [LIVE_SQL, NOT_EXPIRED_SQL];
+  const where = [LIVE_SQL, NOT_EXPIRED_SQL, PRIMARY_JOB_SQL];
   const args = [];
   if (location) {
     const special = locationQuerySql(location);
@@ -195,7 +206,7 @@ async function getPrimaryJob(env, job) {
 async function getSimilarJobs(env, job) {
   try {
   const cat = categoryForTitle(job.title);
-  const where = [LIVE_SQL, NOT_EXPIRED_SQL, "id <> ?"];
+  const where = [LIVE_SQL, NOT_EXPIRED_SQL, PRIMARY_JOB_SQL, "id <> ?"];
   const args = [job.id];
   if (cat) {
     where.push(`(${cat.titleTerms.map(() => "title LIKE ? ESCAPE '\\'").join(" OR ")})`);
@@ -250,7 +261,7 @@ async function listPosts(env, limit = 50) {
 /** Companies with live jobs, most openings first. Slug derived in JS. */
 async function listCompanies(env, { limit = 100, offset = 0, titleAny, location } = {}) {
   try {
-  const where = [LIVE_SQL, NOT_EXPIRED_SQL];
+  const where = [LIVE_SQL, NOT_EXPIRED_SQL, PRIMARY_JOB_SQL];
   const args = [];
   if (titleAny?.length) {
     where.push(`(${titleAny.map(() => "title LIKE ? ESCAPE '\\'").join(" OR ")})`);
@@ -378,7 +389,7 @@ async function getCompanyBySlug(env, slug) {
 
 async function listCompanyJobs(env, company, page) {
   try {
-  const where = `${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND company = ?`;
+  const where = `${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL} AND company = ?`;
   const countStmt = db(env).prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${where}`).bind(company);
   const rowsStmt = db(env)
     .prepare(
@@ -496,6 +507,12 @@ function crumbs(items) {
 
 function jobList(rows) {
   if (!rows?.length) return "<p>No live roles right now — new remote jobs are added every day.</p>";
+  const seen = new Set();
+  rows = rows.filter((j) => {
+    const k = `${String(j.company || "").toLowerCase()}|${String(j.title || "").toLowerCase()}`;
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
   return `<ul>${rows
     .map((j) => {
       const loc = jobLocationLabel(j.location);
@@ -1178,6 +1195,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
     }
     const live = job;
     const primary = await getPrimaryJob(env, live);
+    const isPrimary = !primary || String(primary.id) === String(live.id);
     const canonicalPath = jobPath(primary ?? live);
     const descriptionHtml = sanitizeHtml(live.clean_description || live.description, { stripLinks: true }); // apply links members-only
     const meta = {
@@ -1185,14 +1203,14 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
       description: jobMetaDescription(live),
       canonical: absoluteUrl(canonicalPath),
       image: live.company_logo || SITE_LOGO,
-      noindex: !jobIsIndexable(live),
+      noindex: !isPrimary || !jobIsIndexable(live),
     };
     return {
       kind: "page",
       status: 200,
       meta,
       jsonLd: [
-        jobPostingJsonLd(live, { descriptionHtml, canonicalPath }),
+        ...(isPrimary ? [jobPostingJsonLd(live, { descriptionHtml, canonicalPath })] : []),
         breadcrumbJsonLd([
           { name: "Home", path: "/" },
           ...(categoryForTitle(live.title)
