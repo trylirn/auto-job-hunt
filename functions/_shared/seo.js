@@ -424,7 +424,19 @@ function shortLocation(loc) {
   return cutWords(loc, 24);
 }
 
-/** <title> for a job page, at most MAX_TITLE_CHARS, always keeping the location. */
+/**
+ * <title> for a job page. The full job title is never cut to make room for
+ * decorations: the differentiator usually sits at the end of the title
+ * ("Enterprise Account Executive - Healthcare Providers (Central)"), and
+ * truncating it gave distinct indexable jobs identical titles. Instead the
+ * decorations are shed in order — brand, then "Remote", then the location
+ * parenthesis — and only if the full title + company still exceeds
+ * MAX_TITLE_CHARS is the tag allowed to run long (to MAX_JOB_TITLE_CHARS):
+ * a long unique title beats a short duplicate one. Absurdly long ATS
+ * titles beyond that are cut at a word boundary as before.
+ * Keep in sync with src/lib/seo.ts.
+ */
+export const MAX_JOB_TITLE_CHARS = 100;
 export function jobTitleTag(job) {
   const t = String(job.title).replace(/\s+/g, " ").trim();
   const c = String(job.company).replace(/\s+/g, " ").trim();
@@ -432,11 +444,13 @@ export function jobTitleTag(job) {
   const candidates = [
     `${t} at ${c} (Remote${loc ? `, ${loc}` : ""}) — ${SITE_NAME}`,
     `${t} at ${c} (Remote${loc ? `, ${loc}` : ""})`,
-    `${t} at ${c} (Remote${loc ? `, ${loc}` : ""})`,
+    `${t} at ${c} (${loc || "Remote"})`,
+    `${t} at ${c}`,
   ];
   for (const candidate of candidates) {
     if (candidate.length <= MAX_TITLE_CHARS) return candidate;
   }
+  if (candidates[3].length <= MAX_JOB_TITLE_CHARS) return candidates[3];
   const tail = ` at ${c} (Remote${loc ? `, ${loc}` : ""})`;
   const room = MAX_TITLE_CHARS - tail.length;
   if (room >= 20) return `${cutWords(t, room)}${tail}`;

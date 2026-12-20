@@ -28,16 +28,67 @@ describe("CTR titles/meta", () => {
   });
 });
 
-describe("job titles have no ellipsis", () => {
-  it("truncates at a word boundary and keeps Remote + location", () => {
+describe("job titles keep the full job title (no duplicate titles)", () => {
+  it("sheds decorations instead of cutting the differentiator", () => {
+    // Regression: these distinct indexable jobs all used to get the title
+    // "Enterprise Account Executive at Qualtrics (Remote, United States)".
+    const variants = [
+      "Enterprise Account Executive - K-12",
+      "Enterprise Account Executive - SLG",
+      "Enterprise Account Executive - Healthcare Providers (West)",
+      "Enterprise Account Executive - Healthcare Providers (East)",
+      "Enterprise Account Executive - Healthcare Providers (Central)",
+      "Enterprise Account Executive - Financial Services, New York/Northeast",
+    ];
+    const titles = variants.map((title) =>
+      jobTitleTag({ id: "1", title, company: "Qualtrics", location: "United States (Remote)" }));
+    expect(new Set(titles).size).toBe(variants.length);
+    titles.forEach((t, i) => {
+      expect(t).toContain(variants[i]);
+      expect(t).toContain("Qualtrics");
+      expect(t).not.toContain("…");
+    });
+  });
+  it("short titles keep brand, Remote and location within 68 chars", () => {
+    const t = jobTitleTag({
+      id: "1", title: "Staff Product Designer", company: "Kraken",
+      location: "Remote - United Kingdom",
+    });
+    expect(t).toBe("Staff Product Designer at Kraken (Remote, United Kingdom) — Eplicant");
+    expect(t.length).toBeLessThanOrEqual(68);
+  });
+  it("long titles run past 68 rather than lose their ending, capped at 100", () => {
     const t = jobTitleTag({
       id: "1",
       title: "Senior Principal Software Engineer, Distributed Systems and Platform Infrastructure",
       company: "Acme Corp", location: "Remote - United States",
     });
+    expect(t).toBe(
+      "Senior Principal Software Engineer, Distributed Systems and Platform Infrastructure at Acme Corp");
+    expect(t).not.toContain("…");
+    expect(t.length).toBeLessThanOrEqual(100);
+  });
+  it("absurdly long ATS titles are still cut at a word boundary", () => {
+    const t = jobTitleTag({
+      id: "1",
+      title: "Principal Staff Senior Lead Software Engineering Manager ".repeat(4).trim(),
+      company: "Acme Corp", location: "Remote - United States",
+    });
     expect(t).not.toContain("…");
     expect(t.length).toBeLessThanOrEqual(68);
     expect(t).toContain("(Remote, United States)");
+  });
+  it("edge (functions/_shared/seo.js) and React titles agree", async () => {
+    const edge = await import("../../functions/_shared/seo.js");
+    const cases = [
+      { title: "Dev", company: "Acme", location: "Remote - United States" },
+      { title: "Enterprise Account Executive - Healthcare Providers (Central)", company: "Qualtrics", location: "United States (Remote)" },
+      { title: "Senior Principal Software Engineer, Distributed Systems and Platform Infrastructure", company: "Acme Corp", location: "Remote" },
+      { title: "Principal Staff Senior Lead Software Engineering Manager ".repeat(4).trim(), company: "Acme Corp", location: "Germany (Remote)" },
+    ];
+    for (const c of cases) {
+      expect(edge.jobTitleTag(c)).toBe(jobTitleTag({ id: "1", ...c }));
+    }
   });
 });
 

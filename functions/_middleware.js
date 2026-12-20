@@ -7,6 +7,25 @@
 // canonical, robots, Open Graph/Twitter and JSON-LD into index.html, sends
 // the right status (200 / 301 legacy+trailing-slash+www / 404 unknown /
 // 410 gone job), and for search bots fills <div id="root"> with real content.
+// NOTE (2026-12-20 indexing review): the prerendered body is bot-only
+// (handleRequest's `bot && r.body` gate, resolve()'s `bot` flag gating row
+// fetches, and the bot/web cache variants in onRequest). Humans get the SPA
+// shell, which React renders into the same content, so this is dynamic
+// rendering rather than cloaking — but any crawler outside BOT_UA_RE gets
+// an empty shell, and equivalence depends on React actually rendering.
+// Serving the body to every UA is the recommended end state and is
+// mechanically small (pass prerender=true to resolve() for all UAs, drop
+// the `bot &&` gate, unify the cache variant and bump the cache-key
+// version, drop `vary: User-Agent`; createRoot() in src/main.tsx replaces
+// the prerendered children cleanly, no hydration). It was NOT done in that
+// review because it needs live visual QA first: every human pageview would
+// flash the plain SSR layout before the styled SPA replaces it (CLS/FOUC,
+// incl. a generic body on /login and /profile and an unfiltered body on
+// ?filter= URLs), and uncached human views would run the body queries
+// (comboCounts full title+location scan, similar-jobs LIKE scan) against
+// the D1 read quota that was exhausted on 2026-12-15. Do it as its own
+// deploy: style pageShell closer to the SPA or accept the flash, skip the
+// body on app-only/filtered URLs, watch D1 rows-read after launch.
 // /api/* and static assets pass through (except robots/llms/sitemaps, which
 // are generated here). Any unexpected error fails open to context.next() —
 // except sitemaps, which return 503 so crawlers retry instead of caching junk.
