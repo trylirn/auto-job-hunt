@@ -134,14 +134,18 @@ async function handler({request,env,params}){
   // count stay findable as the board registry scales to thousands.
   const cw=[...w],ca=[...a];
   if(search&&!p.startsWith('companies/')){cw.push('LOWER(company) LIKE ?');ca.push('%'+search+'%')}
-  const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${cw.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT ${p.startsWith('companies/')?5000:1000}`).bind(...ca).all();
+  // Default stays 1000 for the site; ?limit=&offset= (max 5000) lets the
+  // daily enrichment rotation reach every company, not just the top 1000.
+  const pageLimit=p.startsWith('companies/')?5000:Math.min(5000,Math.max(1,parseInt(q.get('limit'),10)||1000));
+  const pageOffset=p.startsWith('companies/')?0:Math.max(0,parseInt(q.get('offset'),10)||0);
+  const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${cw.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT ${pageLimit} OFFSET ${pageOffset}`).bind(...ca).all();
   const mem=await membership(request,env);let out=results.map(r=>{const e=profiles[slugify(r.company)]||{};return{...r,slug:slugify(r.company),
    website_url:e.website_url||null,linkedin_url:e.linkedin_url||null,careers_url:e.careers_url||null,
    office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:gateFounders(e.founders,mem.member),hiring_managers:gateContacts(e.hiring_managers,mem.member),member:mem.member}});
   if(p.startsWith('companies/')){const slug=decodeURIComponent(p.slice(10));const co=out.find(c=>c.slug===slug);
    return co?J({company:co}):J({error:'Company not found'},404)}
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
-  return J({companies:out})}
+  return J({companies:out,limit:pageLimit,offset:pageOffset})}
  if(p==='categories'){const{results}=await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source<>'himalayas') GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all();return J({categories:results})}
  if(p==='stats'){const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,COUNT(DISTINCT company) companies,MAX(updated_at) last_checked FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source<>'himalayas')").first();return J({jobs:r.jobs,worldwide:r.worldwide||0,companies:r.companies,lastChecked:r.last_checked})}
  if(p==='category-counts'&&m==='POST'){const d=await request.json().catch(()=>({}));const cats=(Array.isArray(d.categories)?d.categories:[]).slice(0,20).filter(c=>c.slug&&(c.terms||[]).length);

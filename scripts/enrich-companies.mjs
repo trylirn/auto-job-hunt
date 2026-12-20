@@ -20,7 +20,15 @@ const get = async (u, t = 8000) => { try { const r = await fetch(u, { headers: U
 const jget = async u => { const r = await get(u); try { return r ? JSON.parse(r.text) : null; } catch { return null; } };
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } };
 
-const companies = (await jget('https://eplicant.com/api/companies'))?.companies ?? [];
+// Fetch every company page (API defaults to top 1000; board has more).
+const companies = [];
+const seenSlugs = new Set();
+for (let pageOffset = 0; ; pageOffset += 1000) {
+  const page = (await jget(`https://eplicant.com/api/companies?limit=1000&offset=${pageOffset}`))?.companies ?? [];
+  const fresh = page.filter(c => !seenSlugs.has(c.slug) && seenSlugs.add(c.slug));
+  companies.push(...fresh);
+  if (page.length < 1000 || !fresh.length) break;
+}
 if (!companies.length) { console.error('No companies from API'); process.exit(1); }
 const seedPath = new URL('../functions/_shared/company-enrichment.json', import.meta.url);
 const seed = JSON.parse(readFileSync(seedPath));
