@@ -24,9 +24,9 @@ const PLANS = [
   { key: "quarter", label: "3 months", price: "$40", per: "/ 3 months", blurb: "Best value if your search may take a while.", cta: "Choose 3 months" },
 ];
 
-export const LockCta = ({ what = "apply link" }: { what?: string }) => (
+export const LockCta = ({ what = "apply link", className = "" }: { what?: string; className?: string }) => (
   <Link to="/pricing"
-    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#FF6B35] px-5 py-2.5 text-sm font-bold text-black transition hover:bg-[#ff8557]">
+    className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#FF6B35] px-5 py-2.5 text-sm font-bold text-black transition hover:bg-[#ff8557] ${className}`}>
     <Lock className="h-4 w-4" aria-hidden="true" /> Unlock the {what}
   </Link>
 );

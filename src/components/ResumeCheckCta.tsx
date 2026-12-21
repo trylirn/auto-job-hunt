@@ -66,34 +66,35 @@ export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescript
 
   return (
     <section aria-label="Check my resume against this job"
-      className="rounded-[10px] border border-orange-200 bg-orange-50/60 p-4 sm:p-5">
-      <div className="lg:flex lg:items-center lg:gap-6">
+      className="rounded-[10px] border border-orange-200 bg-orange-50/60 p-4 sm:px-5 sm:py-4">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span className="rounded-2xl bg-white p-2.5 text-[#F17821] shadow-sm">
-            <FileSearch className="h-6 w-6" aria-hidden="true" />
+          <span className="shrink-0 rounded-xl bg-white p-2 text-[#F17821] shadow-sm">
+            <FileSearch className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="font-bold text-ink">Check my resume against this job</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h2 className="text-[15px] font-bold text-ink">Check my resume against this job</h2>
+            <p className="mt-0.5 max-w-xl text-sm text-muted-foreground">
               Unlimited AI resume checks for members, right here: match score,
               what looks good and what to improve.
             </p>
+            {locked && (
+              <p aria-hidden="true" className="mt-2 select-none text-xs text-slate-500 blur-[3px]">
+                Match score: 82/100 · Good: stakeholder management, CRM… ·
+                Improve: quantify your onboarding results…
+              </p>
+            )}
           </div>
         </div>
-        <div className="lg:w-80 lg:shrink-0">
+        <div className="min-w-0 md:w-72 md:shrink-0">
           {locked ? (
             <>
-              <div aria-hidden="true" className="mt-4 select-none rounded-lg bg-white p-3 blur-[3px] lg:mt-0">
-                <p className="text-sm font-bold">Match score: 82/100</p>
-                <p className="mt-1 text-xs">Good: stakeholder management, CRM…</p>
-                <p className="mt-1 text-xs">Improve: quantify your onboarding results…</p>
-              </div>
               <Link to="/pricing"
-                className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#F17821] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-orange-600">
-                <Lock className="h-4 w-4" aria-hidden="true" />
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#F17821] px-5 py-2.5 text-center text-sm font-bold text-white transition hover:bg-orange-600">
+                <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Unlock unlimited resume checks — from $6
               </Link>
-              <p className="mt-2 text-center text-xs text-muted-foreground">
+              <p className="mt-2 text-left text-xs leading-relaxed text-muted-foreground">
                 Also unlocks every apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches).
               </p>
             </>
@@ -103,12 +104,12 @@ export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescript
                 className="sr-only" aria-label="Upload CV PDF or text file"
                 onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
               <button type="button" onClick={() => fileRef.current?.click()} disabled={busy}
-                className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#F17821] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-orange-600 disabled:opacity-70 lg:mt-0">
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#F17821] px-5 py-2.5 text-center text-sm font-bold text-white transition hover:bg-orange-600 disabled:opacity-70">
                 {busy
                   ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Checking your CV…</>
                   : "Check my resume against this job"}
               </button>
-              <p className="mt-2 text-center text-xs text-muted-foreground">
+              <p className="mt-2 text-left text-xs text-muted-foreground">
                 {fileName ? fileName : "Upload a PDF or .txt CV — runs here, not stored."}
               </p>
             </>

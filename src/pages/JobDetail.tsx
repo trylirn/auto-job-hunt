@@ -62,7 +62,7 @@ export const JobIdRedirect = () => {
 function ApplyButton({ applyUrl, isEmailApply, onApply, className, locked }: {
   applyUrl: string | null; isEmailApply: boolean; onApply: () => void; className?: string; locked?: boolean;
 }) {
-  if (locked) return <LockCta what="apply link" />;
+  if (locked) return <LockCta what="apply link" className="w-full" />;
   if (!applyUrl) {
     return (
       <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-center text-[13px] text-muted-foreground">
@@ -238,11 +238,11 @@ const JobDetail = () => {
 
         {/* Header card */}
         <header ref={headerRef} className="mt-4 rounded-xl border border-border bg-card p-5 sm:p-6">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-5 sm:gap-x-5 lg:grid-cols-[auto_minmax(0,1fr)_280px]">
             <CompanyLogo company={job.company} logo={job.company_logo}
-              className="h-14 w-14 shrink-0 rounded-[10px] border border-border bg-white object-contain p-1.5" size={56} />
-            <div className="min-w-0 flex-1">
-              <h1 className="break-words text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold leading-[1.12] text-ink">
+              className="h-11 w-11 shrink-0 rounded-[10px] border border-border bg-white object-contain p-1.5 sm:h-14 sm:w-14" size={56} />
+            <div className="min-w-0">
+              <h1 className="text-balance break-words text-[clamp(1.5rem,2.6vw,2.125rem)] font-bold leading-[1.15] text-ink">
                 {job.title}
               </h1>
               <p className="mt-2 text-[1.0625rem] text-ink-2">
@@ -269,27 +269,27 @@ const JobDetail = () => {
                 </span>
               </div>
             </div>
-            <div className="shrink-0">
+            <div className="col-span-2 min-w-0 lg:col-span-1">
               {closed ? (
                 <div className="rounded-lg bg-muted px-4 py-3 text-sm text-ink-2">
                   This role is no longer listed by the employer.
                 </div>
               ) : (
                 <>
-                  <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="w-full sm:w-auto" />
-                  <p className="mt-2 text-center text-xs text-muted-foreground sm:text-right">
+                  <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="w-full" />
+                  <p className="mt-2 text-left text-xs leading-relaxed text-muted-foreground">
                     {job.members_only ? "Members get the apply link + founder & HR contacts where available (coming soon for more companies, rolling out in batches)" : isEmailApply && applyEmail
                       ? <>Send your application to <a href={applyUrl!} className="font-medium text-primary underline underline-offset-2">{applyEmail}</a></>
                       : "Apply on the employer's site"}
                   </p>
 
                   {deadline && (
-                    <p className={`mt-1 text-center text-xs sm:text-right ${deadline.urgent ? "font-semibold text-orange-700" : "text-muted-foreground"}`}>
+                    <p className={`mt-1 text-left text-xs ${deadline.urgent ? "font-semibold text-orange-700" : "text-muted-foreground"}`}>
                       {deadline.label}
                     </p>
                   )}
                   {variantLocations.length > 1 && (
-                    <div className="mt-3 text-left text-xs text-muted-foreground sm:text-right">
+                    <div className="mt-3 text-left text-xs text-muted-foreground">
                       <p>Hiring in: {variantLocations.join(", ")}</p>
                       {variantLinks.length > 1 && (
                         <ul className="mt-1.5 space-y-1">
