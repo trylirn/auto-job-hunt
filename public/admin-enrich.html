@@ -32,12 +32,18 @@ btn.onclick=async()=>{
   try{
     for(let round=1;round<=12;round++){
       status.textContent='Round '+round+': running 3 lookups…';
-      let auth={};
-      try{await window.Clerk?.load();const tok=await window.Clerk?.session?.getToken();
-        if(tok)auth={Authorization:'Bearer '+tok};}catch(e){}
-      const r=await fetch('/api/admin/enrich-emails',{method:'POST',
-        headers:{'Content-Type':'application/json',...auth},body:JSON.stringify({limit:3})});
-      const d=await r.json().catch(()=>({error:'Bad response '+r.status}));
+      // Clerk session JWTs live ~60s; fetch a fresh one (skipCache) each
+      // round and retry once on 401 (rejected before any lookup/cap use).
+      const call=async()=>{
+        let auth={};
+        try{if(!window.__clerkLoaded){await window.Clerk?.load();window.__clerkLoaded=true;}
+          const tok=await window.Clerk?.session?.getToken({skipCache:true});
+          if(tok)auth={Authorization:'Bearer '+tok};}catch(e){}
+        const r=await fetch('/api/admin/enrich-emails',{method:'POST',
+          headers:{'Content-Type':'application/json',...auth},body:JSON.stringify({limit:3})});
+        return {r,d:await r.json().catch(()=>({error:'Bad response '+r.status}))};};
+      let {r,d}=await call();
+      if(r.status===401){await sleep(2000);({r,d}=await call());}
       out.textContent+=JSON.stringify(d,null,2)+'\n';
       if(!r.ok){status.textContent='Stopped: '+(d.error||r.status)+
         (r.status===401?' — sign in at /login as the owner, then reload this page.':'');return;}
