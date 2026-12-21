@@ -76,7 +76,8 @@ async function monid(env, method, path, body, fetchFn) {
   });
   const d = await r.json().catch(() => null);
   if (!r.ok) {
-    const err = new Error(`Monid ${path} HTTP ${r.status}${d?.errorCode ? ' ' + d.errorCode : ''}`);
+    const detail = String(d?.message || d?.error || d?.details || '').slice(0, 300);
+    const err = new Error(`Monid ${path} HTTP ${r.status}${d?.errorCode ? ' ' + d.errorCode : ''}${detail ? ': ' + detail : ''}`);
     err.status = r.status;
     throw err;
   }
@@ -94,8 +95,9 @@ const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 export async function findpeopleEmails(env, targets, fetchFn = fetch) {
   if (!env.MONID_API_KEY) throw new Error('MONID_API_KEY not set');
   const endpoint = { provider: MONID_PROVIDER, endpoint: MONID_ENDPOINT };
+  let inspect = null;
   try {
-    await monid(env, 'POST', '/v1/inspect', endpoint, fetchFn);
+    inspect = await monid(env, 'POST', '/v1/inspect', endpoint, fetchFn);
   } catch (e) {
     return { endpoint: null, calls: 0, cost: 0,
       results: targets.map(t => ({ ...t, found: null, error: 'inspect_failed: ' + e.message })) };
@@ -128,5 +130,5 @@ export async function findpeopleEmails(env, targets, fetchFn = fetch) {
       results.push({ ...t, found: null, error: String(e.message || e).slice(0, 160) });
     }
   }
-  return { endpoint, calls, cost, results };
+  return { endpoint, calls, cost, results, inspect };
 }

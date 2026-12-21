@@ -22,6 +22,7 @@ if it says sign-in required.</p>
 <button id="go">Run today's 30 free lookups</button>
 <p id="status"></p>
 <pre id="out"></pre>
+<script async crossorigin="anonymous" data-clerk-publishable-key="pk_live_Y2xlcmsuZXBsaWNhbnQuY29tJA" src="https://clerk.eplicant.com/npm/@clerk/clerk-js@5/dist/clerk.browser.js"></script>
 <script>
 const btn=document.getElementById('go'),status=document.getElementById('status'),out=document.getElementById('out');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -31,6 +32,7 @@ btn.onclick=async()=>{
   try{
     for(let round=1;round<=12;round++){
       status.textContent='Round '+round+': running 3 lookups…';
+      try{await window.Clerk?.load();await window.Clerk?.session?.getToken();}catch(e){}
       const r=await fetch('/api/admin/enrich-emails',{method:'POST',
         headers:{'Content-Type':'application/json'},body:JSON.stringify({limit:3})});
       const d=await r.json().catch(()=>({error:'Bad response '+r.status}));

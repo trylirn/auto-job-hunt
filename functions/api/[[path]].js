@@ -309,7 +309,7 @@ async function handler({request,env,params}){
    await env.DB.prepare(`INSERT INTO ${tbl}(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
     ON CONFLICT(company,name) DO UPDATE SET email=excluded.email,email_label=excluded.email_label,source=excluded.source,title=COALESCE(excluded.title,${tbl}.title),linkedin_url=COALESCE(excluded.linkedin_url,${tbl}.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
     .bind(crypto.randomUUID(),r.company,r.name,r.title||(r.role==='hiring_manager'?'Hiring Manager':'Founder'),r.linkedin_url,r.found.email,r.found.email_label,r.found.source).run();stored++}
-  return J({ok:true,endpoint:out.endpoint,calls:out.calls,cost:out.cost,used_today:used+out.calls,cap:MAX_DAILY_EMAIL_CALLS,stored,
+  return J({ok:true,endpoint:out.endpoint,inspect:out.inspect||null,calls:out.calls,cost:out.cost,used_today:used+out.calls,cap:MAX_DAILY_EMAIL_CALLS,stored,
    found:out.results.filter(r=>r.found).length,
    verified:out.results.filter(r=>r.found?.email_label==='verified').length,
    likely:out.results.filter(r=>r.found?.email_label==='likely').length,
