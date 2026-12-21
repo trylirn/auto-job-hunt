@@ -1624,7 +1624,10 @@ export function robotsResponse(head) {
   // companies stay crawlable (thin hubs rely on meta noindex).
   const bots = ["*", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot",
     "Claude-User", "PerplexityBot", "Perplexity-User",
-    "GPTBot", "ClaudeBot", "Google-Extended"];
+    "GPTBot", "ClaudeBot", "Google-Extended",
+    // xAI publishes no official Grok crawler token; these are the reported
+    // names, allowed so Grok retrieval is never blocked if it uses them.
+    "GrokBot", "xAI-SearchBot"];
   const params = ["q", "search", "filter", "category", "country", "location",
     "type", "sort", "tag", "posted", "salary", "where", "company", "ref",
     "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
