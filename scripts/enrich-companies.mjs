@@ -61,6 +61,8 @@ async function wikidata(name, domain) {
       if (!f.id) continue;
       const fe = await entity(f.id);
       if (fe?.claims?.P570?.length) { excluded.push(fe?.labels?.en?.value); continue; } // deceased
+      const p31=(fe?.claims?.P31||[]).map(c=>c.mainsnak?.datavalue?.value?.id).filter(Boolean);
+      if (p31.length && !p31.includes('Q5')) { excluded.push(fe?.labels?.en?.value); continue; } // not a human (e.g. corporate founder)
       const li = fe?.claims?.P6634?.[0]?.mainsnak?.datavalue?.value;
       if (fe?.labels?.en?.value) founders.push({ name: fe.labels.en.value, title: 'Founder', linkedin_url: li ? `https://www.linkedin.com/in/${li}` : null, email: null, email_label: null, source: 'wikidata' });
     }

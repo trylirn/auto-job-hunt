@@ -3858,7 +3858,7 @@
   },
   "d2b": {
    "company": "D2B",
-   "website_url": "https://d2b-.com/",
+   "website_url": null,
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -3874,8 +3874,8 @@
    "website_url": "https://www.nagarro.com/",
    "linkedin_url": "https://www.linkedin.com/company/nagarro",
    "careers_url": "https://www.nagarro.com/en/careers?hsLang=en",
-   "office_address": " Baierbrunner Str. 15,  Munich, Germany",
-   "city": " Munich",
+   "office_address": "Baierbrunner Str. 15, Munich, Germany",
+   "city": "Munich",
    "country": "Germany",
    "founders": [],
    "hiring_managers": [],
@@ -4205,7 +4205,7 @@
    "linkedin_url": "https://www.linkedin.com/company/pennylaneaccounting",
    "careers_url": "https://www.pennylane.com/fr/careers",
    "office_address": null,
-   "city": "Cherbourg-Octeville",
+   "city": null,
    "country": null,
    "founders": [
     {
@@ -4271,7 +4271,7 @@
   },
   "helprise": {
    "company": "Helprise",
-   "website_url": "https://helprise-.com/",
+   "website_url": null,
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -4352,27 +4352,10 @@
    "website_url": "https://nbcuniversal.com/",
    "linkedin_url": "https://www.linkedin.com/company/nbcuniversal-inc-",
    "careers_url": "https://www.nbcuniversal.com/careers",
-   "office_address": null,
-   "city": "30 Rockefeller Plaza",
+   "office_address": "30 Rockefeller Plaza",
+   "city": null,
    "country": null,
-   "founders": [
-    {
-     "name": "General Electric",
-     "title": "Founder",
-     "source": "wikidata",
-     "linkedin_url": null,
-     "email": null,
-     "email_label": null
-    },
-    {
-     "name": "Vivendi",
-     "title": "Founder",
-     "source": "wikidata",
-     "linkedin_url": null,
-     "email": null,
-     "email_label": null
-    }
-   ],
+   "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-20T20:53:11.187Z"
