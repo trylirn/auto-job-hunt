@@ -32,9 +32,11 @@ btn.onclick=async()=>{
   try{
     for(let round=1;round<=12;round++){
       status.textContent='Round '+round+': running 3 lookups…';
-      try{await window.Clerk?.load();await window.Clerk?.session?.getToken();}catch(e){}
+      let auth={};
+      try{await window.Clerk?.load();const tok=await window.Clerk?.session?.getToken();
+        if(tok)auth={Authorization:'Bearer '+tok};}catch(e){}
       const r=await fetch('/api/admin/enrich-emails',{method:'POST',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({limit:3})});
+        headers:{'Content-Type':'application/json',...auth},body:JSON.stringify({limit:3})});
       const d=await r.json().catch(()=>({error:'Bad response '+r.status}));
       out.textContent+=JSON.stringify(d,null,2)+'\n';
       if(!r.ok){status.textContent='Stopped: '+(d.error||r.status)+

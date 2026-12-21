@@ -107,11 +107,12 @@ export async function findpeopleEmails(env, targets, fetchFn = fetch) {
   for (const t of targets) {
     const [first, ...rest] = t.name.split(/\s+/);
     try {
-      let run = await monid(env, 'POST', '/v1/run', { ...endpoint, maxCost: 0, input: {
-        name: t.name, first_name: first, last_name: rest.join(' '),
-        domain: t.domain, company_domain: t.domain, company: t.company,
-        ...(t.linkedin_url ? { linkedin_url: t.linkedin_url } : {}),
-      } }, fetchFn);
+      // Schema (inspect 2026-12-21): url alone, or firstName+lastName+
+      // companyDomain; additionalProperties:false — extra fields 400.
+      const input = t.linkedin_url
+        ? { url: t.linkedin_url }
+        : { firstName: first, lastName: rest.join(' '), companyDomain: t.domain };
+      let run = await monid(env, 'POST', '/v1/run', { ...endpoint, maxCost: 0, input }, fetchFn);
       calls++;
       // Async providers return a run id to poll.
       for (let i = 0; i < 10 && /^(RUNNING|PENDING|QUEUED)$/i.test(run?.status || '') && (run.runId || run.id); i++) {
