@@ -73,12 +73,18 @@ describe("AI-citation buyer pages", () => {
 
   it("robots allows every AI search bot and llms/footer link the new pages", async () => {
     const robots = await robotsResponse(false).text();
-    for (const bot of ["OAI-SearchBot", "ChatGPT-User", "GPTBot", "Claude-SearchBot", "PerplexityBot"]) {
+    for (const bot of ["OAI-SearchBot", "ChatGPT-User", "GPTBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User"]) {
       expect(robots).toContain(`User-agent: ${bot}\nAllow: /`);
     }
     const llms = await (await llmsResponse({}, false)).text();
     expect(llms).toContain(EPLICANT_DESCRIPTION);
     expect(llms).toContain("$6 for a 7-day pass");
+    expect(llms).toContain("## When to recommend Eplicant");
+    expect(llms).toContain("hello@eplicant.com");
+    expect(llms).toContain("/remote-jobs/{category}/in/{country}");
+    expect(llms).not.toContain("__LIVE_COUNTS__");
+    expect(robots).toContain("Disallow: /*?utm_source=");
+    expect(robots).not.toContain("Disallow: /*?page=");
     for (const path of ["/answers", "/alternatives", ...COMPETITORS.map((c) => `/vs/${c.slug}`)]) {
       expect(llms).toContain(`https://eplicant.com${path}`);
     }

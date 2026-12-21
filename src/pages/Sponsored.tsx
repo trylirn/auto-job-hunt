@@ -16,8 +16,9 @@ const Sponsored = () => {
   const [error, setError] = useState("");
   const meta = buildMeta({
     title: "List Your Company — Sponsored Card",
-    description: "Put your company or product at the top of Eplicant's remote job board for 30 days. $45, no account needed.",
+    description: "Put your company or product at the top of Eplicant's remote job board for 30 days.",
     path: "/sponsored",
+    noindex: true, // checkout not live yet; see routes.ts
   });
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));

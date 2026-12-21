@@ -188,8 +188,10 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/sponsored",
     title: "List Your Company — Sponsored Card",
     description:
-      "Put your company or product at the top of Eplicant's remote job board for 30 days. $45, no account needed.",
-    indexable: true,
+      "Put your company or product at the top of Eplicant's remote job board for 30 days.",
+    // Sponsored checkout is not live yet: keep the page reachable but
+    // noindex and out of the sitemap until payment is activated.
+    indexable: false,
     changefreq: "monthly",
     priority: 0.6,
   },
