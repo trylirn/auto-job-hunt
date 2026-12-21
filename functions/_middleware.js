@@ -1858,6 +1858,9 @@ async function handleRequest(context) {
   if (path.length > 1 && path.endsWith("/")) {
     return redirect301(`${path.replace(/\/+$/, "")}${url.search}`);
   }
+  // Owner Monid trigger: Pages 308s /admin-enrich.html to the extensionless
+  // pretty URL; let the static asset serve instead of the SPA 404.
+  if (path === "/admin-enrich") return context.next();
   if (/\.[a-z0-9]{2,8}$/i.test(path)) {
     // Known static files pass through; anything else file-like is a real 404.
     // Without this, _redirects serves index.html with 200 for /ads.txt,
