@@ -6,7 +6,7 @@ import { gateJob, gateFounders, gateContacts, PLANS, SPONSORED, paystackCharge, 
 import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode } from '../_shared/google-auth.js';
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
 import { validateInput, aiCheck, heuristicCheck } from '../_shared/resume-check.js';
-import { cleanTargets, findpeopleEmails, MAX_DAILY_EMAIL_CALLS } from '../_shared/enrich-emails.js';
+import { cleanTargets, seedTargets, findpeopleEmails, MAX_DAILY_EMAIL_CALLS } from '../_shared/enrich-emails.js';
 import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
@@ -273,30 +273,46 @@ async function handler({request,env,params}){
   if(!mem.user)return J({error:'Sign in required'},401,{'Cache-Control':'no-store'});
   if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
   if(!env.MONID_API_KEY)return J({error:'MONID_API_KEY not set'},503,{'Cache-Control':'no-store'});
-  const targets=cleanTargets(await request.json().catch(()=>({})));
-  if(!targets.length)return J({error:'No valid targets'},400,{'Cache-Control':'no-store'});
+  const body=await request.json().catch(()=>({}));
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS enrichment_email_calls(day TEXT PRIMARY KEY,calls INTEGER NOT NULL DEFAULT 0)`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS enrichment_email_attempts(company TEXT NOT NULL,name TEXT NOT NULL,day TEXT NOT NULL,PRIMARY KEY(company,name))`).run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_profiles(company TEXT PRIMARY KEY,slug TEXT UNIQUE NOT NULL,website_url TEXT,linkedin_url TEXT,careers_url TEXT,office_address TEXT,city TEXT,country TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_founders(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`).run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_hiring_managers(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`).run();
   const day=new Date().toISOString().slice(0,10);
   const used=(await env.DB.prepare("SELECT calls FROM enrichment_email_calls WHERE day=?").bind(day).first())?.calls||0;
-  const allowed=Math.min(targets.length,Math.max(0,MAX_DAILY_EMAIL_CALLS-used));
-  if(!allowed)return J({ok:true,calls:0,used_today:used,cap:MAX_DAILY_EMAIL_CALLS,results:[],note:'Daily free cap reached'},200,{'Cache-Control':'no-store'});
+  // No targets in body = next seed contacts with no email, skipping
+  // anyone already attempted (misses burn Monid quota, never retry).
+  let targets=cleanTargets(body);
+  if(!targets.length){
+   const done=new Set();
+   for(const tbl of['company_founders','company_hiring_managers'])
+    for(const r of (await env.DB.prepare(`SELECT company,name FROM ${tbl} WHERE email IS NOT NULL`).all()).results||[])
+     done.add(r.company.toLowerCase()+'|'+r.name.toLowerCase());
+   for(const r of (await env.DB.prepare("SELECT company,name FROM enrichment_email_attempts").all()).results||[])
+    done.add(r.company.toLowerCase()+'|'+r.name.toLowerCase());
+   targets=cleanTargets({targets:seedTargets(enrichment.companies,done)});}
+  const limit=Math.max(1,Math.min(MAX_DAILY_EMAIL_CALLS,Number(body.limit)||3));
+  const allowed=Math.min(targets.length,limit,Math.max(0,MAX_DAILY_EMAIL_CALLS-used));
+  if(!allowed)return J({ok:true,calls:0,used_today:used,cap:MAX_DAILY_EMAIL_CALLS,stored:0,found:0,verified:0,results:[],note:targets.length?'Daily free cap reached':'No contacts left to look up'},200,{'Cache-Control':'no-store'});
   const batch=targets.slice(0,allowed);
-  await env.DB.prepare("INSERT INTO enrichment_email_calls(day,calls) VALUES(?,?) ON CONFLICT(day) DO UPDATE SET calls=calls+excluded.calls").bind(day,batch.length).run();
   const out=await findpeopleEmails(env,batch);
+  if(out.calls)await env.DB.prepare("INSERT INTO enrichment_email_calls(day,calls) VALUES(?,?) ON CONFLICT(day) DO UPDATE SET calls=calls+excluded.calls").bind(day,out.calls).run();
   let stored=0;
-  for(const r of out.results){if(!r.found)continue;
+  for(const r of out.results){
+   if(r.error!=='rate_limited'&&!String(r.error||'').startsWith('inspect_failed'))
+    await env.DB.prepare("INSERT OR IGNORE INTO enrichment_email_attempts(company,name,day) VALUES(?,?,?)").bind(r.company,r.name,day).run();
+   if(!r.found)continue;
    const slug=r.slug||r.company.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
    await env.DB.prepare("INSERT INTO company_profiles(company,slug,website_url,source) VALUES(?,?,?,?) ON CONFLICT(company) DO UPDATE SET updated_at=CURRENT_TIMESTAMP").bind(r.company,slug,'https://'+r.domain,'findpeople.so via Monid').run();
    const tbl=r.role==='hiring_manager'?'company_hiring_managers':'company_founders';
    await env.DB.prepare(`INSERT INTO ${tbl}(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
     ON CONFLICT(company,name) DO UPDATE SET email=excluded.email,email_label=excluded.email_label,source=excluded.source,title=COALESCE(excluded.title,${tbl}.title),linkedin_url=COALESCE(excluded.linkedin_url,${tbl}.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
     .bind(crypto.randomUUID(),r.company,r.name,r.title||(r.role==='hiring_manager'?'Hiring Manager':'Founder'),r.linkedin_url,r.found.email,r.found.email_label,r.found.source).run();stored++}
-  return J({ok:true,endpoint:out.endpoint,calls:out.calls,used_today:used+batch.length,cap:MAX_DAILY_EMAIL_CALLS,stored,
+  return J({ok:true,endpoint:out.endpoint,calls:out.calls,cost:out.cost,used_today:used+out.calls,cap:MAX_DAILY_EMAIL_CALLS,stored,
    found:out.results.filter(r=>r.found).length,
    verified:out.results.filter(r=>r.found?.email_label==='verified').length,
+   likely:out.results.filter(r=>r.found?.email_label==='likely').length,
    results:out.results.map(r=>({company:r.company,name:r.name,role:r.role||'founder',found:!!r.found,email_label:r.found?.email_label||null,error:r.error||null}))},
    200,{'Cache-Control':'no-store'})}
  // Unlimited resume checks (members + owner). Privacy: resume/JD text

@@ -78,8 +78,12 @@ export async function clerkUser(env = {}, userId, { fetchImpl = fetch } = {}) {
 export async function clerkRequestUser(request, env = {}, opts = {}) {
   if (!clerkEnabled(env)) return null;
   const m = (request.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i);
-  if (!m) return null;
-  const claims = await verifyClerkToken(m[1], env, opts);
+  // Fallback: Clerk's __session cookie (same JWT) so plain same-origin
+  // pages like /admin-enrich.html work without loading Clerk JS.
+  const cookie = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)__session=([^;]+)/);
+  const token = m ? m[1] : (cookie ? decodeURIComponent(cookie[1]) : null);
+  if (!token) return null;
+  const claims = await verifyClerkToken(token, env, opts);
   // A JWT template may include email; trust it only post-verification.
   if (claims.email) return {
     clerk_id: claims.sub, email: String(claims.email).toLowerCase(),
