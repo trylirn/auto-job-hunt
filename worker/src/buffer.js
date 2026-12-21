@@ -38,9 +38,22 @@ function hashtag(v) {
   return tag ? `#${tag}` : null;
 }
 
-/** LinkedIn post text: title/company/location, Eplicant job URL, hashtags. */
+/**
+ * LinkedIn post text: title/company/location, Eplicant job URL, hashtags.
+ * Links carry UTM tags (Isaac, 2026-12-21: keep 45-min cadence, add click
+ * tracking) so GA4 can attribute LinkedIn sessions per job:
+ * utm_source=linkedin&utm_medium=social&utm_campaign=buffer_jobs
+ * &utm_content=<job slug/id>; newsletter uses utm_campaign=buffer_newsletter.
+ * No members-unlock line in LinkedIn posts (Isaac's standing rule).
+ */
 export function buildBufferMessage(job) {
-  const url = `https://eplicant.com/job/${job.slug || job.id}`;
+  const content = encodeURIComponent(job.slug || job.id);
+  const url =
+    `https://eplicant.com/job/${job.slug || job.id}` +
+    `?utm_source=linkedin&utm_medium=social&utm_campaign=buffer_jobs&utm_content=${content}`;
+  const newsletterUrl =
+    "https://eplicant.com/newsletter" +
+    `?utm_source=linkedin&utm_medium=social&utm_campaign=buffer_newsletter&utm_content=${content}`;
   const title = tidy(job.title).replace(/[.\s]+$/, "");
   const company = tidy(job.company);
   const salary = tidy(job.salary);
@@ -57,7 +70,7 @@ export function buildBufferMessage(job) {
     "",
     "🧑‍💼 Share this with your network or tag someone who might benefit.",
     "",
-    "📬 Subscribe to the Eplicant newsletter for weekly remote jobs: https://eplicant.com/newsletter",
+    `📬 Subscribe to the Eplicant newsletter for weekly remote jobs: ${newsletterUrl}`,
     "",
     "👉 Follow Eplicant here on LinkedIn for verified opportunities.",
     "",
