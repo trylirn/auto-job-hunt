@@ -43,6 +43,8 @@ btn.onclick=async()=>{
       status.textContent='Used today: '+d.used_today+'/'+d.cap+
         ' · found '+totals.found+' (verified '+totals.verified+', likely '+totals.likely+
         ') · stored '+totals.stored+' · cost $'+totals.cost;
+      if((d.results||[]).length&&(d.results||[]).every(x=>/VALIDATION|inspect_failed/.test(x.error||''))){
+        status.textContent+=' · stopped: provider validation failed, fix input before burning more quota';return;}
       if(d.note){status.textContent+=' · '+d.note;return;}
       if(d.used_today>=d.cap)return;
       if((d.results||[]).some(x=>x.error==='rate_limited')||d.calls<3){
