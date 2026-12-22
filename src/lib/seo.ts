@@ -299,13 +299,17 @@ function applicantLocationRequirements(location: string | null) {
 const ATS_HOSTS = /(^|\.)(greenhouse\.io|ashbyhq\.com|lever\.co|breezy\.hr|workable\.com|smartrecruiters\.com|recruitee\.com|teamtailor\.com|bamboohr\.com|jobvite\.com|icims\.com|myworkdayjobs\.com|successfactors\.com|taleo\.net)$/i;
 function normalizeEmploymentType(value: string | null | undefined): string | null {
   if (!value) return null;
-  const key = String(value).toLowerCase().replace(/[^a-z]/g, "");
+  // ATS values arrive decorated ("Freelance-Remote", "Modified Full-Time",
+  // "Full-time Employee", "Regular - Full Time"): strip the decoration and
+  // match the employment term itself. "Remote" alone says nothing — omit.
+  const key = String(value).toLowerCase().replace(/[^a-z]/g, "")
+    .replace(/remote/g, "").replace(/^(regular|modified)/, "").replace(/employee$/, "");
   const map: Record<string, string> = {
-    fulltime: "FULL_TIME", regularfulltime: "FULL_TIME", permanent: "FULL_TIME",
+    fulltime: "FULL_TIME", permanent: "FULL_TIME",
     parttime: "PART_TIME", contract: "CONTRACTOR", contractor: "CONTRACTOR",
     freelance: "CONTRACTOR", temporary: "TEMPORARY", temp: "TEMPORARY",
     internship: "INTERN", intern: "INTERN", volunteer: "VOLUNTEER",
-    per_diem: "PER_DIEM", perdiem: "PER_DIEM",
+    perdiem: "PER_DIEM",
   };
   return map[key] || null;
 }
@@ -328,6 +332,7 @@ export interface JobPostingInput {
   posted_at?: string | null;
   is_remote?: boolean | null;
   job_type?: string | null;
+  employment_type?: string | null;
   clean_description?: string | null;
   description?: string | null;
   apply_url?: string | null;
@@ -430,7 +435,7 @@ export function jobPostingJsonLd(
     };
   }
 
-  const employment = normalizeEmploymentType(job.job_type);
+  const employment = normalizeEmploymentType(job.employment_type || job.job_type);
   if (employment) jsonLd.employmentType = employment;
 
   if (job.salary) {

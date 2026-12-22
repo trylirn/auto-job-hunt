@@ -242,13 +242,17 @@ function applicantLocationRequirements(location) {
 const ATS_HOSTS = /(^|\.)(greenhouse\.io|ashbyhq\.com|lever\.co|breezy\.hr|workable\.com|smartrecruiters\.com|recruitee\.com|teamtailor\.com|bamboohr\.com|jobvite\.com|icims\.com|myworkdayjobs\.com|successfactors\.com|taleo\.net)$/i;
 function normalizeEmploymentType(value) {
   if (!value) return null;
-  const key = String(value).toLowerCase().replace(/[^a-z]/g, "");
+  // ATS values arrive decorated ("Freelance-Remote", "Modified Full-Time",
+  // "Full-time Employee", "Regular - Full Time"): strip the decoration and
+  // match the employment term itself. "Remote" alone says nothing — omit.
+  const key = String(value).toLowerCase().replace(/[^a-z]/g, "")
+    .replace(/remote/g, "").replace(/^(regular|modified)/, "").replace(/employee$/, "");
   const map = {
-    fulltime: "FULL_TIME", regularfulltime: "FULL_TIME", permanent: "FULL_TIME",
+    fulltime: "FULL_TIME", permanent: "FULL_TIME",
     parttime: "PART_TIME", contract: "CONTRACTOR", contractor: "CONTRACTOR",
     freelance: "CONTRACTOR", temporary: "TEMPORARY", temp: "TEMPORARY",
     internship: "INTERN", intern: "INTERN", volunteer: "VOLUNTEER",
-    per_diem: "PER_DIEM", perdiem: "PER_DIEM",
+    perdiem: "PER_DIEM",
   };
   return map[key] || null;
 }

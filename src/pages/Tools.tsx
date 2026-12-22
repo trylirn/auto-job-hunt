@@ -55,7 +55,15 @@ export default function Tools() {
 
   return (
     <Layout>
-      <Seo {...meta} />
+      <Seo {...meta} jsonLd={[{
+        "@context": "https://schema.org", "@type": "Dataset",
+        name: "Remote salary benchmarks by role and level",
+        description: "Median annual USD pay by job family and experience level, computed from salary ranges published on live remote listings on Eplicant. Groups with fewer than three listings are not published.",
+        url: "https://eplicant.com/tools",
+        creator: { "@type": "Organization", name: "Eplicant", url: "https://eplicant.com" },
+        variableMeasured: "Annual salary (USD)",
+        isAccessibleForFree: true,
+      }]} />
 
       <div className="container max-w-4xl py-10 md:py-14">
         <header className="mb-8">

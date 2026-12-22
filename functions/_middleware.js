@@ -49,6 +49,7 @@ import {
   categoryCountTitle, hubCountTitle, hubPlaceName, monthYearLabel,
 } from "./_shared/seo.js";
 import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.js";
+import { computeBenchmarks, familySalaryHtml, salaryTableHtml } from "./_shared/salary-benchmarks.js";
 
 const PAGE_SIZE = 24;
 const SITEMAP_PATHS = new Set([
@@ -302,6 +303,26 @@ async function listCompanies(env, { limit = 100, offset = 0, titleAny, location 
     .all();
   return results ?? [];
   } catch { return snapCompanies({ limit, offset, titleAny }); }
+}
+
+/** Live salary benchmarks for bot HTML (/tools, category, combo pages).
+ * Same rows the React calculator reads via /api/salary (newest 1,000
+ * salary-stating live listings), so crawler and human figures agree.
+ * Snapshot fallback when D1 is unavailable. Never throws. */
+async function salaryBenchmarks(env) {
+  try {
+    const { results } = await db(env)
+      .prepare(
+        `SELECT title, salary FROM jobs
+         WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
+           AND salary IS NOT NULL AND salary <> ''
+         ORDER BY created_at DESC LIMIT 1000`
+      )
+      .all();
+    return computeBenchmarks(results ?? []);
+  } catch {
+    return computeBenchmarks(snapJobs());
+  }
 }
 
 async function countCompanies(env) {
@@ -890,6 +911,8 @@ ${sectionsHtml(PAGE_CONTENT.CATEGORIES_INDEX_GUIDE)}`),
             .filter((c) => c.hub.slug !== hub.slug);
           const samePlace = indexableCombos(counts, { hubSlug: hub.slug, limit: 10 })
             .filter((c) => c.cat.slug !== cat.slug);
+          const pay = familySalaryHtml((await salaryBenchmarks(env)).benchmarks, cat.family,
+            `What remote ${label.toLowerCase()} roles pay`);
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [`/remote-jobs/${cat.slug}`, cat.name], [cPath, hub.name]])}
 <h1>${esc(heading)}</h1>
 <p>Updated ${monthYearLabel()}. These are live, fully remote ${esc(label.toLowerCase())} roles whose employer listing explicitly says people in ${esc(place)} can apply — labelled from the employer's own words, not guessed. Searching is free; members unlock each apply link and apply directly with the employer.</p>
@@ -901,6 +924,8 @@ ${topCompanies.length ? `<h2>Companies hiring remote ${esc(label.toLowerCase())}
 <ul>${cat.roles.map((r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.summary)}</li>`).join("")}</ul>
 <h2>Skills employers look for</h2>
 <ul>${cat.skills.map((sk) => `<li>${esc(sk)}</li>`).join("")}</ul>
+${pay ? `${pay}
+<p>Pay figures above are for remote ${esc(label.toLowerCase())} roles overall, not only those open to ${esc(place)} — check each listing's stated range and eligibility before comparing.</p>` : ""}
 ${faqHtml(faqs)}
 ${comboLinksHtml(siblings, `Remote ${label.toLowerCase()} jobs in other countries`)}
 ${comboLinksHtml(samePlace, `Other remote jobs open to people in ${place}`)}
@@ -940,6 +965,8 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to people in ${place}`)}
           : (await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true })).rows;
         const topCompanies = await listCompanies(env, { limit: 12, titleAny: cat.titleTerms }).catch(() => []);
         const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { catSlug: cat.slug, limit: 12 });
+        const pay = familySalaryHtml((await salaryBenchmarks(env)).benchmarks, cat.family,
+          `What remote ${cat.name.toLowerCase()} roles pay`);
         return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [catPath, cat.name]])}
 <h1>${esc(cat.metaTitle)}</h1><p>${esc(cat.intro)}</p>
 <p>${data.total.toLocaleString("en-US")} live remote ${esc(cat.name.toLowerCase())} jobs.</p>
@@ -954,6 +981,7 @@ ${combos.length ? comboLinksHtml(combos, `Remote ${categoryShortLabel(cat).toLow
 <ul>${cat.roles.map((r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.summary)}</li>`).join("")}</ul>
 <h2>Skills employers look for</h2>
 <ul>${cat.skills.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+${pay}
 <h2>Tips for getting hired</h2>
 <ul>${cat.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
 ${sectionsHtml(PAGE_CONTENT.CATEGORY_GUIDE, { name: cat.name.toLowerCase(), count: data.total.toLocaleString("en-US") })}
@@ -1364,11 +1392,28 @@ ${compareLinksHtml(c.slug)}`),
       jsonLd: [
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: route.title, path: route.path }]),
         ...(route.path === "/about" ? [organizationJsonLd] : []),
+        ...(route.path === "/tools" ? [{
+          "@context": "https://schema.org", "@type": "Dataset",
+          name: "Remote salary benchmarks by role and level",
+          description: "Median annual USD pay by job family and experience level, computed from salary ranges published on live remote listings on Eplicant. Groups with fewer than three listings are not published.",
+          url: absoluteUrl("/tools"),
+          creator: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+          variableMeasured: "Annual salary (USD)",
+          isAccessibleForFree: true,
+        }] : []),
         ...(route.path === "/submit" ? [faqJsonLd(FAQ_ENTRIES.filter((f) => /post/i.test(f.question)))] : []),
       ],
-      body: async () =>
-        pageShell(`${crumbs([["/", "Home"], [route.path, route.title]])}
-<h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>${extra}`),
+      body: async () => {
+        // /tools is the salary data page: crawlers must see the actual
+        // benchmark table React renders, not only the methodology copy.
+        let pay = "";
+        if (route.path === "/tools") {
+          const { benchmarks, sampleSize } = await salaryBenchmarks(env);
+          pay = salaryTableHtml(benchmarks, sampleSize);
+        }
+        return pageShell(`${crumbs([["/", "Home"], [route.path, route.title]])}
+<h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>${pay}${extra}`);
+      },
     };
   }
 
