@@ -70,7 +70,7 @@ export function parseFindpeople(run, domain) {
 
 async function monid(env, method, path, body, fetchFn) {
   const r = await fetchFn(`https://api.monid.ai${path}`, {
-    method,
+    method, signal: AbortSignal.timeout(30000),
     headers: { Authorization: `Bearer ${env.MONID_API_KEY}`, 'Content-Type': 'application/json' },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
@@ -128,7 +128,8 @@ export async function findpeopleEmails(env, targets, fetchFn = fetch) {
       }
       if (e.status === 404) { calls++; results.push({ ...t, found: null, error: 'no_email_found' }); continue; }
       calls++;
-      results.push({ ...t, found: null, error: String(e.message || e).slice(0, 160) });
+      const timedOut = e.name === 'TimeoutError' || e.name === 'AbortError';
+      results.push({ ...t, found: null, error: timedOut ? 'timeout' : String(e.message || e).slice(0, 160) });
     }
   }
   return { endpoint, calls, cost, results, inspect };

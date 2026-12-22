@@ -30,8 +30,8 @@ btn.onclick=async()=>{
   btn.disabled=true;out.textContent='';
   let totals={calls:0,found:0,verified:0,likely:0,stored:0,cost:0};
   try{
-    for(let round=1;round<=12;round++){
-      status.textContent='Round '+round+': running 3 lookups…';
+    for(let round=1;round<=40;round++){
+      status.textContent='Round '+round+': running 1 lookup…';
       // Clerk session JWTs live ~60s; fetch a fresh one (skipCache) each
       // round and retry once on 401 (rejected before any lookup/cap use).
       const call=async()=>{
@@ -40,7 +40,7 @@ btn.onclick=async()=>{
           const tok=await window.Clerk?.session?.getToken({skipCache:true});
           if(tok)auth={Authorization:'Bearer '+tok};}catch(e){}
         const r=await fetch('/api/admin/enrich-emails',{method:'POST',
-          headers:{'Content-Type':'application/json',...auth},body:JSON.stringify({limit:3})});
+          headers:{'Content-Type':'application/json',...auth},body:JSON.stringify({limit:1})});
         return {r,d:await r.json().catch(()=>({error:'Bad response '+r.status}))};};
       let {r,d}=await call();
       if(r.status===401){await sleep(2000);({r,d}=await call());}
@@ -55,10 +55,10 @@ btn.onclick=async()=>{
         status.textContent+=' · stopped: provider validation failed, fix input before burning more quota';return;}
       if(d.note){status.textContent+=' · '+d.note;return;}
       if(d.used_today>=d.cap)return;
-      if((d.results||[]).some(x=>x.error==='rate_limited')||d.calls<3){
+      if((d.results||[]).some(x=>x.error==='rate_limited')){
         status.textContent+=' · waiting 65s for Monid rate limit…';await sleep(65000);continue;}
-      status.textContent+=' · waiting 65s for Monid rate limit (3/min)…';
-      await sleep(65000);
+      status.textContent+=' · waiting 21s for Monid rate limit (3/min)…';
+      await sleep(21000);
     }
   }catch(e){status.textContent='Stopped: '+e.message;}
   finally{btn.disabled=false;}

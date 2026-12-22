@@ -300,7 +300,7 @@ async function handler({request,env,params}){
   if(out.calls)await env.DB.prepare("INSERT INTO enrichment_email_calls(day,calls) VALUES(?,?) ON CONFLICT(day) DO UPDATE SET calls=calls+excluded.calls").bind(day,out.calls).run();
   let stored=0;
   for(const r of out.results){
-   if(r.error!=='rate_limited'&&!String(r.error||'').startsWith('inspect_failed'))
+   if(r.error!=='rate_limited'&&r.error!=='timeout'&&!String(r.error||'').startsWith('inspect_failed'))
     await env.DB.prepare("INSERT OR IGNORE INTO enrichment_email_attempts(company,name,day) VALUES(?,?,?)").bind(r.company,r.name,day).run();
    if(!r.found)continue;
    const slug=r.slug||r.company.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
