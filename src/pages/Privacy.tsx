@@ -175,7 +175,7 @@ const Privacy = () => (
           we keep a suppression record so you are not re-added.</li>
         <li><strong>DeepSeek</strong> — AI processing of resume text and job descriptions for
           resume checks you request (see section 5).</li>
-        <li><strong>Google Analytics (GA4)</strong> — aggregate traffic measurement.{" "}
+        <li><strong>Google Analytics (GA4)</strong> — aggregate traffic measurement. <strong>Plausible Analytics</strong> — privacy-focused, cookieless aggregate page-view counting; it does not collect personal data or track you across websites.{" "}
           <strong>PostHog</strong> may also be used for product analytics where enabled.</li>
         <li><strong>Business-contact research providers</strong> — used to research and verify
           founder and HR contact details from public and company sources.</li>
