@@ -7,7 +7,7 @@ import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode }
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
 import { validateInput, aiCheck, heuristicCheck } from '../_shared/resume-check.js';
 import { cleanTargets, seedTargets, findpeopleEmails, MAX_DAILY_EMAIL_CALLS } from '../_shared/enrich-emails.js';
-import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, TREG_TOTAL_CAP_USD, TREG_MAX_COMPANIES_PER_RUN } from '../_shared/enrich-treg.js';
+import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, TREG_TOTAL_CAP_USD, TREG_MAX_COMPANIES_PER_RUN, tregProjectedUsd } from '../_shared/enrich-treg.js';
 import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
@@ -354,7 +354,7 @@ async function handler({request,env,params}){
     await env.DB.prepare(`INSERT INTO company_hiring_managers(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
      ON CONFLICT(company,name) DO UPDATE SET email=excluded.email,email_label=excluded.email_label,source=excluded.source,title=COALESCE(excluded.title,company_hiring_managers.title),linkedin_url=COALESCE(excluded.linkedin_url,company_hiring_managers.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
      .bind(crypto.randomUUID(),r.company,p.name,p.title||'Human Resources',p.linkedin_url,p.found.email,p.found.email_label,p.found.source).run();stored++}}
-  return J({ok:true,spent_usd:out.spent_usd,spent_total_usd:(spentMicro+Math.round(out.spent_usd*1e6))/1e6,cap_usd:TREG_TOTAL_CAP_USD,stored,
+  return J({ok:true,projected_usd:tregProjectedUsd(batch.length,batch.filter(c=>c.known_hr).length),companies_remaining:Math.max(0,companies.length-batch.length),projected_all_remaining_usd:tregProjectedUsd(companies.length,companies.filter(c=>c.known_hr).length),spent_usd:out.spent_usd,spent_total_usd:(spentMicro+Math.round(out.spent_usd*1e6))/1e6,cap_usd:TREG_TOTAL_CAP_USD,stored,
    verified:out.results.reduce((n,r)=>n+(r.people||[]).filter(p=>p.found).length,0),
    results:out.results.map(r=>({company:r.company,error:r.error||null,people:(r.people||[]).map(p=>({name:p.name,title:p.title,found:!!p.found,error:p.error||null}))}))},
    200,{'Cache-Control':'no-store'})}

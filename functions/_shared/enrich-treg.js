@@ -9,7 +9,14 @@
 export const TREG_TOTAL_CAP_USD = 0.90;
 export const TREG_MAX_COMPANIES_PER_RUN = 10;
 export const TREG_PER_CALL_MAX_USD = 0.01;
-export const TREG_PEOPLE_PER_COMPANY = 2;
+export const TREG_PEOPLE_PER_COMPANY = 1;
+// Cheapest-route unit prices (Treg catalog 2026-12-22): people.search
+// from $0.00038/result (Icypeas), email.find from $0.00099/success.
+// Misses/empty pages are free, so projected = 100%-hit worst case.
+export const TREG_SEARCH_USD = 0.00038;
+export const TREG_EMAIL_USD = 0.00099;
+export const tregProjectedUsd = (n, knownNames = 0) =>
+  Math.round(((n - knownNames) * TREG_SEARCH_USD + n * TREG_EMAIL_USD) * 1e6) / 1e6;
 
 const domainOf = (v) => String(v || '').trim().toLowerCase()
   .replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
@@ -22,7 +29,8 @@ export function tregSeedCompanies(companies, exclude = new Set()) {
     if (!c?.company || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) continue;
     if (exclude.has(c.company.toLowerCase())) continue;
     if ((c.hiring_managers || []).some((p) => p?.email)) continue;
-    out.push({ company: c.company, domain, slug });
+    const known=(c.hiring_managers||[]).find(p=>p?.name&&!p.email);
+    out.push({ company: c.company, domain, slug, known_hr: known?{name:known.name,title:known.title||null,linkedin_url:known.linkedin_url||null}:null });
   }
   return out;
 }
@@ -110,10 +118,15 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch) {
   for (const co of companies) {
     if (remaining < 0.002) { results.push({ ...co, people: [], error: 'budget_exhausted' }); continue; }
     try {
-      const search = await tregCall(env, 'treg.people.search',
-        { company_domain: co.domain, title: 'Human Resources', limit: 3 }, cap(), fetchFn);
-      spent += search.cost; remaining -= search.cost;
-      const people = parsePeopleSearch(search.body).slice(0, TREG_PEOPLE_PER_COMPANY);
+      let people;
+      if (co.known_hr?.name) people = [co.known_hr]; // seed name: skip paid search
+      else {
+        const search = await tregCall(env, 'treg.people.search',
+          { company_domain: co.domain, title: 'Human Resources', limit: 1 }, cap(), fetchFn,
+          { 'X-Treg-Route': 'flash' });
+        spent += search.cost; remaining -= search.cost;
+        people = parsePeopleSearch(search.body).slice(0, TREG_PEOPLE_PER_COMPANY);
+      }
       const found = [];
       for (const p of people) {
         if (remaining < 0.001) break;

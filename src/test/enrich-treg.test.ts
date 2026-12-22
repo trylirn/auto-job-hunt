@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 // @ts-ignore plain JS shared module
-import { tregSeedCompanies, parsePeopleSearch, parseVerifiedEmail, tregHrEnrich, TREG_TOTAL_CAP_USD } from "../../functions/_shared/enrich-treg.js";
+import { tregSeedCompanies, parsePeopleSearch, parseVerifiedEmail, tregHrEnrich, TREG_TOTAL_CAP_USD, tregProjectedUsd } from "../../functions/_shared/enrich-treg.js";
 
 describe("enrich-treg", () => {
   it("seed picks companies with domain and no HR email, skips attempted", () => {
@@ -10,7 +10,7 @@ describe("enrich-treg", () => {
       linear: { company: "Linear", website_url: "https://linear.app" },
     };
     const t = tregSeedCompanies(companies, new Set(["linear"]));
-    expect(t).toEqual([{ company: "Stripe", domain: "stripe.com", slug: "stripe" }]);
+    expect(t[0]).toMatchObject({ company: "Stripe", domain: "stripe.com", slug: "stripe", known_hr: { name: "A B" } });
   });
   it("parses people rows and only verified work emails", () => {
     expect(parsePeopleSearch({ output: [{ full_name: "Jane Doe", title: "Head of People", linkedin_url: "https://www.linkedin.com/in/jane" }, { name: "NoSpace" }] }))
@@ -48,5 +48,20 @@ describe("enrich-treg", () => {
     // first search $0.005 leaves $0.001: email cap shrinks, second company skipped
     expect(Number(fetchFn.mock.calls[1][1].headers["X-Treg-Route-Max-Cost"])).toBeLessThanOrEqual(0.001);
     expect(out.results[1].error).toBe("budget_exhausted");
+  });
+});
+
+describe("treg projection", () => {
+  it("cheapest-route worst case for all companies", () => {
+    expect(tregProjectedUsd(689)).toBeCloseTo(0.944, 3);
+    expect(tregProjectedUsd(580, 47)).toBeLessThan(0.78);
+  });
+  it("known seed HR name skips paid search", async () => {
+    const fetchFn = vi.fn(async () => ({ ok: true, headers: { get: () => "990" },
+      json: async () => ({ output: { email: "jane@stripe.com", verified: true } }) }));
+    const out = await tregHrEnrich({ TREG_API_KEY: "k" },
+      [{ company: "Stripe", domain: "stripe.com", known_hr: { name: "Jane Doe" } }], 0.9, fetchFn);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(out.results[0].people[0].found.email).toBe("jane@stripe.com");
   });
 });
