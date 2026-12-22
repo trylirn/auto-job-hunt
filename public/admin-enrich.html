@@ -20,11 +20,32 @@ founder/HR contacts with no email yet, and stores any emails found.
 Takes about 10 minutes; keep this tab open. Sign in on Eplicant first
 if it says sign-in required.</p>
 <button id="go">Run today's 30 free lookups</button>
+<p>HR-first via Treg (people.search + verified email.find), lifetime cap
+$0.90 of the $1 signup credit, verified work emails only, stored gated
+to members. Runs 5 companies per click alongside the Monid batch.</p>
+<button id="go-treg">Run Treg HR enrichment (5 companies)</button>
 <p id="status"></p>
 <pre id="out"></pre>
 <script async crossorigin="anonymous" data-clerk-publishable-key="pk_live_Y2xlcmsuZXBsaWNhbnQuY29tJA" src="https://clerk.eplicant.com/npm/@clerk/clerk-js@5/dist/clerk.browser.js"></script>
 <script>
 const btn=document.getElementById('go'),status=document.getElementById('status'),out=document.getElementById('out');
+document.getElementById('go-treg').onclick=async(e)=>{
+  const b=e.target;b.disabled=true;status.textContent='Running Treg HR enrichment…';
+  try{
+    let auth={};
+    try{if(!window.__clerkLoaded){await window.Clerk?.load();window.__clerkLoaded=true;}
+      const tok=await window.Clerk?.session?.getToken({skipCache:true});
+      if(tok)auth={Authorization:'Bearer '+tok};}catch(err){}
+    const r=await fetch('/api/admin/enrich-treg',{method:'POST',
+      headers:{'Content-Type':'application/json',...auth},body:JSON.stringify({limit:5})});
+    const d=await r.json().catch(()=>({error:'Bad response '+r.status}));
+    out.textContent+=JSON.stringify(d,null,2)+'\n';
+    status.textContent=r.ok?('Treg: stored '+d.stored+' verified HR emails · spent $'+d.spent_usd+
+      ' · total $'+d.spent_total_usd+' / $'+d.cap_usd+(d.note?' · '+d.note:''))
+      :'Treg stopped: '+(d.error||r.status);
+  }catch(err){status.textContent='Treg stopped: '+err.message;}
+  finally{b.disabled=false;}
+};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 btn.onclick=async()=>{
   btn.disabled=true;out.textContent='';

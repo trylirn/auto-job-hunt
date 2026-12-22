@@ -1,0 +1,52 @@
+import { describe, it, expect, vi } from "vitest";
+// @ts-ignore plain JS shared module
+import { tregSeedCompanies, parsePeopleSearch, parseVerifiedEmail, tregHrEnrich, TREG_TOTAL_CAP_USD } from "../../functions/_shared/enrich-treg.js";
+
+describe("enrich-treg", () => {
+  it("seed picks companies with domain and no HR email, skips attempted", () => {
+    const companies = {
+      stripe: { company: "Stripe", website_url: "https://stripe.com", hiring_managers: [{ name: "A B" }] },
+      ramp: { company: "Ramp", website_url: "https://ramp.com", hiring_managers: [{ name: "C D", email: "c@ramp.com" }] },
+      linear: { company: "Linear", website_url: "https://linear.app" },
+    };
+    const t = tregSeedCompanies(companies, new Set(["linear"]));
+    expect(t).toEqual([{ company: "Stripe", domain: "stripe.com", slug: "stripe" }]);
+  });
+  it("parses people rows and only verified work emails", () => {
+    expect(parsePeopleSearch({ output: [{ full_name: "Jane Doe", title: "Head of People", linkedin_url: "https://www.linkedin.com/in/jane" }, { name: "NoSpace" }] }))
+      .toHaveLength(1);
+    expect(parseVerifiedEmail({ output: { email: "jane@stripe.com", verified: true } }, "stripe.com")?.email_label).toBe("verified");
+    expect(parseVerifiedEmail({ output: { email: "jane@stripe.com", verified: false } }, "stripe.com")).toBeNull();
+    expect(parseVerifiedEmail({ output: { email: "jane@gmail.com", verified: true } }, "stripe.com")).toBeNull();
+  });
+  it("HR search then verified email.find, per-call cap header, spend tracked", async () => {
+    const fetchFn = vi.fn(async (url: string, init?: any) => ({
+      ok: true,
+      headers: { get: (h: string) => h === "x-treg-cost-micro" ? "1825" : null },
+      json: async () => String(url).endsWith("treg.people.search")
+        ? { output: [{ full_name: "Jane Doe", title: "HR Director" }] }
+        : { output: { email: "jane@stripe.com", verified: true } },
+    }));
+    const out = await tregHrEnrich({ TREG_API_KEY: "k" },
+      [{ company: "Stripe", domain: "stripe.com" }], TREG_TOTAL_CAP_USD, fetchFn);
+    expect(out.results[0].people[0].found.email).toBe("jane@stripe.com");
+    expect(out.spent_usd).toBeCloseTo(0.00365);
+    const searchBody = JSON.parse(fetchFn.mock.calls[0][1].body);
+    expect(searchBody).toMatchObject({ company_domain: "stripe.com", title: "Human Resources" });
+    expect(fetchFn.mock.calls[0][1].headers["X-Treg-Route-Max-Cost"]).toBe("0.01");
+    expect(fetchFn.mock.calls[1][1].headers["X-Treg-Route-Verify"]).toBe("true");
+    expect(fetchFn.mock.calls[0][1].headers["X-Treg-Token"]).toBe("k");
+  });
+  it("never spends past the budget passed in", async () => {
+    const fetchFn = vi.fn(async () => ({
+      ok: true,
+      headers: { get: () => "5000" },
+      json: async () => ({ output: [{ full_name: "Jane Doe" }, { full_name: "John Roe" }] }),
+    }));
+    const out = await tregHrEnrich({ TREG_API_KEY: "k" },
+      [{ company: "Stripe", domain: "stripe.com" }, { company: "Ramp", domain: "ramp.com" }], 0.006, fetchFn);
+    // first search $0.005 leaves $0.001: email cap shrinks, second company skipped
+    expect(Number(fetchFn.mock.calls[1][1].headers["X-Treg-Route-Max-Cost"])).toBeLessThanOrEqual(0.001);
+    expect(out.results[1].error).toBe("budget_exhausted");
+  });
+});
