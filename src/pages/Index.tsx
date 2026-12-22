@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, ExternalLink, FileCheck2, Globe2, Mail, Search } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ArrowUpRight, ExternalLink, FileCheck2, Mail, Search } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { JobBrowser } from "@/components/JobBrowser";
@@ -28,15 +27,9 @@ const Index = () => {
   const { data: stats } = useListingStats();
   const { data: countsData } = useCategoryCounts(REMOTE_CATEGORIES);
   const { data: companiesData } = useCompanies();
-  const [params, setParams] = useSearchParams();
-  const [heroQ, setHeroQ] = useState(params.get("q") ?? "");
-  const [heroCat, setHeroCat] = useState(params.get("cat") ?? "");
 
   const counts = countsData?.counts ?? {};
   const liveCategories = REMOTE_CATEGORIES.filter((c) => (counts[c.slug]?.jobs ?? 0) >= 1);
-  const heroCategories = HOME_REMOTE_CATEGORY_SLUGS
-    .map((slug) => REMOTE_CATEGORIES.find((c) => c.slug === slug))
-    .filter((c) => c && (counts[c.slug]?.jobs ?? 0) >= 1);
   const companies = (companiesData?.companies ?? []).slice(0, 8);
 
   const freshness: string[] = [];
@@ -49,27 +42,6 @@ const Index = () => {
       freshness.push(`last checked ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`);
   }
 
-  const submitHero = (e: React.FormEvent) => {
-    e.preventDefault();
-    setParams((prev) => {
-      const n = new URLSearchParams(prev);
-      if (heroQ.trim()) n.set("q", heroQ.trim()); else n.delete("q");
-      if (heroCat) n.set("cat", heroCat); else n.delete("cat");
-      n.delete("page");
-      return n;
-    });
-    document.getElementById("jobs")?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const setFilter = (k: string, v: string) => {
-    setParams((prev) => {
-      const n = new URLSearchParams(prev);
-      if (n.get(k) === v) n.delete(k); else n.set(k, v);
-      n.delete("page");
-      return n;
-    });
-    document.getElementById("jobs")?.scrollIntoView({ behavior: "smooth" });
-  };
 
   return (
     <Layout>
@@ -94,39 +66,6 @@ const Index = () => {
             <p className="text-base font-bold text-ink">Get new remote jobs in your inbox</p>
             <p className="mb-3 mt-1 text-sm text-ink-2">Subscribe to the free Eplicant newsletter — weekly digest, no spam.</p>
             <NewsletterSignup variant="inline" id="hero-newsletter" />
-          </div>
-
-          <form onSubmit={submitHero} className="mt-6 flex max-w-3xl flex-col gap-2 sm:mt-7 sm:flex-row" role="search">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <label htmlFor="hero-search" className="sr-only">Search jobs</label>
-              <input id="hero-search" type="search" value={heroQ} onChange={(e) => setHeroQ(e.target.value)}
-                placeholder="Job title, company or keyword"
-                className="h-14 w-full rounded-xl border border-input bg-card pl-12 pr-4 text-base text-ink placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-            </div>
-            <label htmlFor="hero-category" className="sr-only">Category</label>
-            <select id="hero-category" value={heroCat} onChange={(e) => setHeroCat(e.target.value)}
-              className="h-12 w-full max-w-full rounded-xl border border-input bg-card px-3 text-base font-medium text-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-14 sm:w-auto sm:text-[15px]">
-              <option value="">All categories</option>
-              {REMOTE_CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-            </select>
-            <button type="submit"
-              className="h-12 w-full shrink-0 rounded-xl bg-primary px-7 sm:h-14 sm:w-auto text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-[hsl(208_80%_29%)]">
-              Search jobs
-            </button>
-          </form>
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={() => setFilter("where", "worldwide")} aria-pressed={params.get("where") === "worldwide"}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-green-700/40 bg-green-50 px-3.5 text-sm font-semibold text-green-700 transition-colors hover:bg-green-50/70">
-              <Globe2 className="h-4 w-4" aria-hidden="true" />Worldwide only
-            </button>
-            {heroCategories.map((c) => c && (
-              <button key={c.slug} type="button" onClick={() => setFilter("cat", c.slug)} aria-pressed={params.get("cat") === c.slug}
-                className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-ink">
-                {c.name}
-              </button>
-            ))}
           </div>
 
           {freshness.length > 0 && (
