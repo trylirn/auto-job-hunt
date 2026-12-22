@@ -70,7 +70,7 @@ export function parseFindpeople(run, domain) {
 
 async function monid(env, method, path, body, fetchFn) {
   const r = await fetchFn(`https://api.monid.ai${path}`, {
-    method, signal: AbortSignal.timeout(30000),
+    method, ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(30000) } : {}),
     headers: { Authorization: `Bearer ${env.MONID_API_KEY}`, 'Content-Type': 'application/json' },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
