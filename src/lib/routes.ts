@@ -89,9 +89,9 @@ export const STATIC_ROUTES: StaticRoute[] = [
   },
   {
     path: "/submit",
-    title: "Post a Remote Job — Free",
+    title: "Post a Remote Job Free: Reach Remote Candidates",
     description:
-      "Post a fully remote role for free. No account needed, live immediately.",
+      "Post a fully remote role on Eplicant for free: no account needed, live immediately, labelled by who can apply so the right candidates find it.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.6,
@@ -206,26 +206,28 @@ export const STATIC_ROUTES: StaticRoute[] = [
   },
   {
     path: "/contact",
-    title: "Contact",
+    title: "Contact Eplicant: Partnerships & Feedback",
     description:
-      "Contact the Eplicant team for partnerships, feedback, or questions about remote jobs.",
-    indexable: false,
+      "Contact the Eplicant team about partnerships, feedback, listing corrections or questions about remote jobs and eligibility labels.",
+    indexable: true,
     changefreq: "yearly",
     priority: 0.3,
   },
   {
     path: "/terms",
-    title: "Terms of Service",
-    description: "The terms governing your use of Eplicant.",
-    indexable: false,
+    title: "Terms of Service: Using Eplicant",
+    description:
+      "The terms governing your use of Eplicant: searching remote jobs, membership, apply links, listings and acceptable use of the board.",
+    indexable: true,
     changefreq: "yearly",
     priority: 0.2,
   },
   {
     path: "/privacy",
-    title: "Privacy Policy",
-    description: "How Eplicant collects, uses and protects your information.",
-    indexable: false,
+    title: "Privacy Policy: Your Data on Eplicant",
+    description:
+      "How Eplicant collects, uses and protects your information: accounts, newsletter, analytics, membership payments and your choices.",
+    indexable: true,
     changefreq: "yearly",
     priority: 0.2,
   },
