@@ -6,6 +6,8 @@ import { Seo } from "@/components/Seo";
 import { JobBrowser } from "@/components/JobBrowser";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { REMOTE_CATEGORIES, getRemoteCategory } from "@/data/remoteCategories";
+import { LEVEL_HUBS, SKILL_HUBS } from "@/data/levelSkillHubs";
+import { levelPath, skillPath } from "@/lib/seo";
 import { useSalaryData } from "@/hooks/useSalaryData";
 import { useCategoryCounts, useJobs } from "@/hooks/useJobs";
 import { computeBenchmarks, formatUsd, LEVELS } from "@/lib/salaryBenchmarks";
@@ -171,6 +173,31 @@ const RemoteCategoryPage = () => {
                 </li>
               ))}
           </ul>
+          <h2 className="mt-10 text-xl text-ink">Remote jobs by level and skill</h2>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {LEVEL_HUBS.map((h) => (
+              <li key={h.slug}>
+                <Link to={levelPath(h.slug)}
+                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
+                  Remote {h.name} jobs
+                </Link>
+              </li>
+            ))}
+            {SKILL_HUBS.slice(0, 8).map((h) => (
+              <li key={h.slug}>
+                <Link to={skillPath(h.slug)}
+                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
+                  Remote {h.name} jobs
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link to="/remote-jobs/skill"
+                className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
+                All skills
+              </Link>
+            </li>
+          </ul>
           <h2 className="mt-10 text-xl text-ink">Other categories</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
             {REMOTE_CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => (
@@ -248,6 +275,31 @@ export const RemoteCategoriesIndex = () => {
             No live roles yet in: {empty.map((c) => c.name).join(", ")}.
           </p>
         )}
+
+        <section className="mt-12">
+          <h2 className="text-xl text-ink">Remote jobs by level</h2>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {LEVEL_HUBS.map((h) => (
+              <li key={h.slug}>
+                <Link to={levelPath(h.slug)}
+                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
+                  Remote {h.name} jobs
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <h2 className="mt-10 text-xl text-ink">Remote jobs by skill</h2>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {SKILL_HUBS.map((h) => (
+              <li key={h.slug}>
+                <Link to={skillPath(h.slug)}
+                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
+                  Remote {h.name} jobs
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <ContentSections sections={CATEGORIES_INDEX_GUIDE} className="mt-12" />
       </div>

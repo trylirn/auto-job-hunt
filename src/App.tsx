@@ -21,6 +21,7 @@ import ArticlePage from "./pages/Article";
 import GuidePage from "./pages/Guide";
 import RemoteCategoryPage, { RemoteCategoriesIndex } from "./pages/RemoteCategory";
 import RemoteCategoryCountryPage from "./pages/RemoteCategoryCountry";
+import RemoteLevelSkillPage, { RemoteLevelSkillIndex } from "./pages/RemoteLevelSkill";
 import { Companies, CompanyPage } from "./pages/Companies";
 import Faq from "./pages/Faq";
 import Pricing from "./pages/Pricing";
@@ -88,6 +89,10 @@ const App = () => (
             <Route path="/profile" element={<Account />} />
             <Route path="/account" element={<Account />} />
             <Route path="/sponsored" element={<Sponsored />} />
+            <Route path="/remote-jobs/level" element={<RemoteLevelSkillIndex kind="level" />} />
+            <Route path="/remote-jobs/level/:slug" element={<RemoteLevelSkillPage kind="level" />} />
+            <Route path="/remote-jobs/skill" element={<RemoteLevelSkillIndex kind="skill" />} />
+            <Route path="/remote-jobs/skill/:slug" element={<RemoteLevelSkillPage kind="skill" />} />
             <Route path="/remote-jobs/:category/in/:country" element={<RemoteCategoryCountryPage />} />
             <Route path="/remote-jobs/:category" element={<RemoteCategoryPage />} />
             <Route path="/jobs/in/cities/:city" element={<LegacyCityRedirect />} />

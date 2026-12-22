@@ -43,6 +43,24 @@ export const STATIC_ROUTES: StaticRoute[] = [
     priority: 0.8,
   },
   {
+    path: "/remote-jobs/level",
+    title: "Remote Jobs by Level: Junior to Senior",
+    description:
+      "Browse live fully remote jobs by seniority — entry-level, junior and senior roles — each labelled by who can apply.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.7,
+  },
+  {
+    path: "/remote-jobs/skill",
+    title: "Remote Jobs by Skill: Python, React, SEO & More",
+    description:
+      "Browse live fully remote jobs by skill — Python, React, SEO, DevOps, backend and more — each labelled by who can apply.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.7,
+  },
+  {
     path: "/companies",
     title: "Companies Hiring Remotely Right Now",
     description:

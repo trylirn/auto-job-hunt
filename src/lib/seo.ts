@@ -741,6 +741,31 @@ export function comboPath(catSlug: string, hubSlug: string): string {
   return `/remote-jobs/${catSlug}/in/${hubSlug}`;
 }
 
+/* ------------------------------------------- Level / skill long-tail hubs
+ * /remote-jobs/level/:slug ("remote junior jobs") and
+ * /remote-jobs/skill/:slug ("remote Python jobs"), matched on the job
+ * title only (src/data/levelSkillHubs.ts). Same thin rule as combos:
+ * index + sitemap only at LEVEL_SKILL_MIN_JOBS+ live jobs. */
+export const LEVEL_SKILL_MIN_JOBS = 8;
+
+export function levelPath(slug: string): string {
+  return `/remote-jobs/level/${slug}`;
+}
+
+export function skillPath(slug: string): string {
+  return `/remote-jobs/skill/${slug}`;
+}
+
+/** "{n} Remote Junior Jobs — Dec 2026" / "{n} Remote Python Jobs — Dec 2026" */
+export function levelSkillTitle(count: number, hub: { name: string }, date: Date = new Date()): string {
+  return `${fmtCount(count)} Remote ${hub.name} Jobs — ${monthYearLabel(date)}`;
+}
+
+/** Exact-question H1 for level/skill hubs. */
+export function levelSkillHeading(count: number, hub: { name: string }): string {
+  return `${fmtCount(count)} remote ${hub.name} jobs hiring now`;
+}
+
 /** "{n} Remote Product Manager Jobs — Dec 2026" (category hub title). */
 export function categoryCountTitle(count: number, cat: { slug: string; name: string }, date: Date = new Date()): string {
   return `${fmtCount(count)} Remote ${categoryShortLabel(cat)} Jobs — ${monthYearLabel(date)}`;
@@ -786,7 +811,7 @@ export function applyQueryToMeta(meta: PageMeta, search: string): PageMeta {
     canonicalPath === "/" ||
     canonicalPath === "/companies" ||
     /^\/(jobs\/in|remote-jobs|companies)\/[^/]+$/.test(canonicalPath) ||
-    /^\/remote-jobs\/[^/]+\/in\/[^/]+$/.test(canonicalPath);
+    /^\/remote-jobs\/([^/]+\/in\/[^/]+|(level|skill)\/[^/]+)$/.test(canonicalPath);
   if (!paginated) return { ...meta, noindex: true };
 
   const suffix = ` — ${SITE_NAME}`;

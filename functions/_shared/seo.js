@@ -585,6 +585,25 @@ export function comboPath(catSlug, hubSlug) {
   return `/remote-jobs/${catSlug}/in/${hubSlug}`;
 }
 
+/* Level / skill long-tail hubs — mirror of src/lib/seo.ts. */
+export const LEVEL_SKILL_MIN_JOBS = 8;
+
+export function levelPath(slug) {
+  return `/remote-jobs/level/${slug}`;
+}
+
+export function skillPath(slug) {
+  return `/remote-jobs/skill/${slug}`;
+}
+
+export function levelSkillTitle(count, hub, date = new Date()) {
+  return `${fmtCount(count)} Remote ${hub.name} Jobs — ${monthYearLabel(date)}`;
+}
+
+export function levelSkillHeading(count, hub) {
+  return `${fmtCount(count)} remote ${hub.name} jobs hiring now`;
+}
+
 /** "{n} Remote Product Manager Jobs — Dec 2026" (category hub title). */
 export function categoryCountTitle(count, cat, date = new Date()) {
   return `${fmtCount(count)} Remote ${categoryShortLabel(cat)} Jobs — ${monthYearLabel(date)}`;
@@ -625,7 +644,7 @@ export function applyQueryToMeta(meta, search) {
     canonicalPath === "/" ||
     canonicalPath === "/companies" ||
     /^\/(jobs\/in|remote-jobs|companies)\/[^/]+$/.test(canonicalPath) ||
-    /^\/remote-jobs\/[^/]+\/in\/[^/]+$/.test(canonicalPath);
+    /^\/remote-jobs\/([^/]+\/in\/[^/]+|(level|skill)\/[^/]+)$/.test(canonicalPath);
   if (!paginated) return { ...meta, noindex: true };
 
   const suffix = ` — ${SITE_NAME}`;
