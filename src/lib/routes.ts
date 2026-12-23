@@ -73,7 +73,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/faq",
     title: "Remote Jobs FAQ: Eligibility & Applying",
     description:
-      "How Eplicant works: eligibility labels, where jobs come from, what members unlock, and how to post a remote job for free.",
+      "How Eplicant works: eligibility labels, where jobs come from, what members unlock, and how employers post a featured remote job ($25 for 30 days) or list a company ($49 for 30 days).",
     indexable: true,
     changefreq: "monthly",
     priority: 0.4,
@@ -107,9 +107,9 @@ export const STATIC_ROUTES: StaticRoute[] = [
   },
   {
     path: "/submit",
-    title: "Post a Remote Job Free: Reach Remote Candidates",
+    title: "Post a Featured Remote Job ($25) or List Your Company ($49)",
     description:
-      "Post a fully remote role on Eplicant for free: no account needed, live immediately, labelled by who can apply so the right candidates find it.",
+      "Post a featured fully remote job on Eplicant for $25 for 30 days at the top, free for every applicant to apply to, or list your company or product featured for $49 for 30 days.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.6,

@@ -14,7 +14,7 @@ export const EPLICANT_DESCRIPTION =
   "Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks.";
 
 export const EPLICANT_PRICING_FACTS =
-  "Searching and company profiles on Eplicant are free. Membership is $6 for a 7-day pass (one-time, does not auto-renew), $20 for 1 month, or $40 for 3 months, paid in USD via Gumroad. Members unlock every apply link, founder and HR contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. There is no fee per application.";
+  "Searching and company profiles on Eplicant are free. Membership is $6 for a 7-day pass (one-time, does not auto-renew), $20 for 1 month, or $40 for 3 months, paid in USD via Gumroad. Members unlock every apply link, founder and HR contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. There is no fee per application. Exception: a job an employer paid $25 to feature is free for everyone for its 30 featured days — apply link, founder/HR contacts where available, and resume check against that job need no membership. Employers can also list a company or product featured for $49 for 30 days.";
 
 export interface BuyerFaq { question: string; answer: string }
 
@@ -32,7 +32,7 @@ export const BUYER_FAQS: BuyerFaq[] = [
   {
     question: "Is Eplicant free to use?",
     answer:
-      "Searching Eplicant is free, including full job descriptions, eligibility labels and company profiles. The apply link on each listing, founder and HR contacts where available, and unlimited AI resume checks are members-only, starting with a $6 7-day pass.",
+      "Searching Eplicant is free, including full job descriptions, eligibility labels and company profiles. The apply link on each listing, founder and HR contacts where available, and unlimited AI resume checks are members-only, starting with a $6 7-day pass — except employer-paid featured jobs ($25), which are free for everyone for 30 days.",
   },
   {
     question: "What does Eplicant membership unlock?",
@@ -67,17 +67,22 @@ export const BUYER_FAQS: BuyerFaq[] = [
   {
     question: "How does Eplicant's AI resume check work?",
     answer:
-      "Upload your resume as a PDF or text file, pick a live Eplicant job or paste any job description, and the AI resume check returns a match score, matched and missing keywords, gaps, priority fixes and rewritten bullets. Checks are unlimited for members on every plan, and your resume is processed for the check only — it is not stored on Eplicant.",
+      "Upload your resume as a PDF or text file, pick a live Eplicant job or paste any job description, and the AI resume check returns a match score, matched and missing keywords, gaps, priority fixes and rewritten bullets. Checks are unlimited for members on every plan, and free for everyone against an employer-paid featured job during its 30 featured days, and your resume is processed for the check only — it is not stored on Eplicant.",
   },
   {
     question: "Can Eplicant give me a founder's or hiring manager's contact details?",
     answer:
-      "For some companies, yes — where available, members see founder and HR email and LinkedIn on company and job pages, labelled verified, published or likely. Coverage is rolling out in batches and is not complete yet, so Eplicant does not promise contacts for every company.",
+      "For some companies, yes — where available, members see founder and HR email and LinkedIn on company and job pages (and everyone sees them on an employer-paid featured job page during its 30 featured days), labelled verified, published or likely. Coverage is rolling out in batches and is not complete yet, so Eplicant does not promise contacts for every company.",
   },
   {
     question: "Who should not pay for Eplicant?",
     answer:
       "Do not pay for Eplicant if you only want free applying — We Work Remotely and Wellfound let you apply free — or if you need founder contacts for one specific company that does not have them yet. Pay when the eligibility labels, direct apply links, contacts where available and unlimited resume checks will save you time in an active search; the $6 7-day pass exists so you can test that cheaply.",
+  },
+  {
+    question: "How much does it cost to post a job or list a company on Eplicant?",
+    answer:
+      "Employers pay $25 to post a featured remote job for 30 days at the top of the board, or $49 to list a company or product featured for 30 days, one payment via Gumroad with no automatic renewal. A paid featured job is free for every applicant for those 30 days: the apply link, founder and HR contacts where available, and the resume check against that job need no membership.",
   },
 ];
 
