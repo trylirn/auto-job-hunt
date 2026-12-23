@@ -89,7 +89,7 @@ export function Header() {
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <Button asChild className="hidden h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold sm:inline-flex sm:px-[18px] sm:text-[15px]">
-            <Link to="/submit">Post a job</Link>
+            <Link to="/submit">Post job / List company</Link>
           </Button>
           {clerk ? <ClerkProfileMenu /> : <LegacyProfileMenu />}
           <button ref={menuBtn} type="button" aria-expanded={open}

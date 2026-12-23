@@ -50,9 +50,10 @@ const Privacy = () => (
           full card details.
         </li>
         <li>
-          <strong>Sponsored listing details</strong> — if you buy a sponsored card, we collect
-          the company or product name, website and target links, tagline and a receipt email,
-          and Paystack processes the payment and confirms its status to us. We do not receive
+          <strong>Featured listing details</strong> — if you buy a featured job posting or
+          company/product card, we collect the listing details, website and target links,
+          tagline and a receipt email, and Gumroad processes the payment and confirms its
+          status to us. We do not receive
           or store your full card details.
         </li>
         <li>
@@ -165,10 +166,8 @@ const Privacy = () => (
         <li><strong>Cloudflare</strong> — website hosting (Pages), database (D1), security and
           delivery infrastructure.</li>
         <li><strong>Clerk</strong> — account sign-in (Google or email) and account security.</li>
-        <li><strong>Gumroad</strong> — membership checkout, billing, receipts, renewals and
-          subscription management.</li>
-        <li><strong>Paystack</strong> — sponsored-listing checkout and payment confirmation,
-          where sponsored checkout is open.</li>
+        <li><strong>Gumroad</strong> — membership and featured-listing checkout, billing,
+          receipts, renewals and subscription management.</li>
         <li><strong>Plunk</strong> — our hosted newsletter provider: subscriber email
           addresses and subscription status are synced to Plunk so it can send the weekly
           newsletter and process one-click unsubscribes. Unsubscribing stops marketing email;

@@ -17,6 +17,10 @@ GUMROAD_VARIANT_QUARTER="Member"
 GUMROAD_PASS_URL="https://nokunato.gumroad.com/l/eplicant-7-day-pass"
 GUMROAD_PASS_PRODUCT_ID="ykfcvy"
 GUMROAD_PRODUCT_ID="kjepoi"
+# Featured listings (one-time Gumroad products; create with these exact slugs,
+# $25 / $49, and point each product ping at /api/gumroad/ping):
+GUMROAD_JOB_POSTING_URL="https://nokunato.gumroad.com/l/eplicant-job-posting"
+GUMROAD_COMPANY_LISTING_URL="https://nokunato.gumroad.com/l/eplicant-company-listing"
 
 # Google Sign-In (free OAuth). Client ID is public; set
 # GOOGLE_CLIENT_SECRET as a Pages secret (never here). Empty = disabled.

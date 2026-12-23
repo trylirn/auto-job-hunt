@@ -134,18 +134,19 @@ const Terms = () => (
         confirm you are authorised to share them for display to members.
       </p>
 
-      <H2>9. Sponsored Listings</H2>
+      <H2>9. Featured Job and Company Listings</H2>
       <p>
-        We may offer sponsored listing cards, shown above the job list and clearly labelled
-        "Sponsored". Where sponsored checkout is open on our{" "}
-        <a href="/sponsored" className="text-primary">sponsored page</a>, a card costs $45 for
-        30 days, is paid through Paystack, and publishes once payment confirms. Sponsored
+        A featured job posting costs $25 and a featured company or product card, shown
+        above the job list, costs $49. Each runs for 30 days from payment confirmation,
+        is paid through Gumroad as a one-time payment with no automatic renewal, and
+        publishes once payment confirms via our{" "}
+        <a href="/submit" className="text-primary">Post job / List company page</a>. Featured
         placement is advertising: it is not an endorsement of the company, product or role, and
         the advertiser is responsible for the accuracy and lawfulness of its card and landing
-        page. We may decline or remove a sponsored card that is misleading, unlawful, or
+        page. We may decline or remove a featured listing that is misleading, unlawful, or
         unsuitable for the board; if we remove a paid card early for reasons other than the
         advertiser's breach, we will refund or credit the unused period. If checkout is not
-        open, sponsored listings are not yet available and no payment will be taken.
+        open, featured listings are not yet available and no payment will be taken.
       </p>
 
       <H2>10. Newsletter</H2>

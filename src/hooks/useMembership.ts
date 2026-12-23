@@ -19,7 +19,7 @@ export function useMe() {
 export function usePlans() {
   return useQuery({
     queryKey: ["membership-plans"],
-    queryFn: () => api<{ provider: string; enabled: boolean; plans: Record<string, { usd: number; days: number; checkout_url: string | null }>; sponsored_enabled: boolean; sponsored: { usd: number; days: number; charge: { currency: string; amount: number } | null } }>("/api/membership/plans"),
+    queryFn: () => api<{ provider: string; enabled: boolean; plans: Record<string, { usd: number; days: number; checkout_url: string | null }>; sponsored_enabled: boolean; sponsored: { usd: number; days: number; provider?: string }; listings?: Record<string, { usd: number; days: number; enabled: boolean }> }>("/api/membership/plans"),
     staleTime: 300_000,
   });
 }

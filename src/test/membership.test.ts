@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS shared module
-import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadPlan, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from "../../functions/_shared/membership.js";
+import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadPlan, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, gumroadListingCheckoutUrl, gumroadListingEvent, isOwnerAccess, ownerAccessSummary } from "../../functions/_shared/membership.js";
 
 describe("membership gating", () => {
   it("strips apply links for non-members, keeps for members", () => {
@@ -18,7 +18,7 @@ describe("membership gating", () => {
   });
   it("charges USD only when enabled, else NGN via rate or override", () => {
     expect(paystackCharge({ PAYSTACK_CURRENCY: "USD" }, "month")).toEqual({ currency: "USD", amount: 2000 });
-    expect(paystackCharge({ PAYSTACK_CURRENCY: "USD" }, "sponsored")).toEqual({ currency: "USD", amount: 4500 });
+    expect(paystackCharge({ PAYSTACK_CURRENCY: "USD" }, "sponsored")).toEqual({ currency: "USD", amount: 4900 });
     expect(paystackCharge({}, "month")).toBeNull();
     expect(paystackCharge({ PAYSTACK_USD_NGN_RATE: "1500" }, "month")).toEqual({ currency: "NGN", amount: 3000000 });
     expect(paystackCharge({ PAYSTACK_PRICE_MONTH_NGN: "31000" }, "month")).toEqual({ currency: "NGN", amount: 3100000 });
@@ -28,7 +28,7 @@ describe("membership gating", () => {
       customer: { email: "A@B.com", customer_code: "CUS_1" }, metadata: { type: "membership", plan: "month" } });
     expect(g.email).toBe("a@b.com"); expect(g.plan).toBe("month");
     expect(paystackGrant({ status: "failed", reference: "x", metadata: { type: "membership", plan: "month" } })).toBeNull();
-    const sp = paystackGrant({ status: "success", reference: "epl_2", amount: 4500, currency: "USD",
+    const sp = paystackGrant({ status: "success", reference: "epl_2", amount: 4900, currency: "USD",
       customer: { email: "a@b.com" }, metadata: { type: "sponsored", listing_id: "L1" } });
     expect(sp.type).toBe("sponsored"); expect(sp.listing_id).toBe("L1");
   });
@@ -155,5 +155,27 @@ describe("account / unsubscribe", () => {
     const base={seller_id:"s",email:"a@b.com",sale_id:"1",subscription_id:"sub1"};
     expect(gumroadEvent({...base,resource_name:"cancellation",cancelled:"true"},env).action).toBe("ignore");
     expect(gumroadEvent({...base,resource_name:"subscription_ended"},env).action).toBe("revoke");
+  });
+});
+
+describe("gumroad featured listings", () => {
+  const env = { GUMROAD_SELLER_ID: "s1",
+    GUMROAD_JOB_POSTING_URL: "https://nokunato.gumroad.com/l/eplicant-job-posting",
+    GUMROAD_COMPANY_LISTING_URL: "https://nokunato.gumroad.com/l/eplicant-company-listing" };
+  it("builds checkout links carrying listing id", () => {
+    const u = new URL(gumroadListingCheckoutUrl(env, "job", "job1", "a@b.com"));
+    expect(u.searchParams.get("listing_type")).toBe("job");
+    expect(u.searchParams.get("listing_id")).toBe("job1");
+    expect(u.searchParams.get("wanted")).toBe("true");
+  });
+  it("grants only exact-price sales and revokes refunds", () => {
+    const sale = { seller_id: "s1", email: "a@b.com", price: "2500", sale_id: "x1",
+      resource_name: "sale", url_params: { listing_type: "job", listing_id: "job1" } };
+    expect(gumroadListingEvent(sale, env)).toMatchObject({ action: "grant", type: "job", id: "job1" });
+    expect(gumroadListingEvent({ ...sale, price: "4900" }, env).action).toBe("ignore");
+    expect(gumroadListingEvent({ ...sale, resource_name: "refund", refunded: "true" }, env).action).toBe("revoke");
+    const company = { ...sale, price: "4900", url_params: { listing_type: "company", listing_id: "c1" } };
+    expect(gumroadListingEvent(company, env)).toMatchObject({ action: "grant", type: "company" });
+    expect(gumroadListingEvent({ ...sale, seller_id: "no" }, env).action).toBe("reject");
   });
 });

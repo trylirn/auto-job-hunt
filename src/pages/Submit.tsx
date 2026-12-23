@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { z } from "zod";
-import { CheckCircle2 } from "lucide-react";
+import { Briefcase, CheckCircle2, Rocket } from "lucide-react";
+import { CompanyListingForm } from "@/components/CompanyListingForm";
 import { Layout } from "@/components/Layout";
 import { StaticPageSeo } from "@/components/Seo";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,9 @@ type FormState = {
 };
 
 const Submit = () => {
+  const [searchParams] = useSearchParams();
+  const [mode, setMode] = useState<"job" | "company">(
+    searchParams.get("type") === "company" ? "company" : "job");
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
@@ -123,7 +127,7 @@ const Submit = () => {
       .replace(/\r\n/g, "\n").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
       .replace(/<[^>]+>/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
     try {
-      const res = await api<{ ok: boolean; id: string; slug: string }>("/api/jobs", {
+      const res = await api<{ ok: boolean; id: string; slug: string; checkout_url: string }>("/api/jobs", {
         method: "POST",
         body: JSON.stringify({
           title: d.title, company: d.company, location,
@@ -137,8 +141,8 @@ const Submit = () => {
           is_remote: true, listing_type: "job",
         }),
       });
+      if (res.checkout_url) { window.location.href = res.checkout_url; return; }
       setPublished({ slug: res.slug, title: d.title });
-      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setServerError(err instanceof Error ? err.message : "Something went wrong — please try again.");
     } finally {
@@ -155,15 +159,30 @@ const Submit = () => {
       <StaticPageSeo path="/submit" />
       <div className="container py-10 md:py-14">
         <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
-          <Link to="/" className="hover:text-primary">Home</Link><span className="mx-1.5">/</span>Post a job
+          <Link to="/" className="hover:text-primary">Home</Link><span className="mx-1.5">/</span>Post job / List company
         </nav>
-        <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Post a remote job</h1>
+        <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">
+          {mode === "job" ? "Post a featured remote job" : "Get featured on Eplicant"}
+        </h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
-          Free, and live immediately. Fully remote roles only — hybrid and on-site
-          postings are removed.
+          {mode === "job"
+            ? "Your job sits at the top of the board for 30 days for $25 via Gumroad. Fully remote roles only — hybrid and on-site postings are removed."
+            : "Show your company or product at the top of the job board for 30 days for $49 via Gumroad."}
         </p>
+        <div className="mt-6 grid max-w-2xl grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-2" role="tablist" aria-label="What are you listing?">
+          {([["job", Briefcase, "Post a job · $25"], ["company", Rocket, "List company · $49"]] as const).map(([k, Icon, text]) => (
+            <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)}
+              className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 font-semibold transition ${mode === k ? "bg-white text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}>
+              <Icon className="h-4 w-4 shrink-0" /> {text}
+            </button>
+          ))}
+        </div>
 
-        {published ? (
+        {mode === "company" ? (
+          <div className="mt-8 max-w-2xl rounded-[10px] border border-border bg-card p-4 sm:p-5 md:p-6">
+            <CompanyListingForm />
+          </div>
+        ) : published ? (
           <div className="mt-8 max-w-[640px] rounded-[10px] border border-green-700/30 bg-green-50 p-6" role="status">
             <CheckCircle2 className="h-8 w-8 text-green-700" aria-hidden="true" />
             <h2 className="mt-3 text-xl text-ink">Your listing is live</h2>
@@ -375,20 +394,20 @@ const Submit = () => {
                 {fieldError("is_remote")}
               </div>
               <Button type="submit" disabled={submitting} className="mt-6 h-12 w-full rounded-lg text-[15px] font-semibold">
-                {submitting ? "Posting…" : "Post job for free"}
+                {submitting ? "Opening Gumroad checkout…" : "Checkout · $25 for 30 days at the top"}
               </Button>
             </form>
 
             <aside className="min-w-0 rounded-[10px] bg-blue-50 p-5 sm:p-6" aria-label="What happens next">
               <h2 className="text-lg text-ink">What happens next</h2>
               <ol className="mt-4 list-decimal space-y-3 pl-5 text-[15px] leading-relaxed text-ink-2">
-                <li>Your listing goes live immediately, labelled with the eligibility you stated.</li>
+                <li>Pay $25 via Gumroad and your job publishes automatically at the top of the board for 30 days, labelled with the eligibility you stated.</li>
                 <li>Candidates apply through your own link or email — Eplicant never sits between you and applicants.</li>
                 <li>Listings are re-checked regularly; hybrid or on-site roles are removed.</li>
               </ol>
               <p className="mt-5 border-t border-primary/15 pt-4 text-[15px] leading-relaxed text-ink-2">
-                <strong className="text-ink">Price: free.</strong> Posting costs nothing
-                today. If that ever changes, it will be stated here plainly — not in fine print.
+                <strong className="text-ink">Price: $25 for 30 days.</strong> One payment via
+                Gumroad, no automatic renewal. Featured placement ends after 30 days.
               </p>
             </aside>
           </div>

@@ -2,7 +2,7 @@ import { COUNTRY_HUBS } from '../_shared/seo-data.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
 import enrichment from '../_shared/company-enrichment.json';
-import { gateJob, gateFounders, gateContacts, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from '../_shared/membership.js';
+import { gateJob, gateFounders, gateContacts, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, LISTINGS, gumroadListingEnabled, gumroadListingCheckoutUrl, gumroadListingEvent, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from '../_shared/membership.js';
 import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode } from '../_shared/google-auth.js';
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
 import { validateInput, aiCheck, heuristicCheck } from '../_shared/resume-check.js';
@@ -69,6 +69,21 @@ function ensureMembershipSchema(env){
  })().catch(e=>{schemaReady=null;throw e});
  return schemaReady}
 
+let listingSchemaReady=null;
+function ensureListingSchema(env){
+ if(!listingSchemaReady)listingSchemaReady=(async()=>{
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS sponsored_listings(
+   id TEXT PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN ('hiring','product')),name TEXT NOT NULL,
+   website_url TEXT NOT NULL,target_url TEXT,tagline TEXT,email TEXT NOT NULL,
+   status TEXT NOT NULL DEFAULT 'pending',paystack_reference TEXT,amount INTEGER,currency TEXT,
+   paid_at TEXT,expires_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+  for(const c of ['gumroad_sale_id','gumroad_product_id'])
+   try{await env.DB.prepare(`ALTER TABLE sponsored_listings ADD COLUMN ${c} TEXT`).run()}catch{}
+  for(const [c,t] of [['is_featured','INTEGER DEFAULT 0'],['featured_until','TEXT'],['payment_status','TEXT'],['gumroad_sale_id','TEXT']])
+   try{await env.DB.prepare(`ALTER TABLE jobs ADD COLUMN ${c} ${t}`).run()}catch{}
+ })().catch(e=>{listingSchemaReady=null;throw e});
+ return listingSchemaReady}
 async function membership(req,env){const u=await user(req,env);if(!u)return{user:null,member:false,owner_access:false};
  if(isOwnerAccess(u.email,env))return{user:u,...ownerAccessSummary(env),gumroad_subscription_id:null};
  try{await ensureMembershipSchema(env);const r=await env.DB.prepare("SELECT * FROM memberships WHERE (user_id=? OR email=?) ORDER BY current_period_end DESC").bind(u.id,u.email).first();
@@ -108,15 +123,18 @@ async function handler({request,env,params}){
   // COUNT(*) scan (similar-jobs). Both halve the D1 rows read per call.
   const total=q.get('count')==='0'?null:(await env.DB.prepare(`SELECT COUNT(*) n FROM jobs WHERE ${w.join(' AND ')}`).bind(...a).first()).n;
   if(q.get('countOnly')==='1')return J({jobs:[],totalCount:total,totalPages:Math.ceil(total/size)});
-  const {results}=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY is_featured DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all();
+  const {results}=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all();
   const mem=await membership(request,env);return J({jobs:results.map(r=>gateJob(job(r),mem.member)),member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size)})}
  if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r||r.source==='himalayas'||r.source==='seed')return J({error:'Job not found'},404);const mem=await membership(request,env);return J(gateJob(job(r),mem.member))}
  if(p==='jobs'&&m==='POST'){const d=await request.json();for(const f of['title','company','location','job_type','description','submitter_email'])if(!d[f])return J({error:`Missing ${f}`},400);
+  if(!gumroadListingEnabled(env,'job'))return J({error:'Job posting checkout is not configured yet'},503);
   const sc=normalizeSubmissionContacts(d.contacts);if(sc.error)return J({error:sc.error},400);
+  await ensureListingSchema(env);
   const id=crypto.randomUUID(),slug=(d.title+'-'+d.company).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+id.slice(0,6),u=await user(request,env);
-  await env.DB.prepare(`INSERT INTO jobs(id,title,company,location,job_type,category,description,clean_description,apply_url,url,salary,submitter_email,is_remote,listing_type,source,payment_status,posted_at,slug,owner_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,'user_submission','free',CURRENT_TIMESTAMP,?,?)`).bind(id,d.title,d.company,d.location,d.job_type,d.category||null,d.description,d.description,d.apply_url,d.apply_url,d.salary||null,d.submitter_email,d.listing_type||'job',slug,u?.id||null).run();
+  await env.DB.prepare(`INSERT INTO jobs(id,title,company,location,job_type,category,description,clean_description,apply_url,url,salary,submitter_email,is_remote,listing_type,source,payment_status,posted_at,slug,owner_id,archived_at,is_featured) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,'user_submission','pending',CURRENT_TIMESTAMP,?,?,CURRENT_TIMESTAMP,0)`).bind(id,d.title,d.company,d.location,d.job_type,d.category||null,d.description,d.description,d.apply_url,d.apply_url,d.salary||null,d.submitter_email,d.listing_type||'job',slug,u?.id||null).run();
   const contacts_stored=await storeSubmissionContacts(env,id,d.company,sc.contacts);
-  return J({ok:true,id,slug,contacts_stored},201)}
+  const checkout_url=gumroadListingCheckoutUrl(env,'job',id,d.submitter_email);
+  return J({ok:true,id,slug,contacts_stored,checkout_url,authorization_url:checkout_url,price_usd:LISTINGS.job.usd,days:LISTINGS.job.days},201)}
  if(p==='companies'||p.startsWith('companies/')){const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))","(listing_type IS NULL OR listing_type<>'opportunity')"],a=[];
   const slugify=v=>String(v).toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   let profiles={...(enrichment.companies||{})};
@@ -372,8 +390,10 @@ async function handler({request,env,params}){
   return J({ok:true,unlimited:true,stored:false,...result},200,{'Cache-Control':'no-store'})}
  if(p==='membership/plans')return J({provider:'gumroad',enabled:gumroadEnabled(env),
   plans:Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,{usd:v.usd,days:v.days,checkout_url:gumroadCheckoutUrl(env,k)}])),
-  sponsored_enabled:paystackEnabled(env),
-  sponsored:{usd:SPONSORED.usd,days:SPONSORED.days,charge:paystackCharge(env,'sponsored')}});
+  sponsored_enabled:gumroadListingEnabled(env,'company'),
+  sponsored:{usd:SPONSORED.usd,days:SPONSORED.days,provider:'gumroad'},
+  listings:{job:{usd:LISTINGS.job.usd,days:LISTINGS.job.days,enabled:gumroadListingEnabled(env,'job')},
+   company:{usd:LISTINGS.company.usd,days:LISTINGS.company.days,enabled:gumroadListingEnabled(env,'company')}}});
  // Sponsored listing checkout (Paystack, no login). Membership is Gumroad.
  const payInit=async(email,key,metadata,callbackPath)=>{
   const charge=paystackCharge(env,key);
@@ -392,17 +412,17 @@ async function handler({request,env,params}){
   const website=okUrl(d.website_url),target=d.target_url?okUrl(d.target_url):website;
   if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||!website||!target)
    return J({error:'Name, valid email and https website are required'},400);
+  await ensureListingSchema(env);
+  if(!gumroadListingEnabled(env,'company'))return J({error:'Company listing checkout is not configured yet'},503);
   const id=crypto.randomUUID();
   await env.DB.prepare("INSERT INTO sponsored_listings(id,kind,name,website_url,target_url,tagline,email) VALUES(?,?,?,?,?,?,?)")
    .bind(id,kind,name,website,target,tagline||null,email).run();
-  const out=await payInit(email,'sponsored',{type:'sponsored',listing_id:id},'/?sponsored=return');
-  if(!out){await env.DB.prepare("UPDATE sponsored_listings SET status='failed',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
-   return J({error:'Checkout is not configured yet'},503)}
-  await env.DB.prepare("UPDATE sponsored_listings SET paystack_reference=?,amount=?,currency=?,updated_at=CURRENT_TIMESTAMP WHERE id=?")
-   .bind(out.reference,out.amount,out.currency,id).run();
-  return J({...out,listing_id:id})}
- if(p==='sponsored'&&m==='GET'){try{const{results}=await env.DB.prepare(
-   "SELECT id,kind,name,website_url,target_url,tagline,expires_at FROM sponsored_listings WHERE status='active' AND expires_at>CURRENT_TIMESTAMP ORDER BY paid_at DESC LIMIT 4").all();
+  const checkout_url=gumroadListingCheckoutUrl(env,'company',id,email);
+  await env.DB.prepare("UPDATE sponsored_listings SET amount=?,currency='USD',updated_at=CURRENT_TIMESTAMP WHERE id=?")
+   .bind(LISTINGS.company.usd*100,id).run();
+  return J({checkout_url,authorization_url:checkout_url,listing_id:id,price_usd:LISTINGS.company.usd,days:LISTINGS.company.days})}
+ if(p==='sponsored'&&m==='GET'){try{await ensureListingSchema(env);const{results}=await env.DB.prepare(
+   "SELECT id,kind,name,website_url,target_url,tagline,expires_at FROM sponsored_listings WHERE status='active' AND expires_at>CURRENT_TIMESTAMP ORDER BY paid_at DESC LIMIT 12").all();
   return J({listings:results})}catch{return J({listings:[]})}}
  // Apply a confirmed Paystack charge (webhook or verify). Idempotent by reference.
  const applyPayment=async(data)=>{
@@ -448,6 +468,28 @@ async function handler({request,env,params}){
    return J({error:'Bad secret'},401);
   if(!env.GUMROAD_SELLER_ID)return J({error:'Gumroad not configured'},503);
   const data=parseGumroadPing(await request.text(),request.headers.get('Content-Type')||'');
+  const lev=gumroadListingEvent(data,env);
+  if(lev){
+   if(lev.action==='reject')return J({error:'Seller mismatch'},403);
+   if(lev.action==='ignore')return J({ok:true,ignored:true,reason:lev.reason});
+   await ensureMembershipSchema(env);await ensureListingSchema(env);
+   try{await env.DB.prepare("INSERT INTO gumroad_events(event_key,resource_name,sale_id,subscription_id,email) VALUES(?,?,?,?,?)")
+    .bind(lev.event_key,lev.resource_name,lev.sale_id,null,lev.email).run()}
+   catch(e){if(/UNIQUE|PRIMARY KEY/i.test(e.message||''))return J({ok:true,duplicate:true})}
+   if(lev.action==='revoke'){
+    if(lev.type==='job')await env.DB.prepare("UPDATE jobs SET is_featured=0,featured_until=NULL,payment_status='refunded',archived_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND gumroad_sale_id=?").bind(lev.id,lev.sale_id).run();
+    else await env.DB.prepare("UPDATE sponsored_listings SET status='expired',expires_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND gumroad_sale_id=?").bind(lev.id,lev.sale_id).run();
+    return J({ok:true,revoked:lev.type})}
+   let r;
+   if(lev.type==='job')r=await env.DB.prepare(`UPDATE jobs SET archived_at=NULL,is_featured=1,
+    featured_until=datetime('now','+${LISTINGS.job.days} days'),payment_status='paid',gumroad_sale_id=?,
+    posted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND payment_status IN ('pending','failed')`)
+    .bind(lev.sale_id,lev.id).run();
+   else r=await env.DB.prepare(`UPDATE sponsored_listings SET status='active',paid_at=CURRENT_TIMESTAMP,
+    expires_at=datetime('now','+${LISTINGS.company.days} days'),gumroad_sale_id=?,gumroad_product_id=?,
+    amount=?,currency='USD',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('pending','failed')`)
+    .bind(lev.sale_id,lev.product_id,LISTINGS.company.usd*100,lev.id).run();
+   return J({ok:true,granted:lev.type,published:!!r.meta?.changes})}
   const ev=gumroadEvent(data,env);
   if(ev.action==='reject')return J({error:'Seller mismatch'},403);
   if(ev.action==='ignore')return J({ok:true,ignored:true,reason:ev.reason});

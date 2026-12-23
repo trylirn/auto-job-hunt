@@ -227,7 +227,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
                 <NewsletterSignup id="empty-newsletter" />
               </div>
               <Button asChild variant="outline" className="mt-5 rounded-lg">
-                <Link to="/submit">Post a job</Link>
+                <Link to="/submit">Post job / List company</Link>
               </Button>
             </div>
           ) : (

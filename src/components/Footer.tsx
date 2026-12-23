@@ -21,7 +21,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/pricing", label: "Pricing" },
   ]},
   { title: "Employers", links: [
-    { to: "/submit", label: "Post a job" },
+    { to: "/submit", label: "Post job / List company" },
     { to: "/contact", label: "Contact" },
   ]},
   { title: "Compare", links: [

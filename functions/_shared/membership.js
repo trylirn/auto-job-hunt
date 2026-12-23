@@ -11,7 +11,11 @@ export const PLANS = {
   month: { days: 30, usd: 20 },
   quarter: { days: 90, usd: 40 },
 };
-export const SPONSORED = { days: 30, usd: 45 };
+export const SPONSORED = { days: 30, usd: 49 };
+export const LISTINGS = {
+  job: { days: 30, usd: 25, env: "GUMROAD_JOB_POSTING_URL", idEnv: "GUMROAD_JOB_POSTING_PRODUCT_ID" },
+  company: { days: 30, usd: 49, env: "GUMROAD_COMPANY_LISTING_URL", idEnv: "GUMROAD_COMPANY_LISTING_PRODUCT_ID" },
+};
 
 /** Permanent owner whitelist: full member access, no subscription.
  * Override/extend via OWNER_ACCESS_EMAILS (comma-separated) in env. */
@@ -168,6 +172,48 @@ export function gumroadCheckoutUrl(env = {}, plan, email) {
   return u.toString();
 }
 
+export function gumroadListingUrl(env = {}, type) {
+  const cfg = LISTINGS[type]; if (!cfg) return null;
+  try { const u = new URL(env[cfg.env]); return u.protocol === "https:" ? u.toString() : null; }
+  catch { return null; }
+}
+export function gumroadListingEnabled(env = {}, type) {
+  return Boolean(env.GUMROAD_SELLER_ID && gumroadListingUrl(env, type));
+}
+export function gumroadListingCheckoutUrl(env = {}, type, id, email) {
+  const base = gumroadListingUrl(env, type); if (!base || !id) return null;
+  const u = new URL(base);
+  u.searchParams.set("wanted", "true");
+  u.searchParams.set("listing_type", type);
+  u.searchParams.set("listing_id", id);
+  if (email) u.searchParams.set("email", email);
+  return u.toString();
+}
+/** Classify a Gumroad listing sale/refund. Price + seller + our listing_id are required. */
+export function gumroadListingEvent(data = {}, env = {}) {
+  const params = data.url_params || {};
+  const type = params.listing_type || data.listing_type;
+  const id = params.listing_id || data.listing_id;
+  if (!LISTINGS[type] || !id) return null;
+  const resource = String(data.resource_name || "sale").toLowerCase();
+  const email = String(data.email || data.user_email || "").trim().toLowerCase();
+  const base = { type, id: String(id), email, sale_id: data.sale_id || null,
+    product_id: data.product_id || null, resource_name: resource,
+    event_key: `listing:${resource}:${data.sale_id || data.order_number || id}` };
+  if (!env.GUMROAD_SELLER_ID || String(data.seller_id || "") !== String(env.GUMROAD_SELLER_ID))
+    return { ...base, action: "reject", reason: "seller_mismatch" };
+  const expectedId = env[LISTINGS[type].idEnv];
+  if (expectedId && data.product_id && String(data.product_id) !== String(expectedId))
+    return { ...base, action: "ignore", reason: "other_product" };
+  if (truthy(data.test)) return { ...base, action: "ignore", reason: "test" };
+  if (Number(data.price) !== LISTINGS[type].usd * 100)
+    return { ...base, action: "ignore", reason: "amount_mismatch" };
+  if (resource === "refund" || truthy(data.refunded) || ((resource === "dispute" || truthy(data.disputed)) && !truthy(data.dispute_won)))
+    return { ...base, action: "revoke", reason: resource };
+  if (resource === "sale" || resource === "dispute_won") return { ...base, action: "grant" };
+  return { ...base, action: "ignore", reason: "unhandled_resource" };
+}
+
 const truthy = (v) => v === true || v === "true" || v === "1";
 
 /** Parse a Gumroad ping body (form-encoded, bracketed nested keys; JSON tolerated). */
@@ -227,6 +273,7 @@ export function gumroadEvent(data = {}, env = {}) {
   // was configured, so membership (kjepoi) pings were ignored as
   // other_product and buyers stayed locked after paying.
   const productIds = [...new Set([env.GUMROAD_PRODUCT_ID, env.GUMROAD_PASS_PRODUCT_ID,
+    env.GUMROAD_JOB_POSTING_PRODUCT_ID, env.GUMROAD_COMPANY_LISTING_PRODUCT_ID,
     "kjepoi", "ykfcvy"].filter(Boolean).map(String))];
   if (data.product_id && !productIds.includes(String(data.product_id)))
     return { ...base, action: "ignore", reason: "other_product" };
