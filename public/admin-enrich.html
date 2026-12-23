@@ -32,22 +32,30 @@ const btn=document.getElementById('go'),status=document.getElementById('status')
 document.getElementById('go-treg').onclick=async(e)=>{
   const b=e.target;b.disabled=true;status.textContent='Running Treg HR enrichment…';
   try{
-    let auth={};
-    try{if(!window.__clerkLoaded){await window.Clerk?.load();window.__clerkLoaded=true;}
-      const tok=await window.Clerk?.session?.getToken({skipCache:true});
-      if(tok)auth={Authorization:'Bearer '+tok};}catch(err){}
     let stored=0,spent=0;
-    for(let round=1;round<=200;round++){
+    // Clerk session JWTs live ~60s and a 10-company round can outlast
+    // one: fetch a FRESH token every round (skipCache) and retry once
+    // on 401 (rejected before any Treg call/spend). Fetching the token
+    // once before the loop made round 2+ fail 'Sign in required'.
+    const call=async()=>{
+      let auth={};
+      try{for(let i=0;i<50&&!window.Clerk;i++)await new Promise(r=>setTimeout(r,200));
+        if(!window.__clerkLoaded){await window.Clerk?.load();window.__clerkLoaded=true;}
+        const tok=await window.Clerk?.session?.getToken({skipCache:true});
+        if(tok)auth={Authorization:'Bearer '+tok};}catch(err){}
       const r=await fetch('/api/admin/enrich-treg',{method:'POST',
         headers:{'Content-Type':'application/json',...auth},body:JSON.stringify({limit:10})});
-      const d=await r.json().catch(()=>({error:'Bad response '+r.status}));
+      return {r,d:await r.json().catch(()=>({error:'Bad response '+r.status}))};};
+    for(let round=1;round<=200;round++){
+      let {r,d}=await call();
+      if(r.status===401){await new Promise(r=>setTimeout(r,2000));({r,d}=await call());}
       out.textContent+=JSON.stringify(d,null,2)+'\n';
-      if(!r.ok){status.textContent='Treg stopped: '+(d.error||r.status);return;}
+      if(!r.ok){status.textContent='Treg stopped: '+(d.error||r.status)+(r.status===401?' — sign in at /login as the owner, then reload this page.':'');return;}
       stored+=d.stored||0;spent+=d.spent_usd||0;
       status.textContent='Treg round '+round+': stored '+stored+' verified HR emails · spent $'+spent.toFixed(4)+
         ' (projected all remaining $'+(d.projected_all_remaining_usd??'?')+') · total $'+d.spent_total_usd+' / $'+d.cap_usd+
         ' · companies left '+(d.companies_remaining??'?')+(d.note?' · '+d.note:'');
-      if(d.note||!d.companies_remaining)return;
+      if(d.note||!d.companies_remaining||!d.processed)return; // processed 0 = no progress, never loop
     }
   }catch(err){status.textContent='Treg stopped: '+err.message;}
   finally{b.disabled=false;}

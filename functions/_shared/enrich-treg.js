@@ -156,7 +156,8 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch) {
   let spent = 0;
   const results = [];
   const cap = (max) => Math.min(max, Math.max(0, remaining));
-  for (const co of companies) {
+  for (let i = 0; i < companies.length; i++) {
+    const co = companies[i];
     if (remaining < 0.002) { results.push({ ...co, people: [], error: 'budget_exhausted' }); continue; }
     try {
       let people;
@@ -177,9 +178,12 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch) {
             people = [{ ...c, verification: [...c.v.signals, 'company_site:' + onSite] }]; break;
           }
         }
-        if (!people.length && cands.length)
-          results.push({ ...co, people: cands.map((c) => ({ name: c.name, title: c.title, found: null, error: 'unverified_candidate_skipped', verification: c.v.signals })), error: 'no_verified_hr_candidate' });
-        if (!people.length) continue;
+        if (!people.length) {
+          results.push({ ...co,
+            people: cands.map((c) => ({ name: c.name, title: c.title, found: null, error: 'unverified_candidate_skipped', verification: c.v.signals })),
+            error: cands.length ? 'no_verified_hr_candidate' : 'no_hr_people_found' });
+          continue;
+        }
       }
       const found = [];
       for (const p of people) {
@@ -201,7 +205,11 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch) {
     } catch (e) {
       spent += e.cost || 0; remaining -= e.cost || 0;
       results.push({ ...co, people: [], error: String(e.message || e).slice(0, 160) });
-      if (e.status === 429 || e.status === 402) break;
+      if (e.status === 429 || e.status === 402) {
+        for (const rest of companies.slice(i + 1))
+          results.push({ ...rest, people: [], error: 'not_attempted_rate_limited' });
+        break;
+      }
     }
   }
   return { results, spent_usd: Math.round(spent * 1e6) / 1e6, remaining_usd: Math.round(remaining * 1e6) / 1e6 };

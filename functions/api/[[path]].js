@@ -347,7 +347,7 @@ async function handler({request,env,params}){
   if(out.spent_usd>0)await env.DB.prepare("INSERT INTO treg_spend(id,total_micro) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET total_micro=total_micro+excluded.total_micro").bind(Math.round(out.spent_usd*1e6)).run();
   let stored=0;
   for(const r of out.results){
-   if(r.error!=='budget_exhausted')
+   if(r.error!=='budget_exhausted'&&!String(r.error||'').startsWith('not_attempted'))
     await env.DB.prepare("INSERT OR IGNORE INTO treg_company_attempts(company,day) VALUES(?,?)").bind(r.company,day).run();
    for(const p of r.people||[]){
     if(!p.found)continue;
@@ -356,7 +356,7 @@ async function handler({request,env,params}){
     await env.DB.prepare(`INSERT INTO company_hiring_managers(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
      ON CONFLICT(company,name) DO UPDATE SET email=excluded.email,email_label=excluded.email_label,source=excluded.source,title=COALESCE(excluded.title,company_hiring_managers.title),linkedin_url=COALESCE(excluded.linkedin_url,company_hiring_managers.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
      .bind(crypto.randomUUID(),r.company,p.name,p.title||'Human Resources',p.linkedin_url,p.found.email,p.found.email_label,p.found.source).run();stored++}}
-  return J({ok:true,projected_usd:tregProjectedUsd(batch.length,batch.filter(c=>c.known_hr).length),companies_remaining:Math.max(0,companies.length-batch.length),projected_all_remaining_usd:tregProjectedUsd(companies.length,companies.filter(c=>c.known_hr).length),spent_usd:out.spent_usd,spent_total_usd:(spentMicro+Math.round(out.spent_usd*1e6))/1e6,cap_usd:TREG_TOTAL_CAP_USD,stored,
+  return J({ok:true,projected_usd:tregProjectedUsd(batch.length,batch.filter(c=>c.known_hr).length),processed:out.results.filter(r=>r.error!=='budget_exhausted'&&!String(r.error||'').startsWith('not_attempted')).length,companies_remaining:Math.max(0,companies.length-out.results.filter(r=>r.error!=='budget_exhausted'&&!String(r.error||'').startsWith('not_attempted')).length),note:out.results.some(r=>String(r.error||'').startsWith('not_attempted'))?'Treg rate/payment limited — stopped, retry later':null,projected_all_remaining_usd:tregProjectedUsd(companies.length,companies.filter(c=>c.known_hr).length),spent_usd:out.spent_usd,spent_total_usd:(spentMicro+Math.round(out.spent_usd*1e6))/1e6,cap_usd:TREG_TOTAL_CAP_USD,stored,
    verified:out.results.reduce((n,r)=>n+(r.people||[]).filter(p=>p.found).length,0),
    results:out.results.map(r=>({company:r.company,error:r.error||null,people:(r.people||[]).map(p=>({name:p.name,title:p.title,found:!!p.found,error:p.error||null}))}))},
    200,{'Cache-Control':'no-store'})}

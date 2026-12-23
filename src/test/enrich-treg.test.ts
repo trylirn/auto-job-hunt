@@ -24,7 +24,7 @@ describe("enrich-treg", () => {
       ok: true,
       headers: { get: (h: string) => h === "x-treg-cost-micro" ? "1825" : null },
       json: async () => String(url).endsWith("treg.people.search")
-        ? { output: [{ full_name: "Jane Doe", title: "HR Director" }] }
+        ? { output: [{ full_name: "Jane Doe", title: "HR Director", linkedin_url: "https://www.linkedin.com/in/jane" }] }
         : { output: { email: "jane@stripe.com", verified: true } },
     }));
     const out = await tregHrEnrich({ TREG_API_KEY: "k" },
@@ -33,7 +33,8 @@ describe("enrich-treg", () => {
     expect(out.spent_usd).toBeCloseTo(0.00365);
     const searchBody = JSON.parse(fetchFn.mock.calls[0][1].body);
     expect(searchBody).toMatchObject({ company_domain: "stripe.com", title: "Human Resources" });
-    expect(fetchFn.mock.calls[0][1].headers["X-Treg-Route-Max-Cost"]).toBe("0.01");
+    expect(fetchFn.mock.calls[0][1].headers["X-Treg-Route-Max-Cost"]).toBe("0.0015");
+    expect(fetchFn.mock.calls[1][1].headers["X-Treg-Route-Max-Cost"]).toBe("0.0025");
     expect(fetchFn.mock.calls[1][1].headers["X-Treg-Route-Verify"]).toBe("true");
     expect(fetchFn.mock.calls[0][1].headers["X-Treg-Token"]).toBe("k");
   });
@@ -41,7 +42,7 @@ describe("enrich-treg", () => {
     const fetchFn = vi.fn(async () => ({
       ok: true,
       headers: { get: () => "5000" },
-      json: async () => ({ output: [{ full_name: "Jane Doe" }, { full_name: "John Roe" }] }),
+      json: async () => ({ output: [{ full_name: "Jane Doe", title: "HR Director", linkedin_url: "https://www.linkedin.com/in/jane" }] }),
     }));
     const out = await tregHrEnrich({ TREG_API_KEY: "k" },
       [{ company: "Stripe", domain: "stripe.com" }, { company: "Ramp", domain: "ramp.com" }], 0.006, fetchFn);
@@ -63,5 +64,23 @@ describe("treg projection", () => {
       [{ company: "Stripe", domain: "stripe.com", known_hr: { name: "Jane Doe" } }], 0.9, fetchFn);
     expect(fetchFn).toHaveBeenCalledTimes(1);
     expect(out.results[0].people[0].found.email).toBe("jane@stripe.com");
+  });
+});
+
+describe("treg progress regression", () => {
+  it("zero HR candidates still returns a result row (attempt recorded, not re-selected forever)", async () => {
+    const fetchFn = vi.fn(async () => ({ ok: true, headers: { get: () => null },
+      json: async () => ({ output: [] }) }));
+    const out = await tregHrEnrich({ TREG_API_KEY: "k" },
+      [{ company: "Stripe", domain: "stripe.com" }, { company: "Ramp", domain: "ramp.com" }], 0.9, fetchFn);
+    expect(out.results).toHaveLength(2);
+    expect(out.results.map((r: any) => r.error)).toEqual(["no_hr_people_found", "no_hr_people_found"]);
+  });
+  it("429 marks the rest not_attempted so they are retried later, not burned", async () => {
+    const fetchFn = vi.fn(async () => ({ ok: false, status: 429, headers: { get: () => null },
+      json: async () => ({ error: "rate limited" }) }));
+    const out = await tregHrEnrich({ TREG_API_KEY: "k" },
+      [{ company: "Stripe", domain: "stripe.com" }, { company: "Ramp", domain: "ramp.com" }], 0.9, fetchFn);
+    expect(out.results[1].error).toBe("not_attempted_rate_limited");
   });
 });
