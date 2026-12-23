@@ -14,7 +14,7 @@ export const EPLICANT_DESCRIPTION =
   "Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks.";
 
 export const EPLICANT_PRICING_FACTS =
-  "Searching and company profiles on Eplicant are free. Membership is $6 for a 7-day pass (one-time, does not auto-renew), $20 for 1 month, or $40 for 3 months, paid in USD via Gumroad. Members unlock every apply link, founder and HR contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. There is no fee per application. Exception: a job an employer paid $25 to feature is free for everyone for its 30 featured days — apply link, founder/HR contacts where available, and resume check against that job need no membership. Employers can also list a company or product featured for $49 for 30 days.";
+  "Searching and company profiles on Eplicant are free. Membership is paid via Gumroad, with current pricing shown at checkout. Members unlock every apply link, founder and HR contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. There is no fee per application. Exception: an employer-paid featured job is free for everyone for its 30 featured days — apply link, founder/HR contacts where available, and resume check against that job need no membership. Employers can also list a company or product featured for 30 days.";
 
 export interface BuyerFaq { question: string; answer: string }
 
@@ -25,14 +25,14 @@ export const BUYER_FAQS: BuyerFaq[] = [
       "Yes — Eplicant is a real remote-only job board that collects live roles from employers' own hiring systems and sends you to the employer's own application page to apply. Searching is free, membership is paid through Gumroad, and Eplicant never asks you to pay for equipment, training or an application, or to interview over a chat app — if a listing does that, walk away and report it.",
   },
   {
-    question: "How much does Eplicant cost?",
+    question: "Is Eplicant paid?",
     answer:
-      "Eplicant membership is $6 for a 7-day pass, $20 for 1 month, or $40 for 3 months, paid in USD via Gumroad. Searching, browsing full job descriptions, eligibility labels and company profiles are free, and there is no fee per application.",
+      "Eplicant membership is paid via Gumroad, with current pricing shown at checkout. Searching, browsing full job descriptions, eligibility labels and company profiles are free, and there is no fee per application.",
   },
   {
     question: "Is Eplicant free to use?",
     answer:
-      "Searching Eplicant is free, including full job descriptions, eligibility labels and company profiles. The apply link on each listing, founder and HR contacts where available, and unlimited AI resume checks are members-only, starting with a $6 7-day pass — except employer-paid featured jobs ($25), which are free for everyone for 30 days.",
+      "Searching Eplicant is free, including full job descriptions, eligibility labels and company profiles. The apply link on each listing, founder and HR contacts where available, and unlimited AI resume checks are members-only, with a 7-day pass option — except employer-paid featured jobs, which are free for everyone for 30 days.",
   },
   {
     question: "What does Eplicant membership unlock?",
@@ -40,9 +40,9 @@ export const BUYER_FAQS: BuyerFaq[] = [
       "Membership unlocks the direct apply link on every job listing, founder and HR contacts where available, and unlimited AI resume checks against any job description. Founder and HR contacts are available for some companies now and coming soon for more, rolling out in batches — coverage is not complete yet, so do not buy expecting contacts for every company.",
   },
   {
-    question: "Does the $6 Eplicant pass auto-renew?",
+    question: "Does the Eplicant 7-day pass auto-renew?",
     answer:
-      "No — the $6 7-day pass is a one-time payment and does not auto-renew. When it ends you can subscribe monthly ($20), take 3 months ($40), or buy another $6 pass; monthly plans are billed via Gumroad and can be cancelled any time.",
+      "No — the 7-day pass is a one-time payment and does not auto-renew. When it ends you can subscribe or buy another pass; plans are billed via Gumroad and can be cancelled any time, with current pricing shown at checkout.",
   },
   {
     question: "Are all jobs on Eplicant open worldwide?",
@@ -77,12 +77,12 @@ export const BUYER_FAQS: BuyerFaq[] = [
   {
     question: "Who should not pay for Eplicant?",
     answer:
-      "Do not pay for Eplicant if you only want free applying — We Work Remotely and Wellfound let you apply free — or if you need founder contacts for one specific company that does not have them yet. Pay when the eligibility labels, direct apply links, contacts where available and unlimited resume checks will save you time in an active search; the $6 7-day pass exists so you can test that cheaply.",
+      "Do not pay for Eplicant if you only want free applying — We Work Remotely and Wellfound let you apply free — or if you need founder contacts for one specific company that does not have them yet. Pay when the eligibility labels, direct apply links, contacts where available and unlimited resume checks will save you time in an active search; a short pass exists so you can test that first.",
   },
   {
-    question: "How much does it cost to post a job or list a company on Eplicant?",
+    question: "How do employers post a job or list a company on Eplicant?",
     answer:
-      "Employers pay $25 to post a featured remote job for 30 days at the top of the board, or $49 to list a company or product featured for 30 days, one payment via Gumroad with no automatic renewal. A paid featured job is free for every applicant for those 30 days: the apply link, founder and HR contacts where available, and the resume check against that job need no membership.",
+      "Employers can post a featured remote job for 30 days at the top of the board, or list a company or product featured for 30 days, one payment via Gumroad with no automatic renewal. A paid featured job is free for every applicant for those 30 days: the apply link, founder and HR contacts where available, and the resume check against that job need no membership.",
   },
 ];
 
@@ -102,7 +102,7 @@ export interface Competitor {
 }
 
 const EPLICANT_ROWS = {
-  cost: "Free search and company profiles; membership $6 / 7 days, $20 / month or $40 / 3 months via Gumroad",
+  cost: "Free search and company profiles; membership paid via Gumroad, pricing shown at checkout",
   source: "Employers' own hiring systems, rechecked so closed roles are removed",
   remoteOnly: "Yes — fully remote roles only; hybrid and on-site excluded",
   eligibility: "Every role labelled worldwide, named region, named countries, or \"eligibility not stated\", from the employer's own listing",
@@ -120,7 +120,7 @@ export const COMPETITORS: Competitor[] = [
     description:
       "Eplicant vs Remotive compared honestly: free preview vs free search, eligibility labels, pricing, contacts and resume checks — and where Remotive wins.",
     verdict:
-      "Pick Remotive if you want a large, established, curated remote board and community and are happy to pay for full access. Pick Eplicant if you want to search everything free first, see exactly who can apply to each role, and test membership with a $6 7-day pass instead of a longer subscription.",
+      "Pick Remotive if you want a large, established, curated remote board and community and are happy to pay for full access. Pick Eplicant if you want to search everything free first, see exactly who can apply to each role, and test membership with a short pass instead of a longer subscription.",
     bestFor: "A big curated catalogue and remote-work community, if you will pay for full access.",
     pickThem: [
       "You want one of the best-known names in remote hiring, with a community around it.",
@@ -130,7 +130,7 @@ export const COMPETITORS: Competitor[] = [
     pickEplicant: [
       "You want to search and read full listings free before paying anything.",
       "Your first question is \"can I, where I live, actually apply?\" — every role is labelled by eligibility.",
-      "You want a short $6 7-day pass, founder and HR contacts where available, and unlimited AI resume checks in the same membership.",
+      "You want a short 7-day pass, founder and HR contacts where available, and unlimited AI resume checks in the same membership.",
     ],
     rows: [
       ["Best for", "Knowing who can apply before you invest time", "A large curated catalogue plus community"],
@@ -146,7 +146,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Is Eplicant cheaper than Remotive?",
         answer:
-          "Eplicant's cheapest way in is a $6 one-time 7-day pass, with $20 monthly and $40 for 3 months after that, and searching is free. Remotive shows a free preview and sells full access by subscription, so compare the current subscription price on Remotive before deciding — prices change.",
+          "Searching Eplicant is free, and membership pricing is shown at checkout. Remotive shows a free preview and sells full access by subscription, so compare the current subscription price on Remotive before deciding — prices change.",
       },
       {
         question: "Can I search Eplicant free, unlike Remotive's preview?",
@@ -168,7 +168,7 @@ export const COMPETITORS: Competitor[] = [
     description:
       "Eplicant vs Remote OK compared honestly: volume and filters vs eligibility labels, pricing, contacts and resume checks — and where Remote OK wins.",
     verdict:
-      "Pick Remote OK if you want a very large, long-running board with strong salary, time-zone and tech-stack filters and are happy to pay for Premium. Pick Eplicant if eligibility clarity matters more than raw volume and you want apply links, contacts where available and unlimited resume checks bundled from a $6 pass.",
+      "Pick Remote OK if you want a very large, long-running board with strong salary, time-zone and tech-stack filters and are happy to pay for Premium. Pick Eplicant if eligibility clarity matters more than raw volume and you want apply links, contacts where available and unlimited resume checks bundled with a short pass option.",
     bestFor: "High volume and filtering by salary, time zone and tech stack.",
     pickThem: [
       "You want maximum listing volume from one of the oldest remote boards.",
@@ -194,7 +194,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Is Eplicant cheaper than Remote OK Premium?",
         answer:
-          "Eplicant starts at a $6 one-time 7-day pass, then $20 monthly or $40 for 3 months, with free searching. Remote OK browsing is free and Premium is a paid upgrade, so compare its current Premium price and commitment length before deciding — prices change.",
+          "Searching Eplicant is free, and membership pricing is shown at checkout. Remote OK browsing is free and Premium is a paid upgrade, so compare its current Premium price and commitment length before deciding — prices change.",
       },
       {
         question: "Does Eplicant have as many jobs as Remote OK?",
@@ -242,7 +242,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Why pay for Eplicant when We Work Remotely is free?",
         answer:
-          "If free applying is all you need, do not pay — We Work Remotely wins on price. Eplicant membership buys eligibility labels on every role, direct apply links, founder and HR contacts where available, and unlimited AI resume checks, starting with a $6 7-day pass.",
+          "If free applying is all you need, do not pay — We Work Remotely wins on price. Eplicant membership buys eligibility labels on every role, direct apply links, founder and HR contacts where available, and unlimited AI resume checks, with a 7-day pass option.",
       },
       {
         question: "Are Eplicant's jobs different from We Work Remotely's?",

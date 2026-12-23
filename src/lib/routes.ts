@@ -73,7 +73,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/faq",
     title: "Remote Jobs FAQ: Eligibility & Applying",
     description:
-      "How Eplicant works: eligibility labels, where jobs come from, what members unlock, and how employers post a featured remote job ($25 for 30 days) or list a company ($49 for 30 days).",
+      "How Eplicant works: eligibility labels, where jobs come from, what members unlock, and how employers post a featured remote job or list a company.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.4,
@@ -136,7 +136,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/answers",
     title: "Is Eplicant Legit? Pricing & Eligibility Answers",
     description:
-      "Direct answers: is Eplicant legit, what it costs ($6 pass, $20/month, $40/3 months), what membership unlocks, and how eligibility labels work.",
+      "Direct answers: is Eplicant legit, what membership unlocks, and how eligibility labels work.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.6,

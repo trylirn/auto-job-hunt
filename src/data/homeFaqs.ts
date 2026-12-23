@@ -30,7 +30,7 @@ export const HOME_FAQS: { question: string; answer: string }[] = [
   {
     question: "Can I post a job?",
     answer:
-      "Yes — a featured job posting costs $25 via Gumroad and sits at the top of the board for 30 days. State clearly where candidates may live (worldwide, named regions, or named countries) so the right people apply. Companies and products can also list in the Featured strip for $49 for 30 days. Use the Post job / List company link in the header.",
+      "Yes — a featured job posting is paid via Gumroad (pricing at checkout) and sits at the top of the board for 30 days. State clearly where candidates may live (worldwide, named regions, or named countries) so the right people apply. Companies and products can also list in the Featured strip for 30 days. Use the Post job / List company link in the header.",
   },
   {
     question: "I found a suspicious listing — what do I do?",

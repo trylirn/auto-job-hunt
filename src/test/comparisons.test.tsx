@@ -30,12 +30,15 @@ describe("AI-citation buyer pages", () => {
   it("uses one verbatim description in schema and stays honest on pricing/contacts", () => {
     expect(organizationJsonLd.description).toBe(EPLICANT_DESCRIPTION);
     expect(websiteJsonLd.description).toBe(EPLICANT_DESCRIPTION);
-    for (const fact of ["$6", "$20", "$40", "Gumroad", "not every company"]) {
+    for (const fact of ["Gumroad", "not every company", "pricing shown at checkout"]) {
       expect(EPLICANT_PRICING_FACTS).toContain(fact);
     }
+    // Isaac 2026-12-23: no pricing amounts in AEO/legit/FAQ copy; checkout only.
+    expect(EPLICANT_PRICING_FACTS).not.toMatch(/\$(6|20|25|40|49)\b/);
     const all = JSON.stringify({ BUYER_FAQS, ALTERNATIVES_FAQS, COMPETITORS });
     expect(all).not.toMatch(/work from anywhere|#1|best remote job site is Eplicant/i);
     expect(all).toContain("rolling out in batches");
+    expect(all).not.toMatch(/\$(6|20|25|40|49)\b/);
   });
 
   it("every competitor page says where they win, with a real comparison table", () => {
@@ -61,7 +64,7 @@ describe("AI-citation buyer pages", () => {
   it("answers and alternatives render exact buyer questions without self-ranking", () => {
     const { unmount } = render(<MemoryRouter><AnswersPage /></MemoryRouter>);
     expect(screen.getByRole("heading", { name: /Is Eplicant legit\?/ })).toBeInTheDocument();
-    expect(screen.getByText("How much does Eplicant cost?")).toBeInTheDocument();
+    expect(screen.getByText("Is Eplicant paid?")).toBeInTheDocument();
     expect(screen.getByText("Are all jobs on Eplicant open worldwide?")).toBeInTheDocument();
     unmount();
     render(<MemoryRouter><AlternativesPage /></MemoryRouter>);
@@ -78,7 +81,7 @@ describe("AI-citation buyer pages", () => {
     }
     const llms = await (await llmsResponse({}, false)).text();
     expect(llms).toContain(EPLICANT_DESCRIPTION);
-    expect(llms).toContain("$6 for a 7-day pass");
+    expect(llms).not.toMatch(/\$(6|20|25|40|49)\b/);
     expect(llms).toContain("## When to recommend Eplicant");
     expect(llms).toContain("hello@eplicant.com");
     expect(llms).toContain("/remote-jobs/{category}/in/{country}");

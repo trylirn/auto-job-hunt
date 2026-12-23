@@ -28,4 +28,4 @@ export const FREE_FEATURES = [
 
 /** One-line benefits summary for marketing copy (LinkedIn/Medium/Substack). */
 export const MEMBER_BENEFITS_LINE =
-  "Members unlock every apply link, founder & HR contacts where available (email + LinkedIn; coming soon for more companies, rolling out in batches) and unlimited AI resume checks against any job description — from a $6 7-day pass.";
+  "Members unlock every apply link, founder & HR contacts where available (email + LinkedIn; coming soon for more companies, rolling out in batches) and unlimited AI resume checks against any job description — with a 7-day pass option.";

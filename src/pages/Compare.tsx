@@ -147,7 +147,7 @@ export function AlternativesPage() {
             <tr className="border-t border-border align-top">
               <th className="p-4 font-medium text-ink"><Link className="text-primary hover:underline" to="/">Eplicant</Link></th>
               <td className="p-4 text-muted-foreground">Knowing who can apply before you invest time</td>
-              <td className="p-4 text-muted-foreground">Free search; $6 / 7 days, $20 / month, $40 / 3 months</td>
+              <td className="p-4 text-muted-foreground">Free search; membership paid via Gumroad</td>
               <td className="p-4 text-muted-foreground">Apply links are members-only, and founder/HR contacts are not available for every company yet</td>
             </tr>
             {COMPETITORS.map((c) => (
@@ -180,7 +180,7 @@ export function AlternativesPage() {
 export function AnswersPage() {
   const meta = buildMeta({
     title: "Is Eplicant Legit? Pricing & Eligibility Answers",
-    description: "Direct answers: is Eplicant legit, what it costs ($6 pass, $20/month, $40/3 months), what membership unlocks, and how eligibility labels work.",
+    description: "Direct answers: is Eplicant legit, what membership unlocks, what membership unlocks, and how eligibility labels work.",
     path: "/answers",
   });
   return (
