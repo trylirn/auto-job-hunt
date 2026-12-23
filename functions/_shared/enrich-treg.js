@@ -1,15 +1,25 @@
 // Owner-only HR-first enrichment via Treg (treg.to).
 // Flow per company: treg.people.search (title "Human Resources") ->
-// treg.people.email.find with route verification for each person.
+// verify candidate (HR/people title + LinkedIn URL from Treg fields, or
+// name on the company's own team/about page; LinkedIn is never scraped)
+// -> treg.people.email.find with route verification. Unverified
+// candidates are skipped BEFORE the paid email call (2026-12-23: only
+// 17/220 verified, so spend must follow evidence, not precede it).
 // Only verified work-domain emails are stored (gated to members at
 // read time via gateContacts). TREG_API_KEY lives only as a Cloudflare
-// Pages secret. Hard lifetime cap: $0.90 of the $1.00 signup credit —
+// Pages secret. Hard lifetime cap: $0.96 of the $1.00 signup credit (raised 2026-12-23, leftover-credit test, no top-up) —
 // spend is ledgered in D1 by the caller and every call carries
 // X-Treg-Route-Max-Cost so a single call cannot overshoot.
-export const TREG_TOTAL_CAP_USD = 0.90;
+export const TREG_TOTAL_CAP_USD = 0.96;
 export const TREG_MAX_COMPANIES_PER_RUN = 10;
-export const TREG_PER_CALL_MAX_USD = 0.01;
+// Tightened 2026-12-23 (was $0.01/call; actual routed cost averaged
+// $0.0041/company, 3x projection). Search and email capped separately
+// so the router must pick cheap providers or fail free.
+export const TREG_SEARCH_MAX_USD = 0.0015;
+export const TREG_EMAIL_MAX_USD = 0.0025;
+export const TREG_PER_CALL_MAX_USD = TREG_EMAIL_MAX_USD;
 export const TREG_PEOPLE_PER_COMPANY = 1;
+export const TREG_CANDIDATES_PER_COMPANY = 3; // verify best of 3, email only 1
 // Cheapest-route unit prices (Treg catalog 2026-12-22): people.search
 // from $0.00038/result (Icypeas), email.find from $0.00099/success.
 // Misses/empty pages are free, so projected = 100%-hit worst case.
@@ -64,7 +74,38 @@ export function parsePeopleSearch(body) {
     title: String(r?.title || r?.job_title || r?.headline || '').trim().slice(0, 120) || null,
     linkedin_url: /^https:\/\/(www\.)?linkedin\.com\/in\//.test(r?.linkedin_url || r?.linkedin || '')
       ? (r.linkedin_url || r.linkedin) : null,
+    company_domain: domainOf(r?.company_domain || r?.current_company_domain || r?.company?.domain || '') || null,
+    company_name: String(r?.company_name || r?.current_company || r?.company?.name || '').trim().slice(0, 120) || null,
   })).filter((p) => p.name && p.name.includes(' '));
+}
+
+const HR_TITLE = /human resources|\bhr\b|people (ops|operations|team|partner)|talent|recruit|hiring|chief people|head of people/i;
+/** Evidence score from Treg fields alone (no LinkedIn scraping). */
+export function verifyCandidate(p, co) {
+  const signals = [];
+  if (p.title && HR_TITLE.test(p.title)) signals.push('hr_title');
+  if (p.linkedin_url) signals.push('linkedin_url');
+  if (p.company_domain && p.company_domain === co.domain) signals.push('company_domain_match');
+  if (p.company_name && p.company_name.toLowerCase() === co.company.toLowerCase()) signals.push('company_name_match');
+  // Require HR title plus one corroborating signal, or domain+LinkedIn.
+  const ok = (signals.includes('hr_title') && signals.length >= 2) ||
+    (signals.includes('company_domain_match') && signals.includes('linkedin_url'));
+  return { ok, signals };
+}
+
+/** Fallback: name on company's own team/about page (public site, not LinkedIn). */
+export async function verifyOnCompanySite(p, co, fetchFn = fetch) {
+  for (const path of ['/team', '/about', '/about-us', '/company/team', '/people']) {
+    try {
+      const res = await fetchFn(`https://${co.domain}${path}`, {
+        ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(5000) } : {}),
+        headers: { 'User-Agent': 'EplicantBot/1.0 (+https://eplicant.com)' } });
+      if (!res.ok) continue;
+      const text = (await res.text()).slice(0, 300000).toLowerCase();
+      if (text.includes(p.name.toLowerCase())) return path;
+    } catch { /* try next */ }
+  }
+  return null;
 }
 
 /** Verified work-domain email only; anything else is dropped. */
@@ -114,25 +155,38 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch) {
   let remaining = Math.min(budgetUsd, TREG_TOTAL_CAP_USD);
   let spent = 0;
   const results = [];
-  const cap = () => Math.min(TREG_PER_CALL_MAX_USD, Math.max(0, remaining));
+  const cap = (max) => Math.min(max, Math.max(0, remaining));
   for (const co of companies) {
     if (remaining < 0.002) { results.push({ ...co, people: [], error: 'budget_exhausted' }); continue; }
     try {
       let people;
-      if (co.known_hr?.name) people = [co.known_hr]; // seed name: skip paid search
+      if (co.known_hr?.name) people = [{ ...co.known_hr, verification: ['seed_known_hr'] }];
       else {
         const search = await tregCall(env, 'treg.people.search',
-          { company_domain: co.domain, title: 'Human Resources', limit: 1 }, cap(), fetchFn,
-          { 'X-Treg-Route': 'flash' });
+          { company_domain: co.domain, title: 'Human Resources', limit: TREG_CANDIDATES_PER_COMPANY },
+          cap(TREG_SEARCH_MAX_USD), fetchFn, { 'X-Treg-Route': 'flash' });
         spent += search.cost; remaining -= search.cost;
-        people = parsePeopleSearch(search.body).slice(0, TREG_PEOPLE_PER_COMPANY);
+        const cands = parsePeopleSearch(search.body)
+          .map((p) => ({ ...p, v: verifyCandidate(p, co) }))
+          .sort((a, b) => b.v.signals.length - a.v.signals.length);
+        people = [];
+        for (const c of cands) {
+          if (c.v.ok) { people = [{ ...c, verification: c.v.signals }]; break; }
+          const onSite = await verifyOnCompanySite(c, co, fetchFn);
+          if (onSite && c.v.signals.includes('hr_title')) {
+            people = [{ ...c, verification: [...c.v.signals, 'company_site:' + onSite] }]; break;
+          }
+        }
+        if (!people.length && cands.length)
+          results.push({ ...co, people: cands.map((c) => ({ name: c.name, title: c.title, found: null, error: 'unverified_candidate_skipped', verification: c.v.signals })), error: 'no_verified_hr_candidate' });
+        if (!people.length) continue;
       }
       const found = [];
       for (const p of people) {
         if (remaining < 0.001) break;
         try {
           const r = await tregCall(env, 'treg.people.email.find',
-            { full_name: p.name, domain: co.domain }, cap(), fetchFn,
+            { full_name: p.name, domain: co.domain, ...(p.linkedin_url ? { linkedin_url: p.linkedin_url } : {}) }, cap(TREG_EMAIL_MAX_USD), fetchFn,
             { 'X-Treg-Route-Verify': 'true' });
           spent += r.cost; remaining -= r.cost;
           const hit = parseVerifiedEmail(r.body, co.domain);

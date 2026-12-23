@@ -319,7 +319,7 @@ async function handler({request,env,params}){
    results:out.results.map(r=>({company:r.company,name:r.name,role:r.role||'founder',found:!!r.found,email_label:r.found?.email_label||null,error:r.error||null}))},
    200,{'Cache-Control':'no-store'})}
  // Owner-only HR-first enrichment via Treg, alongside Monid. Lifetime
- // spend cap $0.90 of the $1 signup credit, ledgered in D1; companies
+ // spend cap $0.96 of the $1 signup credit, ledgered in D1; companies
  // attempted once only. Verified work emails only, stored gated.
  if(p==='admin/enrich-treg'&&m==='POST'){const mem=await membership(request,env);
   if(!mem.user)return J({error:'Sign in required'},401,{'Cache-Control':'no-store'});
@@ -332,7 +332,7 @@ async function handler({request,env,params}){
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_hiring_managers(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`).run();
   const spentMicro=(await env.DB.prepare("SELECT total_micro FROM treg_spend WHERE id=1").first())?.total_micro||0;
   const budget=TREG_TOTAL_CAP_USD-spentMicro/1e6;
-  if(budget<0.002)return J({ok:true,spent_total_usd:spentMicro/1e6,cap_usd:TREG_TOTAL_CAP_USD,stored:0,results:[],note:'Treg $0.90 free-credit cap reached'},200,{'Cache-Control':'no-store'});
+  if(budget<0.002)return J({ok:true,spent_total_usd:spentMicro/1e6,cap_usd:TREG_TOTAL_CAP_USD,stored:0,results:[],note:'Treg $0.96 free-credit cap reached'},200,{'Cache-Control':'no-store'});
   let companies=cleanTregCompanies(body);
   if(!companies.length){
    const done=new Set();
