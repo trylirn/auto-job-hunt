@@ -61,17 +61,19 @@ export function hubLocationMatches(locationQuery, location) {
 // after a separator (or alone), leading Global, or explicit worldwide.
 // "U.S. Anywhere" / "Remote Anywhere" must NOT match.
 export const WORLDWIDE_SQL =
-  "(location LIKE '%worldwide%' OR location LIKE '%anywhere in the world%'" +
-  " OR location IN ('global', 'anywhere')" +
-  " OR location LIKE '%, global' OR location LIKE '%,global'" +
-  " OR location LIKE '%; global' OR location LIKE '%;global'" +
-  " OR location LIKE '%- global' OR location LIKE '%-global'" +
-  " OR location LIKE '%\u2013 global' OR location LIKE '%\u2014 global'" +
-  " OR location LIKE '%, anywhere' OR location LIKE '%,anywhere'" +
-  " OR location LIKE '%; anywhere' OR location LIKE '%;anywhere'" +
-  " OR location LIKE '%- anywhere' OR location LIKE '%-anywhere'" +
-  " OR location LIKE '%\u2013 anywhere' OR location LIKE '%\u2014 anywhere'" +
-  " OR location LIKE 'global %' OR location LIKE 'global,%' OR location LIKE 'global-%')";
+  "(TRIM(location) LIKE '%worldwide%' OR TRIM(location) LIKE '%anywhere in the world%'" +
+  " OR TRIM(location) LIKE 'global' OR TRIM(location) LIKE 'anywhere'" +
+  " OR TRIM(location) LIKE '%, global' OR TRIM(location) LIKE '%,global'" +
+  " OR TRIM(location) LIKE '%; global' OR TRIM(location) LIKE '%;global'" +
+  " OR TRIM(location) LIKE '%- global' OR TRIM(location) LIKE '%-global'" +
+  " OR TRIM(location) LIKE '%\u2013 global' OR TRIM(location) LIKE '%\u2014 global'" +
+  " OR TRIM(location) LIKE '%, anywhere' OR TRIM(location) LIKE '%,anywhere'" +
+  " OR TRIM(location) LIKE '%; anywhere' OR TRIM(location) LIKE '%;anywhere'" +
+  " OR TRIM(location) LIKE '%- anywhere' OR TRIM(location) LIKE '%-anywhere'" +
+  " OR TRIM(location) LIKE '%\u2013 anywhere' OR TRIM(location) LIKE '%\u2014 anywhere'" +
+  // Leading "Global" + word boundary (JS /^global\b/): "Global/EMEA",
+  // "Global: Remote" count; "Globally" does not.
+  " OR (TRIM(location) LIKE 'global%' AND TRIM(location) NOT LIKE 'globally%'))";
 export const US_SQL =
   "(location LIKE '%United States%' OR location LIKE '%USA%' OR location LIKE '%U.S.%'" +
   " OR location LIKE '% US' OR location LIKE '% US %' OR location LIKE '% US:%'" +
