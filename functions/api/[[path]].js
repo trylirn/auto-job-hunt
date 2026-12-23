@@ -406,7 +406,7 @@ async function handler({request,env,params}){
   const d=await r.json().catch(()=>({}));
   return r.ok&&d.data?.authorization_url?{authorization_url:d.data.authorization_url,reference,...charge}:null};
  if(p==='checkout/sponsored'&&m==='POST'){const d=await request.json().catch(()=>({}));
-  const kind=d.kind==='product'?'product':'hiring',name=String(d.name||'').trim().slice(0,80),
+  const kind='product',name=String(d.name||'').trim().slice(0,80),
    email=String(d.email||'').trim().toLowerCase(),tagline=String(d.tagline||'').trim().slice(0,140);
   const okUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'?u.toString():null}catch{return null}};
   const website=okUrl(d.website_url),target=d.target_url?okUrl(d.target_url):website;

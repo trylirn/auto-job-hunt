@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { Briefcase, Rocket } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePlans } from "@/hooks/useMembership";
 
 /** Featured company/product listing: $49 via Gumroad, top of board 30 days. */
 export function CompanyListingForm() {
   const { data: plans } = usePlans();
-  const [kind, setKind] = useState<"hiring" | "product">("hiring");
   const [form, setForm] = useState({ name: "", website_url: "", target_url: "", tagline: "", email: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -19,7 +17,7 @@ export function CompanyListingForm() {
     try {
       const out = await api<{ checkout_url: string }>("/api/checkout/sponsored", {
         method: "POST",
-        body: JSON.stringify({ kind, ...form, website_url: withHttps(form.website_url),
+        body: JSON.stringify({ kind: "product", ...form, website_url: withHttps(form.website_url),
           target_url: form.target_url ? withHttps(form.target_url) : "" }),
       });
       window.location.href = out.checkout_url;
@@ -31,27 +29,19 @@ export function CompanyListingForm() {
   const label = "mb-1.5 block text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground";
   return (
     <div>
-      <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-2" role="tablist" aria-label="Listing type">
-        {([["hiring", Briefcase, "Hiring"], ["product", Rocket, "Product"]] as const).map(([k, Icon, text]) => (
-          <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
-            className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition ${kind === k ? "bg-white text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}>
-            <Icon className="h-4 w-4" /> {text}
-          </button>
-        ))}
-      </div>
-      <form onSubmit={submit} className="mt-6 space-y-5">
+      <form onSubmit={submit} className="space-y-5">
         <div className="grid gap-5 sm:grid-cols-2">
-          <div><label className={label} htmlFor="sp-name">{kind === "hiring" ? "Company name" : "Product name"}</label>
-            <input id="sp-name" required maxLength={80} value={form.name} onChange={set("name")} className={input} placeholder={kind === "hiring" ? "Acme" : "Acme AI"} /></div>
+          <div><label className={label} htmlFor="sp-name">Company or product name</label>
+            <input id="sp-name" required maxLength={80} value={form.name} onChange={set("name")} className={input} placeholder="Acme AI" /></div>
           <div><label className={label} htmlFor="sp-web">Website</label>
             <input id="sp-web" required value={form.website_url} onChange={set("website_url")} className={input} placeholder="acme.com" inputMode="url" /></div>
         </div>
-        <div><label className={label} htmlFor="sp-target">{kind === "hiring" ? "Where people apply (optional)" : "Product link (optional)"}</label>
+        <div><label className={label} htmlFor="sp-target">Product link (optional)</label>
           <input id="sp-target" value={form.target_url} onChange={set("target_url")} className={input}
-            placeholder={kind === "hiring" ? "acme.com/careers" : "acme.ai/pricing"} inputMode="url" /></div>
+            placeholder="acme.ai/pricing" inputMode="url" /></div>
         <div><label className={label} htmlFor="sp-tag">Short description (optional)</label>
           <input id="sp-tag" maxLength={140} value={form.tagline} onChange={set("tagline")} className={input}
-            placeholder={kind === "hiring" ? "Hiring engineers, remote" : "AI that writes your cover letters"} /></div>
+            placeholder="AI that writes your cover letters" /></div>
         <div>
           <p className={`${label}`}>Live preview</p>
           <div className="flex items-center gap-4 rounded-2xl border border-[#F17821]/50 bg-orange-50/60 p-4" aria-label="Preview">
@@ -59,11 +49,11 @@ export function CompanyListingForm() {
               {(form.name || "Y").slice(0, 1).toUpperCase()}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-bold text-ink">{form.name || (kind === "hiring" ? "Your company" : "Your product")}</span>
-              <span className="block truncate text-sm text-ink-2">{form.tagline || (kind === "hiring" ? "Hiring remotely" : "The tool your team needs")}</span>
+              <span className="block truncate font-bold text-ink">{form.name || "Your company or product"}</span>
+              <span className="block truncate text-sm text-ink-2">{form.tagline || "The tool your team needs"}</span>
             </span>
             <span className="shrink-0 rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800">
-              {kind === "hiring" ? "Apply" : "Visit"} ↗
+              Visit ↗
             </span>
           </div>
         </div>
