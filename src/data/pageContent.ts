@@ -45,7 +45,7 @@ export const FAQ_EXTRA: FaqEntry[] = [
   {
     question: "How can I post a remote job?",
     answer:
-      "Use the Post a remote job page at eplicant.com/submit. Posting is free and no account is required. Listings must be for a fully remote role, and you must state where candidates may live — worldwide, named regions, or named countries — so applicants can tell at a glance whether they are eligible.",
+      "Use the Post a remote job page at eplicant.com/submit. A featured job posting is $25 for 30 days at the top of the board via Gumroad, free for every applicant to apply to, and no account is required. Listings must be for a fully remote role, and you must state where candidates may live — worldwide, named regions, or named countries — so applicants can tell at a glance whether they are eligible.",
   },
   {
     question: "How often are new remote jobs added?",
@@ -261,7 +261,7 @@ export const ABOUT_SECTIONS: ContentSection[] = [
   {
     heading: "How listings get here",
     paragraphs: [
-      "We collect live roles directly from employers' hiring systems — Greenhouse, Lever, Ashby, Breezy and other employer hiring systems — and regularly check those feeds. New roles appear as employers publish them; roles that disappear from the source feed are removed here too, so you don't waste time applying to jobs that have already closed. Employers can also post a remote role directly, free of charge, provided the role is fully remote and states where candidates may live. Hybrid and on-site roles are excluded, and listings that ask applicants for money are removed when reported.",
+      "We collect live roles directly from employers' hiring systems — Greenhouse, Lever, Ashby, Breezy and other employer hiring systems — and regularly check those feeds. New roles appear as employers publish them; roles that disappear from the source feed are removed here too, so you don't waste time applying to jobs that have already closed. Employers can also post a featured remote role directly for $25 for 30 days at the top of the board, free for every applicant to apply to, provided the role is fully remote and states where candidates may live. Hybrid and on-site roles are excluded, and listings that ask applicants for money are removed when reported.",
     ],
   },
   {
@@ -294,7 +294,7 @@ export const SUBMIT_GUIDE: ContentSection[] = [
   {
     heading: "Posting a remote job on Eplicant: how it works",
     paragraphs: [
-      "Posting is free, needs no account, and your listing goes live immediately with the eligibility label you state. Candidates apply through your own application link or email address — Eplicant never sits between you and applicants, never collects applications on your behalf. Searching is free for candidates; members unlock apply links and contacts, with no fee per application. Listings are re-checked regularly, and hybrid or on-site roles are removed: this board is for fully remote roles only, and keeping that promise is what makes the audience worth reaching.",
+      "Posting a featured job is $25 for 30 days at the top of the board via Gumroad, needs no account, and your listing publishes automatically once payment confirms, with the eligibility label you state. For those 30 days applying is free for everyone — no membership gate on your apply link, founder/HR contacts or the resume check. Candidates apply through your own application link or email address — Eplicant never sits between you and applicants, never collects applications on your behalf. Searching is free for candidates; members unlock apply links and contacts on other listings, with no fee per application. You can also list your company or product featured at the top for $49 for 30 days. Listings are re-checked regularly, and hybrid or on-site roles are removed: this board is for fully remote roles only, and keeping that promise is what makes the audience worth reaching.",
       "The most important field on the form is where candidates may live. Choose worldwide only if you can genuinely employ someone anywhere; otherwise name the regions or countries you hire in. That choice becomes the eligibility label on your listing, and it is the first thing candidates check. Roles with clear eligibility receive fewer but far better-matched applications, because people who cannot be hired where they live filter themselves out before applying. Vague wording such as 'remote' with no location, by contrast, attracts applications you will have to reject for payroll or legal reasons that have nothing to do with the candidate's ability.",
     ],
   },
@@ -316,7 +316,7 @@ export const SUBMIT_GUIDE: ContentSection[] = [
   {
     heading: "What happens after you post",
     paragraphs: [
-      "Your listing is published with its eligibility label and a shareable link you can use anywhere. Applications arrive through your own link or inbox, so your existing hiring process does not change. When the role is filled, remove it or let it expire; listings are re-checked and stale roles are taken down so candidates can trust that what they see is live. If anything about your listing needs correcting — eligibility, salary, deadline — contact the team and it will be updated. Posting costs nothing today; if that ever changes, it will be stated plainly on this page, not buried in fine print.",
+      "Your listing is published with its eligibility label and a shareable link you can use anywhere. Applications arrive through your own link or inbox, so your existing hiring process does not change. When the role is filled, remove it or let it expire; listings are re-checked and stale roles are taken down so candidates can trust that what they see is live. If anything about your listing needs correcting — eligibility, salary, deadline — contact the team and it will be updated. A featured job posting is $25 for 30 days and a featured company listing is $49 for 30 days, one payment via Gumroad with no automatic renewal; featured placement and free-for-everyone applying end after the 30 days.",
     ],
   },
 ];
@@ -333,7 +333,7 @@ export const NEWSLETTER_GUIDE: ContentSection[] = [
     heading: "Who the digest is for, and how to use it",
     paragraphs: [
       "It suits anyone who wants remote roles without refreshing a job board every day: people in full-time work watching for the right move, freelancers looking for a staff role, and job seekers in countries where worldwide-eligible roles are the realistic pool. Skim the eligibility labels first and delete ruthlessly — the best use of the digest is a short list of two or three roles you are eligible for and well matched to, each with a tailored application, rather than twenty generic ones. State your location and time zone clearly when you apply, lead with measurable results, and keep a simple record of applications and deadlines.",
-      "Between issues, the board itself is always current: browse by category for your field, by country for roles open where you live, or by company if there are employers you particularly want to watch. Salary insights built from live listings that publish pay can help you judge an offer, and the guides cover CVs, interviews and scam-spotting in more depth. Subscribing is free, there is no account to manage, and you can unsubscribe in one click from any issue. Your email address is used to send the digest and is handled as described in the privacy policy; it is never sold. If you are hiring rather than job hunting, posting a fully remote role is free and takes a few minutes — state where candidates may live, publish a salary range if you can, and your listing will reach the same audience this digest serves, with applications going straight to your own link.",
+      "Between issues, the board itself is always current: browse by category for your field, by country for roles open where you live, or by company if there are employers you particularly want to watch. Salary insights built from live listings that publish pay can help you judge an offer, and the guides cover CVs, interviews and scam-spotting in more depth. Subscribing is free, there is no account to manage, and you can unsubscribe in one click from any issue. Your email address is used to send the digest and is handled as described in the privacy policy; it is never sold. If you are hiring rather than job hunting, posting a featured fully remote role is $25 for 30 days at the top, free for every applicant, and takes a few minutes — state where candidates may live, publish a salary range if you can, and your listing will reach the same audience this digest serves, with applications going straight to your own link.",
     ],
     list: [
       "Recent fully remote roles, each labelled by who can apply.",
