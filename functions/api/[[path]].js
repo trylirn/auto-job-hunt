@@ -2,10 +2,10 @@ import { COUNTRY_HUBS } from '../_shared/seo-data.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
 import enrichment from '../_shared/company-enrichment.json';
-import { gateJob, gateFounders, gateContacts, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, LISTINGS, gumroadListingEnabled, gumroadListingCheckoutUrl, gumroadListingEvent, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from '../_shared/membership.js';
+import { gateJob, gateFounders, gateContacts, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, LISTINGS, gumroadListingEnabled, gumroadListingCheckoutUrl, gumroadListingEvent, isPaidFeaturedFree, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from '../_shared/membership.js';
 import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode } from '../_shared/google-auth.js';
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
-import { validateInput, aiCheck, heuristicCheck } from '../_shared/resume-check.js';
+import { validateInput, aiCheck, heuristicCheck, stripHtml } from '../_shared/resume-check.js';
 import { cleanTargets, seedTargets, findpeopleEmails, MAX_DAILY_EMAIL_CALLS } from '../_shared/enrich-emails.js';
 import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, TREG_TOTAL_CAP_USD, TREG_MAX_COMPANIES_PER_RUN, tregProjectedUsd } from '../_shared/enrich-treg.js';
 import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
@@ -15,7 +15,7 @@ const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Conte
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
 const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills),apply_variants:parse(r.apply_variants)});
 const post=r=>r&&({...r,tags:parse(r.tags),citations:parse(r.citations)});
-const COLS="id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,skills,employment_type,is_featured,featured_until,apply_variants";
+const COLS="id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,skills,employment_type,is_featured,featured_until,apply_variants,payment_status";
 const esc=s=>String(s).replace(/[%_\\]/g,'\\$&');
 async function hash(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
 const b64=a=>btoa(String.fromCharCode(...a)); const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -100,7 +100,10 @@ function ensureVariantsColumn(env){
 async function handler({request,env,params}){
  const url=new URL(request.url),p=(params.path||[]).join('/'),q=url.searchParams,m=request.method;
  if(!env.DB)return fallback(p,m,q)||J({error:'Database not configured'},503);
- if(p==='jobs'||p.startsWith('jobs/'))await ensureVariantsColumn(env);
+ if(p==='jobs'||p.startsWith('jobs/')){await ensureVariantsColumn(env);
+  // Best-effort only: a D1 quota failure here must not block the
+  // snapshot fallback inside handler's try/catch.
+  await ensureListingSchema(env).catch(()=>{})}
  try{
  if(p==='jobs'&&m==='GET'){const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))"],a=[];
   const like=(cols,v)=>{w.push('('+cols.map(c=>`${c} LIKE ? ESCAPE '\\'`).join(' OR ')+')');cols.forEach(()=>a.push('%'+esc(v)+'%'))};
@@ -124,8 +127,8 @@ async function handler({request,env,params}){
   const total=q.get('count')==='0'?null:(await env.DB.prepare(`SELECT COUNT(*) n FROM jobs WHERE ${w.join(' AND ')}`).bind(...a).first()).n;
   if(q.get('countOnly')==='1')return J({jobs:[],totalCount:total,totalPages:Math.ceil(total/size)});
   const {results}=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all();
-  const mem=await membership(request,env);return J({jobs:results.map(r=>gateJob(job(r),mem.member)),member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size)})}
- if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r||r.source==='himalayas'||r.source==='seed')return J({error:'Job not found'},404);const mem=await membership(request,env);return J(gateJob(job(r),mem.member))}
+  const mem=await membership(request,env);const gated=results.map(r=>gateJob(job(r),mem.member));return J({jobs:gated,member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size)},200,gated.some(j=>j.free_for_all)?{'X-Eplicant-No-Cache':'1'}:{})}
+ if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r||r.source==='himalayas'||r.source==='seed')return J({error:'Job not found'},404);const mem=await membership(request,env);const gated=gateJob(job(r),mem.member);return J(gated,200,gated.free_for_all?{'X-Eplicant-No-Cache':'1'}:{})}
  if(p==='jobs'&&m==='POST'){const d=await request.json();for(const f of['title','company','location','job_type','description','submitter_email'])if(!d[f])return J({error:`Missing ${f}`},400);
   if(!gumroadListingEnabled(env,'job'))return J({error:'Job posting checkout is not configured yet'},503);
   const sc=normalizeSubmissionContacts(d.contacts);if(sc.error)return J({error:sc.error},400);
@@ -158,11 +161,31 @@ async function handler({request,env,params}){
   const pageLimit=p.startsWith('companies/')?5000:Math.min(5000,Math.max(1,parseInt(q.get('limit'),10)||1000));
   const pageOffset=p.startsWith('companies/')?0:Math.max(0,parseInt(q.get('offset'),10)||0);
   const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${cw.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT ${pageLimit} OFFSET ${pageOffset}`).bind(...ca).all();
-  const mem=await membership(request,env);let out=results.map(r=>{const e=profiles[slugify(r.company)]||{};return{...r,slug:slugify(r.company),
+  const mem=await membership(request,env);
+  // Paid $25 featured job (?job=<slug|id> from its job page): founder/HR
+  // contacts for that company are free for everyone for the 30 featured
+  // days, incl. contacts the employer supplied with the submission.
+  // Scoped to that job context — company page/list stay members-only.
+  let jobCtx=null,subContacts=[];
+  if(q.get('job')){try{await ensureListingSchema(env);
+   jobCtx=await env.DB.prepare("SELECT id,company,is_featured,featured_until,payment_status,archived_at FROM jobs WHERE slug=? OR id=?").bind(q.get('job'),q.get('job')).first();
+   if(jobCtx)subContacts=(await env.DB.prepare("SELECT role,name,title,email,linkedin_url FROM job_submission_contacts WHERE job_id=?").bind(jobCtx.id).all()).results||[];
+  }catch{jobCtx=null;subContacts=[]}}
+  const freeCtx=!!jobCtx&&!jobCtx.archived_at&&isPaidFeaturedFree(jobCtx);
+  const mergeSub=(list,role)=>{const extra=subContacts.filter(c=>c.role===role&&(c.name||c.email||c.linkedin_url))
+    .map(c=>({name:c.name||c.title||(role==='founder'?'Founder':'Hiring manager'),title:c.title||null,email:c.email||null,linkedin_url:c.linkedin_url||null}));
+   const seen=new Set((list||[]).map(f=>String(f.name||'').toLowerCase()));
+   return [...(list||[]),...extra.filter(f=>!seen.has(f.name.toLowerCase()))]};
+  let out=results.map(r=>{const e=profiles[slugify(r.company)]||{};
+   const isCtx=!!jobCtx&&slugify(jobCtx.company)===slugify(r.company);
+   const unlock=mem.member||(isCtx&&freeCtx);
+   const founders=isCtx&&unlock?mergeSub(e.founders,'founder'):e.founders;
+   const hiring=isCtx&&unlock?mergeSub(e.hiring_managers,'hr'):e.hiring_managers;
+   return{...r,slug:slugify(r.company),
    website_url:e.website_url||null,linkedin_url:e.linkedin_url||null,careers_url:e.careers_url||null,
-   office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:gateFounders(e.founders,mem.member),hiring_managers:gateContacts(e.hiring_managers,mem.member),member:mem.member}});
+   office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:gateFounders(founders,unlock),hiring_managers:gateContacts(hiring,unlock),member:mem.member,free_for_all:isCtx&&freeCtx}});
   if(p.startsWith('companies/')){const slug=decodeURIComponent(p.slice(10));const co=out.find(c=>c.slug===slug);
-   return co?J({company:co}):J({error:'Company not found'},404)}
+   return co?J({company:co},200,co.free_for_all?{'X-Eplicant-No-Cache':'1'}:{}):J({error:'Company not found'},404)}
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
   return J({companies:out,limit:pageLimit,offset:pageOffset})}
  if(p==='categories'){const{results}=await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all();return J({categories:results})}
@@ -378,16 +401,34 @@ async function handler({request,env,params}){
    verified:out.results.reduce((n,r)=>n+(r.people||[]).filter(p=>p.found).length,0),
    results:out.results.map(r=>({company:r.company,error:r.error||null,people:(r.people||[]).map(p=>({name:p.name,title:p.title,found:!!p.found,error:p.error||null}))}))},
    200,{'Cache-Control':'no-store'})}
- // Unlimited resume checks (members + owner). Privacy: resume/JD text
- // is processed in-memory only, never written to D1/logs, no-store reply.
+ // Unlimited resume checks (members + owner), plus free for everyone
+ // against a paid $25 featured job during its 30 featured days.
+ // Privacy: resume/JD text is processed in-memory only, never written
+ // to D1/logs, no-store reply. The free path ignores any client JD and
+ // checks against the paid job's own description from D1, so it cannot
+ // be used as a free checker for arbitrary jobs.
  if(p==='resume-check'&&m==='POST'){const mem=await membership(request,env);
-  if(!mem.user)return J({error:'Sign in required'},401,{'Cache-Control':'no-store'});
-  if(!mem.member)return J({error:'Resume checks are a member feature',upgrade:'/pricing'},403,{'Cache-Control':'no-store'});
-  const v=validateInput(await request.json().catch(()=>({})));
+  const body=await request.json().catch(()=>({}));
+  let v,access='member';
+  if(mem.member){v=validateInput(body)}
+  else{
+   const key=String(body.job_slug||body.job_id||'').trim();
+   let freeJob=null;
+   if(key){try{await ensureListingSchema(env);
+    freeJob=await env.DB.prepare("SELECT id,title,company,description,clean_description,is_featured,featured_until,payment_status,archived_at FROM jobs WHERE slug=? OR id=?").bind(key,key).first();
+   }catch{freeJob=null}}
+   if(freeJob&&!freeJob.archived_at&&isPaidFeaturedFree(freeJob)){
+    access='paid_job';
+    v=validateInput({resume:body.resume,
+     job_description:stripHtml(freeJob.clean_description||freeJob.description||''),
+     job_title:`${freeJob.title} at ${freeJob.company}`});
+   }else if(!mem.user)return J({error:'Sign in required'},401,{'Cache-Control':'no-store'});
+   else return J({error:'Resume checks are a member feature',upgrade:'/pricing'},403,{'Cache-Control':'no-store'});
+  }
   if(v.error)return J({error:v.error},400,{'Cache-Control':'no-store'});
   let result;try{result=await aiCheck(env,v.resume,v.jd,v.jobTitle)}
   catch{result=heuristicCheck(v.resume,v.jd)}
-  return J({ok:true,unlimited:true,stored:false,...result},200,{'Cache-Control':'no-store'})}
+  return J({ok:true,unlimited:true,stored:false,access,free_for_all:access==='paid_job',...result},200,{'Cache-Control':'no-store'})}
  if(p==='membership/plans')return J({provider:'gumroad',enabled:gumroadEnabled(env),
   plans:Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,{usd:v.usd,days:v.days,checkout_url:gumroadCheckoutUrl(env,k)}])),
   sponsored_enabled:gumroadListingEnabled(env,'company'),
@@ -480,6 +521,9 @@ async function handler({request,env,params}){
     if(lev.type==='job')await env.DB.prepare("UPDATE jobs SET is_featured=0,featured_until=NULL,payment_status='refunded',archived_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND gumroad_sale_id=?").bind(lev.id,lev.sale_id).run();
     else await env.DB.prepare("UPDATE sponsored_listings SET status='expired',expires_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND gumroad_sale_id=?").bind(lev.id,lev.sale_id).run();
     return J({ok:true,revoked:lev.type})}
+   if(lev.sale_id){try{const bad=await env.DB.prepare(
+     "SELECT 1 x FROM gumroad_events WHERE sale_id=? AND resource_name IN ('refund','dispute')").bind(lev.sale_id).first();
+    if(bad)return J({ok:true,ignored:true,reason:'already_refunded'})}catch{}}
    let r;
    if(lev.type==='job')r=await env.DB.prepare(`UPDATE jobs SET archived_at=NULL,is_featured=1,
     featured_until=datetime('now','+${LISTINGS.job.days} days'),payment_status='paid',gumroad_sale_id=?,
@@ -553,7 +597,9 @@ export async function onRequest(context) {
   const { request, params } = context;
   const p = (params.path || []).join('/');
   const rule = CACHE_TTL.find(([re]) => re.test(p));
-  const cacheable = rule && !request.headers.get('Authorization') && !/eplicant_session=/.test(request.headers.get('Cookie')||'') && (request.method === 'GET' ||
+  // ?job= company reads are payment-state dependent (paid featured job
+  // unlocks contacts): never serve/store them from edge cache.
+  const cacheable = rule && !new URL(request.url).searchParams.get('job') && !request.headers.get('Authorization') && !/eplicant_session=/.test(request.headers.get('Cookie')||'') && (request.method === 'GET' ||
     (request.method === 'POST' && p === 'category-counts'));
   if (!cacheable || typeof caches === 'undefined') return handler(context);
 
@@ -572,7 +618,7 @@ export async function onRequest(context) {
   if (hit) return hit;
 
   const res = await handler(context);
-  if (res.status !== 200 || res.headers.get('X-Eplicant-Fallback')) return res;
+  if (res.status !== 200 || res.headers.get('X-Eplicant-Fallback') || res.headers.get('X-Eplicant-No-Cache')) return res;
   const headers = new Headers(res.headers);
   headers.set('Cache-Control',
     `public, max-age=60, s-maxage=${ttl}, stale-while-revalidate=${ttl * 2}`);

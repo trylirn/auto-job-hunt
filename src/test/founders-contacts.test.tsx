@@ -38,6 +38,19 @@ describe("Founders, hiring managers & contacts panel", () => {
     expect(screen.queryByRole("link", { name: /Unlock the founder & HR contacts where available/ })).not.toBeInTheDocument();
   });
 
+  it("paid featured job context: contacts free for non-members, no lock CTA", () => {
+    show({ ...base, member: false, free_for_all: true,
+      founders: [{ name: "Ada Founder", title: "CEO", email: "ada@acme.com",
+        linkedin_url: "https://linkedin.com/in/ada" }],
+      hiring_managers: [{ name: "Hana Hiring", title: "Head of Talent", email: "hana@acme.com",
+        linkedin_url: "https://linkedin.com/in/hana" }] });
+    expect(screen.getByText("Free on this job")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /ada@acme\.com/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /hana@acme\.com/ })).toBeInTheDocument();
+    expect(screen.queryByText("Members only")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Unlock the founder & HR contacts/ })).not.toBeInTheDocument();
+  });
+
   it("hiring managers shown alongside founders, gated the same way", () => {
     const { unmount } = show({ ...base,
       founders: [{ name: "Ada Founder", title: "CEO", email: null, linkedin_url: null, contact_locked: true }],

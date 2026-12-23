@@ -7,7 +7,9 @@ import { LockCta } from "@/pages/Pricing";
  * Business contacts (website, company LinkedIn, careers, office) are
  * public; founder and hiring-manager email/LinkedIn are members-only —
  * the API strips them for non-members (contact_locked), so this only
- * ever renders a blurred preview for them. Sections render even when a
+ * ever renders a blurred preview for them. Exception: on a paid $25
+ * featured job (company.free_for_all) contacts are free for everyone
+ * for the 30 featured days. Sections render even when a
  * company has no researched contacts yet, honestly labelled.
  */
 function PersonList({ people, compact, kind }: { people: Founder[]; compact: boolean; kind: string }) {
@@ -87,7 +89,8 @@ export function FoundersContacts({ company, name, compact = false }: {
 }) {
   const founders = company?.founders ?? [];
   const hiringManagers = company?.hiring_managers ?? [];
-  const locked = [...founders, ...hiringManagers].some((f) => f.contact_locked) || company?.member === false;
+  const freeForAll = !!company?.free_for_all;
+  const locked = !freeForAll && ([...founders, ...hiringManagers].some((f) => f.contact_locked) || company?.member === false);
   const business = [
     company?.website_url && { label: "Company website", href: company.website_url, Icon: Globe },
     company?.linkedin_url && { label: "Company LinkedIn", href: company.linkedin_url, Icon: Linkedin },
@@ -107,12 +110,14 @@ export function FoundersContacts({ company, name, compact = false }: {
           <p className="mt-1 text-sm text-ink-2">
             {locked
               ? `Founder & HR contacts at ${name} are members-only where available. Contacts are coming soon for more companies, rolling out in batches.`
-              : `Founder & HR contacts at ${name}, unlocked for you where available. More companies are coming soon as contacts roll out in batches.`}
+              : freeForAll
+                ? `Founder & HR contacts at ${name} are free for everyone on this featured job, where available — no membership needed.`
+                : `Founder & HR contacts at ${name}, unlocked for you where available. More companies are coming soon as contacts roll out in batches.`}
           </p>
         </div>
         {company === undefined ? null : locked
           ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B35]/15 px-3 py-1 text-xs font-bold text-[#B34A08]"><Lock className="h-3.5 w-3.5" aria-hidden="true" />Members only</span>
-          : <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Unlocked</span>}
+          : <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{freeForAll ? "Free on this job" : "Unlocked"}</span>}
       </div>
 
       {(business.length > 0 || place) && (

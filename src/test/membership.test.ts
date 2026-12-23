@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS shared module
-import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadPlan, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, gumroadListingCheckoutUrl, gumroadListingEvent, isOwnerAccess, ownerAccessSummary } from "../../functions/_shared/membership.js";
+import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadPlan, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, gumroadListingCheckoutUrl, gumroadListingEvent, isPaidFeaturedFree, isOwnerAccess, ownerAccessSummary } from "../../functions/_shared/membership.js";
 
 describe("membership gating", () => {
   it("strips apply links for non-members, keeps for members", () => {
@@ -9,6 +9,33 @@ describe("membership gating", () => {
     expect(free.apply_url).toBeNull(); expect(free.url).toBeNull();
     expect(free.description).not.toContain("a.co");
     expect(gateJob(job, true).apply_url).toBe("https://a.co/apply");
+  });
+  it("paid $25 featured job is free for all until featured_until, then re-gates", () => {
+    const future = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 19).replace("T", " ");
+    const job = { title: "x", apply_url: "https://a.co/apply", url: "https://a.co", external_id: "1",
+      description: '<a href="https://a.co/apply">Apply</a>', clean_description: null,
+      is_featured: 1, featured_until: future, payment_status: "paid",
+      apply_variants: [{ location: "Worldwide", url: "https://a.co/apply" }] };
+    const free = gateJob(job, false);
+    expect(free.free_for_all).toBe(true); expect(free.members_only).toBe(false);
+    expect(free.apply_url).toBe("https://a.co/apply");
+    expect(free.apply_variants[0].url).toBe("https://a.co/apply");
+    expect(free.description).toContain("a.co");
+    expect(free.payment_status).toBeUndefined();
+    expect(isPaidFeaturedFree(job)).toBe(true);
+    // Expired, unpaid-featured, paid-unfeatured and refunded all stay gated.
+    for (const variant of [
+      { ...job, featured_until: "2020-01-01 00:00:00" },
+      { ...job, payment_status: "pending" },
+      { ...job, is_featured: 0 },
+      { ...job, payment_status: "refunded" },
+      { ...job, featured_until: null },
+    ]) {
+      const gated = gateJob(variant, false);
+      expect(gated.free_for_all).toBe(false);
+      expect(gated.members_only).toBe(true);
+      expect(gated.apply_url).toBeNull();
+    }
   });
   it("locks founder email/linkedin for non-members", () => {
     const f = [{ name: "Ada", email: "ada@co.com", email_label: "verified", linkedin_url: "https://linkedin.com/in/ada" }];
@@ -172,7 +199,8 @@ describe("gumroad featured listings", () => {
     const sale = { seller_id: "s1", email: "a@b.com", price: "2500", sale_id: "x1",
       resource_name: "sale", url_params: { listing_type: "job", listing_id: "job1" } };
     expect(gumroadListingEvent(sale, env)).toMatchObject({ action: "grant", type: "job", id: "job1" });
-    expect(gumroadListingEvent({ ...sale, price: "4900" }, env).action).toBe("ignore");
+    expect(gumroadListingEvent({ ...sale, price: "2400" }, env).action).toBe("ignore");
+    expect(gumroadListingEvent({ ...sale, price: "2750" }, env).action).toBe("grant"); // tax on top
     expect(gumroadListingEvent({ ...sale, resource_name: "refund", refunded: "true" }, env).action).toBe("revoke");
     const company = { ...sale, price: "4900", url_params: { listing_type: "company", listing_id: "c1" } };
     expect(gumroadListingEvent(company, env)).toMatchObject({ action: "grant", type: "company" });

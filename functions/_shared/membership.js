@@ -1,4 +1,7 @@
-// Membership gating: apply links + founder contacts are members-only.
+// Membership gating: apply links + founder contacts are members-only,
+// EXCEPT a paid $25 featured job: for its 30 featured days the apply
+// link, founder/HR contacts and resume check are free for everyone
+// (Isaac, 2026-12-23) — the employer paid, applicants don't.
 // Free tier keeps search, titles, descriptions and company profiles.
 // Membership payments: Gumroad (USD checkout; pricing buttons link to
 // GUMROAD_PRODUCT_URL, grants arrive via the /api/gumroad/ping webhook).
@@ -40,11 +43,34 @@ const stripLinks = (html) =>
         .replace(/\b(?:https?:\/\/|www\.)[^\s<]+/gi, "")
     : html;
 
-/** Remove members-only fields from a job for non-members. */
-export function gateJob(job, isMember) {
-  if (!job || isMember) return job ? { ...job, members_only: false } : job;
+/**
+ * A job the employer paid $25 to feature (Gumroad grant sets
+ * payment_status='paid', is_featured=1, featured_until=+30 days;
+ * refund clears all three) is free for everyone until featured_until.
+ * Featured-but-unpaid and paid-but-expired jobs stay members-only.
+ */
+export function isPaidFeaturedFree(job, now = Date.now()) {
+  if (!job || job.payment_status !== "paid") return false;
+  if (!(job.is_featured === true || job.is_featured === 1)) return false;
+  if (!job.featured_until) return false;
+  // D1 datetime() is UTC "YYYY-MM-DD HH:MM:SS" with no zone marker.
+  const raw = String(job.featured_until).trim().replace(" ", "T");
+  const end = Date.parse(/(Z|[+-]\d{2}:?\d{2})$/i.test(raw) ? raw : `${raw}Z`);
+  return Number.isFinite(end) && end > now;
+}
+
+/** Remove members-only fields from a job for non-members, unless the
+ * employer paid to feature it (then it is free for all, see above).
+ * payment_status is an internal gating input, never sent to clients;
+ * free_for_all is the public flag. */
+export function gateJob(job, isMember, now = Date.now()) {
+  if (!job) return job;
+  const { payment_status: _paymentStatus, ...rest } = job;
+  const freeForAll = isPaidFeaturedFree(job, now);
+  if (isMember || freeForAll)
+    return { ...rest, members_only: false, free_for_all: freeForAll };
   return {
-    ...job,
+    ...rest,
     apply_url: null,
     url: null,
     external_id: null,
@@ -56,6 +82,7 @@ export function gateJob(job, isMember) {
     description: stripLinks(job.description),
     clean_description: stripLinks(job.clean_description),
     members_only: true,
+    free_for_all: false,
   };
 }
 
@@ -206,7 +233,10 @@ export function gumroadListingEvent(data = {}, env = {}) {
   if (expectedId && data.product_id && String(data.product_id) !== String(expectedId))
     return { ...base, action: "ignore", reason: "other_product" };
   if (truthy(data.test)) return { ...base, action: "ignore", reason: "test" };
-  if (Number(data.price) !== LISTINGS[type].usd * 100)
+  // >=, not ==: Gumroad may add VAT/tax on top of the product price
+  // depending on buyer region, and that ping must still publish.
+  // Underpayment (cheaper product / discount) never grants.
+  if (!(Number(data.price) >= LISTINGS[type].usd * 100))
     return { ...base, action: "ignore", reason: "amount_mismatch" };
   if (resource === "refund" || truthy(data.refunded) || ((resource === "dispute" || truthy(data.disputed)) && !truthy(data.dispute_won)))
     return { ...base, action: "revoke", reason: resource };

@@ -16,7 +16,7 @@ interface Result {
   strengths: string[]; gaps: string[]; fixes: string[];
   bullet_rewrites: { before: string; after: string; why: string }[];
 }
-interface JobHit { slug: string; title: string; company: string; description?: string; clean_description?: string }
+interface JobHit { slug: string; title: string; company: string; description?: string; clean_description?: string; free_for_all?: boolean }
 
 const strip = (s = "") => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
@@ -32,6 +32,8 @@ export default function ResumeCheck() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
+  // Paid $25 featured job: check against it is free for everyone.
+  const [freeJobSlug, setFreeJobSlug] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Deep link from a job page: /resume-check?job=<slug>
@@ -42,6 +44,7 @@ export default function ResumeCheck() {
       .then((j) => {
         setJobTitle(`${j.title} at ${j.company}`);
         setJd(strip(j.clean_description || j.description || ""));
+        if (j.free_for_all) setFreeJobSlug(slug);
       })
       .catch(() => {});
   }, [params]);
@@ -62,6 +65,7 @@ export default function ResumeCheck() {
     try {
       const j = await api<JobHit>(`/api/jobs/${encodeURIComponent(hit.slug)}`);
       setJd(strip(j.clean_description || j.description || ""));
+      setFreeJobSlug(j.free_for_all ? hit.slug : "");
     } catch {
       setJd(strip(hit.clean_description || hit.description || ""));
     }
@@ -83,7 +87,7 @@ export default function ResumeCheck() {
     try {
       setResult(await api<Result>("/api/resume-check", {
         method: "POST",
-        body: JSON.stringify({ resume, job_description: jd, job_title: jobTitle }),
+        body: JSON.stringify({ resume, job_description: jd, job_title: jobTitle, job_slug: freeJobSlug || undefined }),
       }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Check failed — try again.");
@@ -120,7 +124,7 @@ export default function ResumeCheck() {
             <p className="mt-10 flex items-center gap-2 text-slate-500">
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Checking your access…
             </p>
-          ) : !me?.member ? (
+          ) : !me?.member && !freeJobSlug ? (
             <div className="mt-10 max-w-xl rounded-3xl border border-slate-200 bg-slate-50 p-7">
               <Lock className="h-6 w-6 text-[#F17821]" aria-hidden="true" />
               <h2 className="mt-3 text-xl font-bold">Members only</h2>
@@ -156,6 +160,12 @@ export default function ResumeCheck() {
 
               <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
                 <h2 className="font-bold">2. The job</h2>
+                {!me?.member && freeJobSlug ? (
+                  <p className="mt-4 text-sm text-slate-600">
+                    This featured job is free for everyone — the employer paid, so checking
+                    your resume against it needs no membership.
+                  </p>
+                ) : (<>
                 <label className="mt-4 block text-sm font-medium" htmlFor="job-search">
                   Pick a live Eplicant job
                 </label>
@@ -189,6 +199,7 @@ export default function ResumeCheck() {
                   rows={11} placeholder="Paste the job description here"
                   className="mt-2 w-full rounded-2xl border border-slate-300 bg-white p-4 text-base" />
                 <p className="mt-2 text-xs text-slate-500">{jd.trim().length} characters</p>
+                </>)}
               </div>
 
               <div className="lg:col-span-2">

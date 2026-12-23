@@ -105,7 +105,7 @@ const JobDetail = () => {
   const { data: job, isLoading } = useJobBySlug(slug ?? "");
   const { data: primaryJob } = usePrimaryJob(job);
   const { data: similar } = useSimilarJobs(job);
-  const { data: companyProfile } = useCompany(job ? slugify(job.company) : "");
+  const { data: companyProfile } = useCompany(job ? slugify(job.company) : "", job ? (job.slug || job.id) : undefined);
   const descriptionRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const [showSticky, setShowSticky] = useState(false);
@@ -231,7 +231,7 @@ const JobDetail = () => {
 
         {/* Resume check first: above the header/apply button and description */}
         <div className="mt-4">
-          <ResumeCheckCta jobSlug={job.slug || job.id} locked={job.members_only}
+          <ResumeCheckCta jobSlug={job.slug || job.id} locked={job.members_only} freeForAll={job.free_for_all}
             jobTitle={job.title} company={job.company}
             jobDescription={displayDescription || ""} />
         </div>
@@ -278,7 +278,7 @@ const JobDetail = () => {
                 <>
                   <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="w-full" />
                   <p className="mt-2 text-left text-xs leading-relaxed text-muted-foreground">
-                    {job.members_only ? "Members get the apply link + founder & HR contacts where available (coming soon for more companies, rolling out in batches)" : isEmailApply && applyEmail
+                    {job.members_only ? "Members get the apply link + founder & HR contacts where available (coming soon for more companies, rolling out in batches)" : job.free_for_all ? "Free to apply — the employer paid to feature this job, so the apply link, contacts and resume check are free for everyone." : isEmailApply && applyEmail
                       ? <>Send your application to <a href={applyUrl!} className="font-medium text-primary underline underline-offset-2">{applyEmail}</a></>
                       : "Apply on the employer's site"}
                   </p>

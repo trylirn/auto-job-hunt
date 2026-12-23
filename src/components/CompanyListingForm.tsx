@@ -20,6 +20,7 @@ export function CompanyListingForm() {
         body: JSON.stringify({ kind: "product", ...form, website_url: withHttps(form.website_url),
           target_url: form.target_url ? withHttps(form.target_url) : "" }),
       });
+      if (!out.checkout_url) throw new Error("Checkout could not be opened — you have not been charged. Please try again.");
       window.location.href = out.checkout_url;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Checkout failed"); setBusy(false);

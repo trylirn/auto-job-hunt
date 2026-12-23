@@ -19,10 +19,12 @@ const strip = (s = "") => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
  * Compact resume-check card at the top of job pages. Members simply
  * upload a CV — no navigation, dropdown or paste box — the check runs
  * in the background and score, good areas and improvement areas appear
- * compactly here. Non-members see a locked preview.
+ * compactly here. Non-members see a locked preview — unless the
+ * employer paid to feature this job (freeForAll), when the check is
+ * free for everyone for the 30 featured days.
  */
-export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescription }: {
-  jobSlug: string; locked?: boolean;
+export function ResumeCheckCta({ jobSlug, locked, freeForAll, jobTitle, company, jobDescription }: {
+  jobSlug: string; locked?: boolean; freeForAll?: boolean;
   jobTitle?: string; company?: string; jobDescription?: string;
 }) {
   const [fileName, setFileName] = useState("");
@@ -45,7 +47,7 @@ export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescript
       }
       setResult(await api<Result>("/api/resume-check", {
         method: "POST",
-        body: JSON.stringify({ resume: text, job_description: jd, job_title: title }),
+        body: JSON.stringify({ resume: text, job_description: jd, job_title: title, job_slug: jobSlug }),
       }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Check failed — try again.");
@@ -75,8 +77,9 @@ export function ResumeCheckCta({ jobSlug, locked, jobTitle, company, jobDescript
           <div className="min-w-0">
             <h2 className="text-[15px] font-bold text-ink">Check my resume against this job</h2>
             <p className="mt-0.5 max-w-xl text-sm text-muted-foreground">
-              Unlimited AI resume checks for members, right here: match score,
-              what looks good and what to improve.
+              {freeForAll
+                ? "Free for everyone on this featured job — no membership needed: match score, what looks good and what to improve."
+                : "Unlimited AI resume checks for members, right here: match score, what looks good and what to improve."}
             </p>
             {locked && (
               <p aria-hidden="true" className="mt-2 select-none text-xs text-slate-500 blur-[3px]">

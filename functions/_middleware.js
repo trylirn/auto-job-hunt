@@ -51,6 +51,7 @@ import {
   LEVEL_SKILL_MIN_JOBS, levelPath, skillPath, levelSkillTitle, levelSkillHeading,
 } from "./_shared/seo.js";
 import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.js";
+import { isPaidFeaturedFree } from "./_shared/membership.js";
 import { computeBenchmarks, familySalaryHtml, salaryTableHtml } from "./_shared/salary-benchmarks.js";
 
 const PAGE_SIZE = 24;
@@ -109,7 +110,8 @@ const PRIMARY_JOB_SQL = `NOT EXISTS (
 const JOB_COLS =
   "id,slug,title,company,company_logo,location,is_remote,job_type,employment_type," +
   "category,salary,posted_at,created_at,apply_before_date,apply_url,url," +
-  "clean_description,description,archived_at,listing_type,source";
+  "clean_description,description,archived_at,listing_type,source," +
+  "is_featured,featured_until,payment_status";
 const LIST_COLS = "id,slug,title,company,location,salary,posted_at";
 const POST_COLS =
   "slug,title,seo_title,meta_description,excerpt,content_html,content_markdown," +
@@ -1461,7 +1463,9 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
     const primary = await getPrimaryJob(env, live);
     const isPrimary = !primary || String(primary.id) === String(live.id);
     const canonicalPath = jobPath(primary ?? live);
-    const descriptionHtml = sanitizeHtml(live.clean_description || live.description, { stripLinks: true }); // apply links members-only
+    // Paid $25 featured job: apply link free for everyone for 30 days.
+    const freeForAll = isPaidFeaturedFree(live);
+    const descriptionHtml = sanitizeHtml(live.clean_description || live.description, { stripLinks: !freeForAll });
     const meta = {
       title: jobTitleTag(live),
       description: jobMetaDescription(live),
@@ -1488,7 +1492,8 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
         const cat = categoryForTitle(live.title);
         const hub = hubForLocation(live.location);
         const loc = jobLocationLabel(live.location);
-        const applyHref = ""; // members-only: never prerender apply links
+        const rawApply = live.apply_url || live.url || "";
+        const applyHref = freeForAll && /^(https?:|mailto:)/i.test(rawApply) ? rawApply : "";
         const facts = [
           `<li><strong>Company:</strong> <a href="${companyPath(live.company)}">${esc(live.company)}</a></li>`,
           `<li><strong>Where you can work from:</strong> ${loc ? esc(loc) : "Anywhere (remote)"}</li>`,
@@ -1506,7 +1511,11 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
 <h1>${esc(live.title)} @ ${esc(live.company)}</h1>
 <p>${esc(live.company)} is hiring a remote ${esc(live.title)}${loc ? ` (${esc(loc)})` : ""}.</p>
 <ul>${facts}</ul>
-<p><a href="/pricing">Members get the apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches) — see pricing</a></p>
+${applyHref
+  ? `<p><a href="${esc(applyHref)}" rel="noopener noreferrer">Apply now</a> — free for everyone: the employer paid to feature this job, so the apply link, founder & HR contacts and resume check need no membership.</p>`
+  : freeForAll
+    ? `<p>Free for everyone: the employer paid to feature this job, so the apply link, founder & HR contacts and resume check need no membership.</p>`
+    : `<p><a href="/pricing">Members get the apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches) — see pricing</a></p>`}
 <h2>About the role</h2>
 ${descriptionHtml}
 </article>

@@ -142,7 +142,7 @@ const Submit = () => {
         }),
       });
       if (res.checkout_url) { window.location.href = res.checkout_url; return; }
-      setPublished({ slug: res.slug, title: d.title });
+      setServerError("Checkout could not be opened — your job has not been published or charged. Please try again.");
     } catch (err) {
       setServerError(err instanceof Error ? err.message : "Something went wrong — please try again.");
     } finally {
@@ -166,7 +166,7 @@ const Submit = () => {
         </h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
           {mode === "job"
-            ? "Your job sits at the top of the board for 30 days for $25 via Gumroad. Fully remote roles only — hybrid and on-site postings are removed."
+            ? "Your job sits at the top of the board for 30 days for $25 via Gumroad — and for those 30 days applying is free for everyone: no membership gate on your apply link, founder/HR contacts or the resume check. Fully remote roles only — hybrid and on-site postings are removed."
             : "Show your company or product at the top of the job board for 30 days for $49 via Gumroad."}
         </p>
         <div className="mt-6 grid max-w-2xl grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-2" role="tablist" aria-label="What are you listing?">
@@ -345,8 +345,8 @@ const Submit = () => {
                   <legend className="px-1 font-semibold text-ink">Founder &amp; HR contacts (optional)</legend>
                   <p className="text-[13px] leading-relaxed text-muted-foreground">
                     Not mandatory — your job posts either way. If you share a founder or HR
-                    contact, we store it for review and may show it to Eplicant members on your
-                    company or job page. Only share details you are authorised to share, ideally
+                    contact, we show it free to everyone on your paid job page for the 30
+                    featured days (and to Eplicant members after that). Only share details you are authorised to share, ideally
                     with the person's permission. See our <Link to="/privacy" className="font-medium text-primary hover:underline">privacy policy</Link>.
                   </p>
                   <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -401,7 +401,7 @@ const Submit = () => {
             <aside className="min-w-0 rounded-[10px] bg-blue-50 p-5 sm:p-6" aria-label="What happens next">
               <h2 className="text-lg text-ink">What happens next</h2>
               <ol className="mt-4 list-decimal space-y-3 pl-5 text-[15px] leading-relaxed text-ink-2">
-                <li>Pay $25 via Gumroad and your job publishes automatically at the top of the board for 30 days, labelled with the eligibility you stated.</li>
+                <li>Pay $25 via Gumroad and your job publishes automatically at the top of the board for 30 days, labelled with the eligibility you stated. For those 30 days your apply link, founder/HR contacts and the resume check are free for every candidate — no membership gate.</li>
                 <li>Candidates apply through your own link or email — Eplicant never sits between you and applicants.</li>
                 <li>Listings are re-checked regularly; hybrid or on-site roles are removed.</li>
               </ol>

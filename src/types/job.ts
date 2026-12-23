@@ -28,6 +28,9 @@ export interface Job {
   is_featured: boolean;
   featured_until: string | null;
   members_only?: boolean;
+  /** Employer paid $25 to feature this job: apply link, contacts and
+   * resume check are free for everyone until featured_until. */
+  free_for_all?: boolean;
   /** Collapsed per-country duplicates: one entry per eligibility
    * label with its direct apply link (url null for non-members). */
   apply_variants?: { location: string | null; url: string | null }[] | null;
