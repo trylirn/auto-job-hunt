@@ -39,10 +39,14 @@ export function tregSeedCompanies(companies, exclude = new Set()) {
     if (!c?.company || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) continue;
     if (exclude.has(c.company.toLowerCase())) continue;
     if ((c.hiring_managers || []).some((p) => p?.email)) continue;
-    const known=(c.hiring_managers||[]).find(p=>p?.name&&!p.email);
+    // LinkedIn-first: prefer a known HR contact who has a LinkedIn URL
+    // (from LinkedIn public search) so email.find can verify against it.
+    const known=(c.hiring_managers||[]).filter(p=>p?.name&&!p.email)
+      .sort((a,b)=>(b.linkedin_url?1:0)-(a.linkedin_url?1:0))[0];
     out.push({ company: c.company, domain, slug, known_hr: known?{name:known.name,title:known.title||null,linkedin_url:known.linkedin_url||null}:null });
   }
-  return out;
+  // Companies whose known HR came from LinkedIn public search go first.
+  return out.sort((a,b)=>(b.known_hr?.linkedin_url?1:0)-(a.known_hr?.linkedin_url?1:0));
 }
 
 export function cleanTregCompanies(input) {

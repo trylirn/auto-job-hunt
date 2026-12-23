@@ -1,7 +1,11 @@
 #!/usr/bin/env node
-// Enrich ALL Eplicant companies from free sources: Wikidata (founders/HQ/
+// Enrich ALL Eplicant companies. HR order (Isaac, 2026-12-23): LinkedIn
+// public search FIRST (scripts/linkedin-hr-search.mjs --queries/--apply,
+// run by the daily agent in a public search engine; no LinkedIn fetching,
+// login or scraping), THEN other free sources here: Wikidata (founders/HQ/
 // official site/LinkedIn, domain-verified) + company websites (published
-// LinkedIn/careers/emails/address). Optional findpeople.so via Monid when
+// LinkedIn/careers/emails/address). LinkedIn-found HR records in the seed
+// are preserved and never overwritten by the website crawl. Optional findpeople.so via Monid when
 // MONID_API_KEY is in the local env (30 free email calls/day; only its
 // verified flag => 'verified'). When the key lives only as a Cloudflare
 // secret, use the owner-only /api/admin/enrich-emails endpoint instead.
@@ -143,8 +147,10 @@ async function enrich(co) {
   const site = [prev.website_url, wd?.website_url].find(u=>u&&!badUrl(u)&&domainOk(u,domain)) || (domain ? `https://${domain}` : null);
   const web = await crawl(site);
   const founders = mergeFounders(prev.founders, wd?.founders).filter(f=>!(wd?.excluded||[]).includes(f.name)&&!/\b(foundation|inc\.?|llc|corporation|company)$/i.test(f.name));
-  const hiring_managers = mergeFounders(prev.hiring_managers, web.hiringManagers)
-    .filter(h => !founders.some(f => f.name.toLowerCase() === h.name.toLowerCase())).slice(0, 3);
+  // Existing (LinkedIn-first) HR records win over website-crawl duplicates.
+  const hiring_managers = mergeFounders(web.hiringManagers, prev.hiring_managers)
+    .filter(h => !founders.some(f => f.name.toLowerCase() === h.name.toLowerCase()))
+    .sort((a, b) => (b.linkedin_url ? 1 : 0) - (a.linkedin_url ? 1 : 0)).slice(0, 3);
   const workEmails = web.emails.filter(e => domain && e.endsWith('@' + domain) && !/^(info|hello|contact|support|sales|press|careers|jobs|privacy|legal|noreply|no-reply|security|abuse|webmaster|admin)@/.test(e));
   for (const f of [...founders, ...hiring_managers]) {
     f.linkedin_url ??= web.founderLinks[f.name.toLowerCase()] || null;

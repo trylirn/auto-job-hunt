@@ -31,14 +31,19 @@ export function cleanTargets(input) {
   return out;
 }
 
-/** Default targets from the enrichment seed: contacts with no email yet. */
+/**
+ * Default targets from the enrichment seed: contacts with no email yet.
+ * LinkedIn-first for HR (Isaac, 2026-12-23): hiring managers before
+ * founders, and within each role people with a LinkedIn URL first —
+ * findpeopleEmails looks those up by LinkedIn URL alone.
+ */
 export function seedTargets(companies, exclude = new Set()) {
   const out = [];
   for (const [slug, c] of Object.entries(companies || {})) {
     const domain = String(c?.website_url || '').trim().toLowerCase()
       .replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
     if (!c?.company || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) continue;
-    for (const [role, list] of [['founder', c.founders], ['hiring_manager', c.hiring_managers]])
+    for (const [role, list] of [['hiring_manager', c.hiring_managers], ['founder', c.founders]])
       for (const p of list || []) {
         if (!p?.name || p.email) continue;
         if (exclude.has(`${c.company.toLowerCase()}|${String(p.name).toLowerCase()}`)) continue;
@@ -46,7 +51,8 @@ export function seedTargets(companies, exclude = new Set()) {
           title: p.title || null, slug, linkedin_url: p.linkedin_url || null });
       }
   }
-  return out;
+  const rank = (t) => (t.role === 'hiring_manager' ? 0 : 2) + (t.linkedin_url ? 0 : 1);
+  return out.sort((a, b) => rank(a) - rank(b));
 }
 
 function findEmail(node, domain, depth = 0) {
