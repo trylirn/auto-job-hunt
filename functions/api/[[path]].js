@@ -151,12 +151,14 @@ async function handler({request,env,params}){
  if(p==='stats'){const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,COUNT(DISTINCT company) companies,MAX(updated_at) last_checked FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed'))").first();return J({jobs:r.jobs,worldwide:r.worldwide||0,companies:r.companies,lastChecked:r.last_checked})}
  if(p==='category-counts'&&m==='POST'){const d=await request.json().catch(()=>({}));const cats=(Array.isArray(d.categories)?d.categories:[]).slice(0,32).filter(c=>c.slug&&(c.terms||[]).length);
   // One pass over live titles instead of one full scan per category.
-  const {results}=await env.DB.prepare("SELECT title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed'))").all();
+  const {results:allRows}=await env.DB.prepare("SELECT company,title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed')) ORDER BY created_at ASC,id ASC").all();
+  // Primary copies only (oldest company+title), matching hub page counts.
+  const seenCat=new Set();const results=allRows.filter(r=>{const k=r.company+'\n'+r.title;return seenCat.has(k)?false:(seenCat.add(k),true)});
   const out={};for(const c of cats){const ts=c.terms.filter(Boolean).slice(0,12).map(t=>String(t).toLowerCase());let jobs=0,worldwide=0;
    for(const r of results){const t=(r.title||'').toLowerCase();if(ts.some(term=>t.includes(term))){jobs++;const l=(r.location||'').toLowerCase();if(isWorldwideLocation(r.location))worldwide++}}
    out[c.slug]={jobs,worldwide}}return J({counts:out})}
- if(p==='hub-counts'){const {results}=await env.DB.prepare("SELECT location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND location IS NOT NULL").all();
-  const locs=results.map(r=>r.location);const counts={};
+ if(p==='hub-counts'){const {results:allRows}=await env.DB.prepare("SELECT company,title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND location IS NOT NULL ORDER BY created_at ASC,id ASC").all();
+  const seenHub=new Set();const locs=allRows.filter(r=>{const k=r.company+'\n'+r.title;return seenHub.has(k)?false:(seenHub.add(k),true)}).map(r=>r.location);const counts={};
   for(const h of COUNTRY_HUBS){counts[h.slug]=locs.filter(l=>hubLocationMatches(h.locationQuery,l)).length}
   return J({counts})}
  if(p==='locations'){const {results}=await env.DB.prepare("SELECT location FROM jobs WHERE archived_at IS NULL AND location IS NOT NULL GROUP BY location ORDER BY location LIMIT 500").all();return J({jobLocations:results.map(r=>r.location)})}

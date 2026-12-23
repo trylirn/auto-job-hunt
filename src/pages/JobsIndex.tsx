@@ -5,12 +5,14 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { api } from "@/lib/api";
 import { COUNTRY_HUBS } from "@/data/countryHubs";
+import { HUB_MIN_JOBS } from "@/lib/seo";
 import { HIDDEN_SOURCE_FILTER } from "@/hooks/useJobs";
 import { Globe } from "lucide-react";
 import { JOBS_INDEX_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
 
-/** Live-count jobs per hub so we only display ones with ≥1 result. */
+/** Live-count jobs per hub; only hubs at/above the thin threshold are
+ * linked, matching the bot prerender, sitemap and hub noindex rule. */
 function useHubCounts() {
   return useQuery({
     queryKey: ["hub-counts"],
@@ -19,7 +21,7 @@ function useHubCounts() {
       return {
         countries: COUNTRY_HUBS
           .map((h) => ({ ...h, count: counts[h.slug] ?? 0 }))
-          .filter((c) => c.count > 0),
+          .filter((c) => c.count >= HUB_MIN_JOBS),
       };
     },
     staleTime: 5 * 60 * 1000,
