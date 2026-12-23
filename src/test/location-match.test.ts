@@ -11,6 +11,8 @@ describe("isWorldwideLocation", () => {
   });
   it("rejects regional anywhere/global-function wording", () => {
     expect(isWorldwideLocation("Remote, Anywhere in North America")).toBe(false);
+    expect(isWorldwideLocation("U.S. Anywhere")).toBe(false);
+    expect(isWorldwideLocation("Remote Anywhere")).toBe(false);
     expect(isWorldwideLocation("Remote - US")).toBe(false);
     expect(isWorldwideLocation("Remote")).toBe(false);
     expect(isWorldwideLocation(null)).toBe(false);

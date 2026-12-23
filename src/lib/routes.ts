@@ -8,7 +8,7 @@ export interface StaticRoute {
   title: string;
   description: string;
   /** Include in sitemap.xml / llms.txt. False also means meta noindex,follow
-   on both React and middleware (utility/legal pages: contact, terms, privacy). */
+   on both React and middleware (utility pages such as login/sponsored). */
   indexable: boolean;
   changefreq: "daily" | "weekly" | "monthly" | "yearly";
   priority: number;

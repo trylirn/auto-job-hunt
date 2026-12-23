@@ -65,11 +65,16 @@ const HUB_SEEDS: HubSeed[] = [
   { slug: "asia-pacific", name: "Asia-Pacific", region: true },
 ];
 
+const THE_ARTICLE = new Set(["united-states", "united-kingdom", "netherlands", "philippines"]);
+export function hubPlaceLabel(seed: { slug: string; name: string }): string {
+  return THE_ARTICLE.has(seed.slug) ? `the ${seed.name}` : seed.name;
+}
+
 function blurbFor(seed: HubSeed): string {
   if (seed.slug === "usa-global") {
     return "Fully remote roles open to candidates anywhere in the world — no location restriction, no relocation, no office.";
   }
-  const where = seed.region ? `across ${seed.name}` : `from ${seed.name}`;
+  const where = seed.region ? `across ${seed.name}` : `from ${hubPlaceLabel(seed)}`;
   return `Fully remote jobs you can do ${where} — engineering, design, marketing, support, operations, finance and more. Every role here is explicitly open to applicants ${where}, labelled from the employer's own listing. No commute, no relocation.`;
 }
 
@@ -86,7 +91,7 @@ function keywordsFor(seed: HubSeed): string[] {
     `remote jobs ${seed.name}`,
     `work from home jobs ${seed.name}`,
     `remote hiring ${seed.name}`,
-    `${seed.name} work from anywhere roles`,
+    `remote jobs open to people in ${seed.name}`,
   ];
 }
 
@@ -106,7 +111,7 @@ export function getCountryHubBySlug(slug: string): CountryHub | undefined {
 export function hubHeading(hub: { slug: string; name: string }): string {
   return hub.slug === "usa-global"
     ? "Remote jobs open worldwide"
-    : `Remote jobs you can do from ${hub.name}`;
+    : `Remote jobs you can do from ${hubPlaceLabel(hub)}`;
 }
 
 /**

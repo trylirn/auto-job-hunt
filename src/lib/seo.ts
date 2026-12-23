@@ -166,32 +166,34 @@ export function faqJsonLd(entries: { question: string; answer: string }[]) {
 
 /* ------------------------------------------------------- JobPosting JSON-LD */
 
-/** Region names emitted by the location pipeline → representative countries. */
+/** Region names emitted by the location pipeline → countries in that region
+ * (full regional lists, so JobPosting schema never narrows an EMEA/Europe
+ * role to a handful of representative countries). */
 export const REGION_TO_COUNTRIES: Record<string, string[]> = {
-  "Sub-Saharan Africa": ["Nigeria", "Kenya", "South Africa", "Ghana", "Ethiopia"],
+  "Sub-Saharan Africa": ["Nigeria", "Kenya", "South Africa", "Ghana", "Ethiopia", "Uganda", "Tanzania", "Rwanda", "Senegal", "Botswana", "Zambia", "Zimbabwe", "Angola", "Mozambique", "Cameroon"],
   "East Africa": ["Kenya", "Tanzania", "Uganda", "Rwanda", "Ethiopia"],
-  "West Africa": ["Nigeria", "Ghana", "Senegal", "Côte d'Ivoire"],
-  "Southern Africa": ["South Africa", "Botswana", "Zambia", "Zimbabwe"],
+  "West Africa": ["Nigeria", "Ghana", "Senegal", "Côte d'Ivoire", "Cameroon"],
+  "Southern Africa": ["South Africa", "Botswana", "Zambia", "Zimbabwe", "Angola", "Mozambique"],
   "North Africa": ["Egypt", "Morocco", "Tunisia", "Algeria"],
-  MENA: ["Egypt", "United Arab Emirates", "Saudi Arabia", "Jordan", "Morocco"],
-  "Middle East": ["United Arab Emirates", "Saudi Arabia", "Jordan", "Qatar"],
-  Europe: ["Germany", "France", "United Kingdom", "Netherlands", "Spain"],
-  "Western Europe": ["Germany", "France", "United Kingdom", "Netherlands"],
-  "Eastern Europe": ["Poland", "Romania", "Czech Republic", "Hungary"],
-  "Latin America": ["Brazil", "Mexico", "Argentina", "Colombia", "Chile"],
-  Caribbean: ["Jamaica", "Dominican Republic", "Trinidad and Tobago"],
-  "South Asia": ["India", "Pakistan", "Bangladesh", "Sri Lanka"],
-  "Southeast Asia": ["Indonesia", "Philippines", "Vietnam", "Thailand", "Malaysia"],
-  "East Asia": ["China", "Japan", "South Korea"],
+  "MENA": ["Egypt", "United Arab Emirates", "Saudi Arabia", "Jordan", "Morocco", "Qatar", "Kuwait", "Lebanon", "Israel", "Tunisia", "Algeria", "Turkey"],
+  "Middle East": ["United Arab Emirates", "Saudi Arabia", "Jordan", "Qatar", "Kuwait", "Lebanon", "Israel", "Turkey", "Egypt"],
+  "Europe": ["Germany", "France", "United Kingdom", "Netherlands", "Spain", "Ireland", "Portugal", "Italy", "Belgium", "Switzerland", "Austria", "Sweden", "Norway", "Denmark", "Finland", "Poland", "Czech Republic", "Romania", "Bulgaria", "Hungary", "Greece", "Ukraine", "Serbia", "Croatia", "Estonia", "Lithuania", "Latvia", "Slovakia", "Slovenia", "Iceland", "Luxembourg", "Malta", "Cyprus"],
+  "Western Europe": ["Germany", "France", "United Kingdom", "Netherlands", "Ireland", "Portugal", "Italy", "Belgium", "Switzerland", "Austria", "Spain", "Luxembourg"],
+  "Eastern Europe": ["Poland", "Romania", "Czech Republic", "Hungary", "Bulgaria", "Ukraine", "Serbia", "Croatia", "Estonia", "Lithuania", "Latvia", "Slovakia", "Slovenia", "Greece"],
+  "Latin America": ["Brazil", "Mexico", "Argentina", "Colombia", "Chile", "Peru", "Uruguay", "Costa Rica", "Panama", "Guatemala", "Ecuador", "Bolivia", "Paraguay", "Venezuela", "Dominican Republic"],
+  "Caribbean": ["Jamaica", "Dominican Republic", "Trinidad and Tobago"],
+  "South Asia": ["India", "Pakistan", "Bangladesh", "Sri Lanka", "Nepal"],
+  "Southeast Asia": ["Indonesia", "Philippines", "Vietnam", "Thailand", "Malaysia", "Singapore"],
+  "East Asia": ["China", "Japan", "South Korea", "Hong Kong", "Taiwan"],
   "Central Asia": ["Kazakhstan", "Uzbekistan"],
-  Oceania: ["Australia", "New Zealand"],
-  "North America": ["United States", "Canada", "Mexico"],
-  Americas: ["United States", "Canada", "Mexico", "Brazil", "Colombia"],
-  EMEA: ["United Kingdom", "Germany", "France", "United Arab Emirates", "South Africa"],
-  APAC: ["Australia", "Singapore", "India", "Japan", "Philippines"],
-  "European Union": ["Germany", "France", "Netherlands", "Spain", "Ireland"],
-  Africa: ["Nigeria", "Kenya", "South Africa", "Ghana", "Egypt"],
-  Asia: ["India", "Singapore", "Philippines", "Indonesia", "Japan"],
+  "Oceania": ["Australia", "New Zealand"],
+  "North America": ["United States", "Canada", "Mexico", "Costa Rica", "Panama", "Guatemala"],
+  "Americas": ["United States", "Canada", "Mexico", "Brazil", "Colombia", "Argentina", "Chile", "Peru", "Uruguay", "Costa Rica", "Panama", "Guatemala", "Ecuador", "Bolivia", "Paraguay", "Venezuela", "Dominican Republic", "Jamaica", "Trinidad and Tobago"],
+  "EMEA": ["United Kingdom", "Germany", "France", "United Arab Emirates", "South Africa", "Netherlands", "Spain", "Ireland", "Portugal", "Italy", "Belgium", "Switzerland", "Austria", "Sweden", "Norway", "Denmark", "Finland", "Poland", "Czech Republic", "Romania", "Bulgaria", "Hungary", "Greece", "Ukraine", "Serbia", "Croatia", "Estonia", "Lithuania", "Latvia", "Slovakia", "Slovenia", "Iceland", "Luxembourg", "Malta", "Cyprus", "Egypt", "Saudi Arabia", "Jordan", "Morocco", "Qatar", "Kuwait", "Lebanon", "Israel", "Tunisia", "Algeria", "Turkey", "Nigeria", "Kenya", "Ghana", "Uganda", "Tanzania", "Rwanda", "Ethiopia", "Senegal", "Botswana", "Zambia", "Zimbabwe", "Angola", "Mozambique", "Cameroon"],
+  "APAC": ["Australia", "Singapore", "India", "Japan", "Philippines", "Indonesia", "Malaysia", "Thailand", "Vietnam", "South Korea", "China", "Hong Kong", "Taiwan", "New Zealand", "Pakistan", "Bangladesh", "Sri Lanka", "Nepal"],
+  "European Union": ["Germany", "France", "Netherlands", "Spain", "Ireland", "Portugal", "Italy", "Belgium", "Austria", "Sweden", "Denmark", "Finland", "Poland", "Czech Republic", "Romania", "Bulgaria", "Hungary", "Greece", "Croatia", "Estonia", "Lithuania", "Latvia", "Slovakia", "Slovenia", "Luxembourg", "Malta", "Cyprus"],
+  "Africa": ["Nigeria", "Kenya", "South Africa", "Ghana", "Egypt", "Uganda", "Tanzania", "Rwanda", "Ethiopia", "Senegal", "Botswana", "Zambia", "Zimbabwe", "Angola", "Mozambique", "Cameroon", "Morocco", "Tunisia", "Algeria"],
+  "Asia": ["India", "Singapore", "Philippines", "Indonesia", "Japan", "Pakistan", "Bangladesh", "Sri Lanka", "Nepal", "Malaysia", "Thailand", "Vietnam", "South Korea", "China", "Hong Kong", "Taiwan"],
 };
 
 
@@ -493,6 +495,7 @@ export const OFFICE_REQUIRED_PATTERNS: RegExp[] = [
   // "this is a hybrid role", "the position is on-site" — the ROLE's mode, not a company perk
   /\b(?:this|the)\s+(?:role|position|job)\s+is\s+(?:a\s+)?(?:hybrid|on[- ]?site|in[- ]office|office[- ]based)\b/i,
   /\b(?:is|as)\s+a\s+hybrid\s+(?:role|position|job)\b/i,
+  /\bhybrid\s+(?:work|working|model|arrangement)\b/i,
   // "you must work from our Berlin office"
   /\b(?:must|required to|expected to|need to)\s+(?:be\s+able\s+to\s+)?(?:work|commute|be)\s+(?:from|in|into|at)\s+(?:the|our)\s+[^.]{0,30}\boffices?\b/i,
   /\bin[- ]office\s+(?:\d|one|two|three|four)\s+days\b/i,
@@ -715,6 +718,11 @@ export function hubPlaceName(hub: { slug: string; name: string } | undefined | n
     return `the ${hub.name}`;
   }
   return hub.name;
+}
+
+/** "people in Canada" / "anyone, anywhere" — never "people in worldwide". */
+export function hubPeopleIn(hub: { slug: string; name: string } | undefined | null): string {
+  return hub?.slug === "usa-global" ? "anyone, anywhere" : `people in ${hubPlaceName(hub)}`;
 }
 
 const fmtCount = (n: number) => Number(n || 0).toLocaleString("en-US");

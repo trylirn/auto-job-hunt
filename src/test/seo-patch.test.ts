@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applicantCountries, applyQueryToMeta, buildMeta, canonicalCountry,
-  jobMetaDescription, jobPostingJsonLd, jobTitleTag, websiteJsonLd,
+  isOfficeRequired, jobMetaDescription, jobPostingJsonLd, jobTitleTag, websiteJsonLd,
 } from "@/lib/seo";
 import { STATIC_ROUTES } from "@/lib/routes";
 import { blogEntries, llmsResponse, validLastmod } from "../../functions/_middleware.js";
@@ -128,8 +128,21 @@ describe("location schema parsing", () => {
     const emea = jobPostingJsonLd({ ...job, location: "EMEA Remote" }) as Record<string, unknown>;
     expect(emea.jobLocationType).toBe("TELECOMMUTE");
     expect(JSON.stringify(emea.applicantLocationRequirements)).toContain("United Kingdom");
+    // Full regional list: an EMEA role must not read as ineligible in
+    // Nigeria, Kenya or Spain in structured data.
+    expect(JSON.stringify(emea.applicantLocationRequirements)).toContain("Nigeria");
+    expect(JSON.stringify(emea.applicantLocationRequirements)).toContain("Kenya");
+    expect(JSON.stringify(emea.applicantLocationRequirements)).toContain("Spain");
     const multi = jobPostingJsonLd({ ...job, location: "Remote (United States | Canada)" }) as Record<string, unknown>;
     expect(JSON.stringify(multi.applicantLocationRequirements)).toContain("Canada");
+  });
+});
+
+describe("office-required detection", () => {
+  it("flags hybrid work wording, not negations", () => {
+    expect(isOfficeRequired("Melbourne-based team with hybrid work options")).toBe(true);
+    expect(isOfficeRequired("Fully remote. No hybrid work, no office days.")).toBe(false);
+    expect(isOfficeRequired("Work from anywhere in EMEA")).toBe(false);
   });
 });
 

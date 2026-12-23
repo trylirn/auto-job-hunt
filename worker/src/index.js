@@ -203,6 +203,7 @@ const OFFICE_REQUIRED_PATTERNS = [
   /\bat least\s+(?:\d|one|two|three|four)\s+days?\b[^.]{0,60}\boffice/i,
   /\b(?:this|the)\s+(?:role|position|job)\s+is\s+(?:a\s+)?(?:hybrid|on[- ]?site|in[- ]office|office[- ]based)\b/i,
   /\b(?:is|as)\s+a\s+hybrid\s+(?:role|position|job)\b/i,
+  /\bhybrid\s+(?:work|working|model|arrangement)\b/i,
   /\b(?:must|required to|expected to|need to)\s+(?:be\s+able\s+to\s+)?(?:work|commute|be)\s+(?:from|in|into|at)\s+(?:the|our)\s+[^.]{0,30}\boffices?\b/i,
   /\bin[- ]office\s+(?:\d|one|two|three|four)\s+days\b/i,
 ];
@@ -1028,16 +1029,25 @@ async function cleanupOld(env) {
   const nowIso = new Date().toISOString();
   console.log(`Deleting expired listings (now ${nowIso})`);
 
-  // Three passes, as before: (1) created >15 days ago with no deadline,
+  // Three passes: (1) created >15 days ago with no deadline,
   // (2) deadline already passed, (3) posted >30 days ago with no deadline
   // (stale ATS imports). Sequential so the passes cannot double-count.
+  // Age passes exempt user submissions (poster-attested, no feed to
+  // re-ingest from), currently featured listings, and jobs still seen on
+  // their board within 7 days — deleting a still-live ATS job only makes
+  // it re-ingest under a new slug (URL churn, lost indexing). The stale
+  // archive pass (not seen 7+ days) retires those instead.
   // datetime() handles both CURRENT_TIMESTAMP ("YYYY-MM-DD HH:MM:SS") and
   // ISO ("YYYY-MM-DDTHH:MM:SSZ") values, which do not compare correctly as
   // raw strings.
+  const keepLive =
+    " AND (source IS NULL OR source <> 'user_submission')" +
+    " AND NOT (is_featured = 1 AND (featured_until IS NULL OR datetime(featured_until) >= datetime(?)))" +
+    " AND (last_seen_at IS NULL OR datetime(last_seen_at) < datetime(?, '-7 days'))";
   const byAge = await deleteJobsWhere(
     db,
-    "apply_before_date IS NULL AND datetime(created_at) < datetime(?, '-15 days')",
-    [nowIso]
+    "apply_before_date IS NULL AND datetime(created_at) < datetime(?, '-15 days')" + keepLive,
+    [nowIso, nowIso, nowIso]
   );
   const byDeadline = await deleteJobsWhere(
     db,
@@ -1046,8 +1056,8 @@ async function cleanupOld(env) {
   );
   const byPosted = await deleteJobsWhere(
     db,
-    "apply_before_date IS NULL AND posted_at IS NOT NULL AND datetime(posted_at) < datetime(?, '-30 days')",
-    [nowIso]
+    "apply_before_date IS NULL AND posted_at IS NOT NULL AND datetime(posted_at) < datetime(?, '-30 days')" + keepLive,
+    [nowIso, nowIso, nowIso]
   );
 
   const deleted = byAge.deleted + byDeadline.deleted + byPosted.deleted;

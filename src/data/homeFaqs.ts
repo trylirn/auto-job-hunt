@@ -10,7 +10,7 @@ export const HOME_FAQS: { question: string; answer: string }[] = [
   {
     question: "Where do the jobs come from?",
     answer:
-      "From employers' own hiring systems — Greenhouse, Lever, Ashby and Breezy. We regularly check those feeds, add new roles as they appear, and remove roles that disappear, so closed jobs don't linger.",
+      "From employers' own hiring systems — Greenhouse, Lever, Ashby, Breezy, Workable, Recruitee, SmartRecruiters, Personio, Teamtailor and other employer hiring systems. We regularly check those feeds, add new roles as they appear, and remove roles that disappear, so closed jobs don't linger.",
   },
   {
     question: "Do I apply through Eplicant?",

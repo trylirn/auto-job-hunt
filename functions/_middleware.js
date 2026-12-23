@@ -47,7 +47,7 @@ import {
   jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
   jobDuplicateKey, MIN_POST_CHARS, COMBO_MIN_JOBS, REGION_HUB_SLUGS,
   categoryShortLabel, comboHeading, comboPath, comboTitle,
-  categoryCountTitle, hubCountTitle, hubPlaceName, monthYearLabel,
+  categoryCountTitle, hubCountTitle, hubPlaceName, hubPeopleIn, monthYearLabel,
   LEVEL_SKILL_MIN_JOBS, levelPath, skillPath, levelSkillTitle, levelSkillHeading,
 } from "./_shared/seo.js";
 import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.js";
@@ -91,7 +91,7 @@ const staticByPath = new Map(STATIC_ROUTES.map((r) => [r.path, r]));
 
 // Live public jobs: not archived, hidden source excluded, opportunities excluded.
 const LIVE_SQL =
-  "archived_at IS NULL AND (source IS NULL OR source <> 'himalayas') " +
+  "archived_at IS NULL AND (source IS NULL OR source NOT IN ('himalayas', 'seed')) " +
   "AND (listing_type IS NULL OR listing_type <> 'opportunity')";
 const NOT_EXPIRED_SQL = "(apply_before_date IS NULL OR apply_before_date >= date('now'))";
 // Primary copy only (oldest live copy of same company+title): duplicate copies
@@ -99,7 +99,7 @@ const NOT_EXPIRED_SQL = "(apply_before_date IS NULL OR apply_before_date >= date
 const PRIMARY_JOB_SQL = `NOT EXISTS (
   SELECT 1 FROM jobs older
   WHERE older.company = jobs.company AND older.title = jobs.title
-    AND (older.archived_at IS NULL AND (older.source IS NULL OR older.source <> 'himalayas')
+    AND (older.archived_at IS NULL AND (older.source IS NULL OR older.source NOT IN ('himalayas', 'seed'))
          AND (older.listing_type IS NULL OR older.listing_type <> 'opportunity'))
     AND (older.apply_before_date IS NULL OR older.apply_before_date >= date('now'))
     AND (older.created_at < jobs.created_at
@@ -378,12 +378,33 @@ export function comboCountsFromRows(rows) {
   return counts;
 }
 
+/** Primary-copy job count per country/region hub, one location pass.
+ * Strict mode (sitemap) rethrows D1 errors so the sitemap 503s instead of
+ * serving a stale snapshot; page bodies fall back to the snapshot. */
+async function hubJobCounts(env, { strict = false } = {}) {
+  let locs;
+  try {
+    const { results } = await db(env)
+      .prepare(`SELECT location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL} AND location IS NOT NULL`)
+      .all();
+    locs = (results ?? []).map((r) => String(r.location));
+  } catch (e) {
+    if (strict) throw e;
+    locs = snapJobs().map((j) => String(j.location ?? ""));
+  }
+  const counts = new Map();
+  for (const h of COUNTRY_HUBS) {
+    counts.set(h.slug, locs.filter((l) => hubLocationMatches(h.locationQuery, l)).length);
+  }
+  return counts;
+}
+
 /** Live combo counts, one title+location pass (bot bodies/sitemap only,
  * both edge-cached). Snapshot fallback when D1 is unavailable. */
 async function comboCounts(env) {
   try {
     const { results } = await db(env)
-      .prepare(`SELECT title, location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND location IS NOT NULL`)
+      .prepare(`SELECT title, location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL} AND location IS NOT NULL`)
       .all();
     return comboCountsFromRows(results ?? []);
   } catch {
@@ -512,7 +533,7 @@ export function isGone(job) {
   if (job.archived_at) return true;
   // Rows hidden from every list (paused source / opportunities) must not
   // stay reachable and indexable by direct URL either.
-  if (job.source === "himalayas" || job.listing_type === "opportunity") return true;
+  if (job.source === "himalayas" || job.source === "seed" || job.listing_type === "opportunity") return true;
   if (job.apply_before_date && job.apply_before_date.slice(0, 10) < today()) return true;
   return false;
 }
@@ -581,7 +602,7 @@ const NAV = [
 ];
 
 export function pageShell(main) {
-  const topHubs = ["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya", "europe"]
+  const topHubs = ["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "europe"]
     .map((s) => hubBySlug.get(s))
     .filter(Boolean);
   return `<div class="ssr" style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:960px;margin:0 auto;padding:16px;line-height:1.55;color:#111">
@@ -839,11 +860,14 @@ ${faqHtml(HOME_FAQS)}`);
         status: 200,
         meta: buildMeta({ title: route.title, description: route.description, path: "/jobs/in" }),
         jsonLd: [breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Remote jobs by country", path: "/jobs/in" }])],
-        body: async () =>
-          pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"]])}
+        body: async () => {
+          const counts = await hubJobCounts(env);
+          const hubs = COUNTRY_HUBS.filter((h) => (counts.get(h.slug) ?? 0) >= HUB_MIN_JOBS);
+          return pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"]])}
 <h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>
-<ul>${COUNTRY_HUBS.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>
-${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`),
+<ul>${hubs.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a> (${counts.get(h.slug).toLocaleString("en-US")})</li>`).join("")}</ul>
+${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
+        },
       };
     }
     if (parts.length === 3) {
@@ -855,7 +879,7 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`),
       if (page > data.totalPages) return notFound(path);
       const meta = withPager(buildMeta({
         title: hubCountTitle(data.total, hub),
-        description: `${data.total.toLocaleString("en-US")} live fully remote jobs explicitly open to people in ${hubPlaceName(hub)} (${monthYearLabel()}). ${hub.blurb}`,
+        description: `${data.total.toLocaleString("en-US")} live fully remote jobs explicitly open to ${hubPeopleIn(hub)} (${monthYearLabel()}). ${hub.blurb}`,
         path: hubPath,
         noindex: data.total < HUB_MIN_JOBS,
       }), hubPath, page, data.totalPages);
@@ -882,7 +906,7 @@ ${pager(hubPath, page, data.totalPages)}
 <p><a href="/companies">Companies hiring remotely</a></p>
 <h2>Other locations</h2>
 <ul>${COUNTRY_HUBS.filter((h) => h.slug !== hub.slug).slice(0, 12).map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.name)}</a></li>`).join("")}</ul>
-${comboLinksHtml(combos, `Remote jobs by type, open to people in ${hubPlaceName(hub)}`)}
+${comboLinksHtml(combos, `Remote jobs by type, open to ${hubPeopleIn(hub)}`)}
 ${sectionsHtml(PAGE_CONTENT.COUNTRY_GUIDE, { name: hub.name, count: data.total.toLocaleString("en-US") })}`);
         },
       };
@@ -1042,14 +1066,16 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
       if (page > data.totalPages) return notFound(path);
       const label = categoryShortLabel(cat);
       const place = hubPlaceName(hub);
+      const peopleIn = hubPeopleIn(hub);
+      const openTo = hub.slug === "usa-global" ? "worldwide" : place;
       const heading = comboHeading(data.total, cat, hub);
       const faqs = [
         {
-          question: `How many remote ${label.toLowerCase()} jobs are open to people in ${place} right now?`,
-          answer: `${data.total.toLocaleString("en-US")} live fully remote ${label.toLowerCase()} jobs on Eplicant are explicitly open to people in ${place} (${monthYearLabel()}). The count comes from the same live listings shown on this page and changes as employers post and close roles.`,
+          question: `How many remote ${label.toLowerCase()} jobs are open to ${peopleIn} right now?`,
+          answer: `${data.total.toLocaleString("en-US")} live fully remote ${label.toLowerCase()} jobs on Eplicant are explicitly open to ${peopleIn} (${monthYearLabel()}). The count comes from the same live listings shown on this page and changes as employers post and close roles.`,
         },
         {
-          question: `Can I apply for these ${label.toLowerCase()} jobs from ${place}?`,
+          question: hub.slug === "usa-global" ? `Can I apply for these ${label.toLowerCase()} jobs from anywhere?` : `Can I apply for these ${label.toLowerCase()} jobs from ${place}?`,
           answer: hub.slug === "usa-global"
             ? "Yes. Every role on this page is explicitly open worldwide, with no country restriction in the employer's listing. Always confirm the eligibility line in the full job description before applying."
             : `Yes, if you are based in ${place}. Every role here is explicitly labelled open to ${place} in the employer's own listing. Roles open worldwide are listed separately, and you can apply for those from ${place} too.`,
@@ -1104,21 +1130,21 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
             `What remote ${label.toLowerCase()} roles pay`);
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [`/remote-jobs/${cat.slug}`, cat.name], [cPath, hub.name]])}
 <h1>${esc(heading)}</h1>
-<p>Updated ${monthYearLabel()}. These are live, fully remote ${esc(label.toLowerCase())} roles whose employer listing explicitly says people in ${esc(place)} can apply — labelled from the employer's own words, not guessed. Searching is free; members unlock each apply link and apply directly with the employer.</p>
+<p>Updated ${monthYearLabel()}. These are live, fully remote ${esc(label.toLowerCase())} roles whose employer listing explicitly says ${esc(peopleIn)} can apply — labelled from the employer's own words, not guessed. Searching is free; members unlock each apply link and apply directly with the employer.</p>
 ${jobList(rows)}
 ${pager(cPath, page, data.totalPages)}
-${topCompanies.length ? `<h2>Companies hiring remote ${esc(label.toLowerCase())} roles open to ${esc(place)}</h2>
+${topCompanies.length ? `<h2>Companies hiring remote ${esc(label.toLowerCase())} roles open to ${esc(openTo)}</h2>
 <ul>${topCompanies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> (${c.n})</li>`).join("")}</ul>` : ""}
 <h2>Common remote ${esc(label.toLowerCase())} roles</h2>
 <ul>${cat.roles.map((r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.summary)}</li>`).join("")}</ul>
 <h2>Skills employers look for</h2>
 <ul>${cat.skills.map((sk) => `<li>${esc(sk)}</li>`).join("")}</ul>
 ${pay ? `${pay}
-<p>Pay figures above are for remote ${esc(label.toLowerCase())} roles overall, not only those open to ${esc(place)} — check each listing's stated range and eligibility before comparing.</p>` : ""}
+<p>Pay figures above are for remote ${esc(label.toLowerCase())} roles overall, not only those open to ${esc(openTo)} — check each listing's stated range and eligibility before comparing.</p>` : ""}
 ${faqHtml(faqs)}
 ${comboLinksHtml(siblings, `Remote ${label.toLowerCase()} jobs in other countries`)}
-${comboLinksHtml(samePlace, `Other remote jobs open to people in ${place}`)}
-<p><a href="/remote-jobs/${cat.slug}">All remote ${esc(label.toLowerCase())} jobs</a> · <a href="/jobs/in/${hub.slug}">All remote jobs open to people in ${esc(place)}</a>${hub.slug !== "usa-global" ? ` · <a href="${comboPath(cat.slug, "usa-global")}">Remote ${esc(label.toLowerCase())} jobs open worldwide</a>` : ""} · <a href="/companies">Companies hiring remotely</a></p>`);
+${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
+<p><a href="/remote-jobs/${cat.slug}">All remote ${esc(label.toLowerCase())} jobs</a> · <a href="/jobs/in/${hub.slug}">All remote jobs open to ${esc(peopleIn)}</a>${hub.slug !== "usa-global" ? ` · <a href="${comboPath(cat.slug, "usa-global")}">Remote ${esc(label.toLowerCase())} jobs open worldwide</a>` : ""} · <a href="/companies">Companies hiring remotely</a></p>`);
         },
       };
     }
@@ -1571,14 +1597,27 @@ ${compareLinksHtml(c.slug)}`),
       "/newsletter": sectionsHtml(PAGE_CONTENT.NEWSLETTER_GUIDE),
       "/tools": sectionsHtml(PAGE_CONTENT.TOOLS_GUIDE),
       "/resume-check": `<h2>How it works</h2><p>Upload your resume as a PDF or .txt, pick a live Eplicant job or paste any job description, and get an AI match score with matched and missing keywords, strengths, gaps, priority fixes and rewritten bullets.</p><h2>Unlimited for members</h2><p>Every Eplicant plan — including the $6 7-day pass — includes unlimited resume checks, alongside apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches). <a href="/pricing">See pricing</a>.</p><h2>Private by default</h2><p>Your resume is processed for the check only and is not stored on Eplicant.</p>`,
-      "/contact": `<p>Questions about a listing, partnerships, or posting a role? Get in touch with the Eplicant team.</p>
-<p><a href="/faq">Frequently asked questions</a> · <a href="/submit">Post a remote job</a></p>`,
+      "/contact": `<p>Questions about a listing, partnerships, or posting a role? Get in touch with the Eplicant team at <a href="mailto:hello@eplicant.com">hello@eplicant.com</a>.</p>
+<h2>What to contact us about</h2><p>Report a listing that looks wrong or asks applicants for money, ask about posting a fully remote role, or ask about membership, apply links and founder/HR contacts. For how applying works, start with the <a href="/faq">frequently asked questions</a>; employers can <a href="/submit">post a remote job</a> free.</p>
+<p><a href="/faq">Frequently asked questions</a> · <a href="/submit">Post a remote job</a> · <a href="/pricing">Pricing</a></p>`,
+      "/pricing": `<h2>Searching is free</h2><p>${esc(EPLICANT_PRICING_FACTS)}</p>
+<h2>What membership unlocks</h2><p>Members unlock every apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. There is no fee per application, and Eplicant never collects your application.</p>
+<h2>Plans</h2><ul><li>7-day pass: $6 one-time, does not auto-renew.</li><li>1 month: $20.</li><li>3 months: $40.</li></ul>
+<p>Paid in USD via Gumroad. Manage or cancel from your account page; access runs to the end of the paid period. <a href="/answers">Is Eplicant legit? Pricing answers</a> · <a href="/faq">FAQ</a></p>`,
+      "/terms": `<h2>The short version</h2><p>Eplicant is a fully remote job board. Searching and reading listings is free; membership unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks. You apply directly with the employer — Eplicant does not collect applications and never charges a fee per application.</p>
+<h2>Eligibility labels</h2><p>"Fully remote" does not mean "work from anywhere". Each listing is labelled worldwide, a named region, named countries, or eligibility not stated, from the employer's own listing. Always confirm eligibility on the employer's application page before applying.</p>
+<h2>Listings and employers</h2><p>Listings come from employers' own hiring systems and from roles employers submit directly. We may decline or remove listings that are filled, expired, duplicated, not remote, or misleading. Sponsored cards, where offered, are clearly labelled advertising, not an endorsement.</p>
+<p>Questions: <a href="/contact">contact the Eplicant team</a> · <a href="/privacy">Privacy policy</a></p>`,
+      "/privacy": `<h2>The short version</h2><p>Eplicant collects the minimum needed to run the board: account details for members, the email address you give for the newsletter or a job submission, and basic analytics about how pages are used. Resumes uploaded for the AI resume check are processed for that check and are not stored.</p>
+<h2>What we do not do</h2><p>We do not collect your job applications — you apply on the employer's own site. Submitted contact emails for a listing are used to administer that listing and are not displayed publicly unless provided as the application address. Founder and HR contact details shown to members are business contacts; names and titles are public, while email and LinkedIn details are members-only.</p>
+<h2>Your choices</h2><p>Every newsletter email includes an unsubscribe link. For questions about your data, <a href="/contact">contact the Eplicant team</a>.</p>
+<p><a href="/terms">Terms of service</a> · <a href="/contact">Contact</a></p>`,
     }[route.path] ?? "";
     return {
       kind: "page",
       status: 200,
-      // Non-indexable static routes (contact/terms/privacy) are noindex,follow
-      // here and in React (StaticPageSeo), and out of the sitemap.
+      // Non-indexable static routes are noindex,follow here and in React
+      // (StaticPageSeo), and out of the sitemap.
       meta: buildMeta({ title: route.title, description: route.description, path: route.path, noindex: !route.indexable }),
       jsonLd: [
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: route.title, path: route.path }]),
@@ -1660,12 +1699,9 @@ async function pagesEntries(env) {
   // Same count the hub page uses, so a hub noindexed for being thin is never
   // listed — one pass over live locations, not one COUNT scan per hub
   // (39 full scans per sitemap fetch burned the D1 read quota).
-  const { results: locRows } = await db(env)
-    .prepare(`SELECT location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND location IS NOT NULL`)
-    .all();
-  const locs = (locRows ?? []).map((r) => String(r.location));
+  const hubCounts = await hubJobCounts(env, { strict: true });
   const hubs = COUNTRY_HUBS
-    .filter((h) => locs.filter((l) => hubLocationMatches(h.locationQuery, l)).length >= HUB_MIN_JOBS)
+    .filter((h) => (hubCounts.get(h.slug) ?? 0) >= HUB_MIN_JOBS)
     .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}` }));
 
   const seen = new Set();
@@ -1678,7 +1714,7 @@ async function pagesEntries(env) {
  * One pass over live titles, not one COUNT scan per category. */
 async function categoryEntries(env) {
   const { results } = await db(env)
-    .prepare(`SELECT title FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
+    .prepare(`SELECT title FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
     .all();
   const titles = (results ?? []).map((r) => String(r.title).toLowerCase());
   return REMOTE_CATEGORIES
@@ -1730,7 +1766,7 @@ const JOB_SITEMAP_WHERE =
    AND NOT EXISTS (
      SELECT 1 FROM jobs older
      WHERE older.company = jobs.company AND older.title = jobs.title
-       AND (older.archived_at IS NULL AND (older.source IS NULL OR older.source <> 'himalayas')
+       AND (older.archived_at IS NULL AND (older.source IS NULL OR older.source NOT IN ('himalayas', 'seed'))
             AND (older.listing_type IS NULL OR older.listing_type <> 'opportunity'))
        AND (older.apply_before_date IS NULL OR older.apply_before_date >= date('now'))
        AND (older.created_at < jobs.created_at
@@ -1961,7 +1997,7 @@ export async function llmsResponse(env, head) {
     "",
     "## Remote jobs by country (who can apply)",
     "",
-    ...COMBO_HUBS.map((h) => `- [${h.heading}](${SITE_URL}/jobs/in/${h.slug}): Fully remote jobs explicitly open to people in ${hubPlaceName(h)}.`),
+    ...COMBO_HUBS.map((h) => `- [${h.heading}](${SITE_URL}/jobs/in/${h.slug}): Fully remote jobs explicitly open to ${hubPeopleIn(h)}.`),
     "",
     "## Guides",
     "",

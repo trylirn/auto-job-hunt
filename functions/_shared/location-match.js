@@ -57,9 +57,21 @@ export function hubLocationMatches(locationQuery, location) {
 
 // SQL equivalents (column: location) for the special hub queries, so D1
 // counts match hubLocationMatches without scanning rows in JS.
+// Mirrors isWorldwideLocation: trailing standalone Global/Anywhere only
+// after a separator (or alone), leading Global, or explicit worldwide.
+// "U.S. Anywhere" / "Remote Anywhere" must NOT match.
 export const WORLDWIDE_SQL =
   "(location LIKE '%worldwide%' OR location LIKE '%anywhere in the world%'" +
-  " OR location LIKE '%global' OR location LIKE '%anywhere' OR location LIKE 'global%')";
+  " OR location IN ('global', 'anywhere')" +
+  " OR location LIKE '%, global' OR location LIKE '%,global'" +
+  " OR location LIKE '%; global' OR location LIKE '%;global'" +
+  " OR location LIKE '%- global' OR location LIKE '%-global'" +
+  " OR location LIKE '%\u2013 global' OR location LIKE '%\u2014 global'" +
+  " OR location LIKE '%, anywhere' OR location LIKE '%,anywhere'" +
+  " OR location LIKE '%; anywhere' OR location LIKE '%;anywhere'" +
+  " OR location LIKE '%- anywhere' OR location LIKE '%-anywhere'" +
+  " OR location LIKE '%\u2013 anywhere' OR location LIKE '%\u2014 anywhere'" +
+  " OR location LIKE 'global %' OR location LIKE 'global,%' OR location LIKE 'global-%')";
 export const US_SQL =
   "(location LIKE '%United States%' OR location LIKE '%USA%' OR location LIKE '%U.S.%'" +
   " OR location LIKE '% US' OR location LIKE '% US %' OR location LIKE '% US:%'" +
