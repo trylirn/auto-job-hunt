@@ -66,6 +66,24 @@ export function isPaidFeaturedFree(job, now = Date.now()) {
 export function gateJob(job, isMember, now = Date.now()) {
   if (!job) return job;
   const { payment_status: _paymentStatus, ...rest } = job;
+  const closed = job.payment_status !== "pending" &&
+    (!!job.archived_at ||
+      (!!job.apply_before_date &&
+        String(job.apply_before_date).slice(0, 10) < new Date(now).toISOString().slice(0, 10)));
+  if (closed) {
+    // Closed (kept 20 days for reference): no apply link for anyone,
+    // member or featured; similar live jobs replace it on the page.
+    return {
+      ...rest,
+      apply_url: null, url: null, external_id: null,
+      apply_variants: Array.isArray(job.apply_variants)
+        ? job.apply_variants.map((v) => ({ location: v.location ?? null, url: null }))
+        : job.apply_variants ?? null,
+      description: stripLinks(job.description),
+      clean_description: stripLinks(job.clean_description),
+      members_only: false, free_for_all: false, is_closed: true,
+    };
+  }
   const freeForAll = isPaidFeaturedFree(job, now);
   if (isMember || freeForAll)
     return { ...rest, members_only: false, free_for_all: freeForAll };

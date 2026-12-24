@@ -164,7 +164,7 @@ export function capJobs(jobs, board) {
 // ---------------------------------------------------------------------------
 // DB pass over already-live rows. Bounded by group count so it can run
 // inside fetch slices / the Buffer cron; the daily archive task runs
-// it with a large bound. Archives duplicate variants (410 + IndexNow
+// it with a large bound. Archives duplicate variants (Closed page + IndexNow
 // handled by caller via returned urls) and excess over caps.
 // ---------------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 // @ts-nocheck
-/** Removed jobs: marked closed, kept 5 days, then deleted. */
+/** Removed jobs: marked closed, kept 20 days (bannered Closed page), then deleted. */
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -71,17 +71,17 @@ describe("job closed lifecycle", () => {
     expect(row(sqlite, "2").closed_at).toBe(NOW);
   });
 
-  it("deletes only after 5 days closed, never live or pending rows", async () => {
+  it("deletes only after 20 days closed, never live or pending rows", async () => {
     const { sqlite, db } = makeDb();
     sqlite.exec(`
-    UPDATE jobs SET archived_at='2026-12-20T10:00:00Z', closed_at='2026-12-20T10:00:00Z' WHERE id='2';
+    UPDATE jobs SET archived_at='2026-12-05T10:00:00Z', closed_at='2026-12-05T10:00:00Z' WHERE id='2';
     INSERT INTO jobs(id,slug,source,archived_at,closed_at) VALUES
-     ('4','closed-6d','lever','2026-12-18T10:00:00Z','2026-12-18T10:00:00Z'),
+     ('4','closed-21d','lever','2026-12-03T10:00:00Z','2026-12-03T10:00:00Z'),
      ('5','pending-paid','user_submission','2026-12-01T10:00:00Z',NULL);
     UPDATE jobs SET payment_status='pending' WHERE id='5';
     INSERT INTO applications VALUES('app1','4');`);
-    expect(CLOSED_RETENTION_DAYS).toBe(5);
-    // 4 days closed: kept. 6 days closed: deleted (with applications).
+    expect(CLOSED_RETENTION_DAYS).toBe(20);
+    // 19 days closed: kept (Closed page still up). 21 days: deleted (with applications).
     const r = await deleteClosedJobs(db, { nowIso: NOW });
     expect(r.deleted).toBe(1);
     expect(row(sqlite, "2")).toBeTruthy();
@@ -89,7 +89,7 @@ describe("job closed lifecycle", () => {
     expect(row(sqlite, "1")).toBeTruthy();
     expect(row(sqlite, "5")).toBeTruthy();
     expect(sqlite.prepare("SELECT COUNT(*) n FROM applications").get().n).toBe(0);
-    // Two days later the 4-day row passes retention and is deleted.
+    // Two days later the 19-day row passes retention and is deleted.
     const later = await deleteClosedJobs(db, { nowIso: "2026-12-26T10:00:01.000Z" });
     expect(later.deleted).toBe(1);
     expect(row(sqlite, "2")).toBeUndefined();

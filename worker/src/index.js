@@ -896,15 +896,22 @@ async function fetchSlice(env, sliceIndex) {
         const chunk = variantIds.slice(k, k + 50);
         const placeholders = chunk.map(() => "?").join(",");
         try {
+          const { results: closing } = await db.prepare(
+            `SELECT slug, id FROM jobs
+             WHERE source = ? AND is_featured = 0 AND archived_at IS NULL
+               AND external_id IN (${placeholders})`
+          ).bind(board.source, ...chunk).all();
           await db.prepare(
             `UPDATE jobs SET archived_at = ?, closed_at = ?, last_seen_at = ?, updated_at = ?
              WHERE source = ? AND is_featured = 0 AND external_id IN (${placeholders})`
           ).bind(nowIso, nowIso, nowIso, nowIso, board.source, ...chunk).run();
+          // IndexNow: these URLs now serve the bannered Closed page.
+          closedUrls.push(...closing.map((r) => `https://eplicant.com/job/${r.slug || r.id}`));
         } catch (e) { console.warn("variant archive failed:", e?.message || e); }
       }
     }
     // Employer removed it from the source board -> mark closed now
-    // (kept 5 days, then cleanup deletes). Raw fetched ids are the
+    // (kept 20 days bannered Closed, then 410 + cleanup deletes). Raw fetched ids are the
     // seen set, so filtered-out-but-still-listed jobs stay live.
     let closed = 0;
     try {
@@ -981,7 +988,7 @@ async function archiveExpired(env) {
   await syncCompaniesFromJobs(db);
   const nowIso = new Date().toISOString();
 
-  // 1. Mark listings whose deadline has passed CLOSED (kept 5 days,
+  // 1. Mark listings whose deadline has passed CLOSED (kept 20 days,
   // then cleanup deletes). date() normalizes both "2026-12-01" and
   // full ISO timestamps stored in apply_before_date.
   const { results: archived } = await db
@@ -1048,7 +1055,7 @@ async function archiveExpired(env) {
   // Stale jobs: not seen on their board for 7+ days (board failing or
   // dead, so removal was never confirmed by a fetch), plus legacy
   // pre-registry rows with no board that have not been seen/touched in
-  // 7+ days. Marked closed here; deleted after the 5-day retention.
+  // 7+ days. Marked closed here; deleted after the 20-day retention.
   // User submissions and currently-featured rows are exempt.
   let archivedStale = [];
   try {
@@ -1070,7 +1077,8 @@ async function archiveExpired(env) {
   // (full pass daily; bounded passes also run in fetch/Buffer cycles).
   const collapse = await collapsePass(db, 500);
 
-  // Closed URLs return 410 Gone, so tell IndexNow now.
+  // Closed URLs now serve the bannered Closed page (noindex, out of
+  // sitemap): tell IndexNow so Bing recrawls and drops them as open roles.
   const goneUrls = [...archived, ...nonRemote, ...archivedStale].map(jobUrl);
   const indexnow = goneUrls.length ? await submitIndexNow(goneUrls) : [];
 
@@ -1123,7 +1131,7 @@ async function cleanupOld(env) {
     success: true,
     task: "cleanup",
     deleted,
-    deleted_closed_5d: deleted,
+    deleted_closed_20d: deleted,
     retention_days: CLOSED_RETENTION_DAYS,
     indexnow,
   };

@@ -207,3 +207,25 @@ describe("gumroad featured listings", () => {
     expect(gumroadListingEvent({ ...sale, seller_id: "no" }, env).action).toBe("reject");
   });
 });
+
+describe("closed job gating", () => {
+  it("strips apply link for everyone, member or featured, when closed", () => {
+    const closed = {
+      id: "j1", title: "PM", company: "Acme", apply_url: "https://a.co/apply",
+      url: "https://a.co/apply", description: '<p><a href="https://a.co/apply">Apply</a></p>',
+      clean_description: '<p><a href="https://a.co/apply">Apply</a></p>',
+      archived_at: "2026-12-23T00:00:00Z", closed_at: "2026-12-23T00:00:00Z",
+      is_featured: 1, featured_until: "2999-01-01", payment_status: "paid",
+      apply_variants: [{ location: "Canada", url: "https://a.co/apply" }],
+    };
+    for (const member of [true, false]) {
+      const gated = gateJob(closed, member);
+      expect(gated.is_closed).toBe(true);
+      expect(gated.apply_url).toBeNull();
+      expect(gated.url).toBeNull();
+      expect(gated.free_for_all).toBe(false);
+      expect(gated.apply_variants[0].url).toBeNull();
+      expect(gated.description).not.toContain("a.co/apply");
+    }
+  });
+});

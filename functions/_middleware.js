@@ -43,7 +43,7 @@ import { staticPostsList, staticPost } from "./_shared/posts-fallback.js";
 import {
   SITE_URL, SITE_NAME, SITE_LOGO, HUB_MIN_JOBS, absoluteUrl, applyQueryToMeta,
   articleJsonLd, breadcrumbJsonLd, buildMeta, clampDescription, faqJsonLd,
-  displaySalary, isBot, jobIsIndexable, jobLocationLabel, jobMetaDescription, jobPath,
+  displaySalary, isBot, jobClosedAt, jobIsClosed, jobIsIndexable, jobLocationLabel, jobMetaDescription, jobPath,
   jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
   jobDuplicateKey, MIN_POST_CHARS, COMBO_MIN_JOBS, REGION_HUB_SLUGS,
   categoryShortLabel, comboHeading, comboPath, comboTitle,
@@ -113,7 +113,7 @@ const PRIMARY_JOB_SQL = `NOT EXISTS (
 const JOB_COLS =
   "id,slug,title,company,company_logo,location,is_remote,job_type,employment_type," +
   "category,salary,posted_at,created_at,apply_before_date,apply_url,url," +
-  "clean_description,description,archived_at,listing_type,source," +
+  "clean_description,description,archived_at,closed_at,listing_type,source," +
   "is_featured,featured_until,payment_status";
 const LIST_COLS = "id,slug,title,company,location,salary,posted_at";
 const POST_COLS =
@@ -154,7 +154,8 @@ const likePattern = (v) => `%${String(v).replace(/[%_\\]/g, "\\$&")}%`;
 
 async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, withRows = true, withCount = true } = {}) {
   try {
-  // Unexpired too: an expired job's page is 410, so hubs must not list/count it.
+  // Unexpired too: closed/expired jobs leave live lists/counts immediately
+  // (their page stays up, bannered Closed + noindex, for 20 days).
   const where = [LIVE_SQL, NOT_EXPIRED_SQL, PRIMARY_JOB_SQL];
   const args = [];
   if (location) {
@@ -210,6 +211,14 @@ async function getJob(env, column, value) {
     .bind(value)
     .first();
   } catch {
+    try {
+      // Pre-migration DB without closed_at: archived_at still drives the
+      // closed window, so retry without the column before snapshot fallback.
+      return await db(env)
+        .prepare(`SELECT ${JOB_COLS.replace("closed_at,", "")} FROM jobs WHERE ${column} = ? LIMIT 1`)
+        .bind(value)
+        .first();
+    } catch { /* snapshot below */ }
     return snapJobs().find((j) => j[column] === value) ||
       snapJobs().find((j) => (j.slug || "").replace(/-[a-z0-9]{8}$/i, "") ===
         String(value).replace(/-[a-z0-9]{8}$/i, "")) || null;
@@ -602,13 +611,30 @@ async function listCompanyJobs(env, company, page) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function isGone(job) {
+export const CLOSED_RETENTION_DAYS = 20;
+
+/**
+ * Closed jobs stay accessible for CLOSED_RETENTION_DAYS with a clear
+ * Closed banner (noindex, out of live lists/counts/sitemap, apply
+ * replaced by similar live jobs), then return 410 until cleanup deletes
+ * the row. Retention boundary matches worker deleteClosedJobs: gone only
+ * when closed_at is strictly more than 20 days old.
+ */
+export function isClosedWithinRetention(job, now = Date.now()) {
+  const closedAt = jobClosedAt(job);
+  if (!closedAt) return false;
+  const ms = Date.parse(closedAt);
+  if (!Number.isFinite(ms)) return false;
+  return ms >= now - CLOSED_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+}
+
+export function isGone(job, now = Date.now()) {
   if (!job) return true;
-  if (job.archived_at) return true;
-  // Rows hidden from every list (paused source / opportunities) must not
-  // stay reachable and indexable by direct URL either.
+  // Rows hidden from every list (paused source / opportunities / pending
+  // paid submissions) must not stay reachable by direct URL either.
   if (job.source === "himalayas" || job.source === "seed" || job.listing_type === "opportunity") return true;
-  if (job.apply_before_date && job.apply_before_date.slice(0, 10) < today()) return true;
+  if (job.payment_status === "pending") return true;
+  if (jobIsClosed(job)) return !isClosedWithinRetention(job, now);
   return false;
 }
 
@@ -1557,25 +1583,31 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
       return notFound(path);
     }
     const live = job;
-    const primary = await getPrimaryJob(env, live);
+    const closed = jobIsClosed(live);
+    const closedAt = jobClosedAt(live);
+    const primary = closed ? null : await getPrimaryJob(env, live);
     const isPrimary = !primary || String(primary.id) === String(live.id);
     const canonicalPath = jobPath(primary ?? live);
     // Paid $25 featured job: apply link free for everyone for 30 days.
-    const freeForAll = isPaidFeaturedFree(live);
-    const descriptionHtml = sanitizeHtml(live.clean_description || live.description, { stripLinks: !freeForAll });
+    // Closed jobs never expose an apply link, featured or not.
+    const freeForAll = !closed && isPaidFeaturedFree(live);
+    const descriptionHtml = sanitizeHtml(live.clean_description || live.description, { stripLinks: closed || !freeForAll });
     const meta = {
       title: jobTitleTag(live),
       description: jobMetaDescription(live),
       canonical: absoluteUrl(canonicalPath),
       image: live.company_logo || SITE_LOGO,
-      noindex: !isPrimary || !jobIsIndexable(live),
+      noindex: closed || !isPrimary || !jobIsIndexable(live),
     };
     return {
       kind: "page",
       status: 200,
       meta,
+      prerender: closed,
       jsonLd: [
-        ...(isPrimary ? [jobPostingJsonLd(live, { descriptionHtml, canonicalPath })] : []),
+        // No JobPosting structured data for closed jobs: search/AI must
+        // not treat the archived page as an open role.
+        ...(!closed && isPrimary ? [jobPostingJsonLd(live, { descriptionHtml, canonicalPath })] : []),
         breadcrumbJsonLd([
           { name: "Home", path: "/" },
           ...(categoryForTitle(live.title)
@@ -1597,12 +1629,13 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
         const rawApply = live.apply_url || live.url || "";
         const applyHref = freeForAll && /^(https?:|mailto:)/i.test(rawApply) ? rawApply : "";
         const facts = [
+          ...(closed ? [`<li><strong>Status:</strong> Closed — not accepting applications${closedAt ? ` (closed ${esc(String(closedAt).slice(0, 10))})` : ""}</li>`] : []),
           `<li><strong>Company:</strong> ${companyNameHtml(live.company, companyCounts.get(live.company) ?? 0)}</li>`,
           `<li><strong>Where you can work from:</strong> ${loc ? esc(loc) : "Anywhere (remote)"}</li>`,
           live.employment_type || live.job_type ? `<li><strong>Job type:</strong> ${esc(live.employment_type || live.job_type)}</li>` : "",
           shownSalary ? `<li><strong>Salary:</strong> ${esc(shownSalary)}</li>` : "",
           live.posted_at ? `<li><strong>Posted:</strong> ${esc(live.posted_at.slice(0, 10))}</li>` : "",
-          live.apply_before_date ? `<li><strong>Apply before:</strong> ${esc(live.apply_before_date.slice(0, 10))}</li>` : "",
+          !closed && live.apply_before_date ? `<li><strong>Apply before:</strong> ${esc(live.apply_before_date.slice(0, 10))}</li>` : "",
         ].join("");
         return pageShell(`${crumbs([
           ["/", "Home"],
@@ -1610,22 +1643,26 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
           [jobPath(live), live.title],
         ])}
 <article>
-<h1>${esc(live.title)} @ ${esc(live.company)}</h1>
-<p>${esc(live.company)} is hiring a remote ${esc(live.title)}${loc ? ` (${esc(loc)})` : ""}.</p>
+${closed ? `<p role="status" style="border:2px solid #b45309;background:#fffbeb;padding:12px 16px;border-radius:8px"><strong>Closed</strong> — this role is <strong>not accepting applications</strong>. It was removed from Eplicant's live job lists${closedAt ? ` on ${esc(String(closedAt).slice(0, 10))}` : ""} and this page is kept for reference only. <a href="#similar-live-jobs">See similar live remote jobs</a> or <a href="/">browse all live remote jobs</a>.</p>` : ""}
+<h1>${closed ? "Closed: " : ""}${esc(live.title)} @ ${esc(live.company)}</h1>
+<p>${closed ? `This remote ${esc(live.title)} role at ${esc(live.company)}${loc ? ` (${esc(loc)})` : ""} has closed and is not accepting applications.` : `${esc(live.company)} is hiring a remote ${esc(live.title)}${loc ? ` (${esc(loc)})` : ""}.`}</p>
 <ul>${facts}</ul>
-${applyHref
+${closed
+  ? `<p><button type="button" disabled aria-disabled="true">Applications closed</button></p>
+<h2 id="similar-live-jobs">Similar live remote jobs</h2>
+${jobList(similar)}`
+  : applyHref
   ? `<p><a href="${esc(applyHref)}" rel="noopener noreferrer">Apply now</a> — free for everyone: the employer paid to feature this job, so the apply link, founder & HR contacts and resume check need no membership.</p>`
   : freeForAll
     ? `<p>Free for everyone: the employer paid to feature this job, so the apply link, founder & HR contacts and resume check need no membership.</p>`
     : `<p><a href="/pricing">Members get the apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches) — see pricing</a></p>`}
 <h2>Eplicant check</h2>
-<p>Eplicant added the eligibility label, freshness check and salary/deadline status on this page. The job description below is provided by ${esc(live.company)} through its hiring system; Eplicant has not rewritten it. Eligibility is taken from the employer's own wording${loc ? ` (${esc(loc)})` : ""}. Salary: ${shownSalary ? esc(shownSalary) + " (stated by employer)" : "not stated by employer"}. ${live.updated_at ? `Listing last checked by Eplicant: ${esc(String(live.updated_at).slice(0,10))}.` : "Eplicant regularly rechecks employer feeds and removes roles that disappear."} Always confirm eligibility and role details on the employer's application page.</p>
-<h2>Employer job description</h2>
+<p>${closed ? "Eplicant marked this role closed when it disappeared from the employer's hiring system or its deadline passed; it is excluded from live lists, counts and the sitemap, and applications are disabled. " : ""}Eplicant added the eligibility label, freshness check and salary/deadline status on this page. The job description below is provided by ${esc(live.company)} through its hiring system; Eplicant has not rewritten it. Eligibility is taken from the employer's own wording${loc ? ` (${esc(loc)})` : ""}. Salary: ${shownSalary ? esc(shownSalary) + " (stated by employer)" : "not stated by employer"}. ${live.updated_at ? `Listing last checked by Eplicant: ${esc(String(live.updated_at).slice(0,10))}.` : "Eplicant regularly rechecks employer feeds and removes roles that disappear."} ${closed ? "Do not apply to this closed role; use the similar live jobs above instead." : "Always confirm eligibility and role details on the employer's application page."}</p>
+<h2>Employer job description${closed ? " (archived)" : ""}</h2>
 ${descriptionHtml}
 </article>
-${sectionsHtml(PAGE_CONTENT.JOB_GUIDE, { title: live.title, company: live.company, location: loc || "eligibility not stated" })}
-<h2>Similar remote jobs</h2>
-${jobList(similar)}
+${closed ? "" : sectionsHtml(PAGE_CONTENT.JOB_GUIDE, { title: live.title, company: live.company, location: loc || "eligibility not stated" })}
+${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
 <p>${(companyCounts.get(live.company) ?? 0) >= HUB_MIN_JOBS ? `<a href="${companyPath(live.company)}">More remote jobs at ${esc(live.company)}</a> · ` : ""}${cat ? `<a href="/remote-jobs/${cat.slug}">More remote ${esc(cat.name.toLowerCase())} jobs</a> · ` : ""}${hub && (hubCounts.get(hub.slug) ?? 0) >= HUB_MIN_JOBS ? `<a href="/jobs/in/${hub.slug}">${esc(hub.heading)}</a> · ` : ""}<a href="/">All remote jobs</a></p>`);
       },
     };
@@ -2417,7 +2454,7 @@ export async function onRequest(context) {
   }
   const generated = SITEMAP_PATHS.has(path) || /^\/sitemap-jobs-\d+\.xml$/.test(path) ||
     path === "/robots.txt" || path === "/llms.txt" || path === "/llm.txt";
-  const ttl = generated ? 3600 : path === "/" ? 1800 : 1800;
+  const ttl = generated ? 3600 : path.startsWith("/job/") ? 300 : 1800;
   const prerenderPath =
     /^\/jobs\/in\/[^/]+$/.test(path) ||
     /^\/remote-jobs\/([^/]+|[^/]+\/in\/[^/]+|(level|skill)\/[^/]+)$/.test(path);
@@ -2425,7 +2462,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v11-ssr-seed-2026-12-24/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v12-closed-20d-2026-12-24/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

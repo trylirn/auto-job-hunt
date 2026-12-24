@@ -1,4 +1,4 @@
-import { sitemapIndex, robotsResponse, isGone, pageShell, pager, companyLinksHtml, companyNameHtml } from "../../functions/_middleware.js";
+import { sitemapIndex, robotsResponse, isGone, isClosedWithinRetention, CLOSED_RETENTION_DAYS, pageShell, pager, companyLinksHtml, companyNameHtml } from "../../functions/_middleware.js";
 import { HUB_MIN_JOBS, COMBO_MIN_JOBS, LEVEL_SKILL_MIN_JOBS } from "../../functions/_shared/seo.js";
 import { describe, expect, it } from "vitest";
 
@@ -41,12 +41,27 @@ describe("robots", () => {
   });
 });
 
-describe("expired jobs", () => {
-  it("gone when archived or past apply-before", () => {
-    expect(isGone({ archived_at: "2026-01-01" })).toBe(true);
-    expect(isGone({ apply_before_date: "2000-01-01" })).toBe(true);
-    expect(isGone({ apply_before_date: "2999-01-01" })).toBe(false);
-    expect(isGone(null)).toBe(true);
+describe("closed jobs (20-day retention)", () => {
+  const now = Date.parse("2026-12-24T10:00:00Z");
+  it("accessible bannered for 20 days, gone after", () => {
+    expect(CLOSED_RETENTION_DAYS).toBe(20);
+    // Closed yesterday / 19 days ago / exactly 20 days: still accessible.
+    for (const closed_at of ["2026-12-23T10:00:00Z", "2026-12-05T10:00:00Z", "2026-12-04T10:00:00Z"]) {
+      const job = { archived_at: closed_at, closed_at };
+      expect(isClosedWithinRetention(job, now)).toBe(true);
+      expect(isGone(job, now)).toBe(false);
+    }
+    // 21 days closed: 410.
+    expect(isGone({ archived_at: "2026-12-03T10:00:00Z", closed_at: "2026-12-03T10:00:00Z" }, now)).toBe(true);
+    // Deadline passed 3 days ago: closed page; 30 days ago: gone.
+    expect(isGone({ apply_before_date: "2026-12-21" }, now)).toBe(false);
+    expect(isGone({ apply_before_date: "2026-11-24" }, now)).toBe(true);
+    expect(isGone({ apply_before_date: "2999-01-01" }, now)).toBe(false);
+    // Hidden/pending rows never accessible; live job not gone.
+    expect(isGone({ source: "seed" }, now)).toBe(true);
+    expect(isGone({ archived_at: "2026-12-23", payment_status: "pending" }, now)).toBe(true);
+    expect(isGone({}, now)).toBe(false);
+    expect(isGone(null, now)).toBe(true);
   });
 });
 
@@ -106,7 +121,7 @@ describe("indexing concentration (2026-12-24 GSC fix)", () => {
 import { handleRequest, avoidEmailProtection } from "../../functions/_middleware.js";
 
 const shell = `<!doctype html><html><head><!--seo-head--><title>Generic</title><!--/seo-head--></head><body><div id="root"></div><a href="mailto:hello@eplicant.com">hello@eplicant.com</a></body></html>`;
-function mockContext(path: string, ua = "Mozilla/5.0") {
+function mockContext(path: string, ua = "Mozilla/5.0", jobRow: Record<string, unknown> | null = null) {
   const rows = Array.from({ length: 30 }, (_, i) => ({
     id: String(i), slug: `product-manager-${i}-abcd1234`, title: "Product Manager",
     company: "Acme", location: "Canada", salary: "$100k", posted_at: "2026-12-24",
@@ -116,6 +131,7 @@ function mockContext(path: string, ua = "Mozilla/5.0") {
     bind(...next: unknown[]) { return statement(sql, next); },
     async first() {
       if (sql.includes("COUNT(*)")) return { n: 567 };
+      if (jobRow && /FROM jobs WHERE (slug|id) = \?/.test(sql)) return jobRow;
       return null;
     },
     async all() {
@@ -205,8 +221,46 @@ describe("ChatGPT read fixes", () => {
     expect(html).toContain("Product Manager");
   });
 
-  it("closed-looking job slugs stay 410", async () => {
+  it("unknown closed-looking job slugs stay 410", async () => {
     const res = await handleRequest(mockContext("/job/closed-role-abcd1234", "ChatGPT-User/1.0"));
+    expect(res.status).toBe(410);
+  });
+
+  it("recently closed job: 200 initial HTML, Closed banner, noindex, no apply, similar live jobs", async () => {
+    const closedAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+    const jobRow = {
+      id: "job-1", slug: "product-manager-acme-abcd1234", title: "Product Manager",
+      company: "Acme", location: "Canada", salary: "$100k", posted_at: "2026-12-01",
+      created_at: "2026-12-01", clean_description: "<p>Own the roadmap.</p>",
+      description: "<p>Own the roadmap.</p>", archived_at: closedAt, closed_at: closedAt,
+      apply_url: "https://example.com/apply", url: "https://example.com/apply",
+      source: "greenhouse", listing_type: "job", is_featured: 0, payment_status: null,
+    };
+    for (const ua of ["Mozilla/5.0", "ChatGPT-User/1.0"]) {
+      const res = await handleRequest(mockContext("/job/product-manager-acme-abcd1234", ua, jobRow));
+      const html = await res.text();
+      expect(res.status).toBe(200);
+      expect(res.headers.get("x-robots-tag")).toBe("noindex");
+      expect(html).toContain("Closed: Product Manager");
+      expect(html).toContain("not accepting applications");
+      expect(html).toContain("Applications closed");
+      expect(html).toContain("Similar live remote jobs");
+      expect(html).toContain('name="robots" content="noindex, follow"');
+      expect(html).not.toContain("Apply now");
+      expect(html).not.toContain("example.com/apply");
+      expect(html).not.toContain('"@type":"JobPosting"');
+      expect(html).not.toContain("is hiring a remote");
+    }
+  });
+
+  it("job closed over 20 days ago returns 410", async () => {
+    const closedAt = new Date(Date.now() - 21 * 24 * 60 * 60 * 1000).toISOString();
+    const jobRow = {
+      id: "job-2", slug: "old-role-abcd1234", title: "Old Role", company: "Acme",
+      location: "Canada", archived_at: closedAt, closed_at: closedAt,
+      source: "greenhouse", listing_type: "job", payment_status: null,
+    };
+    const res = await handleRequest(mockContext("/job/old-role-abcd1234", "ChatGPT-User/1.0", jobRow));
     expect(res.status).toBe(410);
   });
 });

@@ -17,7 +17,7 @@ const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Conte
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
 const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills),apply_variants:parse(r.apply_variants)});
 const post=r=>r&&({...r,tags:parse(r.tags),citations:parse(r.citations)});
-const COLS="id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,skills,employment_type,is_featured,featured_until,apply_variants,payment_status";
+const COLS="id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,closed_at,skills,employment_type,is_featured,featured_until,apply_variants,payment_status";
 const esc=s=>String(s).replace(/[%_\\]/g,'\\$&');
 async function hash(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
 const b64=a=>btoa(String.fromCharCode(...a)); const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -82,7 +82,7 @@ function ensureListingSchema(env){
    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
   for(const c of ['gumroad_sale_id','gumroad_product_id'])
    try{await env.DB.prepare(`ALTER TABLE sponsored_listings ADD COLUMN ${c} TEXT`).run()}catch{}
-  for(const [c,t] of [['is_featured','INTEGER DEFAULT 0'],['featured_until','TEXT'],['payment_status','TEXT'],['gumroad_sale_id','TEXT']])
+  for(const [c,t] of [['is_featured','INTEGER DEFAULT 0'],['featured_until','TEXT'],['payment_status','TEXT'],['gumroad_sale_id','TEXT'],['closed_at','TEXT']])
    try{await env.DB.prepare(`ALTER TABLE jobs ADD COLUMN ${c} ${t}`).run()}catch{}
  })().catch(e=>{listingSchemaReady=null;throw e});
  return listingSchemaReady}
@@ -130,7 +130,12 @@ async function handler({request,env,params}){
   if(q.get('countOnly')==='1')return J({jobs:[],totalCount:total,totalPages:Math.ceil(total/size)});
   const {results}=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all();
   const mem=await membership(request,env);const gated=results.map(r=>gateJob(job(r),mem.member));return J({jobs:gated,member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size)},200,gated.some(j=>j.free_for_all)?{'X-Eplicant-No-Cache':'1'}:{})}
- if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r||r.source==='himalayas'||r.source==='seed')return J({error:'Job not found'},404);const mem=await membership(request,env);const gated=gateJob(job(r),mem.member);return J(gated,200,gated.free_for_all?{'X-Eplicant-No-Cache':'1'}:{})}
+ if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r||r.source==='himalayas'||r.source==='seed'||r.listing_type==='opportunity')return J({error:'Job not found'},404);
+  // Closed jobs stay readable for 20 days (Closed banner, noindex, no
+  // apply link), then 410 until cleanup deletes the row.
+  const closedAt=r.payment_status==='pending'?null:r.archived_at?(r.closed_at||r.archived_at):(r.apply_before_date&&String(r.apply_before_date).slice(0,10)<new Date().toISOString().slice(0,10)?r.apply_before_date:null);
+  if(closedAt&&Date.parse(closedAt)<Date.now()-20*24*60*60*1000)return J({error:'Job closed and removed'},410,{'X-Robots-Tag':'noindex'});
+  const mem=await membership(request,env);const gated=gateJob(job(r),mem.member);return J(gated,200,gated.free_for_all||gated.is_closed?{'X-Eplicant-No-Cache':'1'}:{})}
  if(p==='jobs'&&m==='POST'){const d=await request.json();for(const f of['title','company','location','job_type','description','submitter_email'])if(!d[f])return J({error:`Missing ${f}`},400);
   if(!gumroadListingEnabled(env,'job'))return J({error:'Job posting checkout is not configured yet'},503);
   const sc=normalizeSubmissionContacts(d.contacts);if(sc.error)return J({error:sc.error},400);

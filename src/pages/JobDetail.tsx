@@ -3,7 +3,7 @@ import { useParams, Link, Navigate, useLocation, useNavigate } from "react-route
 import { Seo } from "@/components/Seo";
 import { useJobBySlug, useJob, usePrimaryJob, useSimilarJobs, useCompany } from "@/hooks/useJobs";
 import {
-  absoluteUrl, jobIsIndexable, jobMetaDescription,
+  absoluteUrl, jobClosedAt, jobIsClosed, jobIsIndexable, jobMetaDescription,
   displaySalary, jobPath as buildJobPath, jobPostingJsonLd, jobTitleTag,
 } from "@/lib/seo";
 import { Layout } from "@/components/Layout";
@@ -182,7 +182,8 @@ const JobDetail = () => {
   )];
   const variantLinks = (job.apply_variants ?? []).filter((v) => v.url);
   const source = sourceLabel(job.source);
-  const closed = !!job.archived_at;
+  const closed = jobIsClosed(job);
+  const closedAt = jobClosedAt(job);
 
   const handleApply = () => {
     if (isEmailApply) window.location.href = applyUrl!;
@@ -190,10 +191,11 @@ const JobDetail = () => {
     else descriptionRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const canonicalUrl = absoluteUrl(buildJobPath(primaryJob ?? job));
-  const jobJsonLd = jobPostingJsonLd(job, { descriptionHtml: renderDescriptionHtml(displayDescription, { stripLinks: !!job.members_only }) });
+  const canonicalUrl = absoluteUrl(buildJobPath(closed ? job : (primaryJob ?? job)));
+  const jobJsonLd = closed ? null : jobPostingJsonLd(job, { descriptionHtml: renderDescriptionHtml(displayDescription, { stripLinks: !!job.members_only }) });
 
   const glance: { label: string; value: React.ReactNode }[] = [
+    ...(closed ? [{ label: "Status", value: `Closed${closedAt ? ` (${String(closedAt).slice(0, 10)})` : ""}` }] : []),
     { label: "Eligibility", value: <EligibilityBadge location={job.location} /> },
     ...(variantLocations.length > 1
       ? [{ label: "Hiring in", value: variantLocations.join(", ") }]
@@ -207,7 +209,7 @@ const JobDetail = () => {
       <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()}>{posted}</time>
     ) }] : []),
     ...(source ? [{ label: "Source", value: source.replace(/^via /, "") }] : []),
-    ...(deadline ? [{ label: "Deadline", value: (
+    ...(!closed && deadline ? [{ label: "Deadline", value: (
       <span className={deadline.urgent ? "font-semibold text-orange-700" : undefined}>{deadline.label}</span>
     ) }] : []),
   ];
@@ -216,7 +218,7 @@ const JobDetail = () => {
     <Layout>
       <Seo title={jobTitleTag(job)} description={jobMetaDescription(job)}
         canonical={canonicalUrl} image={job.company_logo || undefined}
-        noindex={!jobIsIndexable(job)} jsonLd={[jobJsonLd]} />
+        noindex={closed || !jobIsIndexable(job)} jsonLd={jobJsonLd ? [jobJsonLd] : []} />
       <div className="container py-6 md:py-10">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
           <button type="button" onClick={goBack}
@@ -230,12 +232,29 @@ const JobDetail = () => {
           <Link to={`/companies/${slugify(job.company)}`} className="inline-flex min-h-11 items-center break-all hover:text-primary">{job.company}</Link>
         </nav>
 
+        {closed && (
+          <div role="status" className="mt-4 rounded-xl border-2 border-amber-600 bg-amber-50 p-5">
+            <p className="text-base font-bold text-ink">
+              <span className="mr-2 rounded-full bg-amber-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">Closed</span>
+              This role is not accepting applications.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-2">
+              It was removed from Eplicant's live job lists{closedAt ? ` on ${String(closedAt).slice(0, 10)}` : ""} and
+              this page is kept for reference only.{" "}
+              <a href="#similar-live-jobs" className="font-semibold text-primary underline underline-offset-2">See similar live remote jobs</a>{" "}
+              or <Link to="/" className="font-semibold text-primary underline underline-offset-2">browse all live remote jobs</Link>.
+            </p>
+          </div>
+        )}
+
         {/* Resume check first: above the header/apply button and description */}
+        {!closed && (
         <div className="mt-4">
           <ResumeCheckCta jobSlug={job.slug || job.id} locked={job.members_only} freeForAll={job.free_for_all}
             jobTitle={job.title} company={job.company}
             jobDescription={displayDescription || ""} />
         </div>
+        )}
 
         {/* Header card */}
         <header ref={headerRef} className="mt-4 rounded-xl border border-border bg-card p-5 sm:p-6">
@@ -244,15 +263,18 @@ const JobDetail = () => {
               className="h-11 w-11 shrink-0 rounded-[10px] border border-border bg-white object-contain p-1.5 sm:h-14 sm:w-14" size={56} />
             <div className="min-w-0">
               <h1 className="text-balance break-words text-[clamp(1.5rem,2.6vw,2.125rem)] font-bold leading-[1.15] text-ink">
-                {job.title}
+                {closed ? `Closed: ${job.title}` : job.title}
               </h1>
               <p className="mt-2 text-[1.0625rem] text-ink-2">
                 <Link to={`/companies/${slugify(job.company)}`} className="font-semibold text-primary hover:underline">
                   {job.company}
                 </Link>
-                {job.is_remote && " is hiring remotely"}
+                {closed ? " — this role has closed" : job.is_remote && " is hiring remotely"}
               </p>
               <div className="mt-3.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                {closed && (
+                  <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">Closed</span>
+                )}
                 <EligibilityBadge location={job.location} />
                 {job.job_type && <span className="chip">{job.job_type}</span>}
                 {job.category && <span className="chip">{job.category}</span>}
@@ -263,17 +285,26 @@ const JobDetail = () => {
                   </time>
                 )}
                 {source && <span className="font-mono text-[11px]">{source}</span>}
+                {!closed && (
                 <span
                   title="We regularly check employers' hiring feeds and remove roles that disappear."
                   className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-primary">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Source checked
                 </span>
+                )}
               </div>
             </div>
             <div className="col-span-2 min-w-0 lg:col-span-1">
               {closed ? (
-                <div className="rounded-lg bg-muted px-4 py-3 text-sm text-ink-2">
-                  This role is no longer listed by the employer.
+                <div>
+                  <button type="button" disabled aria-disabled="true"
+                    className="w-full cursor-not-allowed rounded-lg bg-muted px-6 py-3 text-base font-bold text-muted-foreground">
+                    Applications closed
+                  </button>
+                  <a href="#similar-live-jobs"
+                    className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-accent px-6 py-3 text-base font-bold text-accent-foreground transition-colors hover:bg-[#E06A14]">
+                    See similar live jobs
+                  </a>
                 </div>
               ) : (
                 <>
@@ -317,17 +348,20 @@ const JobDetail = () => {
             <section className="mb-8 rounded-xl border border-border bg-card p-5" aria-label="Eplicant check">
               <h2 className="text-base font-semibold text-ink">Eplicant check</h2>
               <p className="mt-2 text-sm leading-relaxed text-ink-2">
+                {closed && "Eplicant marked this role closed when it disappeared from the employer's hiring system or its deadline passed; it is excluded from live lists, counts and the sitemap, and applications are disabled. "}
                 Eplicant added the eligibility label ({eligibility.label}), freshness check and
                 salary/deadline status on this page. The job description below is provided by{" "}
                 {job.company} through its hiring system; Eplicant has not rewritten it.
                 Salary: {shownSalary ? `${shownSalary} (stated by employer)` : "not stated by employer"}.
                 {job.updated_at ? ` Listing last checked by Eplicant: ${String(job.updated_at).slice(0, 10)}.` : " Eplicant regularly rechecks employer feeds and removes roles that disappear."}{" "}
-                Always confirm eligibility and role details on the employer's application page.
+                {closed
+                  ? "Do not apply to this closed role; use the similar live jobs below instead."
+                  : "Always confirm eligibility and role details on the employer's application page."}
               </p>
             </section>
             {displayDescription && (
               <>
-              <h2 className="mb-3 text-lg font-semibold text-ink">Employer job description</h2>
+              <h2 className="mb-3 text-lg font-semibold text-ink">Employer job description{closed ? " (archived)" : ""}</h2>
               <div ref={descriptionRef}
                 className="prose prose-sm max-w-none break-words text-[0.9375rem] leading-relaxed text-ink-2 [overflow-wrap:anywhere]
                   prose-headings:text-ink prose-a:font-medium prose-a:text-primary prose-a:underline-offset-2
@@ -342,12 +376,14 @@ const JobDetail = () => {
                 ))}
               </div>
             ) : null}
-            <div className="mt-8 lg:hidden"><FoundersContacts company={companyProfile} name={job.company} compact /></div>
+            {!closed && <div className="mt-8 lg:hidden"><FoundersContacts company={companyProfile} name={job.company} compact /></div>}
+            {!closed && (
             <ContentSections
               sections={JOB_GUIDE}
               vars={{ title: job.title, company: job.company, location: eligibility.label }}
               className="mt-10"
             />
+            )}
             <div className="mt-8 border-t border-border pt-5">
               <ShareButtons title={job.title} company={job.company} jobUrl={jobUrl}
                 location={job.location} jobType={job.job_type} salary={shownSalary}
@@ -379,14 +415,14 @@ const JobDetail = () => {
                   <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="mt-4 w-full" />
                 )}
               </section>
-              <FoundersContacts company={companyProfile} name={job.company} compact />
+              {!closed && <FoundersContacts company={companyProfile} name={job.company} compact />}
               <SafetyPanel job={job} />
             </div>
           </aside>
         </div>
 
         {similar && similar.length > 0
-          ? <SimilarJobs job={job} />
+          ? <div id="similar-live-jobs"><SimilarJobs job={job} /></div>
           : <div className="mt-12"><NewsletterSignup id="job-newsletter" /></div>}
       </div>
 

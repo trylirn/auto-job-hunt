@@ -147,9 +147,9 @@ describe("office-required detection", () => {
 });
 
 describe("validThrough", () => {
-  it("past deadline is omitted, not fabricated", () => {
+  it("past deadline sets validThrough in the past (closed), not fabricated future", () => {
     const ld = jobPostingJsonLd({ ...job, apply_before_date: "2000-01-01" }) as Record<string, unknown>;
-    expect(ld.validThrough).toBeUndefined();
+    expect(ld.validThrough).toBe("2000-01-01T00:00:00.000Z");
   });
   it("date-only deadline runs to end of day", () => {
     const ld = jobPostingJsonLd({ ...job, apply_before_date: "2999-01-01" }) as Record<string, unknown>;

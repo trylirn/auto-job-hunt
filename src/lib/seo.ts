@@ -340,6 +340,9 @@ export interface JobPostingInput {
   apply_url?: string | null;
   slug?: string | null;
   apply_before_date?: string | null;
+  archived_at?: string | null;
+  closed_at?: string | null;
+  payment_status?: string | null;
   created_at?: string | null;
   company_logo?: string | null;
 }
@@ -365,7 +368,11 @@ export function jobPostingJsonLd(
     ? new Date(postedMs).toISOString() : new Date(now).toISOString();
 
   let validThrough: string | undefined;
-  if (job.apply_before_date) {
+  const closedAt = jobClosedAt(job);
+  if (closedAt) {
+    const ms = Date.parse(closedAt);
+    if (Number.isFinite(ms)) validThrough = new Date(ms).toISOString();
+  } else if (job.apply_before_date) {
     const raw = String(job.apply_before_date).trim();
     // A date-only deadline runs to the end of that day, not its first second.
     const deadlineMs = /^\d{4}-\d{2}-\d{2}$/.test(raw)
@@ -544,7 +551,23 @@ export interface JobSeoInput {
   is_remote?: boolean | null;
   clean_description?: string | null;
   description?: string | null;
+  archived_at?: string | null;
+  closed_at?: string | null;
+  apply_before_date?: string | null;
+  payment_status?: string | null;
 }
+
+/** Closed = archived (non-pending) or deadline passed. Closed pages stay
+ * accessible for 20 days with a Closed banner, noindex, no apply link. */
+export function jobClosedAt(job: JobSeoInput): string | null {
+  if (!job || job.payment_status === "pending") return null;
+  if (job.archived_at) return job.closed_at || job.archived_at;
+  if (job.apply_before_date && String(job.apply_before_date).slice(0, 10) < new Date().toISOString().slice(0, 10)) {
+    return job.apply_before_date;
+  }
+  return null;
+}
+export function jobIsClosed(job: JobSeoInput): boolean { return !!jobClosedAt(job); }
 
 export function jobPath(job: { id: string; slug?: string | null }): string {
   return `/job/${job.slug || job.id}`;
@@ -602,14 +625,15 @@ export function jobTitleTag(job: JobSeoInput): string {
     `${t} at ${c} (${loc || "Remote"})`,
     `${t} at ${c}`,
   ];
+  const prefix = jobIsClosed(job) ? "Closed: " : "";
   for (const candidate of candidates) {
-    if (candidate.length <= MAX_TITLE_CHARS) return candidate;
+    if (prefix.length + candidate.length <= MAX_TITLE_CHARS) return prefix + candidate;
   }
-  if (candidates[3].length <= MAX_JOB_TITLE_CHARS) return candidates[3];
+  if (prefix.length + candidates[3].length <= MAX_JOB_TITLE_CHARS) return prefix + candidates[3];
   const tail = ` at ${c} (Remote${loc ? `, ${loc}` : ""})`;
   const room = MAX_TITLE_CHARS - tail.length;
-  if (room >= 20) return `${cutWords(t, room)}${tail}`;
-  return cutWords(`${t} (Remote${loc ? `, ${loc}` : ""})`, MAX_TITLE_CHARS);
+  if (room >= 20) return `${prefix}${cutWords(t, room)}${tail}`;
+  return `${prefix}${cutWords(`${t} (Remote${loc ? `, ${loc}` : ""})`, MAX_TITLE_CHARS - prefix.length)}`;
 }
 
 /** Meta description for a job page — unique per listing. */
@@ -617,12 +641,15 @@ export function jobMetaDescription(job: JobSeoInput): string {
   const loc = jobLocationLabel(job.location);
   const plain = stripHtml(job.clean_description || job.description);
   const shownSalary = displaySalary(job); const salary = shownSalary ? ` Salary: ${shownSalary.replace(/\s+/g, " ").trim()}.` : "";
-  const lead = `${job.company} is hiring a remote ${job.title}${loc ? ` (${loc})` : ""}.${salary} Search free; members unlock the apply link and contacts.`;
+  const lead = jobIsClosed(job)
+    ? `Closed: this remote ${job.title} role at ${job.company}${loc ? ` (${loc})` : ""} is no longer accepting applications. Browse similar live remote jobs on Eplicant.`
+    : `${job.company} is hiring a remote ${job.title}${loc ? ` (${loc})` : ""}.${salary} Search free; members unlock the apply link and contacts.`;
   return clampDescription(plain ? `${lead} ${plain}` : `${lead} Read the full role before you apply.`);
 }
 
 /** Should search engines index this job page? */
 export function jobIsIndexable(job: JobSeoInput): boolean {
+  if (jobIsClosed(job)) return false;
   const plain = stripHtml(job.clean_description || job.description);
   if (plain.length < MIN_JOB_DESCRIPTION_CHARS) return false;
   if (isOfficeRequired(`${job.location ?? ""} ${plain}`)) return false;

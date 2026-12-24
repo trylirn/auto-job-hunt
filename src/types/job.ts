@@ -23,6 +23,8 @@ export interface Job {
   apply_before: string | null;
   apply_before_date: string | null;
   archived_at: string | null;
+  closed_at?: string | null;
+  is_closed?: boolean;
   skills: string[] | null;
   employment_type: string | null;
   is_featured: boolean;
@@ -40,4 +42,4 @@ export interface Job {
 // payment_id, payment_status) are intentionally excluded — the DB revokes
 // SELECT on those columns from anon/authenticated, so `select("*")` would fail.
 export const PUBLIC_JOB_COLUMNS =
-  "id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,skills,employment_type,is_featured,featured_until,apply_variants";
+  "id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,closed_at,skills,employment_type,is_featured,featured_until,apply_variants";

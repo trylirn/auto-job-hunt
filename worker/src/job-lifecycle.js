@@ -1,13 +1,15 @@
-// Job lifecycle (Isaac, 2026-12-24): a job the employer removes from
-// their source board is marked CLOSED immediately (archived_at +
-// closed_at set, so it leaves every live list/count and its page
-// returns 410 "closed or removed"), kept for 5 days, then deleted.
+// Job lifecycle (Isaac, 2026-12-24; retention raised to 20 days): a job
+// the employer removes from their source board is marked CLOSED
+// immediately (archived_at + closed_at set, so it leaves every live
+// list/count/sitemap; its page stays accessible for 20 days with a
+// clear Closed tag/banner, noindex, apply replaced by similar live
+// jobs), then returns 410 and cleanup deletes the row.
 // Nothing is hard-deleted while live or on the day it closes: cleanup
 // only removes rows closed at least CLOSED_RETENTION_DAYS ago. If a
 // closed job reappears on its board within the window, the fetch
 // refresh un-archives it and clears closed_at.
 
-export const CLOSED_RETENTION_DAYS = 5;
+export const CLOSED_RETENTION_DAYS = 20;
 
 /** Self-heal the closed_at column (migration 0019) so deploy order is safe. */
 export async function ensureClosedColumn(db) {
@@ -20,7 +22,7 @@ export async function ensureClosedColumn(db) {
 
 /**
  * Rows archived before closed_at existed count as closed when they
- * were archived, so they enter the same 5-day retention instead of
+ * were archived, so they enter the same 20-day retention instead of
  * living forever. Pending paid submissions are exempt: they sit
  * archived_at-set while awaiting payment and are not closed jobs.
  */
