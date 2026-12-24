@@ -44,7 +44,7 @@ describe("exact-question titles (number + month)", () => {
 
 describe("combo counting + thin threshold", () => {
   const rows = [
-    ...Array.from({ length: 10 }, (_, i) => ({ title: `Product Manager ${i}`, location: "Remote - Canada" })),
+    ...Array.from({ length: COMBO_MIN_JOBS }, (_, i) => ({ title: `Product Manager ${i}`, location: "Remote - Canada" })),
     ...Array.from({ length: 3 }, (_, i) => ({ title: `Product Manager x${i}`, location: "Remote - Germany" })),
     { title: "Software Engineer", location: "Remote, Global" },
     { title: "Software Engineer", location: "Europe" },
@@ -52,7 +52,7 @@ describe("combo counting + thin threshold", () => {
   ];
   it("counts category x country, worldwide separate, regions excluded", () => {
     const counts = comboCountsFromRows(rows);
-    expect(counts.get("product-management|canada")).toBe(10);
+    expect(counts.get("product-management|canada")).toBe(COMBO_MIN_JOBS);
     expect(counts.get("product-management|germany")).toBe(3);
     expect(counts.get("software-engineering|usa-global")).toBe(1);
     expect(counts.get("software-engineering|europe")).toBeUndefined();

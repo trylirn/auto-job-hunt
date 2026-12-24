@@ -380,20 +380,36 @@ export function comboCountsFromRows(rows) {
   return counts;
 }
 
-/** Primary-copy job count per country/region hub, one location pass.
+/** One primary-copy title+location scan feeds hub, combo, level/skill and
+ * category counts. Previously each counter ran its own full scan (homepage
+ * body ran two, sitemap-categories ran three), so every cold bot page paid
+ * several table scans and TTFB ran to seconds — crawl budget a new domain
+ * cannot spare (2026-12-24 GSC: 5,281 discovered-not-indexed). Results are
+ * memoised per isolate for 10 minutes (jobs refresh every 2h); only
+ * successful D1 reads are cached, never the snapshot fallback. */
+let countsCache = null; // { at, rows } primary-copy {title, location} rows
+const COUNTS_TTL_MS = 10 * 60 * 1000;
+async function liveTitleLocationRows(env, { strict = false } = {}) {
+  if (countsCache && Date.now() - countsCache.at < COUNTS_TTL_MS) return countsCache.rows;
+  try {
+    const { results } = await db(env)
+      .prepare(`SELECT title, location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
+      .all();
+    const rows = results ?? [];
+    countsCache = { at: Date.now(), rows };
+    return rows;
+  } catch (e) {
+    if (strict) throw e;
+    return snapJobs();
+  }
+}
+
+/** Primary-copy job count per country/region hub.
  * Strict mode (sitemap) rethrows D1 errors so the sitemap 503s instead of
  * serving a stale snapshot; page bodies fall back to the snapshot. */
 async function hubJobCounts(env, { strict = false } = {}) {
-  let locs;
-  try {
-    const { results } = await db(env)
-      .prepare(`SELECT location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL} AND location IS NOT NULL`)
-      .all();
-    locs = (results ?? []).map((r) => String(r.location));
-  } catch (e) {
-    if (strict) throw e;
-    locs = snapJobs().map((j) => String(j.location ?? ""));
-  }
+  const rows = await liveTitleLocationRows(env, { strict });
+  const locs = rows.map((r) => String(r.location ?? ""));
   const counts = new Map();
   for (const h of COUNTRY_HUBS) {
     counts.set(h.slug, locs.filter((l) => hubLocationMatches(h.locationQuery, l)).length);
@@ -401,17 +417,9 @@ async function hubJobCounts(env, { strict = false } = {}) {
   return counts;
 }
 
-/** Live combo counts, one title+location pass (bot bodies/sitemap only,
- * both edge-cached). Snapshot fallback when D1 is unavailable. */
+/** Live combo counts (bot bodies/sitemap only, both edge-cached). */
 async function comboCounts(env) {
-  try {
-    const { results } = await db(env)
-      .prepare(`SELECT title, location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL} AND location IS NOT NULL`)
-      .all();
-    return comboCountsFromRows(results ?? []);
-  } catch {
-    return comboCountsFromRows(snapJobs());
-  }
+  return comboCountsFromRows(await liveTitleLocationRows(env));
 }
 
 /** Indexable combos as {cat, hub, n}, biggest first, optionally filtered. */
@@ -455,14 +463,7 @@ export function levelSkillCountsFromRows(rows) {
  * edge-cached). Primary copies only, matching the listing query, so the
  * sitemap gate never disagrees with the page's own count. */
 async function levelSkillCounts(env) {
-  try {
-    const { results } = await db(env)
-      .prepare(`SELECT title FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
-      .all();
-    return levelSkillCountsFromRows(results ?? []);
-  } catch {
-    return levelSkillCountsFromRows(snapJobs());
-  }
+  return levelSkillCountsFromRows(await liveTitleLocationRows(env));
 }
 
 /** Indexable level/skill hubs as {kind, hub, n, path}, biggest first. */
@@ -484,6 +485,16 @@ function levelSkillLinksHtml(items, heading) {
   return `<h2>${esc(heading)}</h2>
 <ul>${items.map(({ hub, n, path }) =>
     `<li><a href="${path}">${esc(levelSkillHeading(n, hub))}</a></li>`).join("")}</ul>`;
+}
+
+/** "Companies hiring …" list linking only indexable company hubs. Linking
+ * thin (< HUB_MIN_JOBS, noindex) hubs from every category/combo page sent
+ * crawl into hundreds of pages Google then excluded as noindex. */
+export function companyLinksHtml(companies, heading) {
+  const indexable = (companies ?? []).filter((c) => c.n >= HUB_MIN_JOBS);
+  if (!indexable.length) return "";
+  return `<h2>${esc(heading)}</h2>
+<ul>${indexable.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> (${c.n})</li>`).join("")}</ul>`;
 }
 
 function comboLinksHtml(combos, heading) {
@@ -614,7 +625,7 @@ ${main}
 </main>
 <footer style="margin-top:40px;border-top:1px solid #ddd;padding-top:16px;font-size:14px">
 <nav aria-label="Remote jobs by type"><strong>Remote jobs by type:</strong> ${REMOTE_CATEGORIES.map((c) => `<a href="/remote-jobs/${c.slug}">${esc(c.name)}</a>`).join(" · ")}</nav>
-<nav aria-label="Remote jobs by level and skill"><strong>By level:</strong> ${LEVEL_HUBS.map((h) => `<a href="${levelPath(h.slug)}">${esc(h.name)}</a>`).join(" · ")} · <a href="/remote-jobs/level">All levels</a> <strong>By skill:</strong> <a href="/remote-jobs/skill">Python, React, SEO &amp; more</a></nav>
+<nav aria-label="Remote jobs by level and skill"><strong>By level:</strong> <a href="/remote-jobs/level">Entry-level, junior &amp; senior</a> <strong>By skill:</strong> <a href="/remote-jobs/skill">Python, React, SEO &amp; more</a></nav>
 <nav aria-label="Remote jobs by country"><strong>By country:</strong> ${topHubs.map((h) => `<a href="/jobs/in/${h.slug}">${esc(h.name)}</a>`).join(" · ")}</nav>
 <nav aria-label="Guides"><strong>Guides:</strong> ${GUIDES.map((g) => `<a href="/guides/${g.slug}">${esc(g.title)}</a>`).join(" · ")}</nav>
 <nav aria-label="Compare remote job boards"><strong>Compare:</strong> <a href="/alternatives">Alternatives compared</a> · <a href="/vs/remotive">Eplicant vs Remotive</a> · <a href="/vs/remoteok">Eplicant vs Remote OK</a> · <a href="/vs/we-work-remotely">Eplicant vs We Work Remotely</a> · <a href="/vs/wellfound">Eplicant vs Wellfound</a> · <a href="/answers">Is Eplicant legit?</a> · <a href="/pricing">Pricing</a></nav>
@@ -648,7 +659,7 @@ function jobList(rows) {
     .join("\n")}</ul>`;
 }
 
-function pager(basePath, page, totalPages) {
+export function pager(basePath, page, totalPages) {
   if (totalPages <= 1) return "";
   const href = (p) => (p <= 1 ? basePath : `${basePath}?page=${p}`);
   const links = [];
@@ -659,6 +670,13 @@ function pager(basePath, page, totalPages) {
     links.push(p === page ? `<strong>${p}</strong>` : `<a href="${href(p)}">${p}</a>`);
   }
   if (page < totalPages) links.push(`<a href="${href(page + 1)}" rel="next">Next →</a>`);
+  // Jump links: with only prev/next ±2, a job on page 200 of a hub is
+  // sitemap-only discovery. ?page=N is noindex,follow, so these pass crawl
+  // (not indexation) to deep listings.
+  const jumps = [10, 25, 50, 100, 200].filter((p) => p <= totalPages && Math.abs(p - page) > 2);
+  if (jumps.length) {
+    links.push(`<span>Jump to ${jumps.map((p) => `<a href="${href(p)}">${p}</a>`).join(" · ")}</span>`);
+  }
   return `<nav aria-label="Pagination">Page ${page} of ${totalPages}: ${links.join(" ")}</nav>`;
 }
 
@@ -813,8 +831,9 @@ async function resolve(env, url, bot) {
       try {
         const names = HOME_TOP_COMPANIES;
         const { results } = await db(env)
-          .prepare(`SELECT DISTINCT company FROM jobs WHERE company IN (${names.map(() => "?").join(",")})
-                    AND ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
+          .prepare(`SELECT company FROM jobs WHERE company IN (${names.map(() => "?").join(",")})
+                    AND ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}
+                    GROUP BY company HAVING COUNT(*) >= ${HUB_MIN_JOBS}`)
           .bind(...names).all();
         liveCompanyNames = new Set((results ?? []).map((c) => c.company));
       } catch {
@@ -898,6 +917,8 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
         ],
         body: async () => {
           const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { hubSlug: hub.slug, limit: 10 });
+          const hubCounts = await hubJobCounts(env).catch(() => new Map());
+          const otherHubs = COUNTRY_HUBS.filter((h) => h.slug !== hub.slug && (hubCounts.get(h.slug) ?? 0) >= HUB_MIN_JOBS).slice(0, 12);
           return pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"], [hubPath, hub.name]])}
 <h1>${esc(hub.heading)}</h1><p>${esc(hub.blurb)}</p>
 <p>${data.total.toLocaleString("en-US")} jobs found.</p>
@@ -907,7 +928,7 @@ ${pager(hubPath, page, data.totalPages)}
 <ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a></li>`).join("")}</ul>
 <p><a href="/companies">Companies hiring remotely</a></p>
 <h2>Other locations</h2>
-<ul>${COUNTRY_HUBS.filter((h) => h.slug !== hub.slug).slice(0, 12).map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.name)}</a></li>`).join("")}</ul>
+<ul>${otherHubs.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.name)}</a></li>`).join("")}</ul>
 ${comboLinksHtml(combos, `Remote jobs by type, open to ${hubPeopleIn(hub)}`)}
 ${sectionsHtml(PAGE_CONTENT.COUNTRY_GUIDE, { name: hub.name, count: data.total.toLocaleString("en-US") })}`);
         },
@@ -967,7 +988,9 @@ ${sectionsHtml(PAGE_CONTENT.CATEGORIES_INDEX_GUIDE)}`);
             return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [indexPath, indexLabel]])}
 <h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>
 <p>Counts are live roles with the ${kind === "level" ? "seniority" : "skill"} in the job title, updated ${monthYearLabel()}. Every listing is fully remote and labelled by who can apply — worldwide, a region, named countries, or eligibility not stated.</p>
-<ul>${items.map(({ hub, n, path: hp }) => `<li><a href="${hp}">${esc(levelSkillHeading(n, hub))}</a> — ${esc(hub.metaDescription)}</li>`).join("")}</ul>
+<ul>${items.map(({ hub, n, path: hp }) => n >= LEVEL_SKILL_MIN_JOBS
+              ? `<li><a href="${hp}">${esc(levelSkillHeading(n, hub))}</a> — ${esc(hub.metaDescription)}</li>`
+              : `<li>${esc(levelSkillHeading(n, hub))} — ${esc(hub.metaDescription)}</li>`).join("")}</ul>
 ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" : "Remote jobs by level")}
 <p><a href="/remote-jobs">Remote jobs by type</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/companies">Companies hiring remotely</a></p>`);
           },
@@ -1038,8 +1061,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
 <p>Updated ${monthYearLabel()}. These are live, fully remote roles with ${esc(hub.name)} in the job title — matched on the employer's own title, not guessed from the description. Each listing is labelled by who can apply: worldwide, a region, named countries, or eligibility not stated. Searching is free; members unlock each apply link and apply directly with the employer.</p>
 ${jobList(rows)}
 ${pager(hubPath, page, data.totalPages)}
-${topCompanies.length ? `<h2>Companies hiring remote ${esc(hub.name)} roles</h2>
-<ul>${topCompanies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> (${c.n})</li>`).join("")}</ul>` : ""}
+${companyLinksHtml(topCompanies, `Companies hiring remote ${hub.name} roles`)}
 <h2>What employers look for</h2>
 <ul>${hub.lookFor.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
 ${pay ? `${pay}
@@ -1135,8 +1157,7 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
 <p>Updated ${monthYearLabel()}. These are live, fully remote ${esc(label.toLowerCase())} roles whose employer listing explicitly says ${esc(peopleIn)} can apply — labelled from the employer's own words, not guessed. Searching is free; members unlock each apply link and apply directly with the employer.</p>
 ${jobList(rows)}
 ${pager(cPath, page, data.totalPages)}
-${topCompanies.length ? `<h2>Companies hiring remote ${esc(label.toLowerCase())} roles open to ${esc(openTo)}</h2>
-<ul>${topCompanies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> (${c.n})</li>`).join("")}</ul>` : ""}
+${companyLinksHtml(topCompanies, `Companies hiring remote ${label.toLowerCase()} roles open to ${openTo}`)}
 <h2>Common remote ${esc(label.toLowerCase())} roles</h2>
 <ul>${cat.roles.map((r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.summary)}</li>`).join("")}</ul>
 <h2>Skills employers look for</h2>
@@ -1191,8 +1212,7 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
 <h2>Live remote ${esc(cat.name.toLowerCase())} jobs</h2>
 ${jobList(rows)}
 ${pager(catPath, page, data.totalPages)}
-${topCompanies.length ? `<h2>Companies hiring remote ${esc(cat.name.toLowerCase())} roles</h2>
-<ul>${topCompanies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> (${c.n})</li>`).join("")}</ul>` : ""}
+${companyLinksHtml(topCompanies, `Companies hiring remote ${cat.name.toLowerCase()} roles`)}
 ${combos.length ? comboLinksHtml(combos, `Remote ${categoryShortLabel(cat).toLowerCase()} jobs by country`) : `<h2>Remote jobs by country</h2>
 <ul>${["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya", "europe"].map((s) => hubBySlug.get(s)).filter(Boolean).map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>`}
 <h2>Common remote roles</h2>
@@ -1215,11 +1235,16 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
   if (parts[0] === "companies") {
     if (parts.length === 1) {
       const total = await countCompanies(env);
-      const totalPages = Math.max(1, Math.ceil(total / 100));
-      if (page > totalPages) return notFound(path);
-      const companies = bot
-        ? await listCompanies(env, { limit: 100, offset: (page - 1) * 100 })
+      // Bot body links only indexable company hubs (>= HUB_MIN_JOBS): the
+      // full 1,100+ list sent crawl into ~780 noindex thin hubs. Sorted by
+      // openings desc, so qualifying hubs are a prefix; fetch once, filter,
+      // paginate in JS. Humans get the full searchable list from React.
+      const indexableCompanies = bot
+        ? (await listCompanies(env, { limit: 5000 })).filter((c) => c.n >= HUB_MIN_JOBS)
         : [];
+      const totalPages = Math.max(1, Math.ceil((bot ? indexableCompanies.length : total) / 100));
+      if (page > totalPages) return notFound(path);
+      const companies = indexableCompanies.slice((page - 1) * 100, page * 100);
       const meta = withPager(buildMeta({
         title: "Companies Hiring Remotely Right Now",
         description: "See which companies are hiring remotely today, how many roles each has open, and which are open worldwide. Search free on Eplicant.",
@@ -1522,7 +1547,7 @@ ${descriptionHtml}
 ${sectionsHtml(PAGE_CONTENT.JOB_GUIDE, { title: live.title, company: live.company, location: loc || "eligibility not stated" })}
 <h2>Similar remote jobs</h2>
 ${jobList(similar)}
-<p><a href="${companyPath(live.company)}">More remote jobs at ${esc(live.company)}</a> · ${cat ? `<a href="/remote-jobs/${cat.slug}">More remote ${esc(cat.name.toLowerCase())} jobs</a> · ` : ""}${hub ? `<a href="/jobs/in/${hub.slug}">${esc(hub.heading)}</a> · ` : ""}${cat && hub && !REGION_HUB_SLUGS.has(hub.slug) ? `<a href="${comboPath(cat.slug, hub.slug)}">Remote ${esc(categoryShortLabel(cat).toLowerCase())} jobs open to people in ${esc(hubPlaceName(hub))}</a> · ` : ""}<a href="/">All remote jobs</a></p>`);
+<p><a href="${companyPath(live.company)}">More remote jobs at ${esc(live.company)}</a> · ${cat ? `<a href="/remote-jobs/${cat.slug}">More remote ${esc(cat.name.toLowerCase())} jobs</a> · ` : ""}${hub ? `<a href="/jobs/in/${hub.slug}">${esc(hub.heading)}</a> · ` : ""}<a href="/">All remote jobs</a></p>`);
       },
     };
   }
@@ -1722,10 +1747,8 @@ async function pagesEntries(env) {
 /** Category hubs at/above the thin threshold only (matches page noindex).
  * One pass over live titles, not one COUNT scan per category. */
 async function categoryEntries(env) {
-  const { results } = await db(env)
-    .prepare(`SELECT title FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
-    .all();
-  const titles = (results ?? []).map((r) => String(r.title).toLowerCase());
+  const rows = await liveTitleLocationRows(env, { strict: true });
+  const titles = rows.map((r) => String(r.title).toLowerCase());
   return REMOTE_CATEGORIES
     .filter((c) => {
       const terms = c.titleTerms.map((t) => t.toLowerCase());
@@ -1798,20 +1821,20 @@ async function jobEntries(env, chunk = 1) {
   // checked against the same prefix the page check would see first).
   const { results } = await db(env)
     .prepare(
-      `SELECT id, slug, title, company, location, updated_at, created_at,
+      `SELECT id, slug, title, company, location, posted_at, created_at,
               substr(CASE WHEN clean_description IS NOT NULL AND clean_description <> ''
                           THEN clean_description ELSE COALESCE(description, '') END,
                      1, 8000) AS clean_description
        FROM jobs
        WHERE ${JOB_SITEMAP_WHERE}
-       ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
+       ORDER BY COALESCE(posted_at, created_at) DESC, id ASC LIMIT ? OFFSET ?`
     )
     .bind(SITEMAP_CHUNK, (chunk - 1) * SITEMAP_CHUNK)
     .all();
   const out = [];
   for (const j of results ?? []) {
     if (!jobIsIndexable(j)) continue;
-    out.push({ loc: `${SITE_URL}${jobPath(j)}`, lastmod: j.updated_at || j.created_at });
+    out.push({ loc: `${SITE_URL}${jobPath(j)}`, lastmod: j.posted_at || j.created_at });
   }
   return out;
 }
@@ -1856,7 +1879,7 @@ async function sitemapResponse(env, pathname, head) {
       const chunks = await jobSitemapChunks(env);
       const blog = await blogEntries(env).catch(() => []);
       const latestJob = await db(env)
-        .prepare(`SELECT MAX(COALESCE(updated_at, created_at)) AS latest FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
+        .prepare(`SELECT MAX(created_at) AS latest FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
         .first().catch(() => null);
       body = sitemapIndex([
         { name: "sitemap-pages.xml" },
@@ -2287,7 +2310,7 @@ export async function onRequest(context) {
   const variant = generated ? "gen" : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v6-level-skill-2026-12-22/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v7-indexing-2026-12-24/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

@@ -680,7 +680,9 @@ export function parseSalary(raw: string): Record<string, unknown> | null {
  * Combo pages (category x country) only index/sitemap at COMBO_MIN_JOBS+
  * so thin combinations never become doorway spam. */
 
-export const COMBO_MIN_JOBS = 8;
+// Raised 8 -> 15 on 2026-12-24 (see HUB_MIN_JOBS): 8-job combo lists were
+// crawled-not-indexed doorway-thin; ~68 of 93 combos clear 15.
+export const COMBO_MIN_JOBS = 15;
 
 /** Region hubs get country-hub pages but no category combos (overlap). */
 export const REGION_HUB_SLUGS = new Set([
@@ -754,7 +756,8 @@ export function comboPath(catSlug: string, hubSlug: string): string {
  * /remote-jobs/skill/:slug ("remote Python jobs"), matched on the job
  * title only (src/data/levelSkillHubs.ts). Same thin rule as combos:
  * index + sitemap only at LEVEL_SKILL_MIN_JOBS+ live jobs. */
-export const LEVEL_SKILL_MIN_JOBS = 8;
+// Raised 8 -> 15 on 2026-12-24 (see HUB_MIN_JOBS).
+export const LEVEL_SKILL_MIN_JOBS = 15;
 
 export function levelPath(slug: string): string {
   return `/remote-jobs/level/${slug}`;
@@ -790,7 +793,11 @@ export function hubCountTitle(count: number, hub: { slug: string; name: string }
 /* ------------------------------------------------- Pagination and filters */
 
 /** Country hubs with fewer live jobs than this are noindexed + left out of the sitemap. */
-export const HUB_MIN_JOBS = 5;
+// Raised 5 -> 10 on 2026-12-24: GSC showed 1 indexed vs 5,281 discovered-
+// not-indexed + 1,932 crawled-not-indexed, so crawl is concentrated on
+// fewer, stronger hubs (companies sitemap 330 -> ~166) instead of thin
+// 5-job list pages. Keep the src/lib/seo.ts mirror in sync.
+export const HUB_MIN_JOBS = 10;
 
 /** Tracking params that don't change page content (kept indexable). */
 const TRACKING_PARAM = /^(utm_\w+|gclid|fbclid|msclkid|ref|source)$/i;

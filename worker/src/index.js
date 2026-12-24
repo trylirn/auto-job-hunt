@@ -799,13 +799,22 @@ async function fetchSlice(env, sliceIndex) {
       // and un-archive a listing the board still publishes (it may have
       // been archived as a duplicate or over-cap in an earlier pass).
       try {
-        await db.batch(batch.map((j) => db.prepare(
-          `UPDATE jobs SET location = ?, apply_variants = ?, archived_at = NULL,
-             last_seen_at = ?, board_id = COALESCE(board_id, ?), updated_at = ?
-           WHERE source = ? AND external_id = ?`
-        ).bind(j.location || null,
-          j.apply_variants?.length ? JSON.stringify(j.apply_variants) : null,
-          nowIso, board.id, nowIso, board.source, j.external_id)));
+        // updated_at only moves on a real change (location / variants /
+        // un-archive): bumping it for every kept row on every 2h refresh
+        // made sitemap lastmod claim most jobs changed today.
+        await db.batch(batch.map((j) => {
+          const variants = j.apply_variants?.length ? JSON.stringify(j.apply_variants) : null;
+          return db.prepare(
+            `UPDATE jobs SET location = ?, apply_variants = ?, archived_at = NULL,
+               last_seen_at = ?, board_id = COALESCE(board_id, ?),
+               updated_at = CASE WHEN location IS NOT ? OR apply_variants IS NOT ?
+                                  OR archived_at IS NOT NULL
+                                 THEN ? ELSE updated_at END
+             WHERE source = ? AND external_id = ?`
+          ).bind(j.location || null, variants,
+            nowIso, board.id, j.location || null, variants, nowIso,
+            board.source, j.external_id);
+        }));
       } catch (e) { console.warn("kept-row refresh failed:", e?.message || e); }
       // Archive live duplicate variant rows (featured rows are left for
       // the DB collapse pass, which prefers them as keeper).

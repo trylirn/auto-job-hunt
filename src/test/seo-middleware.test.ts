@@ -1,4 +1,5 @@
-import { sitemapIndex, robotsResponse, isGone, pageShell } from "../../functions/_middleware.js";
+import { sitemapIndex, robotsResponse, isGone, pageShell, pager, companyLinksHtml } from "../../functions/_middleware.js";
+import { HUB_MIN_JOBS, COMBO_MIN_JOBS, LEVEL_SKILL_MIN_JOBS } from "../../functions/_shared/seo.js";
 import { describe, expect, it } from "vitest";
 
 describe("sitemap index", () => {
@@ -41,5 +42,40 @@ describe("server-rendered footer", () => {
     expect(footer).toContain("featured-marquee-track");
     expect(footer).toContain("animation-play-state:paused");
     expect(footer.match(/Featured on/g)?.length).toBeGreaterThan(6);
+  });
+});
+
+describe("indexing concentration (2026-12-24 GSC fix)", () => {
+  it("thin-hub thresholds stay raised in the middleware mirror", () => {
+    expect(HUB_MIN_JOBS).toBe(10);
+    expect(COMBO_MIN_JOBS).toBe(15);
+    expect(LEVEL_SKILL_MIN_JOBS).toBe(15);
+  });
+
+  it("pager jump links reach deep pages", () => {
+    const html = pager("/", 1, 300);
+    expect(html).toContain('href="/?page=10"');
+    expect(html).toContain('href="/?page=200"');
+    expect(pager("/", 1, 3)).not.toContain("Jump to");
+  });
+
+  it("company link lists skip noindex thin hubs", () => {
+    const html = companyLinksHtml(
+      [
+        { company: "Big Co", n: HUB_MIN_JOBS },
+        { company: "Thin Co", n: HUB_MIN_JOBS - 1 },
+      ],
+      "Companies hiring"
+    );
+    expect(html).toContain("/companies/big-co");
+    expect(html).not.toContain("thin-co");
+    expect(companyLinksHtml([{ company: "Thin Co", n: 1 }], "x")).toBe("");
+  });
+
+  it("footer links level/skill indexes, not every level hub", () => {
+    const html = pageShell("<p>Body</p>");
+    const footer = html.slice(html.indexOf("<footer"));
+    expect(footer).toContain('href="/remote-jobs/level"');
+    expect(footer).not.toMatch(/href="\/remote-jobs\/level\//);
   });
 });

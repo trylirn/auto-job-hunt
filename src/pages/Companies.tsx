@@ -20,6 +20,9 @@ function CompanyTile({ co }: { co: CompanySummary }) {
   return (
     <li>
       <Link to={`/companies/${slugify(co.company)}`}
+        // Thin company hubs are noindex; nofollow keeps rendered-DOM crawl
+        // focused on indexable hubs (humans can still click through).
+        rel={co.jobs >= HUB_MIN_JOBS ? undefined : "nofollow"}
         className="group flex h-full items-start gap-3.5 rounded-[10px] border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-blue-50/60">
         <CompanyLogo company={co.company} logo={co.company_logo}
           className="h-11 w-11 shrink-0 rounded-lg border border-border bg-white object-contain p-1" size={44} />
