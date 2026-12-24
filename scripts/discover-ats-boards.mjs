@@ -387,8 +387,15 @@ const VALIDATORS = {
 
 };
 
-function prettify(slug) {
-  return slug.replace(/[-_.]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+function prettify(slug, source = "") {
+  // Composite/host slugs: name from the tenant label only, never the
+  // vendor host ("Acme Wd1 Myworkdayjobs Com~Careers" is not a company).
+  let s = slug;
+  if (source === "workday") s = slug.split("~")[0].split(".")[0];
+  else if (source === "icims") s = slug.replace(/\.icims\.com$/, "").replace(/^(careers|jobs|career)-/, "");
+  else if (source === "successfactors") s = slug.replace(/\.(jobs2web\.com|jobs\.hr\.cloud\.sap)$/, "").replace(/^(careers|jobs)-/, "");
+  else if (source === "oracle") s = slug.split("~")[0].split(".")[0];
+  return s.replace(/[-_.~]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
 }
 
 async function mapLimit(items, limit, fn) {
@@ -427,7 +434,7 @@ for (const source of wanted) {
   let done = 0;
   const statusHist = {};
   const valid = args["no-validate"]
-    ? slugs.map((slug) => ({ source, slug, name: prettify(slug), jobs: 0 }))
+    ? slugs.map((slug) => ({ source, slug, name: prettify(slug, source), jobs: 0 }))
     : await mapLimit(slugs, CONCURRENCY, async (slug) => {
     const r = await VALIDATORS[source](slug);
     if (DELAY_MS > 0) await new Promise((res) => setTimeout(res, DELAY_MS));
@@ -435,7 +442,7 @@ for (const source of wanted) {
     statusHist[key] = (statusHist[key] || 0) + 1;
     if (++done % 500 === 0) console.log(`  ${source} ${done}/${slugs.length}`);
     if (!r || r.jobs < 1) return null;
-    return { source, slug, name: r.name || prettify(slug), jobs: r.jobs, ...(r.host ? { host: r.host } : {}) };
+    return { source, slug, name: r.name || prettify(slug, source), jobs: r.jobs, ...(r.host ? { host: r.host } : {}) };
   });
   console.log(`${source}: validation outcomes`, JSON.stringify(statusHist));
   valid.sort((a, b) => b.jobs - a.jobs);
