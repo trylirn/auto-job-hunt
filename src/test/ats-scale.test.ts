@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS worker modules
 import { canonicalUrl, jobFingerprint } from "../../worker/src/board-registry.js";
 // @ts-expect-error plain JS worker modules
-import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard } from "../../worker/src/ats-adapters.js";
+import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard, fetchBambooHrBoard, fetchPinpointBoard, fetchHomerunBoard, fetchRipplingBoard, fetchOracleBoard, fetchWorkdayBoard, fetchSuccessFactorsBoard, fetchJazzHrBoard } from "../../worker/src/ats-adapters.js";
 
 const deps = (responses: Record<string, { ok: boolean; json?: unknown; text?: string }>) => ({
   timedFetch: async (url: string) => {
@@ -62,5 +62,102 @@ describe("new ATS adapters", () => {
       "teamtailor.com/jobs.rss": { ok: true, text: rss },
     }));
     expect(jobs[0]).toMatchObject({ source: "teamtailor", is_remote: true });
+  });
+});
+
+describe("scale-up ATS adapters", () => {
+  it("bamboohr list + detail", async () => {
+    const jobs = await fetchBambooHrBoard({ source: "bamboohr", slug: "acme", name: "Acme" }, deps({
+      "careers/list": { ok: true, json: { result: [{ id: 5, jobOpeningName: "Remote Dev", isRemote: true, location: { city: "Austin", state: "TX" } }] } },
+      "careers/5/detail": { ok: true, json: { result: { jobOpening: { jobOpeningName: "Remote Dev", description: "<p>Build</p>", datePosted: "2026-12-01", compensation: "$100k" } } } },
+    }));
+    expect(jobs[0]).toMatchObject({ source: "bamboohr", is_remote: true, external_id: "acme-5", salary: "$100k" });
+    expect(jobs[0].url).toBe("https://acme.bamboohr.com/careers/5");
+  });
+  it("pinpoint postings.json, salary only when visible", async () => {
+    const jobs = await fetchPinpointBoard({ source: "pinpoint", slug: "acme", name: "Acme" }, deps({
+      "postings.json": { ok: true, json: { data: [
+        { id: "u1", title: "Designer", url: "https://acme.pinpointhq.com/en/postings/u1", workplace_type: "remote", location: { name: "Remote (UK)" }, description: "<p>Design</p>", compensation_visible: true, compensation_minimum: 50000, compensation_maximum: 70000, compensation_currency: "GBP", compensation_frequency: "year" },
+        { id: "u2", title: "Ops", url: "https://acme.pinpointhq.com/en/postings/u2", workplace_type: "onsite", location: { name: "London" }, description: "<p>Ops</p>", compensation_visible: false, compensation_minimum: 1 },
+      ] } },
+    }));
+    expect(jobs[0]).toMatchObject({ source: "pinpoint", is_remote: true, external_id: "acme-u1" });
+    expect(jobs[0].salary).toContain("50000");
+    expect(jobs[1].salary).toBeNull();
+  });
+  it("homerun atom description element, not teaser", async () => {
+    const xml = `<feed><title>Acme</title><entry><title>Remote Support</title><link href="https://acme.homerun.co/remote-support"/><id>https://acme.homerun.co/remote-support</id><summary>teaser</summary><description type="html">&lt;p&gt;Full body here&lt;/p&gt;</description><location><name>Remote</name></location><department><name>Support</name></department></entry></feed>`;
+    const jobs = await fetchHomerunBoard({ source: "homerun", slug: "acme", name: "Acme" }, deps({
+      "feed.homerun.co/acme": { ok: true, text: xml },
+    }));
+    expect(jobs[0]).toMatchObject({ source: "homerun", is_remote: true, title: "Remote Support" });
+    expect(jobs[0].description).toContain("Full body");
+  });
+  it("rippling remote locations only + detail", async () => {
+    const jobs = await fetchRipplingBoard({ source: "rippling", slug: "acme", name: "Acme" }, deps({
+      "v2/board/acme/jobs": { ok: true, json: { totalPages: 1, totalItems: 2, items: [
+        { id: "r1", name: "Engineer", url: "https://ats.rippling.com/acme/jobs/r1", locations: [{ city: "Remote", country: "US", workplaceType: "REMOTE" }] },
+        { id: "r2", name: "Office Mgr", url: "https://ats.rippling.com/acme/jobs/r2", locations: [{ city: "NYC", workplaceType: "ON_SITE" }] },
+      ] } },
+      "v1/board/acme/jobs/r1": { ok: true, json: { companyName: "Acme Inc", createdOn: "2026-12-01T00:00:00Z", description: { role: "<p>Build</p>", company: "<p>About</p>" } } },
+    }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ source: "rippling", is_remote: true, company: "Acme Inc", external_id: "acme-r1" });
+  });
+});
+
+describe("enterprise ATS adapters", () => {
+  it("oracle remote workplace + detail description", async () => {
+    const jobs = await fetchOracleBoard(
+      { source: "oracle", slug: "ejwl.fa.us2.oraclecloud.com~cx", name: "Marriott" },
+      deps({
+        recruitingCEJobRequisitions: { ok: true, json: { items: [{ TotalJobsCount: 2, requisitionList: [
+          { Id: "1", Title: "Remote Analyst", PrimaryLocation: "Remote, US", WorkplaceType: "Remote", PostedDate: "2026-12-20" },
+          { Id: "2", Title: "Hotel Clerk", PrimaryLocation: "Austin, TX", WorkplaceType: "On-site" },
+        ] }] } },
+        recruitingCEJobRequisitionDetails: { ok: true, json: { items: [{ ExternalDescriptionStr: "<p>Long role description here for the analyst position.</p>" }] } },
+      }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0].url).toContain("/sites/cx/job/1");
+    expect(jobs[0].description).toContain("Long role description");
+  });
+  it("workday remote search + detail", async () => {
+    const jobs = await fetchWorkdayBoard(
+      { source: "workday", slug: "acme.wd5.myworkdayjobs.com~external", name: "Acme" },
+      deps({
+        "/jobs": { ok: true, json: { total: 1, jobPostings: [
+          { title: "Engineer (Remote)", externalPath: "/job/Remote/Engineer_R1", locationsText: "Remote, US", bulletFields: ["R1"] },
+        ] } },
+        "/job/Remote/Engineer_R1": { ok: true, json: { jobPostingInfo: {
+          title: "Engineer (Remote)", location: "Remote, US", jobDescription: "<p>Build things remotely with the team every day.</p>",
+          startDate: "2026-12-21", jobReqId: "R1", externalUrl: "https://acme.wd5.myworkdayjobs.com/external/job/Remote/Engineer_R1",
+        } } },
+      }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0].posted_at).toContain("2026-12-21");
+  });
+  it("successfactors sitemal feed remote only", async () => {
+    const xml = `<rss><channel>
+      <item><title>Data Analyst (Remote, US)</title><link>https://acme.jobs.hr.cloud.sap/job/1</link>
+      <description>&lt;p&gt;Analyse data for remote teams across regions daily.&lt;/p&gt;</description>
+      <g:id>1</g:id><g:employer>Acme Corp</g:employer><g:location>Remote, US</g:location></item>
+      <item><title>Plant Operator (Ohio, US)</title><link>https://acme.jobs.hr.cloud.sap/job/2</link>
+      <description>On site plant work.</description><g:id>2</g:id><g:employer>Acme Corp</g:employer><g:location>Ohio, US</g:location></item>
+      </channel></rss>`;
+    const jobs = await fetchSuccessFactorsBoard(
+      { source: "successfactors", slug: "acme.jobs.hr.cloud.sap", name: "Acme" },
+      deps({ "sitemal.xml": { ok: true, text: xml } }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0].company).toBe("Acme Corp");
+    expect(jobs[0].title).toBe("Data Analyst");
+  });
+  it("jazzhr feed remote only", async () => {
+    const xml = `<jobs><job><id>9</id><title>Support Rep</title><city>Remote</city><state></state><country>US</country>
+      <type>Full-Time</type><description>&lt;p&gt;Support customers from home with care and speed daily.&lt;/p&gt;</description></job></jobs>`;
+    const jobs = await fetchJazzHrBoard(
+      { source: "jazzhr", slug: "acme", name: "Acme" },
+      deps({ "feeds/export": { ok: true, text: xml } }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0].url).toContain("applytojob.com");
   });
 });

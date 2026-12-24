@@ -1,5 +1,6 @@
 // ATS board registry: curated boards (tier A, 2h) + Common-Crawl-discovered
-// boards (tier B, 12h; tier C 24h when a board yields no remote jobs).
+// boards (tier B, 12h; tier C 48h when a board yields no remote jobs,
+// so fetch capacity concentrates on boards that actually publish remote).
 // Seeded into D1 ats_boards (migration 0013) from bundled lists; each fetch
 // slice claims due boards in rotation, so thousands of boards are covered
 // over hours without fetching everything every run. Per-host concurrency
@@ -79,10 +80,10 @@ export async function recordBoardResult(db, board, { ok, status = null, error = 
   const nowIso = new Date().toISOString();
   try {
     if (ok) {
-      // Discovered boards with no remote yield drop to tier C (24h);
+      // Discovered boards with no remote yield drop to tier C (48h);
       // boards that start yielding remote jobs return to B (12h).
       const tier = board.tier === "A" ? "A" : remote > 0 ? "B" : "C";
-      const interval = tier === "A" ? 120 : tier === "B" ? 720 : 1440;
+      const interval = tier === "A" ? 120 : tier === "B" ? 720 : 2880;
       await db.prepare(
         `UPDATE ats_boards SET last_success_at = ?, last_http_status = ?, last_error = NULL,
            consecutive_failures = 0, jobs_seen_last = ?, remote_jobs_last = ?, inserted_last = ?,

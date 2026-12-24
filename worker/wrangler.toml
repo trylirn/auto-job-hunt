@@ -11,13 +11,13 @@ workers_dev = true
 [observability]
 enabled = true
 
-# Every 2 hours fetch due ATS boards from the D1 registry: 8 chained slices
-# claim up to 120 due boards each (curated tier A 2h, discovered B 12h/C 24h).
+# Hourly fetch due ATS boards from the D1 registry: 16 chained slices
+# claim up to 150 due boards each (curated tier A 2h, discovered B 12h/C 48h).
 # Daily at 03:17 UTC archive + clean up. Every 45 minutes post the newest
 # unposted job to Buffer/LinkedIn (channel 6a9985ca065799be467eb4f9;
 # BUFFER_LINKEDIN_CHANNEL_ID overrides).
 [triggers]
-crons = ["0 */2 * * *", "17 3 * * *", "*/45 * * * *"]
+crons = ["0 * * * *", "17 3 * * *", "*/45 * * * *"]
 
 # Self-binding: lets the Worker invoke itself (fresh subrequest budget per
 # slice) without a public URL. Service name must match `name` above.

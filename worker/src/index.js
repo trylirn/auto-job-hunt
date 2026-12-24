@@ -9,9 +9,11 @@
 //   - supabase/functions/_shared/indexnow.ts
 //
 // Schedule (worker/wrangler.toml):
-//   0 */2 * * *   fetch due ATS boards from the D1 registry (curated tier A
-//                 every 2h; Common-Crawl-discovered tier B 12h / C 24h).
-//                 8 chained slices claim up to 120 due boards each.
+//   0 * * * *     fetch due ATS boards from the D1 registry (curated tier A
+//                 every 2h; discovered tier B 12h / zero-yield tier C 48h).
+//                 16 chained slices claim up to 150 due boards each, so
+//                 hourly capacity (~2,400 boards) stays ahead of registry
+//                 growth; per-board intervals still bound vendor load.
 //   17 3 * * *    mark expired / non-remote / stale jobs closed, then
 //                 delete jobs closed 5+ days ago (job-lifecycle.js)
 //   */45 * * * *  post the newest unposted job to Buffer/LinkedIn
@@ -47,7 +49,7 @@ import {
 // a couple of Breezy detail pages, one IndexNow call and the one self-call
 // that chains the next slice. The 2-hourly cron chains all 8 slices, so
 // every board is checked once per event = every 2 hours.
-const SLICES = 8;
+const SLICES = 16;
 const CONCURRENCY = 6;
 const FETCH_TIMEOUT_MS = 8000;
 // Larger batches = fewer D1 subrequests per slice (one batch() call each).
@@ -368,9 +370,16 @@ async function fetchGreenhouseBoards(companies) {
 async function fetchLeverBoards(companies) {
   return mapLimit(companies, CONCURRENCY, async (c) => {
     try {
-      const res = await timedFetch(
+      let res = await timedFetch(
         `https://api.lever.co/v0/postings/${encodeURIComponent(c.slug)}?mode=json`
       );
+      // EU-hosted boards 404 on the US API; discovery validates against
+      // both, so the worker must too or EU boards never yield.
+      if (!res.ok) {
+        res = await timedFetch(
+          `https://api.eu.lever.co/v0/postings/${encodeURIComponent(c.slug)}?mode=json`
+        );
+      }
       if (!res.ok) {
         console.log(`Lever skip ${c.slug} (${res.status})`);
         return [];
@@ -422,8 +431,12 @@ async function fetchAshbyBoards(companies) {
         .map((j) => ({
           title: j.title || "Untitled",
           company: c.name,
-          location:
-            strOrNull(typeof j.location === "string" ? j.location : j.location?.name) || "Remote",
+          location: [
+            strOrNull(typeof j.location === "string" ? j.location : j.location?.name),
+            ...(Array.isArray(j.secondaryLocations)
+              ? j.secondaryLocations.map((l) => strOrNull(typeof l === "string" ? l : l?.name || l?.location))
+              : []),
+          ].filter(Boolean).join("; ") || "Remote",
           job_type: strOrNull(j.employmentType),
           category: "jobs",
           listing_type: "job",
@@ -503,7 +516,7 @@ async function fetchBreezyDescription(url) {
 async function fetchBreezyBoards(companies, db) {
   const jobs = await mapLimit(companies, CONCURRENCY, async (c) => {
     try {
-      const res = await timedFetch(`https://${c.slug}.breezy.hr/json`);
+      const res = await timedFetch(`https://${c.slug}.breezy.hr/json?verbose=true`);
       if (!res.ok) {
         console.log(`Breezy skip ${c.slug} (${res.status})`);
         return [];
@@ -618,7 +631,10 @@ function hasRemoteEvidence(j) {
   return REMOTE_STRONG_RE.test(desc);
 }
 
-const MAX_AGE_DAYS = 30;
+// 90 days: a role still published on the employer's board is still open
+// (re-fetch confirms it; 7-day stale archive retires closed roles). The
+// old 30-day ingest cutoff hid every older-but-open remote role.
+const MAX_AGE_DAYS = 90;
 function isFresh(postedAt) {
   if (!postedAt) return true; // Unknown date -> treated as new (as before).
   const t = Date.parse(postedAt);
@@ -657,7 +673,8 @@ function insertStatement(db, job, nowIso) {
     job.job_type || null,
     job.category || "jobs",
     job.description || null,
-    job.description || null, // clean_description starts as the plain text
+    null, // clean_description: readers fall back to description; storing
+          // a second copy doubled D1 storage at scale
     job.url,
     job.url,
     job.source,
@@ -861,10 +878,15 @@ async function fetchSlice(env, sliceIndex) {
                updated_at = CASE WHEN location IS NOT ? OR apply_variants IS NOT ?
                                   OR archived_at IS NOT NULL
                                  THEN ? ELSE updated_at END
-             WHERE source = ? AND external_id = ?`
+             WHERE source = ? AND external_id = ?
+               AND (location IS NOT ? OR apply_variants IS NOT ?
+                    OR archived_at IS NOT NULL OR closed_at IS NOT NULL OR board_id IS NULL
+                    OR last_seen_at IS NULL
+                    OR datetime(last_seen_at) < datetime(?, '-1 day'))`
           ).bind(j.location || null, variants,
             nowIso, board.id, j.location || null, variants, nowIso,
-            board.source, j.external_id);
+            board.source, j.external_id,
+            j.location || null, variants, nowIso);
         }));
       } catch (e) { console.warn("kept-row refresh failed:", e?.message || e); }
       // Archive live duplicate variant rows (featured rows are left for
@@ -879,17 +901,6 @@ async function fetchSlice(env, sliceIndex) {
              WHERE source = ? AND is_featured = 0 AND external_id IN (${placeholders})`
           ).bind(nowIso, nowIso, nowIso, nowIso, board.source, ...chunk).run();
         } catch (e) { console.warn("variant archive failed:", e?.message || e); }
-      }
-      // Touch last_seen for existing rows too (stale-archive signal).
-      for (let k = 0; k < batch.length; k += 50) {
-        const chunk = batch.slice(k, k + 50);
-        const placeholders = chunk.map(() => "?").join(",");
-        try {
-          await db.prepare(
-            `UPDATE jobs SET last_seen_at = ?, board_id = COALESCE(board_id, ?)
-             WHERE source = ? AND external_id IN (${placeholders})`
-          ).bind(nowIso, board.id, board.source, ...chunk.map((j) => j.external_id)).run();
-        } catch (e) { console.warn("last_seen touch failed:", e?.message || e); }
       }
     }
     // Employer removed it from the source board -> mark closed now
@@ -1311,7 +1322,7 @@ export default {
           db,
           time: new Date().toISOString(),
           tasks: ["fetch", "archive", "cleanup", "buffer", "all"],
-          crons: ["0 */2 * * *", "17 3 * * *", "*/45 * * * *"],
+          crons: ["0 * * * *", "17 3 * * *", "*/45 * * * *"],
         },
         ok ? 200 : 503
       );
@@ -1401,11 +1412,9 @@ export default {
           }
         }
       } else {
-        // "0 */2 * * *": one event covers all 331 boards. Self-call
-        // slice 0; each slice invocation chains the next (0..7), every
-        // invocation within the Free subrequest cap.
+        // "0 * * * *": claim due boards across all slices sequentially.
         const runId = crypto.randomUUID();
-        console.log(`2-hourly fetch ${runId}: running all ${SLICES} slices sequentially`);
+        console.log(`Hourly fetch ${runId}: running all ${SLICES} slices sequentially`);
         const summary = await runAllFetchSlices(env, runId);
         console.log(`Fetch ${runId} done: ${summary.inserted} inserted`, JSON.stringify(summary.slices));
       }

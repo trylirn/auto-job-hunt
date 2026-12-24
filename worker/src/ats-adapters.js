@@ -32,7 +32,7 @@ async function getJson(deps, url) {
 export async function fetchSmartRecruitersBoard(board, deps) {
   const jobs = [];
   let offset = 0;
-  for (let page = 0; page < 3; page++) {
+  for (let page = 0; page < 10; page++) {
     const { data } = await getJson(deps,
       `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(board.slug)}/postings?limit=100&offset=${offset}`);
     const content = data?.content || [];
@@ -214,10 +214,413 @@ export async function fetchTeamtailorBoard(board, deps) {
   }).filter((j) => j.url);
 }
 
+// BambooHR hosted careers: list JSON has no description/date, detail JSON
+// per job does. Detail-fetch bounded (remote-flagged/title-remote first);
+// remote gating stays in index.js. isRemote is often null and locationType
+// codes are unreliable, so never treat them as a veto.
+export async function fetchBambooHrBoard(board, deps) {
+  const { data } = await getJson(deps, `https://${board.slug}.bamboohr.com/careers/list`);
+  if (!Array.isArray(data?.result)) return [];
+  const remoteLikely = (j) =>
+    j.isRemote === true || /remote/i.test(`${j.jobOpeningName || ""} ${j.location?.city || ""}`);
+  const ordered = [...data.result].sort((a, b) => Number(remoteLikely(b)) - Number(remoteLikely(a)));
+  const out = [];
+  for (const j of ordered.slice(0, 25)) {
+    if (!j?.id) continue;
+    const { data: detailData } = await getJson(
+      deps, `https://${board.slug}.bamboohr.com/careers/${encodeURIComponent(j.id)}/detail`);
+    const d = detailData?.result?.jobOpening || {};
+    const loc = [d.location?.city || j.location?.city, d.location?.state || j.location?.state,
+      d.country || j.atsLocation?.country].filter(Boolean).join(", ");
+    const remote = j.isRemote === true || d.isRemote === true;
+    out.push(base(board, deps, {
+      title: String(d.jobOpeningName || j.jobOpeningName || "Untitled").trim(),
+      location: remote && !loc ? "Remote" : loc || "Remote",
+      job_type: deps.strOrNull(d.employmentStatusLabel || j.employmentStatusLabel),
+      description: d.description ? deps.htmlToText(d.description) : null,
+      url: `https://${board.slug}.bamboohr.com/careers/${encodeURIComponent(j.id)}`,
+      external_id: `${board.slug}-${j.id}`,
+      posted_at: deps.isoOrNull(d.datePosted || d.postedDate),
+      salary: deps.strOrNull(d.compensation),
+      tags: (d.departmentLabel || j.departmentLabel) ? [String(d.departmentLabel || j.departmentLabel)] : null,
+      is_remote: remote,
+      workplace_type: remote ? "remote" : null,
+    }));
+  }
+  return out;
+}
+
+// Pinpoint public postings.json: every posting + description in one call,
+// no posting date (posted_at null = treated fresh; board re-fetch + 7-day
+// stale archive retire closed roles). Salary only when employer-visible.
+export async function fetchPinpointBoard(board, deps) {
+  const { data } = await getJson(deps, `https://${board.slug}.pinpointhq.com/postings.json`);
+  if (!Array.isArray(data?.data)) return [];
+  return data.data.filter((j) => j && j.id && j.url).map((j) => {
+    const wt = String(j.workplace_type || "").toLowerCase();
+    const remote = wt === "remote";
+    const locName = deps.strOrNull(j.location?.name) ||
+      [j.location?.city, j.location?.province].filter(Boolean).join(", ");
+    const salary = j.compensation_visible && (j.compensation_minimum || j.compensation_maximum)
+      ? `${j.compensation_currency || ""} ${j.compensation_minimum || ""}-${j.compensation_maximum || ""} ${j.compensation_frequency || ""}`.trim()
+      : null;
+    return base(board, deps, {
+      title: j.title || "Untitled",
+      location: remote && !locName ? "Remote" : locName || "Remote",
+      job_type: deps.strOrNull(j.employment_type_text || j.employment_type),
+      description: j.description ? deps.htmlToText(j.description) : null,
+      url: j.url,
+      external_id: `${board.slug}-${j.id}`,
+      posted_at: null,
+      salary,
+      tags: (j.department?.name || j.job?.department?.name)
+        ? [String(j.department?.name || j.job.department.name)] : null,
+      is_remote: remote,
+      workplace_type: wt || null,
+    });
+  });
+}
+
+// Homerun public Atom feed (feed.homerun.co/{slug}): full body is the
+// custom <description> element, summary/content are teasers. <updated>
+// can be years old on live roles, so posted_at stays null.
+export async function fetchHomerunBoard(board, deps) {
+  const res = await deps.timedFetch(`https://feed.homerun.co/${encodeURIComponent(board.slug)}`);
+  if (!res.ok) return [];
+  const text = await res.text();
+  const entries = text.match(/<entry>[\s\S]*?<\/entry>/g) || [];
+  const nestedName = (block, tag) => {
+    const m = block.match(new RegExp(`<${tag}[^>]*>[\\s\\S]*?<name[^>]*>([\\s\\S]*?)<\\/name>`));
+    return m ? deps.htmlToText(m[1]) : null;
+  };
+  return entries.map((block) => {
+    const link = block.match(/<link[^>]*href=["']([^"']+)["']/)?.[1] || null;
+    const id = xmlField(block, "id") || link || "";
+    const descHtml = block.match(/<description[^>]*>([\s\S]*?)<\/description>/)?.[1] || "";
+    const description = descHtml ? deps.htmlToText(descHtml) : null;
+    const loc = nestedName(block, "location");
+    const title = xmlField(block, "title") ? deps.htmlToText(xmlField(block, "title")) : "Untitled";
+    const remote = /\bremote\b/i.test(`${title} ${loc || ""}`);
+    return base(board, deps, {
+      title,
+      location: loc || (remote ? "Remote" : "See posting"),
+      job_type: nestedName(block, "type"),
+      description,
+      url: link,
+      external_id: `${board.slug}-${id.split("/").filter(Boolean).pop() || id}`,
+      posted_at: null,
+      salary: deps.strOrNull(xmlField(block, "salary_indication")),
+      tags: nestedName(block, "department") ? [nestedName(block, "department")] : null,
+      is_remote: remote,
+      workplace_type: remote ? "remote" : null,
+    });
+  }).filter((j) => j.url);
+}
+
+// Rippling public board API: v2 list (grouped by location, structured
+// workplaceType per location), v1 detail per remote job for description,
+// date, pay and company name. Detail fetches bounded like SmartRecruiters.
+export async function fetchRipplingBoard(board, deps) {
+  const jobs = [];
+  for (let page = 0; page < 5; page++) {
+    const { data } = await getJson(deps,
+      `https://api.rippling.com/platform/api/ats/v2/board/${encodeURIComponent(board.slug)}/jobs?groupJobsByLocation=true&page=${page}&pageSize=200`);
+    const items = data?.items || [];
+    if (!items.length) break;
+    jobs.push(...items);
+    if (page + 1 >= (data.totalPages ?? 1)) break;
+  }
+  const remote = jobs.filter((j) =>
+    (j.locations || []).some((l) => String(l.workplaceType || "").toUpperCase() === "REMOTE")
+  ).slice(0, 50);
+  const out = [];
+  for (const j of remote) {
+    const { data: d } = await getJson(deps,
+      `https://api.rippling.com/platform/api/ats/v1/board/${encodeURIComponent(board.slug)}/jobs/${encodeURIComponent(j.id)}`);
+    const descHtml = [d?.description?.role, d?.description?.company].filter(Boolean).join("\n");
+    const remoteLocs = (j.locations || [])
+      .filter((l) => String(l.workplaceType || "").toUpperCase() === "REMOTE")
+      .map((l) => [l.city, l.stateCode || l.state, l.country].filter(Boolean).join(", ") || "Remote");
+    const pay = (d?.payRangeDetails || []).find((p) => p.rangeStart || p.rangeEnd);
+    out.push(base(board, deps, {
+      title: String(j.name || d?.name || "Untitled").trim(),
+      company: deps.strOrNull(d?.companyName) || board.name,
+      location: remoteLocs.join("; ") || "Remote",
+      job_type: deps.strOrNull(d?.employmentType?.id || d?.employmentType?.label),
+      description: descHtml ? deps.htmlToText(descHtml) : null,
+      url: j.url || `https://ats.rippling.com/${board.slug}/jobs/${j.id}`,
+      external_id: `${board.slug}-${j.id}`,
+      posted_at: deps.isoOrNull(d?.createdOn),
+      salary: pay ? `${pay.currency || ""} ${pay.rangeStart || ""}-${pay.rangeEnd || ""} ${pay.frequency || ""}`.trim() : null,
+      tags: j.department?.name ? [String(j.department.name)] : null,
+      is_remote: true,
+      workplace_type: "remote",
+    }));
+  }
+  return out;
+}
+
 export const NEW_ATS_FETCHERS = {
   smartrecruiters: fetchSmartRecruitersBoard,
   workable: fetchWorkableBoard,
   recruitee: fetchRecruiteeBoard,
   personio: fetchPersonioBoard,
   teamtailor: fetchTeamtailorBoard,
+  bamboohr: fetchBambooHrBoard,
+  pinpoint: fetchPinpointBoard,
+  homerun: fetchHomerunBoard,
+  rippling: fetchRipplingBoard,
 };
+
+// --- Enterprise ATS (checked 2026-12-24): Oracle Recruiting Cloud,
+// Workday, iCIMS, SAP SuccessFactors, JazzHR, Paylocity. All public
+// candidate-facing endpoints, no key/login. Composite board slug:
+// "host~site" where a tenant host + site code identify the board.
+// Detail fetches bounded; remote prefilter before detail where possible.
+const REMOTE_RE = /\bremote\b|work from home|telecommut/i;
+function splitSlug(board) {
+  const [a, b] = String(board.slug).split("~");
+  return b ? { host: a, site: b } : { host: board.host || a, site: null };
+}
+async function getText(deps, url, init) {
+  const res = await deps.timedFetch(url, init || {});
+  if (!res.ok) return { status: res.status, text: null };
+  return { status: res.status, text: await res.text() };
+}
+function jsonLdJobs(html) {
+  const out = [];
+  for (const m of String(html || "").matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const d = JSON.parse(m[1].trim());
+      for (const item of Array.isArray(d) ? d : [d]) if (item?.["@type"] === "JobPosting") out.push(item);
+    } catch { /* ignore */ }
+  }
+  return out;
+}
+function ldLocation(ld) {
+  const locs = Array.isArray(ld.jobLocation) ? ld.jobLocation : ld.jobLocation ? [ld.jobLocation] : [];
+  const parts = locs.map((l) => {
+    const a = l?.address || {};
+    return [a.addressLocality, a.addressRegion, typeof a.addressCountry === "string" ? a.addressCountry : a.addressCountry?.name]
+      .filter(Boolean).join(", ");
+  }).filter(Boolean);
+  if (String(ld.jobLocationType || "").toUpperCase() === "TELECOMMUTE") parts.unshift("Remote");
+  return parts.join("; ") || null;
+}
+
+// Oracle Recruiting Cloud: list finder + detail ById. List carries
+// workplace type; unknown siteNumber silently returns a default site,
+// so discovery validates site against recruitingCESites first.
+export async function fetchOracleBoard(board, deps) {
+  const { host, site } = splitSlug(board);
+  const rows = [];
+  for (let page = 0; page < 5; page++) {
+    const url = `https://${host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.secondaryLocations&finder=findReqs;siteNumber=${encodeURIComponent(site)},limit=200,offset=${page * 200},sortBy=POSTING_DATES_DESC`;
+    const { data } = await getJson(deps, url);
+    const list = data?.items?.[0]?.requisitionList || [];
+    if (!list.length) break;
+    rows.push(...list);
+    if (list.length < 200) break;
+  }
+  const remote = rows.filter((j) =>
+    /remote/i.test(String(j.WorkplaceType || j.workplaceType || "")) ||
+    REMOTE_RE.test(`${j.Title || ""} ${j.PrimaryLocation || ""}`)).slice(0, 40);
+  const out = [];
+  for (const j of remote) {
+    const id = j.Id ?? j.id;
+    const { data } = await getJson(deps,
+      `https://${host}/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=ById;Id=%22${encodeURIComponent(id)}%22,siteNumber=${encodeURIComponent(site)}`);
+    const d = data?.items?.[0] || {};
+    const html = [d.ExternalDescriptionStr, d.ExternalResponsibilitiesStr, d.ExternalQualificationsStr].filter(Boolean).join("\n");
+    out.push(base(board, deps, {
+      title: String(j.Title || d.Title || "Untitled").trim(),
+      location: [j.PrimaryLocation, ...(j.secondaryLocations || []).map((l) => l.Name || l.name)].filter(Boolean).join("; ") || "Remote",
+      job_type: deps.strOrNull(j.JobSchedule || d.JobSchedule),
+      description: html ? deps.htmlToText(html) : null,
+      url: `https://${host}/hcmUI/CandidateExperience/en/sites/${encodeURIComponent(site)}/job/${encodeURIComponent(id)}`,
+      external_id: `${host}-${id}`,
+      posted_at: deps.isoOrNull(j.PostedDate || d.PostedDate),
+      tags: j.JobFamily ? [String(j.JobFamily)] : null,
+      is_remote: /remote/i.test(String(j.WorkplaceType || "")) ? true : null,
+      workplace_type: /remote/i.test(String(j.WorkplaceType || "")) ? "remote" : null,
+    }));
+  }
+  return out;
+}
+
+// Workday CXS: POST list (limit capped 20), searchText=remote narrows
+// enterprise boards; detail GET carries description + startDate.
+export async function fetchWorkdayBoard(board, deps) {
+  const { host, site } = splitSlug(board);
+  const tenant = host.split(".")[0];
+  const rows = [];
+  const seen = new Set();
+  for (let page = 0; page < 25; page++) {
+    const res = await deps.timedFetch(`https://${host}/wday/cxs/${tenant}/${encodeURIComponent(site)}/jobs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", Origin: `https://${host}`, Referer: `https://${host}/${encodeURIComponent(site)}/` },
+      body: JSON.stringify({ appliedFacets: {}, limit: 20, offset: page * 20, searchText: "remote" }),
+    });
+    if (!res.ok) break;
+    const data = await res.json().catch(() => null);
+    const list = data?.jobPostings || [];
+    const fresh = list.filter((j) => j.externalPath && !seen.has(j.externalPath));
+    if (!fresh.length) break;
+    for (const j of fresh) { seen.add(j.externalPath); rows.push(j); }
+    if (list.length < 20) break;
+  }
+  const remote = rows.filter((j) => REMOTE_RE.test(`${j.title || ""} ${j.locationsText || ""}`)).slice(0, 40);
+  const out = [];
+  for (const j of remote) {
+    const { data } = await getJson(deps, `https://${host}/wday/cxs/${tenant}/${encodeURIComponent(site)}${j.externalPath}`);
+    const d = data?.jobPostingInfo || {};
+    out.push(base(board, deps, {
+      title: String(d.title || j.title || "Untitled").trim(),
+      location: [d.location || j.locationsText, ...(d.additionalLocations || [])].filter(Boolean).join("; ") || "Remote",
+      job_type: deps.strOrNull(d.timeType),
+      description: d.jobDescription ? deps.htmlToText(d.jobDescription) : null,
+      url: d.externalUrl || `https://${host}/${encodeURIComponent(site)}${j.externalPath}`,
+      external_id: `${host}-${d.jobReqId || j.bulletFields?.[0] || j.externalPath}`,
+      posted_at: deps.isoOrNull(d.startDate),
+      is_remote: REMOTE_RE.test(`${j.title || ""} ${j.locationsText || ""} ${d.location || ""}`) ? true : null,
+      workplace_type: null,
+    }));
+  }
+  return out;
+}
+
+// iCIMS: HTML search cards + JSON-LD detail. Card carries
+// Remote/Telecommute field on many tenants.
+export async function fetchIcimsBoard(board, deps) {
+  const { host } = splitSlug(board);
+  const cards = new Map();
+  for (let page = 0; page < 5; page++) {
+    const { text } = await getText(deps, `https://${host}/jobs/search?ss=1&pr=${page}&in_iframe=1`);
+    if (!text) break;
+    const before = cards.size;
+    for (const m of text.matchAll(/href="(https?:\/\/[^"]*\/jobs\/(\d+)\/[^"]*\/job[^"]*)"/gi)) {
+      if (!cards.has(m[2])) cards.set(m[2], { id: m[2], url: m[1].replace(/&amp;/g, "&"), remoteHint: false });
+    }
+    if (cards.size === before) break;
+  }
+  // Remote prefilter needs card text; without it detail-check newest 40.
+  const out = [];
+  for (const card of [...cards.values()].slice(0, 40)) {
+    const detailUrl = `https://${host}/jobs/${card.id}/job?in_iframe=1`;
+    const { text } = await getText(deps, detailUrl);
+    const ld = jsonLdJobs(text)[0];
+    if (!ld) continue;
+    const loc = ldLocation(ld);
+    if (!REMOTE_RE.test(`${ld.title || ""} ${loc || ""}`) && String(ld.jobLocationType || "").toUpperCase() !== "TELECOMMUTE") continue;
+    out.push(base(board, deps, {
+      title: String(ld.title || "Untitled").trim(),
+      company: deps.strOrNull(ld.hiringOrganization?.name) || board.name,
+      location: loc || "Remote",
+      job_type: deps.strOrNull(Array.isArray(ld.employmentType) ? ld.employmentType[0] : ld.employmentType),
+      description: ld.description ? deps.htmlToText(ld.description) : null,
+      url: card.url.split("?")[0],
+      external_id: `${host}-${card.id}`,
+      posted_at: deps.isoOrNull(ld.datePosted),
+      is_remote: true,
+      workplace_type: "remote",
+    }));
+  }
+  return out;
+}
+
+// SAP SuccessFactors Recruiting Marketing: /sitemal.xml RSS with full
+// descriptions + g: fields (real SAP path, not a typo). No dates.
+export async function fetchSuccessFactorsBoard(board, deps) {
+  const { host } = splitSlug(board);
+  const { text } = await getText(deps, `https://${host}/sitemal.xml`);
+  if (!text) return [];
+  const out = [];
+  for (const m of text.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const block = m[1];
+    const titleRaw = xmlField(block, "title") || "";
+    const title = titleRaw.replace(/\s*\([^)]*\)\s*$/, "").trim() || "Untitled";
+    const loc = xmlField(block, "g:location");
+    if (!REMOTE_RE.test(`${title} ${loc || ""}`)) continue;
+    out.push(base(board, deps, {
+      title,
+      company: deps.strOrNull(xmlField(block, "g:employer")) || board.name,
+      location: loc || "Remote",
+      description: deps.htmlToText(xmlField(block, "description") || "") || null,
+      url: xmlField(block, "link"),
+      external_id: `${host}-${xmlField(block, "g:id") || xmlField(block, "link")}`,
+      posted_at: null,
+      salary: deps.strOrNull(xmlField(block, "g:salary")),
+      tags: xmlField(block, "g:job_function") ? [xmlField(block, "g:job_function")] : null,
+      is_remote: true,
+      workplace_type: "remote",
+    }));
+    if (out.length >= 100) break;
+  }
+  return out;
+}
+
+// JazzHR: public XML export feed with full descriptions, no dates.
+export async function fetchJazzHrBoard(board, deps) {
+  const { text } = await getText(deps, `https://app.jazz.co/feeds/export/jobs/${encodeURIComponent(board.slug)}`);
+  if (!text) return [];
+  const out = [];
+  for (const m of text.matchAll(/<job>([\s\S]*?)<\/job>/g)) {
+    const block = m[1];
+    const title = xmlField(block, "title") || "Untitled";
+    const loc = [xmlField(block, "city"), xmlField(block, "state"), xmlField(block, "country")].filter(Boolean).join(", ");
+    const type = xmlField(block, "type") || "";
+    if (!REMOTE_RE.test(`${title} ${loc} ${type}`)) continue;
+    const id = xmlField(block, "id") || xmlField(block, "code");
+    out.push(base(board, deps, {
+      title: title.trim(),
+      location: loc || "Remote",
+      job_type: deps.strOrNull(type),
+      description: deps.htmlToText(xmlField(block, "description") || "") || null,
+      url: xmlField(block, "url") || `https://${board.slug}.applytojob.com/apply/${id}`,
+      external_id: `${board.slug}-${id}`,
+      posted_at: null,
+      tags: xmlField(block, "department") ? [xmlField(block, "department")] : null,
+      is_remote: true,
+      workplace_type: "remote",
+    }));
+  }
+  return out;
+}
+
+// Paylocity: board page embeds window.pageData JSON; detail JSON-LD.
+export async function fetchPaylocityBoard(board, deps) {
+  const guid = board.slug;
+  const { text } = await getText(deps, `https://recruiting.paylocity.com/recruiting/jobs/All/${encodeURIComponent(guid)}`);
+  if (!text) return [];
+  const m = text.match(/window\.pageData\s*=\s*(\{[\s\S]*?\});?\s*<\/script>/);
+  let jobs = [];
+  if (m) { try { jobs = JSON.parse(m[1])?.Jobs || []; } catch { jobs = []; } }
+  const remote = jobs.filter((j) => REMOTE_RE.test(`${j.JobTitle || ""} ${j.LocationName || ""} ${j.City || ""}`)).slice(0, 25);
+  const out = [];
+  for (const j of remote) {
+    const url = `https://recruiting.paylocity.com/Recruiting/Jobs/Details/${j.JobId}`;
+    const { text: detail } = await getText(deps, url);
+    const ld = jsonLdJobs(detail)[0];
+    out.push(base(board, deps, {
+      title: String(ld?.title || j.JobTitle || "Untitled").trim(),
+      company: deps.strOrNull(ld?.hiringOrganization?.name) || board.name,
+      location: (ld && ldLocation(ld)) || [j.City, j.State].filter(Boolean).join(", ") || "Remote",
+      description: ld?.description ? deps.htmlToText(ld.description) : null,
+      url,
+      external_id: `${guid}-${j.JobId}`,
+      posted_at: deps.isoOrNull(ld?.datePosted || j.PublishedDate),
+      is_remote: true,
+      workplace_type: "remote",
+    }));
+  }
+  return out;
+}
+
+Object.assign(NEW_ATS_FETCHERS, {
+  oracle: fetchOracleBoard,
+  workday: fetchWorkdayBoard,
+  icims: fetchIcimsBoard,
+  successfactors: fetchSuccessFactorsBoard,
+  jazzhr: fetchJazzHrBoard,
+  paylocity: fetchPaylocityBoard,
+});

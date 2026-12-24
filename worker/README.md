@@ -9,7 +9,7 @@ paused, matching the Supabase `fetch-jobs` state.
 
 | Cron           | Task                                                                 |
 | -------------- | -------------------------------------------------------------------- |
-| `0 */2 * * *` | Fetch **due** boards from the D1 registry (`ats_boards`, migration 0013): curated Greenhouse/Lever/Ashby/Breezy tier A every 2h, Common-Crawl-discovered boards (incl. SmartRecruiters/Workable/Recruitee/Personio/Teamtailor) tier B 12h / tier C 24h. 8 chained slices claim up to 120 due boards each |
+| `0 * * * *` | Fetch **due** boards from the D1 registry (`ats_boards`, migration 0013): curated Greenhouse/Lever/Ashby/Breezy tier A every 2h, Common-Crawl-discovered boards (Greenhouse/Lever/Ashby/Workable/Personio/SmartRecruiters/Recruitee/Teamtailor/Breezy/BambooHR/Pinpoint/Homerun/Rippling) tier B 12h / zero-yield tier C 48h. 16 chained slices claim up to 150 due boards each (~2,400 boards/hour capacity) |
 | `17 3 * * *`   | Archive deadline-passed + office-required listings, unfeature expired, then delete old listings |
 | `*/45 * * * *` | Post the newest unposted live job to Buffer/LinkedIn (one per run, `shareNow`) |
 
@@ -25,14 +25,14 @@ board jobs unseen for 7 days are archived by the daily archive task.
 ## Endpoints
 
 - `GET /` — public health check (pings D1).
-- `POST /run?task=fetch|archive|cleanup|buffer|all[&slice=0..7][&dry_run=1]` — manual run (`dry_run=1` previews the Buffer post without sending).
+- `POST /run?task=fetch|archive|cleanup|buffer|all[&slice=0..15][&dry_run=1]` — manual run (`dry_run=1` previews the Buffer post without sending).
   Requires `Authorization: Bearer <secret>` where the secret is the
   Worker's `CRON_SECRET` (or `CRON_TOKEN`) secret. With neither set the
   endpoint fails closed (503). `task` defaults to `fetch`. For `fetch`:
-  no `slice` starts the full 8-slice chain at slice 0 (all boards);
+  no `slice` starts the full 16-slice chain at slice 0 (all due boards);
   `slice=N` alone runs only that slice; `slice=N&chain=1&run=<id>` is the
   self-call form each chained slice uses to trigger slice N+1 (stops at
-  slice 7 — no wrap-around, so chains cannot loop).
+  slice 15 — no wrap-around, so chains cannot loop).
 
 ```bash
 # Full fetch, all boards (chains slices 0-7):

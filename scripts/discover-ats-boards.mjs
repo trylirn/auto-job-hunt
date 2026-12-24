@@ -20,10 +20,10 @@ const args = Object.fromEntries(
     return acc;
   }, [])
 );
-const INDEX = args.index || "CC-MAIN-2026-43";
+const INDEX = args.index || "CC-MAIN-2026-51";
 const MAX_RECORDS = Number(args["max-records"] || 250000);
 const OUT = args.out || "worker/src/ats-boards.generated.js";
-const CONCURRENCY = Number(args["validate-concurrency"] || 16);
+const CONCURRENCY = Number(args["validate-concurrency"] || 6);
 
 // CDX url pattern -> slug extractor. Subdomain ATSs put slug in host.
 const SOURCES = {
@@ -35,11 +35,23 @@ const SOURCES = {
   recruitee: { patterns: ["*.recruitee.com/*"], host: true },
   personio: { patterns: ["*.jobs.personio.com/*", "*.jobs.personio.de/*"], host: true },
   teamtailor: { patterns: ["*.teamtailor.com/*"], host: true },
+  breezy: { patterns: ["*.breezy.hr/*"], host: true },
+  bamboohr: { patterns: ["*.bamboohr.com/careers*"], host: true },
+  pinpoint: { patterns: ["*.pinpointhq.com/*"], host: true },
+  homerun: { patterns: ["*.homerun.co/*"], host: true },
+  rippling: { patterns: ["ats.rippling.com/*"], path: 0 },
+  // Enterprise ATS: composite slug "host~site" (see ats-adapters.js).
+  oracle: { patterns: ["*.oraclecloud.com/hcmUI/CandidateExperience/*"], composite: true },
+  workday: { patterns: ["*.myworkdayjobs.com/*"], composite: true },
+  icims: { patterns: ["*.icims.com/jobs/*"], composite: true },
+  successfactors: { patterns: ["*.jobs.hr.cloud.sap/*", "*.jobs2web.com/*"], composite: true },
+  jazzhr: { patterns: ["*.applytojob.com/*"], host: true },
+  paylocity: { patterns: ["recruiting.paylocity.com/recruiting/jobs/All/*"], path: 3 },
 };
 const wanted = (args.sources || Object.keys(SOURCES).join(",")).split(",").map((s) => s.trim()).filter((s) => SOURCES[s]);
 
-const RESERVED = new Set(["www", "api", "app", "jobs", "careers", "embed", "static", "assets", "help", "support", "login", "admin", "about", "blog", "en", "de", "fr", "es", "nl", "search", "favicon.ico", "robots.txt", "sitemap.xml"]);
-const SLUG_RE = /^[a-z0-9][a-z0-9._-]{1,80}$/i;
+const RESERVED = new Set(["www", "api", "app", "jobs", "careers", "embed", "static", "assets", "help", "support", "login", "admin", "about", "blog", "en", "de", "fr", "es", "nl", "search", "favicon.ico", "robots.txt", "sitemap.xml", "feed", "404", "developers", "ats"]);
+const SLUG_RE = /^[a-z0-9][a-z0-9._~-]{1,140}$/i;
 
 function slugFromUrl(source, rawUrl) {
   let u;
@@ -51,11 +63,44 @@ function slugFromUrl(source, rawUrl) {
     lever: ["jobs.lever.co", "jobs.eu.lever.co"],
     smartrecruiters: ["jobs.smartrecruiters.com", "careers.smartrecruiters.com"],
     workable: ["apply.workable.com"],
+    rippling: ["ats.rippling.com"],
   };
   if (HOSTS[source] && !HOSTS[source].includes(u.hostname)) return null;
   if (source === "recruitee" && !u.hostname.endsWith(".recruitee.com")) return null;
   if (source === "teamtailor" && !u.hostname.endsWith(".teamtailor.com")) return null;
   if (source === "personio" && !/\.jobs\.personio\.(com|de)$/.test(u.hostname)) return null;
+  if (source === "breezy" && !u.hostname.endsWith(".breezy.hr")) return null;
+  if (source === "bamboohr" && !u.hostname.endsWith(".bamboohr.com")) return null;
+  if (source === "pinpoint" && !u.hostname.endsWith(".pinpointhq.com")) return null;
+  if (source === "homerun" && !u.hostname.endsWith(".homerun.co")) return null;
+  // Enterprise composite slugs: host~site.
+  if (source === "oracle") {
+    if (!u.hostname.endsWith(".oraclecloud.com")) return null;
+    const m = u.pathname.match(/\/sites\/([A-Za-z0-9_-]+)/);
+    if (!m) return null;
+    return `${u.hostname}~${m[1]}`.toLowerCase();
+  }
+  if (source === "workday") {
+    if (!/^[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com$/i.test(u.hostname)) return null;
+    const parts = u.pathname.split("/").filter(Boolean);
+    const site = /^[a-z]{2}-[A-Z]{2}$/.test(parts[0] || "") ? parts[1] : parts[0];
+    if (!site || RESERVED.has(site.toLowerCase())) return null;
+    return `${u.hostname}~${site}`.toLowerCase();
+  }
+  if (source === "icims") {
+    if (!u.hostname.endsWith(".icims.com") || u.hostname === "www.icims.com") return null;
+    return u.hostname.toLowerCase();
+  }
+  if (source === "successfactors") {
+    if (!/\.jobs\.hr\.cloud\.sap$/i.test(u.hostname) && !u.hostname.endsWith(".jobs2web.com")) return null;
+    return u.hostname.toLowerCase();
+  }
+  if (source === "jazzhr" && !u.hostname.endsWith(".applytojob.com")) return null;
+  if (source === "paylocity") {
+    if (u.hostname !== "recruiting.paylocity.com") return null;
+    const m = u.pathname.match(/\/jobs\/All\/([0-9a-f-]{36})/i);
+    return m ? m[1].toLowerCase() : null;
+  }
   let slug = null;
   if (cfg.host) slug = u.hostname.split(".")[0];
   else slug = u.pathname.split("/").filter(Boolean)[cfg.path] || null;
@@ -73,7 +118,7 @@ function slugFromUrl(source, rawUrl) {
 // shard blocks covering each ATS host's SURT prefix; range-fetch only
 // those blocks (~MBs) and extract board slugs from indexed URLs.
 const SURT_PREFIXES = {
-  greenhouse: ["com,greenhouse,job-boards)/", "com,greenhouse,boards)/"],
+  greenhouse: ["io,greenhouse,job-boards)/", "io,greenhouse,boards)/"],
   ashby: ["com,ashbyhq,jobs)/"],
   lever: ["co,lever,jobs)/", "co,lever,jobs,eu)/"],
   smartrecruiters: ["com,smartrecruiters,jobs)/", "com,smartrecruiters,careers)/"],
@@ -81,6 +126,17 @@ const SURT_PREFIXES = {
   recruitee: ["com,recruitee,"],
   personio: ["com,personio,jobs,", "de,personio,jobs,"],
   teamtailor: ["com,teamtailor,"],
+  breezy: ["hr,breezy,"],
+  bamboohr: ["com,bamboohr,"],
+  pinpoint: ["com,pinpointhq,"],
+  homerun: ["co,homerun,"],
+  rippling: ["com,rippling,ats)/"],
+  oracle: ["com,oraclecloud,"],
+  workday: ["com,myworkdayjobs,"],
+  icims: ["com,icims,"],
+  successfactors: ["sap,cloud,hr,jobs,", "com,jobs2web,"],
+  jazzhr: ["com,applytojob,"],
+  paylocity: ["com,paylocity,recruiting)/"],
 };
 const INDEXES = (args.indexes || INDEX).split(",").map((x) => x.trim()).filter(Boolean);
 const clusterCache = new Map();
@@ -121,9 +177,15 @@ async function discoverSlugs(source) {
     }
     let records = 0;
     for (const [file, offset, length] of blocks.values()) {
-      const res = await fetch(`https://data.commoncrawl.org/cc-index/collections/${index}/indexes/${file}`, {
-        headers: { "User-Agent": UA, Range: `bytes=${offset}-${offset + length - 1}` },
-      });
+      let res = null;
+      for (let attempt = 0; attempt < 3 && !res; attempt++) {
+        try {
+          res = await fetch(`https://data.commoncrawl.org/cc-index/collections/${index}/indexes/${file}`, {
+            headers: { "User-Agent": UA, Range: `bytes=${offset}-${offset + length - 1}` },
+          });
+        } catch { if (attempt === 2) { console.log(`${source} ${index} block ${file}: fetch failed`); } }
+      }
+      if (!res) continue;
       if (!res.ok) { console.log(`${source} ${index} block ${file}: ${res.status}`); continue; }
       const text = gunzipSync(Buffer.from(await res.arrayBuffer())).toString("utf8");
       for (const line of text.split("\n")) {
@@ -216,6 +278,109 @@ const VALIDATORS = {
       return { jobs, name, status: res.status };
     } catch { return null; } finally { clearTimeout(t); }
   },
+  async breezy(slug) {
+    const { status, data } = await fetchJson(`https://${slug}.breezy.hr/json`);
+    return Array.isArray(data) ? { jobs: data.length, name: data[0]?.company?.name || null, status } : null;
+  },
+  async bamboohr(slug) {
+    const { status, data } = await fetchJson(`https://${slug}.bamboohr.com/careers/list`);
+    if (!Array.isArray(data?.result)) return null;
+    let name = null;
+    if (data.result.length > 0) {
+      const info = await fetchJson(`https://${slug}.bamboohr.com/careers/company-info`);
+      name = info.data?.result?.name || null;
+    }
+    return { jobs: data.result.length, name, status };
+  },
+  async pinpoint(slug) {
+    const { status, data } = await fetchJson(`https://${slug}.pinpointhq.com/postings.json`);
+    return Array.isArray(data?.data) ? { jobs: data.data.length, name: null, status } : null;
+  },
+  async homerun(slug) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch(`https://feed.homerun.co/${slug}`, { headers: { "User-Agent": UA }, signal: ctl.signal });
+      if (!res.ok) return null;
+      const text = await res.text();
+      if (!/<feed|<entry/.test(text)) return null;
+      const jobs = (text.match(/<entry>/g) || []).length;
+      const name = text.match(/<feed[\s\S]*?<title[^>]*>(?:<!\[CDATA\[)?([^<\]]+)/)?.[1]?.trim() || null;
+      return { jobs, name, status: res.status };
+    } catch { return null; } finally { clearTimeout(t); }
+  },
+  async rippling(slug) {
+    const { status, data } = await fetchJson(
+      `https://api.rippling.com/platform/api/ats/v2/board/${encodeURIComponent(slug)}/jobs?groupJobsByLocation=true&page=0&pageSize=1`);
+    return data && typeof data.totalItems === "number"
+      ? { jobs: data.totalItems, name: null, status } : null;
+  },
+  async oracle(slug) {
+    const [host, site] = slug.split("~");
+    const sites = await fetchJson(`https://${host}/hcmRestApi/resources/latest/recruitingCESites?onlyData=true&limit=200`);
+    const match = (sites.data?.items || []).find((x) => String(x.SiteNumber).toLowerCase() === site);
+    if (!match) return null; // unknown site silently serves a default site
+    const { status, data } = await fetchJson(`https://${host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList&finder=findReqs;siteNumber=${encodeURIComponent(match.SiteNumber)},limit=1,offset=0`);
+    const total = data?.items?.[0]?.TotalJobsCount;
+    return typeof total === "number" ? { jobs: total, name: match.SiteName || null, status, host } : null;
+  },
+  async workday(slug) {
+    const [host, site] = slug.split("~");
+    const tenant = host.split(".")[0];
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch(`https://${host}/wday/cxs/${tenant}/${encodeURIComponent(site)}/jobs`, {
+        method: "POST", signal: ctl.signal,
+        headers: { "User-Agent": UA, "Content-Type": "application/json", Accept: "application/json", Origin: `https://${host}`, Referer: `https://${host}/${site}/` },
+        body: JSON.stringify({ appliedFacets: {}, limit: 20, offset: 0, searchText: "" }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      return data && Array.isArray(data.jobPostings) ? { jobs: data.total ?? data.jobPostings.length, name: null, status: res.status, host } : null;
+    } catch { return null; } finally { clearTimeout(t); }
+  },
+  async icims(slug) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch(`https://${slug}/jobs/search?ss=1&in_iframe=1`, { headers: { "User-Agent": UA }, signal: ctl.signal });
+      if (!res.ok) return null;
+      const text = await res.text();
+      const jobs = new Set([...text.matchAll(/\/jobs\/(\d+)\//g)].map((m) => m[1])).size;
+      return { jobs, name: null, status: res.status, host: slug };
+    } catch { return null; } finally { clearTimeout(t); }
+  },
+  async successfactors(slug) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const res = await fetch(`https://${slug}/sitemal.xml`, { headers: { "User-Agent": UA }, signal: ctl.signal });
+      if (!res.ok) return null;
+      const text = await res.text();
+      const jobs = (text.match(/<item>/g) || []).length;
+      const name = text.match(/<g:employer>([^<]+)<\/g:employer>/)?.[1]?.trim() || null;
+      return { jobs, name, status: res.status, host: slug };
+    } catch { return null; } finally { clearTimeout(t); }
+  },
+  async jazzhr(slug) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch(`https://app.jazz.co/feeds/export/jobs/${encodeURIComponent(slug)}`, { headers: { "User-Agent": UA }, signal: ctl.signal });
+      if (!res.ok) return null;
+      const text = await res.text();
+      return { jobs: (text.match(/<job>/g) || []).length, name: null, status: res.status };
+    } catch { return null; } finally { clearTimeout(t); }
+  },
+  async paylocity(slug) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch(`https://recruiting.paylocity.com/recruiting/jobs/All/${encodeURIComponent(slug)}`, { headers: { "User-Agent": UA }, signal: ctl.signal });
+      if (!res.ok) return null;
+      const text = await res.text();
+      const m = text.match(/window\.pageData\s*=\s*(\{[\s\S]*?\});?\s*<\/script>/);
+      let jobs = 0, name = null;
+      if (m) { try { const d = JSON.parse(m[1]); jobs = d.Jobs?.length || 0; name = d.CompanyName || null; } catch {} }
+      return { jobs, name, status: res.status };
+    } catch { return null; } finally { clearTimeout(t); }
+  },
+
 };
 
 function prettify(slug) {
@@ -240,30 +405,42 @@ const existing = new Set([
   ...BREEZY_COMPANIES.map((c) => `breezy:${c.slug.toLowerCase()}`),
 ]);
 
+let priorBoards = [];
+if (args.merge || args.known) {
+  try {
+    const knownPath = args.known || OUT;
+    const prior = await import(knownPath.startsWith("/") ? `${knownPath}?t=${Date.now()}` : `../${knownPath}?t=${Date.now()}`);
+    priorBoards = prior.DISCOVERED_BOARDS || [];
+  } catch { /* no prior file */ }
+}
+const priorKeys = new Set(priorBoards.map((b) => `${b.source}:${b.slug}`));
+
 const boards = [];
 for (const source of wanted) {
-  const slugs = [...(await discoverSlugs(source))].filter((s) => !existing.has(`${source}:${s}`));
+  const slugs = [...(await discoverSlugs(source))]
+    .filter((s) => !existing.has(`${source}:${s}`) && !priorKeys.has(`${source}:${s}`));
   console.log(`${source}: validating ${slugs.length} new slugs...`);
   let done = 0;
+  const statusHist = {};
   const valid = args["no-validate"]
     ? slugs.map((slug) => ({ source, slug, name: prettify(slug), jobs: 0 }))
     : await mapLimit(slugs, CONCURRENCY, async (slug) => {
     const r = await VALIDATORS[source](slug);
+    const key = r ? (r.jobs >= 1 ? "ok-jobs" : "ok-empty") : "null";
+    statusHist[key] = (statusHist[key] || 0) + 1;
     if (++done % 500 === 0) console.log(`  ${source} ${done}/${slugs.length}`);
     if (!r || r.jobs < 1) return null;
     return { source, slug, name: r.name || prettify(slug), jobs: r.jobs, ...(r.host ? { host: r.host } : {}) };
   });
+  console.log(`${source}: validation outcomes`, JSON.stringify(statusHist));
   valid.sort((a, b) => b.jobs - a.jobs);
   console.log(`${source}: ${valid.length} boards, ${valid.reduce((n, b) => n + b.jobs, 0)} postings`);
   boards.push(...valid);
 }
 
-if (args.merge) {
-  try {
-    const { DISCOVERED_BOARDS } = await import(`../${OUT}?t=${Date.now()}`);
-    const seen = new Set(boards.map((b) => `${b.source}:${b.slug}`));
-    for (const b of DISCOVERED_BOARDS) if (!seen.has(`${b.source}:${b.slug}`)) boards.push({ ...b, jobs: 0 });
-  } catch { /* no prior file */ }
+if (args.merge && (!args.known || args.known === OUT)) {
+  const seen = new Set(boards.map((b) => `${b.source}:${b.slug}`));
+  for (const b of priorBoards) if (!seen.has(`${b.source}:${b.slug}`)) boards.push({ ...b, jobs: 0 });
 }
 boards.sort((a, b) => a.source.localeCompare(b.source) || b.jobs - a.jobs);
 const header = `// Generated by scripts/discover-ats-boards.mjs from Common Crawl ${INDEX}\n// (slug discovery only; worker verifies each board against the vendor\n// public endpoint on first fetch, ${new Date().toISOString().slice(0, 10)}).\n// ${boards.length} discovered candidate boards.\n`;
