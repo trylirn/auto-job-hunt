@@ -13,18 +13,27 @@ export default function AdminEnrich() {
     setRunning(true);
     setResult("Running… calls are paced, this can take several minutes. Do not click again.");
     try {
-      const d: any = await api("/api/admin/enrich-emails", {
-        method: "POST",
-        body: JSON.stringify({ limit: 30 }),
-      });
-      setResult(JSON.stringify({
-        ok: d.ok, calls: d.calls, used_today: d.used_today, cap: d.cap,
-        found: d.found, verified: d.verified, stored: d.stored, note: d.note || null,
-        results: (d.results || []).map((r: any) => ({
+      // One lookup per request with 21s pacing (provider 3/min; a single
+      // 30-lookup request 524s at the edge). Stop on cap/rate-limit/error
+      // with uncertain outcome — never blindly retry a lookup.
+      const agg: any = { calls: 0, found: 0, verified: 0, stored: 0, results: [] };
+      for (let i = 0; i < 30; i++) {
+        const d: any = await api("/api/admin/enrich-emails", {
+          method: "POST",
+          body: JSON.stringify({ limit: 1 }),
+        });
+        agg.calls += d.calls || 0; agg.found += d.found || 0;
+        agg.verified += d.verified || 0; agg.stored += d.stored || 0;
+        agg.used_today = d.used_today; agg.cap = d.cap; agg.note = d.note || null;
+        for (const r of d.results || []) agg.results.push({
           company: r.company, name: r.name, found: !!r.found,
           email_label: r.email_label || null, error: r.error || null,
-        })),
-      }, null, 1));
+        });
+        setResult(JSON.stringify(agg, null, 1));
+        if (!d.calls || (d.used_today ?? 0) >= (d.cap ?? 30)) break;
+        if ((d.results || []).some((r: any) => r.error === "rate_limited")) break;
+        if (i < 29) await new Promise((r) => setTimeout(r, 21000));
+      }
     } catch (e: any) {
       setResult(`Error: ${e?.message || e}`);
     } finally {
