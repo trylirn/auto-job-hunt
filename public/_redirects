@@ -1,3 +1,7 @@
 /advertise / 301
 /advertise/ / 301
+/questions /faq 301
+/questions/ /faq 301
+/is-eplicant-legit /answers 301
+/is-eplicant-legit/ /answers 301
 /* /index.html 200

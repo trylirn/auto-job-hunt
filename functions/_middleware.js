@@ -407,39 +407,57 @@ export function comboCountsFromRows(rows) {
  * cannot spare (2026-12-24 GSC: 5,281 discovered-not-indexed). Results are
  * memoised per isolate for 10 minutes (jobs refresh every 2h); only
  * successful D1 reads are cached, never the snapshot fallback. */
-let countsCache = null; // { at, rows } primary-copy {title, location} rows
+let countsCache = null; // { at, rows, derived } primary-copy rows + count maps
+let countsPromise = null; // dedupe concurrent cold scans in one isolate
 const COUNTS_TTL_MS = 10 * 60 * 1000;
 async function liveTitleLocationRows(env, { strict = false } = {}) {
   if (countsCache && Date.now() - countsCache.at < COUNTS_TTL_MS) return countsCache.rows;
-  try {
+  if (countsPromise) {
+    try { return await countsPromise; } catch (e) { if (strict) throw e; return snapJobs(); }
+  }
+  countsPromise = (async () => {
     const { results } = await db(env)
       .prepare(`SELECT title, location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
       .all();
     const rows = results ?? [];
-    countsCache = { at: Date.now(), rows };
+    countsCache = { at: Date.now(), rows, derived: new Map() };
     return rows;
-  } catch (e) {
-    if (strict) throw e;
-    return snapJobs();
+  })();
+  try { return await countsPromise; }
+  catch (e) { if (strict) throw e; return snapJobs(); }
+  finally { countsPromise = null; }
+}
+async function derivedCounts(env, key, compute) {
+  const rows = await liveTitleLocationRows(env);
+  if (countsCache?.rows === rows) {
+    if (!countsCache.derived.has(key)) countsCache.derived.set(key, compute(rows));
+    return countsCache.derived.get(key);
   }
+  return compute(rows);
 }
 
 /** Primary-copy job count per country/region hub.
  * Strict mode (sitemap) rethrows D1 errors so the sitemap 503s instead of
  * serving a stale snapshot; page bodies fall back to the snapshot. */
 async function hubJobCounts(env, { strict = false } = {}) {
-  const rows = await liveTitleLocationRows(env, { strict });
-  const locs = rows.map((r) => String(r.location ?? ""));
-  const counts = new Map();
-  for (const h of COUNTRY_HUBS) {
-    counts.set(h.slug, locs.filter((l) => hubLocationMatches(h.locationQuery, l)).length);
+  if (strict) {
+    const rows = await liveTitleLocationRows(env, { strict });
+    const locs = rows.map((r) => String(r.location ?? ""));
+    return new Map(COUNTRY_HUBS.map((h) => [
+      h.slug, locs.filter((l) => hubLocationMatches(h.locationQuery, l)).length,
+    ]));
   }
-  return counts;
+  return derivedCounts(env, "hubs", (rows) => {
+    const locs = rows.map((r) => String(r.location ?? ""));
+    return new Map(COUNTRY_HUBS.map((h) => [
+      h.slug, locs.filter((l) => hubLocationMatches(h.locationQuery, l)).length,
+    ]));
+  });
 }
 
 /** Live combo counts (bot bodies/sitemap only, both edge-cached). */
 async function comboCounts(env) {
-  return comboCountsFromRows(await liveTitleLocationRows(env));
+  return derivedCounts(env, "combos", comboCountsFromRows);
 }
 
 /** Indexable combos as {cat, hub, n}, biggest first, optionally filtered. */
@@ -483,7 +501,7 @@ export function levelSkillCountsFromRows(rows) {
  * edge-cached). Primary copies only, matching the listing query, so the
  * sitemap gate never disagrees with the page's own count. */
 async function levelSkillCounts(env) {
-  return levelSkillCountsFromRows(await liveTitleLocationRows(env));
+  return derivedCounts(env, "level-skills", levelSkillCountsFromRows);
 }
 
 /** Indexable level/skill hubs as {kind, hub, n, path}, biggest first. */
@@ -854,13 +872,20 @@ async function resolve(env, url, bot) {
     const meta = buildMeta({ title: route.title, description: route.description, path: "/" });
     // Only the crawler body needs the rows; page 2+ needs the total for a 404 check.
     let data = null;
-    if (bot || page > 1) {
-      try {
-        data = await listJobs(env, { page, withRows: bot });
-      } catch (e) {
-        if (page > 1) throw e; // can't tell if the page exists: fail open
+    const homeWork = bot ? Promise.all([
+      listJobs(env, { page, withRows: true }).catch((e) => {
+        if (page > 1) throw e;
         console.error("home job list failed:", e);
-      }
+        return null;
+      }),
+      companyJobCounts(env).catch(() => new Map()),
+      comboCounts(env).catch(() => new Map()),
+      levelSkillCounts(env).catch(() => new Map()),
+    ]) : null;
+    if (bot) {
+      [data] = await homeWork;
+    } else if (page > 1) {
+      data = await listJobs(env, { page, withRows: false });
     }
     if (data && page > data.totalPages) return notFound(path);
     // Homepage discovery links: same slugs/companies as React
@@ -872,18 +897,9 @@ async function resolve(env, url, bot) {
     // (fresh board: HOME_TOP_COMPANIES may not be hiring here yet).
     let liveCompanyNames = new Set();
     if (bot) {
-      try {
-        const names = HOME_TOP_COMPANIES;
-        const { results } = await db(env)
-          .prepare(`SELECT company FROM jobs WHERE company IN (${names.map(() => "?").join(",")})
-                    AND ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}
-                    GROUP BY company HAVING COUNT(*) >= ${HUB_MIN_JOBS}`)
-          .bind(...names).all();
-        liveCompanyNames = new Set((results ?? []).map((c) => c.company));
-      } catch {
-        liveCompanyNames = new Set(HOME_TOP_COMPANIES.filter((n) =>
-          snapJobs().some((j) => j.company === n)));
-      }
+      const [, companyCounts] = await homeWork;
+      liveCompanyNames = new Set(HOME_TOP_COMPANIES.filter((n) =>
+        (companyCounts.get(n) ?? 0) >= HUB_MIN_JOBS));
     }
     return {
       kind: "page",
@@ -891,8 +907,12 @@ async function resolve(env, url, bot) {
       meta,
       jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(HOME_FAQS)],
       body: async () => {
-        const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { limit: 12 });
-        const levelSkills = indexableLevelSkills(await levelSkillCounts(env).catch(() => new Map()), { limit: 18 });
+        const [, , comboMap, levelSkillMap] = homeWork
+          ? await homeWork
+          : [null, null, await comboCounts(env).catch(() => new Map()),
+             await levelSkillCounts(env).catch(() => new Map())];
+        const combos = indexableCombos(comboMap, { limit: 12 });
+        const levelSkills = indexableLevelSkills(levelSkillMap, { limit: 18 });
         return pageShell(`<h1>Remote jobs labelled by who can apply</h1>
 <p>Eplicant collects live fully remote roles from employers' own hiring systems and labels every one by who can apply: worldwide, a named region, or a named country. No guesswork, no stale posts. ${data ? `${data.total.toLocaleString("en-US")} live remote jobs.` : ""}</p>
 <h2>Latest remote jobs</h2>
@@ -940,7 +960,7 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
       const hub = hubBySlug.get(slug);
       if (!hub) return { kind: "redirect", to: LEGACY_CITY_REDIRECTS[slug] || "/jobs/in" };
       const hubPath = `/jobs/in/${hub.slug}`;
-      const data = await listJobs(env, { page, location: hub.locationQuery, withRows: bot });
+      const data = await listJobs(env, { page, location: hub.locationQuery, withRows: true });
       if (page > data.totalPages) return notFound(path);
       const meta = withPager(buildMeta({
         title: hubCountTitle(data.total, hub),
@@ -951,6 +971,7 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
       return {
         kind: "page",
         status: 200,
+        prerender: true,
         meta,
         jsonLd: [
           breadcrumbJsonLd([
@@ -1044,7 +1065,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
       const hub = bySlug.get(parts[2].toLowerCase());
       if (!hub) return notFound(path);
       const hubPath = kind === "level" ? levelPath(hub.slug) : skillPath(hub.slug);
-      const data = await listJobs(env, { page, titleAny: hub.titleTerms, withRows: bot });
+      const data = await listJobs(env, { page, titleAny: hub.titleTerms, withRows: true });
       if (page > data.totalPages) return notFound(path);
       const heading = levelSkillHeading(data.total, hub);
       const faqs = [
@@ -1061,6 +1082,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
       return {
         kind: "page",
         status: 200,
+        prerender: true,
         meta: withPager(buildMeta({
           title: levelSkillTitle(data.total, hub),
           description: `${data.total.toLocaleString("en-US")} live remote ${hub.name} jobs (${monthYearLabel()}), each labelled by who can apply. ${hub.metaDescription}`,
@@ -1130,7 +1152,7 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
         return { kind: "redirect", to: hub ? `/jobs/in/${hub.slug}` : `/remote-jobs/${cat.slug}` };
       }
       const cPath = comboPath(cat.slug, hub.slug);
-      const data = await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: bot });
+      const data = await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: true });
       if (page > data.totalPages) return notFound(path);
       const label = categoryShortLabel(cat);
       const place = hubPlaceName(hub);
@@ -1156,6 +1178,7 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
       return {
         kind: "page",
         status: 200,
+        prerender: true,
         meta: withPager(buildMeta({
           title: comboTitle(data.total, cat, hub),
           description: `${heading} (${monthYearLabel()}). Every listing is fully remote and explicitly labelled by who can apply. Searching is free; members unlock apply links and contacts.`,
@@ -1220,11 +1243,12 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
     const catPath = `/remote-jobs/${cat.slug}`;
     // Count up front: thin category hubs (< HUB_MIN_JOBS) are noindex, same
     // rule as country/company hubs, and out-of-range pages 404.
-    const data = await listJobs(env, { page, titleAny: cat.titleTerms, withRows: bot });
+    const data = await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true });
     if (page > data.totalPages) return notFound(path);
     return {
       kind: "page",
       status: 200,
+      prerender: true,
       meta: withPager(
         buildMeta({
           title: categoryCountTitle(data.total, cat),
@@ -1997,6 +2021,7 @@ export function robotsResponse(head) {
     "keyword", "keywords", "query", "page_size", "per_page", "offset", "cursor"];
   const rules = [
     "Allow: /",
+    "Disallow: /cdn-cgi/",
     "Disallow: /api/",
     "Disallow: /admin-enrich.html",
     "Disallow: /login",
@@ -2215,7 +2240,17 @@ async function getShell(context, url, state) {
   return null;
 }
 
-async function handleRequest(context) {
+/** Cloudflare Email Address Obfuscation rewrites mailto/plain emails into
+ * /cdn-cgi/l/email-protection utility URLs, which ChatGPT-User then follows
+ * into unsuccessful requests. Crawler HTML therefore links to /contact and
+ * spells the address out; human HTML keeps normal mailto links. */
+export function avoidEmailProtection(html) {
+  return String(html)
+    .replace(/href=(["'])mailto:[^"']*\1/gi, 'href="/contact"')
+    .replace(/hello@eplicant\.com/gi, "hello [at] eplicant.com");
+}
+
+export async function handleRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const path = url.pathname;
@@ -2239,6 +2274,11 @@ async function handleRequest(context) {
   if (path.startsWith("/api/") || path.startsWith("/assets/") || path.startsWith("/.well-known/")) {
     return context.next();
   }
+  // Exact-question aliases land on the canonical AEO answer pages. Handle
+  // trailing-slash forms in one hop too, before generic canonicalisation.
+  const aliasPath = path.replace(/\/+$/, "") || "/";
+  if (aliasPath === "/is-eplicant-legit") return redirect301(`/answers${url.search}`);
+  if (aliasPath === "/questions") return redirect301(`/faq${url.search}`);
   // One URL per page: collapse duplicate slashes, strip trailing slashes.
   if (path.includes("//")) {
     return redirect301(`${path.replace(/\/{2,}/g, "/")}${url.search}`);
@@ -2246,9 +2286,6 @@ async function handleRequest(context) {
   if (path.length > 1 && path.endsWith("/")) {
     return redirect301(`${path.replace(/\/+$/, "")}${url.search}`);
   }
-  // Exact-question aliases land on the canonical AEO answer pages.
-  if (path === "/is-eplicant-legit") return redirect301("/answers");
-  if (path === "/questions") return redirect301("/faq");
   // Owner Monid trigger: Pages 308s /admin-enrich.html to the extensionless
   // pretty URL; let the static asset serve instead of the SPA 404.
   if (path === "/admin-enrich") return context.next();
@@ -2323,14 +2360,16 @@ async function handleRequest(context) {
     } else {
       html = html.replace(/<title>[\s\S]*?<\/title>/i, "").replace("</head>", `    ${headBlock}\n  </head>`);
     }
-    if (bot && r.body) {
+    const cleanParams = [...url.searchParams.keys()].every((k) => k === "page");
+    if (r.body && (bot || (r.prerender && cleanParams))) {
       try {
         const bodyHtml = await r.body();
         html = html.replace(/<div id="root">\s*<\/div>/, `<div id="root">${bodyHtml}</div>`);
       } catch (e) {
-        console.error("bot prerender body failed:", e); // meta-only shell still serves
+        console.error("prerender body failed:", e); // meta-only shell still serves
       }
     }
+    if (bot) html = avoidEmailProtection(html);
 
     return new Response(html, { status: r.status, headers });
   } catch (e) {
@@ -2366,11 +2405,15 @@ export async function onRequest(context) {
   }
   const generated = SITEMAP_PATHS.has(path) || /^\/sitemap-jobs-\d+\.xml$/.test(path) ||
     path === "/robots.txt" || path === "/llms.txt" || path === "/llm.txt";
-  const ttl = generated ? 3600 : path === "/" ? 600 : 1800;
-  const variant = generated ? "gen" : isBot(request.headers.get("user-agent")) ? "bot" : "web";
+  const ttl = generated ? 3600 : path === "/" ? 1800 : 1800;
+  const prerenderPath =
+    /^\/jobs\/in\/[^/]+$/.test(path) ||
+    /^\/remote-jobs\/([^/]+|[^/]+\/in\/[^/]+|(level|skill)\/[^/]+)$/.test(path);
+  const variant = generated ? "gen" : prerenderPath ? "ssr"
+    : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v9-chatgpt-2026-12-24/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v10-chatgpt-ssr-2026-12-24/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);
@@ -2378,7 +2421,7 @@ export async function onRequest(context) {
   const res = await handleRequest(context);
   if (res.status !== 200) return res;
   const headers = new Headers(res.headers);
-  headers.set("cdn-cache-control", `public, s-maxage=${ttl}, stale-while-revalidate=${ttl}`);
+  headers.set("cdn-cache-control", `public, s-maxage=${ttl}, stale-while-revalidate=${ttl * 2}`);
   const out = new Response(res.body, { status: res.status, headers });
   // Cache API honours s-maxage on the stored response.
   const put = cache.put(cacheKey, out.clone()).catch(() => {});

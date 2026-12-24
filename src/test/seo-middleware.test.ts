@@ -102,3 +102,96 @@ describe("indexing concentration (2026-12-24 GSC fix)", () => {
     expect(footer).not.toMatch(/href="\/remote-jobs\/level\//);
   });
 });
+
+import { handleRequest, avoidEmailProtection } from "../../functions/_middleware.js";
+
+const shell = `<!doctype html><html><head><!--seo-head--><title>Generic</title><!--/seo-head--></head><body><div id="root"></div><a href="mailto:hello@eplicant.com">hello@eplicant.com</a></body></html>`;
+function mockContext(path: string, ua = "Mozilla/5.0") {
+  const rows = Array.from({ length: 30 }, (_, i) => ({
+    id: String(i), slug: `product-manager-${i}-abcd1234`, title: "Product Manager",
+    company: "Acme", location: "Canada", salary: "$100k", posted_at: "2026-12-24",
+  }));
+  const statement = (sql: string, args: unknown[] = []) => ({
+    sql, args,
+    bind(...next: unknown[]) { return statement(sql, next); },
+    async first() {
+      if (sql.includes("COUNT(*)")) return { n: 567 };
+      return null;
+    },
+    async all() {
+      if (sql.includes("SELECT title, location")) return { results: rows };
+      if (sql.includes("GROUP BY company")) return { results: [{ company: "Acme", n: 30 }] };
+      if (sql.includes("SELECT title, salary")) return { results: [] };
+      return { results: rows.slice(0, 2) };
+    },
+  });
+  const env = {
+    DB: {
+      prepare: (sql: string) => statement(sql),
+      batch: async (stmts: ReturnType<typeof statement>[]) =>
+        Promise.all(stmts.map(async (s) => ({ results: s.sql.includes("COUNT(*)")
+          ? [{ n: 567 }] : (await s.all()).results }))),
+    },
+    ASSETS: { fetch: async () => new Response(shell, { headers: { "content-type": "text/html" } }) },
+  };
+  return {
+    request: new Request(`https://eplicant.com${path}`, { headers: { "user-agent": ua } }),
+    env,
+    next: async () => new Response(shell),
+    waitUntil: () => {},
+  } as never;
+}
+
+describe("ChatGPT read fixes", () => {
+  it.each([
+    ["/jobs/in/canada", "567 Remote Jobs — Canada", "567 remote jobs open to people in Canada"],
+    ["/remote-jobs/product-management", "567 Remote Product Manager Jobs", "567 remote product manager jobs hiring now"],
+    ["/remote-jobs/product-management/in/canada", "567 Remote Product Manager Jobs — Canada", "567 remote product manager jobs open to people in Canada"],
+  ])("initial HTML for %s is count-first before JS", async (path, title, h1) => {
+    for (const ua of ["Mozilla/5.0", "ChatGPT-User/1.0"]) {
+      const res = await handleRequest(mockContext(path, ua));
+      const html = await res.text();
+      expect(res.status).toBe(200);
+      expect(html).toContain(`<title data-rh="true">${title}`);
+      expect(html).toContain(`<h1>${h1}</h1>`);
+      expect(html).toContain("567 live");
+      expect(html).not.toContain("0 live roles");
+      expect(html).not.toContain("No live roles right now");
+    }
+  });
+
+  it("alias redirects work in one hop, including trailing slash", async () => {
+    for (const [path, location] of [
+      ["/questions", "/faq"], ["/questions/?utm_source=chatgpt", "/faq?utm_source=chatgpt"],
+      ["/is-eplicant-legit", "/answers"], ["/is-eplicant-legit/", "/answers"],
+    ]) {
+      const res = await handleRequest(mockContext(path, "ChatGPT-User/1.0"));
+      expect(res.status).toBe(301);
+      expect(res.headers.get("location")).toBe(location);
+    }
+  });
+
+  it("crawler HTML avoids Cloudflare email-protection utility URLs", async () => {
+    const res = await handleRequest(mockContext("/answers", "ChatGPT-User/1.0"));
+    const html = await res.text();
+    expect(html).not.toContain("mailto:");
+    expect(html).not.toContain("hello@eplicant.com");
+    expect(html).not.toContain("/cdn-cgi/l/email-protection");
+    expect(html).toContain("hello [at] eplicant.com");
+    expect(avoidEmailProtection('<a href="mailto:hello@eplicant.com">hello@eplicant.com</a>'))
+      .toBe('<a href="/contact">hello [at] eplicant.com</a>');
+  });
+
+  it("homepage bot HTML renders live count and jobs", async () => {
+    const res = await handleRequest(mockContext("/", "ChatGPT-User/1.0"));
+    const html = await res.text();
+    expect(res.status).toBe(200);
+    expect(html).toContain("567 live remote jobs");
+    expect(html).toContain("Product Manager");
+  });
+
+  it("closed-looking job slugs stay 410", async () => {
+    const res = await handleRequest(mockContext("/job/closed-role-abcd1234", "ChatGPT-User/1.0"));
+    expect(res.status).toBe(410);
+  });
+});
