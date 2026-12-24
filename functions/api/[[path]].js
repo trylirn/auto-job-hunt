@@ -11,7 +11,7 @@ import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, TREG_TOTAL_CAP_USD
 import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
-import { companySlug, ensureCompanies, rememberCompany } from '../_shared/companies.js';
+import { companySlug, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
 const seedCompanies=()=>Object.values(enrichment.companies||{}).map(c=>({company:c.company}));
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -550,8 +550,10 @@ async function handler({request,env,params}){
     .bind(lev.sale_id,lev.product_id,LISTINGS.company.usd*100,lev.id).run();
    if(r.meta?.changes){try{const row=lev.type==='job'
      ?await env.DB.prepare("SELECT company,company_logo FROM jobs WHERE id=?").bind(lev.id).first()
-     :await env.DB.prepare("SELECT name company,NULL company_logo FROM sponsored_listings WHERE id=?").bind(lev.id).first();
-    if(row)await rememberCompany(env.DB,row.company,row.company_logo)}catch{}}
+     :await env.DB.prepare("SELECT name company,website_url FROM sponsored_listings WHERE id=?").bind(lev.id).first();
+    // Paid company listings submit a website, not a logo: the permanent
+    // directory mark is that site's favicon.
+    if(row)await rememberCompany(env.DB,row.company,row.company_logo||websiteFaviconUrl(row.website_url))}catch{}}
    return J({ok:true,granted:lev.type,published:!!r.meta?.changes})}
   const ev=gumroadEvent(data,env);
   if(ev.action==='reject')return J({error:'Seller mismatch'},403);

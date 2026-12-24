@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { usePlans } from "@/hooks/useMembership";
+import { CompanyLogo } from "@/components/CompanyLogo";
 
 /** Featured company/product listing: $49 via Gumroad, top of board 30 days. */
 export function CompanyListingForm() {
@@ -35,7 +36,8 @@ export function CompanyListingForm() {
           <div><label className={label} htmlFor="sp-name">Company or product name</label>
             <input id="sp-name" required maxLength={80} value={form.name} onChange={set("name")} className={input} placeholder="Acme AI" /></div>
           <div><label className={label} htmlFor="sp-web">Website</label>
-            <input id="sp-web" required value={form.website_url} onChange={set("website_url")} className={input} placeholder="acme.com" inputMode="url" /></div>
+            <input id="sp-web" required value={form.website_url} onChange={set("website_url")} className={input} placeholder="acme.com" inputMode="url" />
+            <p className="mt-1.5 text-xs text-muted-foreground">No logo upload needed — your card uses this site's favicon.</p></div>
         </div>
         <div><label className={label} htmlFor="sp-target">Product link (optional)</label>
           <input id="sp-target" value={form.target_url} onChange={set("target_url")} className={input}
@@ -46,9 +48,12 @@ export function CompanyListingForm() {
         <div>
           <p className={`${label}`}>Live preview</p>
           <div className="flex items-center gap-4 rounded-2xl border border-[#F17821]/50 bg-orange-50/60 p-4" aria-label="Preview">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white font-bold text-[#F17821]">
-              {(form.name || "Y").slice(0, 1).toUpperCase()}
-            </span>
+            <CompanyLogo
+              company={form.name.trim() || "Y"}
+              website={form.website_url}
+              size={44}
+              className="h-11 w-11 rounded-xl border-0 bg-white p-1.5 text-sm font-bold text-[#F17821]"
+            />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-bold text-ink">{form.name || "Your company or product"}</span>
               <span className="block truncate text-sm text-ink-2">{form.tagline || "The tool your team needs"}</span>

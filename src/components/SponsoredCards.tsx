@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Plus, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
+import { CompanyLogo } from "@/components/CompanyLogo";
 
 interface Listing {
   id: string; kind: "hiring" | "product"; name: string;
@@ -31,9 +32,16 @@ export const SponsoredCards = () => {
           {listings.map((l) => (
             <a key={l.id} href={l.target_url || l.website_url} target="_blank" rel="sponsored noopener"
               className="flex items-center gap-3 rounded-2xl border border-[#F17821]/40 bg-orange-50/50 p-4 transition hover:border-[#F17821] hover:shadow-md">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white font-bold text-[#F17821]">
-                {l.name.slice(0, 1).toUpperCase()}
-              </span>
+              {/* No logo upload: the card mark is the favicon of the
+                  website submitted with the listing (initials if the
+                  site has no favicon). The whole card links out to the
+                  product link, or the website if none was given. */}
+              <CompanyLogo
+                company={l.name}
+                website={l.website_url || l.target_url}
+                size={44}
+                className="h-11 w-11 rounded-xl border-0 bg-white p-1.5 text-sm font-bold text-[#F17821]"
+              />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold text-ink">{l.name}</span>
                 <span className="block truncate text-sm text-ink-2">

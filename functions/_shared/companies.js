@@ -12,6 +12,27 @@ export function companySlug(name) {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "company";
 }
 
+/**
+ * Favicon URL for a company's own website (paid listings submit a website,
+ * not a logo upload). DuckDuckGo's icon service finds icons declared in
+ * the page head and 404s on unknown domains, so the client falls back to
+ * its initials tile instead of showing a generic globe.
+ */
+export function websiteFaviconUrl(website) {
+  const raw = String(website ?? "").trim();
+  if (!raw) return null;
+  let url;
+  try {
+    url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  if (!host.includes(".") || host.split(".").some((label) => !label)) return null;
+  return `https://icons.duckduckgo.com/ip3/${host}.ico`;
+}
+
 export const COMPANIES_TABLE_SQL = `CREATE TABLE IF NOT EXISTS companies(
  slug TEXT PRIMARY KEY,name TEXT NOT NULL,company_logo TEXT,
  first_seen_at TEXT,last_seen_at TEXT,source TEXT,
@@ -78,9 +99,14 @@ export function ensureCompanies(db, seedCompanies = []) {
         "SELECT DISTINCT company FROM company_founders"), "company_founders");
       await insertMissing(db, await optionalRows(db,
         "SELECT DISTINCT company FROM company_hiring_managers"), "company_hiring_managers");
-      // 4. Companies that paid for a listing at some point.
-      await insertMissing(db, await optionalRows(db,
-        "SELECT name AS company FROM sponsored_listings WHERE paid_at IS NOT NULL"), "paid_listing");
+      // 4. Companies that paid for a listing at some point. Their logo is
+      // the favicon of the website submitted with the listing (fills in
+      // only where no logo is stored yet).
+      const paidListings = await optionalRows(db,
+        "SELECT name AS company, website_url FROM sponsored_listings WHERE paid_at IS NOT NULL");
+      await insertMissing(db, paidListings.map((r) => ({
+        ...r, company_logo: websiteFaviconUrl(r.website_url),
+      })), "paid_listing");
       // 5. ATS boards that previously produced remote jobs (their job rows
       // may already be deleted; the board record is the history).
       await insertMissing(db, await optionalRows(db,
