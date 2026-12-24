@@ -12,6 +12,7 @@ import {
   hubPlaceName, monthYearLabel, absoluteUrl,
 } from "@/lib/seo";
 import NotFound from "./NotFound";
+import { getSsrTotalCount } from "@/lib/ssrSeed";
 
 /**
  * Exact-question landing page: /remote-jobs/:category/in/:country
@@ -34,15 +35,18 @@ export default function RemoteCategoryCountryPage() {
   });
   if (!cat || !hub || REGION_HUB_SLUGS.has(hub.slug)) return <NotFound />;
 
-  const count = data?.totalCount ?? 0;
+  const path = comboPath(cat.slug, hub.slug);
+  const seeded = data?.totalCount ?? getSsrTotalCount(path);
+  const count = seeded ?? 0;
   const label = categoryShortLabel(cat);
   const place = hubPlaceName(hub);
-  const path = comboPath(cat.slug, hub.slug);
-  const heading = comboHeading(count, cat, hub);
+  const heading = seeded !== undefined ? comboHeading(count, cat, hub) : `Remote ${label.toLowerCase()} jobs open to people in ${place}`;
   const faqs = [
     {
       question: `How many remote ${label.toLowerCase()} jobs are open to people in ${place} right now?`,
-      answer: `${count.toLocaleString()} live fully remote ${label.toLowerCase()} jobs on Eplicant are explicitly open to people in ${place} (${monthYearLabel()}). The count comes from the same live listings shown on this page and changes as employers post and close roles.`,
+      answer: seeded !== undefined
+        ? `${count.toLocaleString()} live fully remote ${label.toLowerCase()} jobs on Eplicant are explicitly open to people in ${place} (${monthYearLabel()}). The count comes from the same live listings shown on this page and changes as employers post and close roles.`
+        : `Live fully remote ${label.toLowerCase()} jobs on Eplicant explicitly open to people in ${place} are listed on this page (${monthYearLabel()}). The count changes as employers post and close roles.`,
     },
     {
       question: `Can I apply for these ${label.toLowerCase()} jobs from ${place}?`,
@@ -56,10 +60,10 @@ export default function RemoteCategoryCountryPage() {
     },
   ];
   const meta = buildMeta({
-    title: data ? comboTitle(count, cat, hub) : `Remote ${label} Jobs — ${hub.name}`,
+    title: seeded !== undefined ? comboTitle(count, cat, hub) : `Remote ${label} Jobs — ${hub.name}`,
     description: `${heading} (${monthYearLabel()}). Every listing is fully remote and explicitly labelled by who can apply. Searching is free; members unlock apply links and contacts.`,
     path,
-    noindex: !data || count < COMBO_MIN_JOBS,
+    noindex: seeded === undefined || count < COMBO_MIN_JOBS,
   });
   const siblingHubs = TOP_HUB_SLUGS
     .map((s) => COUNTRY_HUBS.find((h) => h.slug === s))

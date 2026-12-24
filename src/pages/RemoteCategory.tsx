@@ -17,6 +17,7 @@ import { getStaticRoute } from "@/lib/routes";
 import NotFound from "./NotFound";
 import { CATEGORY_GUIDE, CATEGORIES_INDEX_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
+import { getSsrTotalCount } from "@/lib/ssrSeed";
 
 const RemoteCategoryPage = () => {
   const { category = "" } = useParams<{ category: string }>();
@@ -30,16 +31,17 @@ const RemoteCategoryPage = () => {
   if (!cat) return <NotFound />;
 
   const path = `/remote-jobs/${cat.slug}`;
+  const totalCount = listData?.totalCount ?? getSsrTotalCount(path);
   // Same thin-hub rule as the middleware/sitemap: < HUB_MIN_JOBS live jobs is
   // noindex. Unknown count (still loading) stays noindex so React never
   // flips a thin hub to index,follow after load.
   const meta = buildMeta({
-    title: listData ? categoryCountTitle(listData.totalCount, cat) : cat.metaTitle,
-    description: listData
-      ? `${listData.totalCount.toLocaleString()} live remote ${categoryShortLabel(cat).toLowerCase()} jobs (${monthYearLabel()}), each labelled by who can apply. ${cat.metaDescription}`
+    title: totalCount !== undefined ? categoryCountTitle(totalCount, cat) : cat.metaTitle,
+    description: totalCount !== undefined
+      ? `${totalCount.toLocaleString()} live remote ${categoryShortLabel(cat).toLowerCase()} jobs (${monthYearLabel()}), each labelled by who can apply. ${cat.metaDescription}`
       : cat.metaDescription,
     path,
-    noindex: !listData || listData.totalCount < HUB_MIN_JOBS,
+    noindex: totalCount === undefined || totalCount < HUB_MIN_JOBS,
   });
   const rows = LEVELS.map((l) => bench.find((b) => b.level === l)).filter(Boolean) as typeof bench;
   const salarySample = rows.reduce((n, b) => n + b.count, 0);
@@ -69,9 +71,9 @@ const RemoteCategoryPage = () => {
           <Link to="/remote-jobs" className="hover:text-primary">Categories</Link>
           <span className="mx-1.5">/</span>{cat.name}
         </nav>
-        <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{listData ? categoryHeading(listData.totalCount, cat) : cat.metaTitle}</h1>
+        <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{totalCount !== undefined ? categoryHeading(totalCount, cat) : cat.metaTitle}</h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
-          {listData ? `${listData.totalCount.toLocaleString()} live fully remote ${categoryShortLabel(cat).toLowerCase()} jobs (${monthYearLabel()}), each labelled by who can apply. ` : ""}Remote {cat.name.toLowerCase()} jobs — worldwide roles labelled in green,
+          {totalCount !== undefined ? `${totalCount.toLocaleString()} live fully remote ${categoryShortLabel(cat).toLowerCase()} jobs (${monthYearLabel()}), each labelled by who can apply. ` : ""}Remote {cat.name.toLowerCase()} jobs — worldwide roles labelled in green,
           region and country restrictions labelled on every listing.
         </p>
 
@@ -141,7 +143,7 @@ const RemoteCategoryPage = () => {
 
           <ContentSections
             sections={CATEGORY_GUIDE}
-            vars={{ name: cat.name.toLowerCase(), count: (listData?.totalCount ?? 0).toLocaleString() }}
+            vars={{ name: cat.name.toLowerCase(), count: (totalCount ?? 0).toLocaleString() }}
             className="mt-10"
           />
 

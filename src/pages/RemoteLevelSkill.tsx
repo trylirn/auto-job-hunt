@@ -13,6 +13,7 @@ import {
 } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
 import NotFound from "./NotFound";
+import { getSsrTotalCount } from "@/lib/ssrSeed";
 
 /**
  * Long-tail hubs: /remote-jobs/level/:slug and /remote-jobs/skill/:slug.
@@ -129,13 +130,16 @@ export default function RemoteLevelSkillPage({ kind }: { kind: Kind }) {
   });
   if (!hub) return <NotFound />;
 
-  const count = data?.totalCount ?? 0;
   const path = pathFor(kind, hub.slug);
-  const heading = levelSkillHeading(count, hub);
+  const seeded = data?.totalCount ?? getSsrTotalCount(path);
+  const count = seeded ?? 0;
+  const heading = seeded !== undefined ? levelSkillHeading(count, hub) : `Remote ${hub.name} jobs hiring now`;
   const faqs = [
     {
       question: `How many remote ${hub.name} jobs are hiring right now?`,
-      answer: `${count.toLocaleString()} live fully remote jobs on Eplicant have ${hub.name} in the job title (${monthYearLabel()}). The count comes from the same live listings shown on this page and changes as employers post and close roles. More roles use the ${kind === "level" ? "seniority" : "skill"} without naming it in the title — browse by type or country for those.`,
+      answer: seeded !== undefined
+        ? `${count.toLocaleString()} live fully remote jobs on Eplicant have ${hub.name} in the job title (${monthYearLabel()}). The count comes from the same live listings shown on this page and changes as employers post and close roles. More roles use the ${kind === "level" ? "seniority" : "skill"} without naming it in the title — browse by type or country for those.`
+        : `Live fully remote jobs on Eplicant with ${hub.name} in the job title are listed on this page (${monthYearLabel()}). The count changes as employers post and close roles. More roles use the ${kind === "level" ? "seniority" : "skill"} without naming it in the title — browse by type or country for those.`,
     },
     ...hub.faqs,
     {
@@ -144,10 +148,12 @@ export default function RemoteLevelSkillPage({ kind }: { kind: Kind }) {
     },
   ];
   const meta = buildMeta({
-    title: data ? levelSkillTitle(count, hub) : `Remote ${hub.name} Jobs`,
-    description: `${count.toLocaleString()} live remote ${hub.name} jobs (${monthYearLabel()}), each labelled by who can apply. ${hub.metaDescription}`,
+    title: seeded !== undefined ? levelSkillTitle(count, hub) : `Remote ${hub.name} Jobs`,
+    description: seeded !== undefined
+      ? `${count.toLocaleString()} live remote ${hub.name} jobs (${monthYearLabel()}), each labelled by who can apply. ${hub.metaDescription}`
+      : hub.metaDescription,
     path,
-    noindex: !data || count < LEVEL_SKILL_MIN_JOBS,
+    noindex: seeded === undefined || count < LEVEL_SKILL_MIN_JOBS,
   });
 
   return (
@@ -175,7 +181,7 @@ export default function RemoteLevelSkillPage({ kind }: { kind: Kind }) {
           <span className="mx-1.5">/</span>{hub.name}
         </nav>
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{heading}</h1>
-        <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">{data ? `${count.toLocaleString()} live fully remote ${hub.name} jobs (${monthYearLabel()}). ` : ""}{hub.intro}</p>
+        <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">{seeded !== undefined ? `${count.toLocaleString()} live fully remote ${hub.name} jobs (${monthYearLabel()}). ` : ""}{hub.intro}</p>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
           Updated {monthYearLabel()}. Live, fully remote roles with {hub.name} in the job
           title — matched on the employer's own title, not guessed from the description.

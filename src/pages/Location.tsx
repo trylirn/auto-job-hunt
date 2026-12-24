@@ -13,6 +13,7 @@ import { COUNTRY_HUBS, getCountryHubBySlug, hubHeading, LEGACY_CITY_REDIRECTS } 
 import { Briefcase, MapPin } from "lucide-react";
 import { COUNTRY_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
+import { getSsrTotalCount } from "@/lib/ssrSeed";
 
 const SITE = "https://eplicant.com";
 
@@ -59,11 +60,14 @@ export default function LocationPage() {
 
   const canonical = `${SITE}${hub.urlPath}`;
   const hubRef = { slug: hub.slug, name: hub.displayName };
-  const heading = data ? hubCountHeading(data.totalCount, hubRef) : hubHeading(hubRef);
+  // SSR seed keeps the first React render count-first (no generic/0 flash
+  // over the prerendered HTML) until live data replaces it.
+  const totalCount = data?.totalCount ?? getSsrTotalCount(hub.urlPath);
+  const heading = totalCount !== undefined ? hubCountHeading(totalCount, hubRef) : hubHeading(hubRef);
   const meta = buildMeta({
-    title: data ? hubCountTitle(data.totalCount, hubRef) : heading,
-    description: data
-      ? `${data.totalCount.toLocaleString()} live fully remote jobs explicitly open to people in ${hubPlaceName(hubRef)} (${monthYearLabel()}). ${hub.blurb}`
+    title: totalCount !== undefined ? hubCountTitle(totalCount, hubRef) : heading,
+    description: totalCount !== undefined
+      ? `${totalCount.toLocaleString()} live fully remote jobs explicitly open to people in ${hubPlaceName(hubRef)} (${monthYearLabel()}). ${hub.blurb}`
       : hub.blurb,
     path: hub.urlPath,
   });
@@ -73,7 +77,7 @@ export default function LocationPage() {
   const jobs = data?.jobs ?? [];
   // Hubs with only a handful of jobs are thin pages: keep them out of the index.
   // Same rule (HUB_MIN_JOBS) is used by the edge function and the sitemap.
-  const thinHub = isLoading || !data || data.totalCount < HUB_MIN_JOBS;
+  const thinHub = totalCount === undefined || totalCount < HUB_MIN_JOBS;
 
   const itemListLd = {
     "@context": "https://schema.org",
@@ -125,7 +129,7 @@ export default function LocationPage() {
             {heading}
           </h1>
           <p className="mt-3 max-w-3xl text-base text-muted-foreground md:text-lg">
-            {data ? `${data.totalCount.toLocaleString()} live fully remote jobs explicitly open to ${hubPeopleIn(hubRef)} (${monthYearLabel()}). ` : ""}{hub.blurb}
+            {totalCount !== undefined ? `${totalCount.toLocaleString()} live fully remote jobs explicitly open to ${hubPeopleIn(hubRef)} (${monthYearLabel()}). ` : ""}{hub.blurb}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {hub.keywords.map((k) => (
@@ -145,9 +149,9 @@ export default function LocationPage() {
           <h2 className="font-display text-lg font-semibold md:text-xl">
             Open remote roles
           </h2>
-          {data && (
+          {totalCount !== undefined && (
             <p className="text-sm text-muted-foreground">
-              {data.totalCount} job{data.totalCount !== 1 ? "s" : ""} found
+              {totalCount} job{totalCount !== 1 ? "s" : ""} found
             </p>
           )}
         </div>
@@ -196,7 +200,7 @@ export default function LocationPage() {
       <section className="container py-8 md:py-12">
         <ContentSections
           sections={COUNTRY_GUIDE}
-          vars={{ name: hub.displayName, count: (data?.totalCount ?? 0).toLocaleString() }}
+          vars={{ name: hub.displayName, count: (totalCount ?? 0).toLocaleString() }}
         />
       </section>
 

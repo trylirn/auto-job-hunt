@@ -155,9 +155,24 @@ describe("ChatGPT read fixes", () => {
       expect(html).toContain(`<title data-rh="true">${title}`);
       expect(html).toContain(`<h1>${h1}</h1>`);
       expect(html).toContain("567 live");
+      // SSR seed: React's first render must stay count-first instead of
+      // flashing the loading state (generic heading / 0) over this HTML.
+      expect(html).toContain(
+        `<script id="eplicant-ssr-seed" type="application/json">{"path":"${path}","totalCount":567}</script>`
+      );
       expect(html).not.toContain("0 live roles");
       expect(html).not.toContain("No live roles right now");
     }
+  });
+
+  it("seeds level hubs but not filtered hub URLs", async () => {
+    const level = await (await handleRequest(mockContext("/remote-jobs/skill/python"))).text();
+    expect(level).toContain(
+      '<script id="eplicant-ssr-seed" type="application/json">{"path":"/remote-jobs/skill/python","totalCount":567}</script>'
+    );
+    // A filtered view's count differs from the unfiltered hub seed.
+    const filtered = await (await handleRequest(mockContext("/jobs/in/canada?search=react"))).text();
+    expect(filtered).not.toContain("eplicant-ssr-seed");
   });
 
   it("alias redirects work in one hop, including trailing slash", async () => {

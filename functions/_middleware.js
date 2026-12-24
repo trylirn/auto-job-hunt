@@ -972,6 +972,7 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
         kind: "page",
         status: 200,
         prerender: true,
+        ssrSeed: { path: hubPath, totalCount: data.total },
         meta,
         jsonLd: [
           breadcrumbJsonLd([
@@ -1083,6 +1084,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
         kind: "page",
         status: 200,
         prerender: true,
+        ssrSeed: { path: hubPath, totalCount: data.total },
         meta: withPager(buildMeta({
           title: levelSkillTitle(data.total, hub),
           description: `${data.total.toLocaleString("en-US")} live remote ${hub.name} jobs (${monthYearLabel()}), each labelled by who can apply. ${hub.metaDescription}`,
@@ -1179,6 +1181,7 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
         kind: "page",
         status: 200,
         prerender: true,
+        ssrSeed: { path: cPath, totalCount: data.total },
         meta: withPager(buildMeta({
           title: comboTitle(data.total, cat, hub),
           description: `${heading} (${monthYearLabel()}). Every listing is fully remote and explicitly labelled by who can apply. Searching is free; members unlock apply links and contacts.`,
@@ -1249,6 +1252,7 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
       kind: "page",
       status: 200,
       prerender: true,
+      ssrSeed: { path: catPath, totalCount: data.total },
       meta: withPager(
         buildMeta({
           title: categoryCountTitle(data.total, cat),
@@ -2369,6 +2373,14 @@ export async function handleRequest(context) {
         console.error("prerender body failed:", e); // meta-only shell still serves
       }
     }
+    // Seed React's first render with the SSR count so createRoot() does not
+    // flash the loading state (generic heading, "0 live roles") over the
+    // prerendered count-first HTML. Clean URLs only: a filtered view has a
+    // different count than the unfiltered hub seed.
+    if (r.ssrSeed && cleanParams) {
+      const seed = `<script id="eplicant-ssr-seed" type="application/json">${safeJson(r.ssrSeed)}</script>`;
+      html = html.includes("</body>") ? html.replace("</body>", `${seed}</body>`) : html + seed;
+    }
     if (bot) html = avoidEmailProtection(html);
 
     return new Response(html, { status: r.status, headers });
@@ -2413,7 +2425,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v10-chatgpt-ssr-2026-12-24/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v11-ssr-seed-2026-12-24/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);
