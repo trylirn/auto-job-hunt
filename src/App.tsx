@@ -29,6 +29,7 @@ import Login from "./pages/Login";
 import Sponsored from "./pages/Sponsored";
 import Account from "./pages/Account";
 import ResumeCheck from "./pages/ResumeCheck";
+import AdminEnrich from "./pages/AdminEnrich";
 import { AlternativesPage, AnswersPage, VsPage } from "./pages/Compare";
 
 import { PostHogPageview } from "./components/PostHogPageview";
@@ -84,6 +85,7 @@ const App = () => (
             <Route path="/alternatives" element={<AlternativesPage />} />
             <Route path="/vs/:competitor" element={<VsPage />} />
             <Route path="/pricing" element={<Pricing />} />
+            <Route path="/admin/enrich-emails" element={<AdminEnrich />} />
             <Route path="/resume-check" element={<ResumeCheck />} />
             <Route path="/login" element={<Login />} />
             <Route path="/profile" element={<Account />} />
