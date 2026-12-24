@@ -806,6 +806,18 @@ export function categoryCountTitle(count: number, cat: { slug: string; name: str
   return `${fmtCount(count)} Remote ${categoryShortLabel(cat)} Jobs — ${monthYearLabel(date)}`;
 }
 
+/** Count-first exact-question H1 for category hubs. */
+export function categoryHeading(count: number, cat: { slug: string; name: string }): string {
+  return `${fmtCount(count)} remote ${categoryShortLabel(cat).toLowerCase()} jobs hiring now`;
+}
+
+/** Count-first exact-question H1 for country hubs. */
+export function hubCountHeading(count: number, hub: { slug: string; name: string }): string {
+  return hub?.slug === "usa-global"
+    ? `${fmtCount(count)} remote jobs open to anyone, anywhere`
+    : `${fmtCount(count)} remote jobs open to people in ${hubPlaceName(hub)}`;
+}
+
 /** "{n} Remote Jobs — Canada, Dec 2026" (country hub title). */
 export function hubCountTitle(count: number, hub: { slug: string; name: string }, date: Date = new Date()): string {
   if (hub?.slug === "usa-global") {

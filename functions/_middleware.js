@@ -47,7 +47,7 @@ import {
   jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
   jobDuplicateKey, MIN_POST_CHARS, COMBO_MIN_JOBS, REGION_HUB_SLUGS,
   categoryShortLabel, comboHeading, comboPath, comboTitle,
-  categoryCountTitle, hubCountTitle, hubPlaceName, hubPeopleIn, monthYearLabel,
+  categoryCountTitle, categoryHeading, hubCountTitle, hubCountHeading, hubPlaceName, hubPeopleIn, monthYearLabel,
   LEVEL_SKILL_MIN_JOBS, levelPath, skillPath, levelSkillTitle, levelSkillHeading,
 } from "./_shared/seo.js";
 import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.js";
@@ -891,8 +891,8 @@ async function resolve(env, url, bot) {
       meta,
       jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(HOME_FAQS)],
       body: async () => {
-        const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { limit: 8 });
-        const levelSkills = indexableLevelSkills(await levelSkillCounts(env).catch(() => new Map()), { limit: 10 });
+        const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { limit: 12 });
+        const levelSkills = indexableLevelSkills(await levelSkillCounts(env).catch(() => new Map()), { limit: 18 });
         return pageShell(`<h1>Remote jobs labelled by who can apply</h1>
 <p>Eplicant collects live fully remote roles from employers' own hiring systems and labels every one by who can apply: worldwide, a named region, or a named country. No guesswork, no stale posts. ${data ? `${data.total.toLocaleString("en-US")} live remote jobs.` : ""}</p>
 <h2>Latest remote jobs</h2>
@@ -962,10 +962,10 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
         body: async () => {
           const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { hubSlug: hub.slug, limit: 10 });
           const hubCounts = await hubJobCounts(env).catch(() => new Map());
-          const otherHubs = COUNTRY_HUBS.filter((h) => h.slug !== hub.slug && (hubCounts.get(h.slug) ?? 0) >= HUB_MIN_JOBS).slice(0, 12);
+          const otherHubs = COUNTRY_HUBS.filter((h) => h.slug !== hub.slug && (hubCounts.get(h.slug) ?? 0) >= HUB_MIN_JOBS).slice(0, 20);
           return pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"], [hubPath, hub.name]])}
-<h1>${esc(hub.heading)}</h1><p>${esc(hub.blurb)}</p>
-<p>${data.total.toLocaleString("en-US")} jobs found.</p>
+<h1>${esc(hubCountHeading(data.total, hub))}</h1>
+<p>${data.total.toLocaleString("en-US")} live fully remote jobs explicitly open to ${esc(hubPeopleIn(hub))} (${monthYearLabel()}). ${esc(hub.blurb)}</p>
 ${jobList(data.rows)}
 ${pager(hubPath, page, data.totalPages)}
 <h2>Remote jobs by type</h2>
@@ -1095,13 +1095,13 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
             : (await listJobs(env, { page, titleAny: hub.titleTerms, withRows: true })).rows;
           const topCompanies = await listCompanies(env, { limit: 12, titleAny: hub.titleTerms }).catch(() => []);
           const counts = await levelSkillCounts(env).catch(() => new Map());
-          const siblings = indexableLevelSkills(counts, { kind, excludeSlug: hub.slug, limit: 12 });
-          const otherKind = indexableLevelSkills(counts, { kind: kind === "level" ? "skill" : "level", limit: 8 });
+          const siblings = indexableLevelSkills(counts, { kind, excludeSlug: hub.slug, limit: 20 });
+          const otherKind = indexableLevelSkills(counts, { kind: kind === "level" ? "skill" : "level", limit: 10 });
           const pay = familySalaryHtml((await salaryBenchmarks(env)).benchmarks, hub.family,
             `What remote ${hub.family.toLowerCase()} roles pay`);
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [indexPath, indexLabel], [hubPath, hub.name]])}
 <h1>${esc(heading)}</h1>
-<p>${esc(hub.intro)}</p>
+<p>${data.total.toLocaleString("en-US")} live fully remote ${esc(hub.name)} jobs (${monthYearLabel()}). ${esc(hub.intro)}</p>
 <p>Updated ${monthYearLabel()}. These are live, fully remote roles with ${esc(hub.name)} in the job title — matched on the employer's own title, not guessed from the description. Each listing is labelled by who can apply: worldwide, a region, named countries, or eligibility not stated. Searching is free; members unlock each apply link and apply directly with the employer.</p>
 ${jobList(rows)}
 ${pager(hubPath, page, data.totalPages)}
@@ -1190,7 +1190,7 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
             : (await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: true })).rows;
           const topCompanies = await listCompanies(env, { limit: 12, titleAny: cat.titleTerms, location: hub.locationQuery }).catch(() => []);
           const counts = await comboCounts(env).catch(() => new Map());
-          const siblings = indexableCombos(counts, { catSlug: cat.slug, limit: 12 })
+          const siblings = indexableCombos(counts, { catSlug: cat.slug, limit: 20 })
             .filter((c) => c.hub.slug !== hub.slug);
           const samePlace = indexableCombos(counts, { hubSlug: hub.slug, limit: 10 })
             .filter((c) => c.cat.slug !== cat.slug);
@@ -1246,14 +1246,14 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
           ? data.rows
           : (await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true })).rows;
         const topCompanies = await listCompanies(env, { limit: 12, titleAny: cat.titleTerms }).catch(() => []);
-        const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { catSlug: cat.slug, limit: 12 });
-        const levelSkills = indexableLevelSkills(await levelSkillCounts(env).catch(() => new Map()), { limit: 10 });
+        const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { catSlug: cat.slug, limit: 20 });
+        const levelSkills = indexableLevelSkills(await levelSkillCounts(env).catch(() => new Map()), { limit: 20 });
         const hubCounts = await hubJobCounts(env).catch(() => new Map());
         const pay = familySalaryHtml((await salaryBenchmarks(env)).benchmarks, cat.family,
           `What remote ${cat.name.toLowerCase()} roles pay`);
         return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [catPath, cat.name]])}
-<h1>${esc(cat.metaTitle)}</h1><p>${esc(cat.intro)}</p>
-<p>${data.total.toLocaleString("en-US")} live remote ${esc(cat.name.toLowerCase())} jobs.</p>
+<h1>${esc(categoryHeading(data.total, cat))}</h1>
+<p>${data.total.toLocaleString("en-US")} live fully remote ${esc(categoryShortLabel(cat).toLowerCase())} jobs (${monthYearLabel()}), each labelled by who can apply. ${esc(cat.intro)}</p>
 <h2>Live remote ${esc(cat.name.toLowerCase())} jobs</h2>
 ${jobList(rows)}
 ${pager(catPath, page, data.totalPages)}
@@ -1992,7 +1992,9 @@ export function robotsResponse(head) {
     "variant", "monthly", "quarterly", "scope", "state", "text", "subject",
     "redirect_uri", "fbclid", "gclid", "msclkid", "mc_cid", "mc_eid",
     "igshid", "ttclid", "li_fat_id", "yclid", "twclid", "replytocom",
-    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
+    "level", "skill", "title", "city", "remote", "eligibility", "experience",
+    "keyword", "keywords", "query", "page_size", "per_page", "offset", "cursor"];
   const rules = [
     "Allow: /",
     "Disallow: /api/",
@@ -2136,14 +2138,14 @@ export async function llmsResponse(env, head) {
         lines.push(`- [${j.title} at ${j.company}](${SITE_URL}${jobPath(j)})${loc ? ` (${loc})` : ""}`);
       }
     }
-    const combos = titleRows ? indexableCombos(comboCountsFromRows(titleRows), { limit: 15 }) : [];
+    const combos = titleRows ? indexableCombos(comboCountsFromRows(titleRows), { limit: 30 }) : [];
     if (combos.length) {
       lines.push("", "## Popular exact searches", "");
       for (const { cat, hub, n } of combos) {
         lines.push(`- [${comboHeading(n, cat, hub)}](${SITE_URL}${comboPath(cat.slug, hub.slug)}): Live count, updated ${monthYearLabel()}.`);
       }
     }
-    const levelSkills = titleRows ? indexableLevelSkills(levelSkillCountsFromRows(titleRows), { limit: 15 }) : [];
+    const levelSkills = titleRows ? indexableLevelSkills(levelSkillCountsFromRows(titleRows), { limit: 30 }) : [];
     if (levelSkills.length) {
       lines.push("", "## Popular level and skill searches", "");
       for (const { hub, n, path: hp } of levelSkills) {
@@ -2364,11 +2366,11 @@ export async function onRequest(context) {
   }
   const generated = SITEMAP_PATHS.has(path) || /^\/sitemap-jobs-\d+\.xml$/.test(path) ||
     path === "/robots.txt" || path === "/llms.txt" || path === "/llm.txt";
-  const ttl = generated ? 3600 : path.startsWith("/job/") ? 1800 : 600;
+  const ttl = generated ? 3600 : path === "/" ? 600 : 1800;
   const variant = generated ? "gen" : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v8-indexing-2026-12-24/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v9-chatgpt-2026-12-24/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

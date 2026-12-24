@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { useParams, Link, useSearchParams, Navigate } from "react-router-dom";
 import { Seo } from "@/components/Seo";
-import { HUB_MIN_JOBS, REGION_HUB_SLUGS, buildMeta, categoryShortLabel, comboPath, hubCountTitle, hubPlaceName, monthYearLabel } from "@/lib/seo";
+import { HUB_MIN_JOBS, REGION_HUB_SLUGS, buildMeta, categoryShortLabel, comboPath, hubCountTitle, hubCountHeading, hubPeopleIn, hubPlaceName, monthYearLabel } from "@/lib/seo";
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -58,8 +58,8 @@ export default function LocationPage() {
   if (!hub) return <Navigate to="/jobs/in" replace />;
 
   const canonical = `${SITE}${hub.urlPath}`;
-  const heading = hubHeading({ slug: hub.slug, name: hub.displayName });
   const hubRef = { slug: hub.slug, name: hub.displayName };
+  const heading = data ? hubCountHeading(data.totalCount, hubRef) : hubHeading(hubRef);
   const meta = buildMeta({
     title: data ? hubCountTitle(data.totalCount, hubRef) : heading,
     description: data
@@ -97,7 +97,7 @@ export default function LocationPage() {
     ],
   };
 
-  const otherHubs = COUNTRY_HUBS.filter((h) => h.slug !== hub.slug).slice(0, 12);
+  const otherHubs = COUNTRY_HUBS.filter((h) => h.slug !== hub.slug).slice(0, 20);
 
   return (
     <div className="min-h-screen bg-background">
@@ -125,7 +125,7 @@ export default function LocationPage() {
             {heading}
           </h1>
           <p className="mt-3 max-w-3xl text-base text-muted-foreground md:text-lg">
-            {hub.blurb}
+            {data ? `${data.totalCount.toLocaleString()} live fully remote jobs explicitly open to ${hubPeopleIn(hubRef)} (${monthYearLabel()}). ` : ""}{hub.blurb}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {hub.keywords.map((k) => (

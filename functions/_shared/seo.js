@@ -648,6 +648,18 @@ export function categoryCountTitle(count, cat, date = new Date()) {
   return `${fmtCount(count)} Remote ${categoryShortLabel(cat)} Jobs — ${monthYearLabel(date)}`;
 }
 
+/** Count-first exact-question H1 for category hubs. */
+export function categoryHeading(count, cat) {
+  return `${fmtCount(count)} remote ${categoryShortLabel(cat).toLowerCase()} jobs hiring now`;
+}
+
+/** Count-first exact-question H1 for country hubs. */
+export function hubCountHeading(count, hub) {
+  return hub?.slug === "usa-global"
+    ? `${fmtCount(count)} remote jobs open to anyone, anywhere`
+    : `${fmtCount(count)} remote jobs open to people in ${hubPlaceName(hub)}`;
+}
+
 /** "{n} Remote Jobs — Canada, Dec 2026" (country hub title). */
 export function hubCountTitle(count, hub, date = new Date()) {
   if (hub?.slug === "usa-global") {

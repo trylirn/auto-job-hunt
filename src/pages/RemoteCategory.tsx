@@ -11,7 +11,7 @@ import { levelPath, skillPath } from "@/lib/seo";
 import { useSalaryData } from "@/hooks/useSalaryData";
 import { useCategoryCounts, useJobs } from "@/hooks/useJobs";
 import { computeBenchmarks, formatUsd, LEVELS } from "@/lib/salaryBenchmarks";
-import { breadcrumbJsonLd, buildMeta, faqJsonLd, absoluteUrl, HUB_MIN_JOBS, categoryCountTitle, categoryShortLabel, comboPath, hubPlaceName, monthYearLabel } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMeta, faqJsonLd, absoluteUrl, HUB_MIN_JOBS, categoryCountTitle, categoryHeading, categoryShortLabel, comboPath, hubPlaceName, monthYearLabel } from "@/lib/seo";
 import { COUNTRY_HUBS } from "@/data/countryHubs";
 import { getStaticRoute } from "@/lib/routes";
 import NotFound from "./NotFound";
@@ -69,9 +69,9 @@ const RemoteCategoryPage = () => {
           <Link to="/remote-jobs" className="hover:text-primary">Categories</Link>
           <span className="mx-1.5">/</span>{cat.name}
         </nav>
-        <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{cat.metaTitle}</h1>
+        <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{listData ? categoryHeading(listData.totalCount, cat) : cat.metaTitle}</h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
-          Remote {cat.name.toLowerCase()} jobs — worldwide roles labelled in green,
+          {listData ? `${listData.totalCount.toLocaleString()} live fully remote ${categoryShortLabel(cat).toLowerCase()} jobs (${monthYearLabel()}), each labelled by who can apply. ` : ""}Remote {cat.name.toLowerCase()} jobs — worldwide roles labelled in green,
           region and country restrictions labelled on every listing.
         </p>
 
@@ -183,7 +183,7 @@ const RemoteCategoryPage = () => {
                 </Link>
               </li>
             ))}
-            {SKILL_HUBS.slice(0, 8).map((h) => (
+            {SKILL_HUBS.slice(0, 20).map((h) => (
               <li key={h.slug}>
                 <Link to={skillPath(h.slug)}
                   className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">

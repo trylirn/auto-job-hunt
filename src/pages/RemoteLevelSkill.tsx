@@ -35,7 +35,7 @@ function HubLinks({ kind, heading, excludeSlug }: { kind: Kind; heading: string;
   const items = hubs
     .filter((h) => h.slug !== excludeSlug && (counts?.[`${kind}:${h.slug}`]?.jobs ?? 0) >= LEVEL_SKILL_MIN_JOBS)
     .sort((a, b) => (counts?.[`${kind}:${b.slug}`]?.jobs ?? 0) - (counts?.[`${kind}:${a.slug}`]?.jobs ?? 0))
-    .slice(0, 12);
+    .slice(0, 20);
   if (!items.length) return null;
   return (
     <section className="mt-10">
@@ -175,7 +175,7 @@ export default function RemoteLevelSkillPage({ kind }: { kind: Kind }) {
           <span className="mx-1.5">/</span>{hub.name}
         </nav>
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{heading}</h1>
-        <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">{hub.intro}</p>
+        <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">{data ? `${count.toLocaleString()} live fully remote ${hub.name} jobs (${monthYearLabel()}). ` : ""}{hub.intro}</p>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
           Updated {monthYearLabel()}. Live, fully remote roles with {hub.name} in the job
           title — matched on the employer's own title, not guessed from the description.

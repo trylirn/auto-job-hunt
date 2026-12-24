@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   COMBO_MIN_JOBS, buildMeta, categoryCountTitle, comboHeading, comboPath,
-  comboTitle, hubCountTitle,
+  comboTitle, hubCountTitle, categoryHeading, hubCountHeading,
 } from "@/lib/seo";
 import { JobBrowser } from "@/components/JobBrowser";
 // @ts-expect-error plain JS middleware module
@@ -34,6 +34,11 @@ describe("exact-question titles (number + month)", () => {
   it("category and country hub titles carry count + month", () => {
     expect(categoryCountTitle(1234, pm, DEC_2026)).toBe("1,234 Remote Product Manager Jobs — Dec 2026");
     expect(hubCountTitle(567, canada, DEC_2026)).toBe("567 Remote Jobs — Canada, Dec 2026");
+  });
+  it("category and country H1s are count-first exact questions", () => {
+    expect(categoryHeading(1234, pm)).toBe("1,234 remote product manager jobs hiring now");
+    expect(hubCountHeading(567, canada)).toBe("567 remote jobs open to people in Canada");
+    expect(hubCountHeading(42, worldwide)).toBe("42 remote jobs open to anyone, anywhere");
   });
   it("worst-case combo title still fits", () => {
     const t = comboTitle(12345, { slug: "software-engineering", name: "Software engineering" },
@@ -79,6 +84,9 @@ describe("robots for ChatGPT search", () => {
       expect(body).toContain(`User-agent: ${bot}\nAllow: /`);
     }
     expect(body).toContain("Sitemap: https://eplicant.com/sitemap-categories.xml");
+    for (const param of ["level", "skill", "title", "city", "eligibility", "keyword", "cursor"]) {
+      expect(body).toContain(`Disallow: /*?${param}=`);
+    }
   });
 });
 
