@@ -215,9 +215,9 @@ export async function collapseExisting(db, { maxGroups = 25, nowIso = new Date()
         const chunk = dupIds.slice(i, i + 50);
         const ph = chunk.map(() => "?").join(",");
         const r = await db.prepare(
-          `UPDATE jobs SET archived_at = ?, updated_at = ?
+          `UPDATE jobs SET archived_at = ?, closed_at = ?, updated_at = ?
            WHERE archived_at IS NULL AND id IN (${ph})`
-        ).bind(nowIso, nowIso, ...chunk).run();
+        ).bind(nowIso, nowIso, nowIso, ...chunk).run();
         archived += r?.meta?.changes ?? 0;
       }
       for (const r of cluster.slice(1)) goneUrls.push(`https://eplicant.com/job/${r.slug || r.id}`);
@@ -252,9 +252,9 @@ export async function capExisting(db, { nowIso = new Date().toISOString() } = {}
       const chunk = excess.slice(i, i + 50);
       const ph = chunk.map(() => "?").join(",");
       const r = await db.prepare(
-        `UPDATE jobs SET archived_at = ?, updated_at = ?
+        `UPDATE jobs SET archived_at = ?, closed_at = ?, updated_at = ?
          WHERE archived_at IS NULL AND id IN (${ph})`
-      ).bind(nowIso, nowIso, ...chunk.map((j) => j.id)).run();
+      ).bind(nowIso, nowIso, nowIso, ...chunk.map((j) => j.id)).run();
       archived += r?.meta?.changes ?? 0;
     }
     for (const r of excess) goneUrls.push(`https://eplicant.com/job/${r.slug || r.id}`);

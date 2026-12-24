@@ -12,7 +12,8 @@
 //   0 */2 * * *   fetch due ATS boards from the D1 registry (curated tier A
 //                 every 2h; Common-Crawl-discovered tier B 12h / C 24h).
 //                 8 chained slices claim up to 120 due boards each.
-//   17 3 * * *    archive expired / non-remote, then clean up old listings
+//   17 3 * * *    mark expired / non-remote / stale jobs closed, then
+//                 delete jobs closed 5+ days ago (job-lifecycle.js)
 //   */45 * * * *  post the newest unposted job to Buffer/LinkedIn
 //                 (src/buffer.js; needs BUFFER_ACCESS_TOKEN secret,
 //                 migration 0003 job_social_posts dedupe table)
@@ -36,6 +37,10 @@ import {
   canonicalUrl, sha256Hex, jobFingerprint,
 } from "./board-registry.js";
 import { collapseJobs, capJobs, collapseExisting, capExisting } from "./collapse.js";
+import {
+  CLOSED_RETENTION_DAYS, ensureClosedColumn, backfillClosedAt,
+  markRemovedBoardJobsClosed, deleteClosedJobs,
+} from "./job-lifecycle.js";
 
 // Workers Free allows 50 subrequests per invocation. 331 boards / 8 slices
 // = ~41 board calls per slice invocation, leaving headroom for D1 batches,
@@ -721,6 +726,7 @@ async function ensureRegistrySchema(db) {
 async function collapsePass(db, maxGroups) {
   try {
     try { await db.prepare("ALTER TABLE jobs ADD COLUMN apply_variants TEXT").run(); } catch { /* exists */ }
+    await ensureClosedColumn(db);
     const nowIso = new Date().toISOString();
     const collapsed = await collapseExisting(db, { maxGroups, nowIso });
     // If the group bound was hit, duplicates remain: skip caps this
@@ -754,10 +760,24 @@ async function fetchSlice(env, sliceIndex) {
     throw new Error("Dedupe index jobs_source_external_id_unique missing — apply migrations/0002_phase2.sql to eplicant-db before fetching");
   }
   await ensureRegistrySchema(db);
+  await ensureClosedColumn(db);
   const seed = await seedRegistry(db);
   const boards = await claimDueBoards(db, 150);
+  // Previous fetch sizes guard removal-closing against truncated feeds.
+  const prevSeenByBoard = new Map();
+  for (let i = 0; i < boards.length; i += 100) {
+    const chunk = boards.slice(i, i + 100);
+    const ph = chunk.map(() => "?").join(",");
+    try {
+      const { results } = await db.prepare(
+        `SELECT id, jobs_seen_last FROM ats_boards WHERE id IN (${ph})`
+      ).bind(...chunk.map((b) => b.id)).all();
+      for (const r of results) prevSeenByBoard.set(r.id, r.jobs_seen_last);
+    } catch { /* guard just stays inactive */ }
+  }
   const nowIso = new Date().toISOString();
-  let fetched = 0, processed = 0, inserted = 0, skipped = 0, boardsOk = 0, boardsFailed = 0;
+  let fetched = 0, processed = 0, inserted = 0, skipped = 0, boardsOk = 0, boardsFailed = 0, closedRemoved = 0;
+  const closedUrls = [];
   const newJobUrls = [];
   const perSource = {};
   const seenCanonical = new Set();
@@ -836,7 +856,7 @@ async function fetchSlice(env, sliceIndex) {
         await db.batch(batch.map((j) => {
           const variants = j.apply_variants?.length ? JSON.stringify(j.apply_variants) : null;
           return db.prepare(
-            `UPDATE jobs SET location = ?, apply_variants = ?, archived_at = NULL,
+            `UPDATE jobs SET location = ?, apply_variants = ?, archived_at = NULL, closed_at = NULL,
                last_seen_at = ?, board_id = COALESCE(board_id, ?),
                updated_at = CASE WHEN location IS NOT ? OR apply_variants IS NOT ?
                                   OR archived_at IS NOT NULL
@@ -855,9 +875,9 @@ async function fetchSlice(env, sliceIndex) {
         const placeholders = chunk.map(() => "?").join(",");
         try {
           await db.prepare(
-            `UPDATE jobs SET archived_at = ?, last_seen_at = ?, updated_at = ?
+            `UPDATE jobs SET archived_at = ?, closed_at = ?, last_seen_at = ?, updated_at = ?
              WHERE source = ? AND is_featured = 0 AND external_id IN (${placeholders})`
-          ).bind(nowIso, nowIso, nowIso, board.source, ...chunk).run();
+          ).bind(nowIso, nowIso, nowIso, nowIso, board.source, ...chunk).run();
         } catch (e) { console.warn("variant archive failed:", e?.message || e); }
       }
       // Touch last_seen for existing rows too (stale-archive signal).
@@ -872,7 +892,30 @@ async function fetchSlice(env, sliceIndex) {
         } catch (e) { console.warn("last_seen touch failed:", e?.message || e); }
       }
     }
-    return { seen: jobs.length, remote: remote.length, inserted: boardInserted };
+    // Employer removed it from the source board -> mark closed now
+    // (kept 5 days, then cleanup deletes). Raw fetched ids are the
+    // seen set, so filtered-out-but-still-listed jobs stay live.
+    let closed = 0;
+    try {
+      const seenIds = jobs.map((j) => j.external_id).filter((x) => x != null);
+      const fullBoard = ["greenhouse", "lever", "ashby", "breezy"].includes(board.source);
+      const r = await markRemovedBoardJobsClosed(db, {
+        boardId: board.id, seenExternalIds: seenIds, seenCount: jobs.length,
+        previousSeenCount: prevSeenByBoard.get(board.id) ?? null, nowIso,
+        // Capped remote-only adapter slices (25-50) can push a live
+        // job out of view; require 24h unseen before closing those.
+        immediate: fullBoard || jobs.length < 25,
+        absentCutoffIso: new Date(Date.parse(nowIso) - 24 * 60 * 60 * 1000).toISOString(),
+      });
+      closed = r.closed;
+      if (r.skipped) console.log(`Removal-close skipped ${board.id}: ${r.skipped}`);
+      if (closed) {
+        closedRemoved += closed;
+        closedUrls.push(...r.slugs.map((slug) => `https://eplicant.com/job/${slug}`));
+        console.log(`Closed ${closed} removed jobs on ${board.id}`);
+      }
+    } catch (e) { console.warn(`removal-close failed ${board.id}:`, e?.message || e); }
+    return { seen: jobs.length, remote: remote.length, inserted: boardInserted, closed };
   };
 
   // Per-source concurrency cap = per-host politeness (each ATS is one host,
@@ -905,15 +948,15 @@ async function fetchSlice(env, sliceIndex) {
 
   const collapse = await collapsePass(db, 50);
   let indexnow = [];
-  if (newJobUrls.length) {
-    indexnow = await submitIndexNow([...newJobUrls.slice(0, 1000), "https://eplicant.com/remote-jobs"]);
+  if (newJobUrls.length || closedUrls.length) {
+    indexnow = await submitIndexNow([...newJobUrls.slice(0, 1000), ...closedUrls.slice(0, 1000), "https://eplicant.com/remote-jobs"]);
   }
   return {
     success: true, task: "fetch", slice: sliceIndex, collapse,
     boards_claimed: boards.length, boards_ok: boardsOk, boards_failed: boardsFailed,
     registry_boards: ALL_BOARDS.length, seeded: seed.seeded,
     fetched, per_source: perSource, processed, inserted,
-    new_urls: newJobUrls.length, skipped, fetch_subrequests: fetchSubrequests, indexnow,
+    new_urls: newJobUrls.length, closed_removed: closedRemoved, skipped, fetch_subrequests: fetchSubrequests, indexnow,
   };
 }
 
@@ -923,20 +966,22 @@ async function fetchSlice(env, sliceIndex) {
 
 async function archiveExpired(env) {
   const db = env.DB;
+  await backfillClosedAt(db);
   await syncCompaniesFromJobs(db);
   const nowIso = new Date().toISOString();
 
-  // 1. Archive listings whose deadline has passed. date() normalizes both
-  // "2026-12-01" and full ISO timestamps stored in apply_before_date.
+  // 1. Mark listings whose deadline has passed CLOSED (kept 5 days,
+  // then cleanup deletes). date() normalizes both "2026-12-01" and
+  // full ISO timestamps stored in apply_before_date.
   const { results: archived } = await db
     .prepare(
-      `UPDATE jobs SET archived_at = ?, updated_at = ?
+      `UPDATE jobs SET archived_at = ?, closed_at = ?, updated_at = ?
        WHERE archived_at IS NULL
          AND apply_before_date IS NOT NULL
          AND date(apply_before_date) < date(?)
        RETURNING id, slug`
     )
-    .bind(nowIso, nowIso, nowIso)
+    .bind(nowIso, nowIso, nowIso, nowIso)
     .all();
 
   // 1b. Remote-only board: archive live listings that actually need office
@@ -978,10 +1023,10 @@ async function archiveExpired(env) {
     const placeholders = chunk.map(() => "?").join(",");
     const r = await db
       .prepare(
-        `UPDATE jobs SET archived_at = ?, updated_at = ?
+        `UPDATE jobs SET archived_at = ?, closed_at = ?, updated_at = ?
          WHERE archived_at IS NULL AND id IN (${placeholders})`
       )
-      .bind(nowIso, nowIso, ...chunk.map((j) => j.id))
+      .bind(nowIso, nowIso, nowIso, ...chunk.map((j) => j.id))
       .run();
     archivedNotRemote += r?.meta?.changes ?? 0;
   }
@@ -989,24 +1034,32 @@ async function archiveExpired(env) {
     console.log(`Archived ${archivedNotRemote} listings that require office attendance`);
   }
 
-  // Stale board jobs: not seen on their board for 7+ days (registry era).
+  // Stale jobs: not seen on their board for 7+ days (board failing or
+  // dead, so removal was never confirmed by a fetch), plus legacy
+  // pre-registry rows with no board that have not been seen/touched in
+  // 7+ days. Marked closed here; deleted after the 5-day retention.
+  // User submissions and currently-featured rows are exempt.
   let archivedStale = [];
   try {
     const { results } = await db.prepare(
-      `UPDATE jobs SET archived_at = ?, updated_at = ?
-       WHERE archived_at IS NULL AND board_id IS NOT NULL
-         AND last_seen_at IS NOT NULL
-         AND datetime(last_seen_at) < datetime(?, '-7 days')
+      `UPDATE jobs SET archived_at = ?, closed_at = ?, updated_at = ?
+       WHERE archived_at IS NULL
+         AND (source IS NULL OR source <> 'user_submission')
+         AND NOT (is_featured = 1 AND (featured_until IS NULL OR datetime(featured_until) >= datetime(?)))
+         AND ((board_id IS NOT NULL AND last_seen_at IS NOT NULL
+               AND datetime(last_seen_at) < datetime(?, '-7 days'))
+              OR (board_id IS NULL
+               AND datetime(COALESCE(last_seen_at, updated_at, created_at)) < datetime(?, '-7 days')))
        RETURNING id, slug`
-    ).bind(nowIso, nowIso, nowIso).all();
+    ).bind(nowIso, nowIso, nowIso, nowIso, nowIso, nowIso).all();
     archivedStale = results;
-  } catch (e) { console.warn("stale archive skipped:", e?.message || e); }
+  } catch (e) { console.warn("stale close skipped:", e?.message || e); }
 
   // Collapse per-country duplicates + cap staffing/aggregator boards
   // (full pass daily; bounded passes also run in fetch/Buffer cycles).
   const collapse = await collapsePass(db, 500);
 
-  // Archived URLs return 410 Gone, so tell IndexNow now.
+  // Closed URLs return 410 Gone, so tell IndexNow now.
   const goneUrls = [...archived, ...nonRemote, ...archivedStale].map(jobUrl);
   const indexnow = goneUrls.length ? await submitIndexNow(goneUrls) : [];
 
@@ -1026,8 +1079,11 @@ async function archiveExpired(env) {
     success: true,
     task: "archive",
     archived: archived.length,
+    closed_deadline: archived.length,
     archived_not_remote: archivedNotRemote,
     archived_stale: archivedStale.length,
+    closed_stale: archivedStale.length,
+    retention_days: CLOSED_RETENTION_DAYS,
     collapse,
     unfeatured: unfeatured.length,
     indexnow,
@@ -1038,85 +1094,26 @@ async function archiveExpired(env) {
 // cleanup task (port of cleanup-old-listings)
 // ---------------------------------------------------------------------------
 
-async function deleteJobsWhere(db, conditionSql, params) {
-  const { results: candidates } = await db
-    .prepare(`SELECT id, slug FROM jobs WHERE ${conditionSql}`)
-    .bind(...params)
-    .all();
-  let deleted = 0;
-  const urls = [];
-  for (let i = 0; i < candidates.length; i += 50) {
-    const chunk = candidates.slice(i, i + 50);
-    const placeholders = chunk.map(() => "?").join(",");
-    const ids = chunk.map((j) => j.id);
-    // applications.job_id references jobs(id) with no ON DELETE CASCADE in
-    // 0001, so clear applications first or the delete would fail on FK.
-    await db
-      .prepare(`DELETE FROM applications WHERE job_id IN (${placeholders})`)
-      .bind(...ids)
-      .run();
-    const r = await db
-      .prepare(`DELETE FROM jobs WHERE id IN (${placeholders})`)
-      .bind(...ids)
-      .run();
-    deleted += r?.meta?.changes ?? 0;
-    urls.push(...chunk.map(jobUrl));
-  }
-  return { deleted, urls };
-}
 
 async function cleanupOld(env) {
   const db = env.DB;
   await syncCompaniesFromJobs(db);
   const nowIso = new Date().toISOString();
-  console.log(`Deleting expired listings (now ${nowIso})`);
-
-  // Three passes: (1) created >15 days ago with no deadline,
-  // (2) deadline already passed, (3) posted >30 days ago with no deadline
-  // (stale ATS imports). Sequential so the passes cannot double-count.
-  // Age passes exempt user submissions (poster-attested, no feed to
-  // re-ingest from), currently featured listings, and jobs still seen on
-  // their board within 7 days — deleting a still-live ATS job only makes
-  // it re-ingest under a new slug (URL churn, lost indexing). The stale
-  // archive pass (not seen 7+ days) retires those instead.
-  // datetime() handles both CURRENT_TIMESTAMP ("YYYY-MM-DD HH:MM:SS") and
-  // ISO ("YYYY-MM-DDTHH:MM:SSZ") values, which do not compare correctly as
-  // raw strings.
-  const keepLive =
-    " AND (source IS NULL OR source <> 'user_submission')" +
-    " AND NOT (is_featured = 1 AND (featured_until IS NULL OR datetime(featured_until) >= datetime(?)))" +
-    " AND (last_seen_at IS NULL OR datetime(last_seen_at) < datetime(?, '-7 days'))";
-  const byAge = await deleteJobsWhere(
-    db,
-    "apply_before_date IS NULL AND datetime(created_at) < datetime(?, '-15 days')" + keepLive,
-    [nowIso, nowIso, nowIso]
-  );
-  const byDeadline = await deleteJobsWhere(
-    db,
-    "apply_before_date IS NOT NULL AND date(apply_before_date) < date(?)",
-    [nowIso]
-  );
-  const byPosted = await deleteJobsWhere(
-    db,
-    "apply_before_date IS NULL AND posted_at IS NOT NULL AND datetime(posted_at) < datetime(?, '-30 days')" + keepLive,
-    [nowIso, nowIso, nowIso]
-  );
-
-  const deleted = byAge.deleted + byDeadline.deleted + byPosted.deleted;
-  console.log(
-    `Deleted ${deleted} old listings (${byAge.deleted} by age, ${byDeadline.deleted} by deadline, ${byPosted.deleted} by posted date)`
-  );
-
-  const goneUrls = [...byAge.urls, ...byDeadline.urls, ...byPosted.urls];
+  // Archive/delete step of the lifecycle: only jobs marked closed at
+  // least CLOSED_RETENTION_DAYS (5) ago are deleted. Live jobs are
+  // never deleted by age/posted date any more — a job still on its
+  // employer's board stays live however old the posting is, and a
+  // removed/expired job gets its full 5 closed days first.
+  const { deleted, slugs } = await deleteClosedJobs(db, { nowIso });
+  console.log(`Deleted ${deleted} jobs closed ${CLOSED_RETENTION_DAYS}+ days ago (now ${nowIso})`);
+  const goneUrls = slugs.map((slug) => `https://eplicant.com/job/${slug}`);
   const indexnow = goneUrls.length ? await submitIndexNow(goneUrls) : [];
-
   return {
     success: true,
     task: "cleanup",
     deleted,
-    by_age: byAge.deleted,
-    by_deadline: byDeadline.deleted,
-    by_posted: byPosted.deleted,
+    deleted_closed_5d: deleted,
+    retention_days: CLOSED_RETENTION_DAYS,
     indexnow,
   };
 }
