@@ -380,7 +380,7 @@ const VALIDATORS = {
       const text = await res.text();
       const m = text.match(/window\.pageData\s*=\s*(\{[\s\S]*?\});?\s*<\/script>/);
       let jobs = 0, name = null;
-      if (m) { try { const d = JSON.parse(m[1]); jobs = d.Jobs?.length || 0; name = d.CompanyName || null; } catch {} }
+      if (m) { try { const d = JSON.parse(m[1]); jobs = d.Jobs?.length || 0; name = d.ModuleTitle || d.CompanyName || null; } catch {} }
       return { jobs, name, status: res.status };
     } catch { return null; } finally { clearTimeout(t); }
   },

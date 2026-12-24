@@ -593,8 +593,8 @@ export async function fetchPaylocityBoard(board, deps) {
   const { text } = await getText(deps, `https://recruiting.paylocity.com/recruiting/jobs/All/${encodeURIComponent(guid)}`);
   if (!text) return [];
   const m = text.match(/window\.pageData\s*=\s*(\{[\s\S]*?\});?\s*<\/script>/);
-  let jobs = [];
-  if (m) { try { jobs = JSON.parse(m[1])?.Jobs || []; } catch { jobs = []; } }
+  let jobs = [], moduleTitle = null;
+  if (m) { try { const d = JSON.parse(m[1]); jobs = d?.Jobs || []; moduleTitle = d?.ModuleTitle || null; } catch { jobs = []; } }
   const remote = jobs.filter((j) => REMOTE_RE.test(`${j.JobTitle || ""} ${j.LocationName || ""} ${j.City || ""}`)).slice(0, 25);
   const out = [];
   for (const j of remote) {
@@ -603,7 +603,7 @@ export async function fetchPaylocityBoard(board, deps) {
     const ld = jsonLdJobs(detail)[0];
     out.push(base(board, deps, {
       title: String(ld?.title || j.JobTitle || "Untitled").trim(),
-      company: deps.strOrNull(ld?.hiringOrganization?.name) || board.name,
+      company: deps.strOrNull(ld?.hiringOrganization?.name) || deps.strOrNull(moduleTitle) || board.name,
       location: (ld && ldLocation(ld)) || [j.City, j.State].filter(Boolean).join(", ") || "Remote",
       description: ld?.description ? deps.htmlToText(ld.description) : null,
       url,
