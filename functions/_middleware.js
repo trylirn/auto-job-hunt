@@ -53,6 +53,8 @@ import {
 import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.js";
 import { isPaidFeaturedFree } from "./_shared/membership.js";
 import { computeBenchmarks, familySalaryHtml, salaryTableHtml } from "./_shared/salary-benchmarks.js";
+import { ensureCompanies } from "./_shared/companies.js";
+const snapshotSeedCompanies=()=>(JOBS_SNAPSHOT.companies??[]).map(c=>({company:c.company,company_logo:c.company_logo}));
 
 const PAGE_SIZE = 24;
 const SITEMAP_PATHS = new Set([
@@ -286,7 +288,7 @@ async function listPosts(env, limit = 50) {
 }
 
 /** Companies with live jobs, most openings first. Slug derived in JS. */
-async function listCompanies(env, { limit = 100, offset = 0, titleAny, location } = {}) {
+async function listCompanies(env, { limit = 100, offset = 0, titleAny, location, permanent = false } = {}) {
   try {
   const where = [LIVE_SQL, NOT_EXPIRED_SQL, PRIMARY_JOB_SQL];
   const args = [];
@@ -304,11 +306,32 @@ async function listCompanies(env, { limit = 100, offset = 0, titleAny, location 
       `SELECT company, MAX(company_logo) AS company_logo, COUNT(*) AS n,
               MAX(COALESCE(posted_at, created_at)) AS latest
        FROM jobs WHERE ${where.join(" AND ")} AND TRIM(company) <> ''
-       GROUP BY company ORDER BY n DESC, company ASC LIMIT ? OFFSET ?`
+       GROUP BY company ORDER BY n DESC, company ASC ${permanent ? "" : "LIMIT ? OFFSET ?"}`
     )
-    .bind(...args, limit, offset)
+    .bind(...(permanent ? args : [...args, limit, offset]))
     .all();
-  return results ?? [];
+  if (!permanent) return results ?? [];
+  // Permanent directory: merge live counts by slug onto every company
+  // ever listed (0 jobs = not hiring right now, page stays).
+  await ensureCompanies(db(env), snapshotSeedCompanies());
+  const { results: dir } = await db(env)
+    .prepare("SELECT slug,name AS company,company_logo,last_seen_at FROM companies").all();
+  const liveBySlug = new Map();
+  for (const r of results ?? []) {
+    const k = companySlug(r.company), e = liveBySlug.get(k);
+    if (!e) liveBySlug.set(k, { ...r });
+    else { e.n += r.n; e.company_logo = e.company_logo || r.company_logo;
+      e.latest = [e.latest, r.latest].filter(Boolean).sort().at(-1) || null; }
+  }
+  const dirSlugs = new Set((dir ?? []).map((c) => c.slug));
+  return [...(dir ?? []).map((c) => { const l = liveBySlug.get(c.slug);
+      return { company: c.company, slug: c.slug,
+        company_logo: l?.company_logo || c.company_logo || null,
+        n: l?.n || 0, latest: l?.latest || c.last_seen_at || null }; }),
+    ...[...liveBySlug.entries()].filter(([k]) => !dirSlugs.has(k))
+      .map(([slug, l]) => ({ ...l, slug }))]
+    .sort((x, y) => y.n - x.n || x.company.localeCompare(y.company))
+    .slice(offset, offset + limit);
   } catch { return snapCompanies({ limit, offset, titleAny }); }
 }
 
@@ -334,12 +357,8 @@ async function salaryBenchmarks(env) {
 
 async function countCompanies(env) {
   try {
-  const row = await db(env)
-    .prepare(
-      `SELECT COUNT(DISTINCT company) AS n FROM jobs
-       WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND TRIM(company) <> ''`
-    )
-    .first();
+  await ensureCompanies(db(env), snapshotSeedCompanies());
+  const row = await db(env).prepare("SELECT COUNT(*) AS n FROM companies").first();
   return row?.n ?? 0;
   } catch { return JOBS_SNAPSHOT.counts.companies; }
 }
@@ -505,22 +524,14 @@ function comboLinksHtml(combos, heading) {
 }
 
 /**
- * Resolve /companies/:slug. No company table exists, so match the derived
- * slug against distinct company names (bounded scan; fresh board scale).
- * Returns { company, logo, total } live, { gone:true } if the company only
- * has archived/expired rows, or null.
+ * Resolve /companies/:slug from the permanent directory: a known company
+ * page stays (200, possibly 0 live jobs) after its last job expires.
+ * Only a never-seen slug is null (404).
  */
 async function getCompanyBySlug(env, slug) {
-  const live = await listCompanies(env, { limit: 5000 });
-  const hit = live.find((c) => companySlug(c.company) === slug);
-  if (hit) return { company: hit.company, logo: hit.company_logo, total: hit.n };
-  try {
-  const { results } = await db(env)
-    .prepare("SELECT DISTINCT company FROM jobs WHERE TRIM(company) <> '' LIMIT 5000")
-    .all();
-  if ((results ?? []).some((c) => companySlug(c.company) === slug)) return { gone: true };
-  } catch { /* snapshot already checked via listCompanies */ }
-  return null;
+  const all = await listCompanies(env, { limit: 5000, permanent: true });
+  const hit = all.find((c) => (c.slug || companySlug(c.company)) === slug);
+  return hit ? { company: hit.company, logo: hit.company_logo, total: hit.n } : null;
 }
 
 async function listCompanyJobs(env, company, page) {
@@ -1240,14 +1251,14 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
       // openings desc, so qualifying hubs are a prefix; fetch once, filter,
       // paginate in JS. Humans get the full searchable list from React.
       const indexableCompanies = bot
-        ? (await listCompanies(env, { limit: 5000 })).filter((c) => c.n >= HUB_MIN_JOBS)
+        ? (await listCompanies(env, { limit: 5000, permanent: true })).filter((c) => c.n >= HUB_MIN_JOBS)
         : [];
       const totalPages = Math.max(1, Math.ceil((bot ? indexableCompanies.length : total) / 100));
       if (page > totalPages) return notFound(path);
       const companies = indexableCompanies.slice((page - 1) * 100, page * 100);
       const meta = withPager(buildMeta({
         title: "Companies Hiring Remotely Right Now",
-        description: "See which companies are hiring remotely today, how many roles each has open, and which are open worldwide. Search free on Eplicant.",
+        description: "Every company that has hired remotely on Eplicant, how many roles each has open right now, and which are open worldwide. Search free.",
         path: "/companies",
         noindex: total < HUB_MIN_JOBS,
       }), "/companies", page, totalPages);
@@ -1266,7 +1277,7 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
         body: async () =>
           pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"]])}
 <h1>Companies hiring remotely</h1>
-<p>${total.toLocaleString("en-US")} companies with live fully remote openings. Pick a company to see all of its current remote roles.</p>
+<p>${total.toLocaleString("en-US")} companies in the permanent directory. Pick a company to see its current remote roles, or check back when it hires again.</p>
 ${companies.length ? `<ul>${companies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> — ${c.n} open role${c.n === 1 ? "" : "s"}</li>`).join("\n")}</ul>` : "<p>No live roles right now — new remote jobs are added every day.</p>"}
 ${pager("/companies", page, totalPages)}
 <h2>Remote jobs by type</h2>
@@ -1280,13 +1291,12 @@ ${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`),
     const slug = parts[1].toLowerCase();
     const found = await getCompanyBySlug(env, slug);
     if (!found) return notFound(path);
-    if (found.gone) return { kind: "gone", path };
     const cPath = `/companies/${slug}`;
     const data = await listCompanyJobs(env, found.company, page);
     if (page > data.totalPages) return notFound(path);
     const meta = withPager(buildMeta({
       title: `Remote Jobs at ${found.company}`,
-      description: `${found.company} is hiring for ${data.total} fully remote role${data.total === 1 ? "" : "s"} right now. See every live opening, where you can work from, and unlock the apply link as a member.`,
+      description: data.total ? `${found.company} is hiring for ${data.total} fully remote role${data.total === 1 ? "" : "s"} right now. See every live opening and where you can work from.` : `${found.company} has no live remote roles on Eplicant right now. See its profile and check back when it hires again.`,
       path: cPath,
       image: found.logo || SITE_LOGO,
       noindex: data.total < HUB_MIN_JOBS,
@@ -1319,7 +1329,7 @@ ${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`),
       body: async () =>
         pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"], [cPath, found.company]])}
 <h1>Remote jobs at ${esc(found.company)}</h1>
-<p>${esc(found.company)} has ${data.total.toLocaleString("en-US")} live fully remote opening${data.total === 1 ? "" : "s"} on Eplicant. Searching is free; members unlock each apply link and apply directly with the employer.</p>
+<p>${data.total ? `${esc(found.company)} has ${data.total.toLocaleString("en-US")} live fully remote opening${data.total === 1 ? "" : "s"} on Eplicant.` : `${esc(found.company)} has no live remote roles on Eplicant right now. Its company page stays here; new roles will appear when it hires again.`} Searching is free; members unlock each apply link and apply directly with the employer.</p>
 ${jobList(data.rows)}
 ${pager(cPath, page, data.totalPages)}
 <h2>More remote jobs</h2>
@@ -1773,7 +1783,7 @@ export async function levelSkillEntries(env) {
 }
 
 async function companyEntries(env) {
-  const companies = await listCompanies(env, { limit: 45000 });
+  const companies = await listCompanies(env, { limit: 45000, permanent: true });
   const seen = new Set();
   const out = [];
   for (const c of companies) {
@@ -2045,17 +2055,18 @@ export async function llmsResponse(env, head) {
 
   // Latest posts + jobs, best-effort: the static part above always serves.
   try {
+    await ensureCompanies(db(env), snapshotSeedCompanies()).catch(() => {});
     // Same query as /api/stats so llms.txt never disagrees with the site.
     // On DB failure the placeholder is replaced with a pointer to the live
     // pages instead of stale snapshot numbers.
     try {
       const r = await db(env).prepare(
-        `SELECT COUNT(*) AS jobs, COUNT(DISTINCT company) AS companies
+        `SELECT COUNT(*) AS jobs, (SELECT COUNT(*) FROM companies) AS companies
          FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`
       ).first();
       const idx = lines.indexOf("__LIVE_COUNTS__");
       if (idx >= 0 && r?.jobs) lines[idx] =
-        `- ${Number(r.jobs).toLocaleString("en-US")} live fully remote jobs from ${Number(r.companies).toLocaleString("en-US")} companies with live openings (live count at time of fetching, ${monthYearLabel()}).`;
+        `- ${Number(r.jobs).toLocaleString("en-US")} live fully remote jobs from ${Number(r.companies).toLocaleString("en-US")} companies in the permanent directory (live count at time of fetching, ${monthYearLabel()}).`;
     } catch { /* placeholder fallback below */ }
     const posts = await listPosts(env, 10);
     if (posts.length) {

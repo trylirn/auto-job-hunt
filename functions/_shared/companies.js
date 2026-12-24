@@ -1,0 +1,100 @@
+// Permanent company directory (Isaac, 2026-12-24): a company stays listed
+// after its last job expires. Jobs still expire/archive/delete normally;
+// this table is the durable record, backfilled from every history source
+// available (all job rows incl. archived/expired, enrichment seed,
+// company profiles/founders/HR, paid listings, snapshot, ATS boards that
+// previously produced remote jobs) and topped up whenever seen again.
+
+export function companySlug(name) {
+  return String(name ?? "")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "company";
+}
+
+export const COMPANIES_TABLE_SQL = `CREATE TABLE IF NOT EXISTS companies(
+ slug TEXT PRIMARY KEY,name TEXT NOT NULL,company_logo TEXT,
+ first_seen_at TEXT,last_seen_at TEXT,source TEXT,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`;
+
+const readyByDb = new WeakMap();
+
+async function insertMissing(db, rows, source) {
+  const clean = [];
+  const seen = new Set();
+  for (const r of rows ?? []) {
+    const name = String(r?.company ?? r?.name ?? "").trim();
+    if (!name) continue;
+    const slug = r.slug && /^[a-z0-9-]+$/.test(r.slug) ? r.slug : companySlug(name);
+    if (seen.has(slug)) continue;
+    seen.add(slug);
+    clean.push({ slug, name, logo: r.company_logo ?? r.logo ?? null,
+      first: r.first_seen_at ?? null, last: r.last_seen_at ?? r.latest ?? null });
+  }
+  for (let i = 0; i < clean.length; i += 100) {
+    await db.batch(clean.slice(i, i + 100).map((c) => db.prepare(
+      `INSERT INTO companies(slug,name,company_logo,first_seen_at,last_seen_at,source)
+       VALUES(?,?,?,?,?,?)
+       ON CONFLICT(slug) DO UPDATE SET
+         company_logo=COALESCE(companies.company_logo,excluded.company_logo),
+         last_seen_at=MAX(COALESCE(companies.last_seen_at,''),COALESCE(excluded.last_seen_at,''))`
+    ).bind(c.slug, c.name, c.logo, c.first, c.last, source)));
+  }
+  return clean.length;
+}
+
+async function optionalRows(db, sql) {
+  try { return (await db.prepare(sql).all()).results ?? []; } catch { return []; }
+}
+
+/** Create + backfill/sync the permanent directory. Cached per isolate;
+ * seedCompanies = [{company|name, slug?, company_logo?}] from bundled
+ * enrichment/snapshot data the caller already has. Never deletes. */
+export function ensureCompanies(db, seedCompanies = []) {
+  if (!db) return Promise.resolve();
+  if (!readyByDb.has(db)) {
+    readyByDb.set(db, (async () => {
+      await db.prepare(COMPANIES_TABLE_SQL).run();
+      // 1. Every job row still in D1, live or archived/expired (pending
+      // unpaid user submissions excluded until paid).
+      await insertMissing(db, await optionalRows(db,
+        `SELECT company,MAX(company_logo) company_logo,
+                MIN(created_at) first_seen_at,
+                MAX(COALESCE(last_seen_at,updated_at,created_at)) last_seen_at
+         FROM jobs
+         WHERE TRIM(company)<>''
+           AND (source IS NULL OR source NOT IN ('himalayas','seed'))
+           AND (listing_type IS NULL OR listing_type<>'opportunity')
+           AND NOT (source='user_submission' AND COALESCE(payment_status,'pending')='pending')
+         GROUP BY company`), "jobs");
+      // 2. Bundled seed/history (enrichment seed, snapshot companies):
+      // companies researched/listed before, even if no job row remains.
+      await insertMissing(db, seedCompanies, "seed");
+      // 3. Enrichment tables in D1.
+      await insertMissing(db, await optionalRows(db,
+        "SELECT company,slug FROM company_profiles"), "company_profiles");
+      await insertMissing(db, await optionalRows(db,
+        "SELECT DISTINCT company FROM company_founders"), "company_founders");
+      await insertMissing(db, await optionalRows(db,
+        "SELECT DISTINCT company FROM company_hiring_managers"), "company_hiring_managers");
+      // 4. Companies that paid for a listing at some point.
+      await insertMissing(db, await optionalRows(db,
+        "SELECT name AS company FROM sponsored_listings WHERE paid_at IS NOT NULL"), "paid_listing");
+      // 5. ATS boards that previously produced remote jobs (their job rows
+      // may already be deleted; the board record is the history).
+      await insertMissing(db, await optionalRows(db,
+        `SELECT company_name AS company,last_success_at AS last_seen_at
+         FROM ats_boards WHERE COALESCE(remote_jobs_last,0)>0`), "ats_board_history");
+    })().catch((e) => { readyByDb.delete(db); throw e; }));
+  }
+  return readyByDb.get(db);
+}
+
+/** Record one company as permanent (paid job/company listing publish). */
+export async function rememberCompany(db, name, logo = null) {
+  if (!db || !String(name ?? "").trim()) return;
+  await db.prepare(COMPANIES_TABLE_SQL).run();
+  await insertMissing(db, [{ company: name, company_logo: logo,
+    last_seen_at: new Date().toISOString() }], "listing");
+}

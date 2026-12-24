@@ -11,6 +11,8 @@ import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, TREG_TOTAL_CAP_USD
 import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
+import { companySlug, ensureCompanies, rememberCompany } from '../_shared/companies.js';
+const seedCompanies=()=>Object.values(enrichment.companies||{}).map(c=>({company:c.company}));
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
 const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills),apply_variants:parse(r.apply_variants)});
@@ -139,8 +141,8 @@ async function handler({request,env,params}){
   const checkout_url=gumroadListingCheckoutUrl(env,'job',id,d.submitter_email);
   return J({ok:true,id,slug,contacts_stored,checkout_url,authorization_url:checkout_url,price_usd:LISTINGS.job.usd,days:LISTINGS.job.days},201)}
  if(p==='companies'||p.startsWith('companies/')){const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))","(listing_type IS NULL OR listing_type<>'opportunity')"],a=[];
-  const slugify=v=>String(v).toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  let profiles={...(enrichment.companies||{})};
+  const slugify=companySlug;await ensureCompanies(env.DB,seedCompanies());
+  let profiles={...(enrichment.companies||{})};for(const c of Object.values(profiles))if(c.company)profiles[companySlug(c.company)]??=c;
   try{const{results:pr}=await env.DB.prepare("SELECT * FROM company_profiles").all();
    const{results:fr}=await env.DB.prepare("SELECT * FROM company_founders").all();
    let hr=[];try{hr=(await env.DB.prepare("SELECT * FROM company_hiring_managers").all()).results}catch{/* migration 0012 pending */}
@@ -154,13 +156,26 @@ async function handler({request,env,params}){
   const search=(q.get('search')||'').toLowerCase();
   // Search in SQL before LIMIT so companies beyond the top 500 by job
   // count stay findable as the board registry scales to thousands.
-  const cw=[...w],ca=[...a];
-  if(search&&!p.startsWith('companies/')){cw.push('LOWER(company) LIKE ?');ca.push('%'+search+'%')}
-  // Default stays 1000 for the site; ?limit=&offset= (max 5000) lets the
-  // daily enrichment rotation reach every company, not just the top 1000.
+  // Permanent directory: every company ever listed stays, with live job
+  // counts joined on (0 when not hiring right now). Hiring first.
   const pageLimit=p.startsWith('companies/')?5000:Math.min(5000,Math.max(1,parseInt(q.get('limit'),10)||1000));
   const pageOffset=p.startsWith('companies/')?0:Math.max(0,parseInt(q.get('offset'),10)||0);
-  const{results}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${cw.join(' AND ')} GROUP BY company ORDER BY jobs DESC,company ASC LIMIT ${pageLimit} OFFSET ${pageOffset}`).bind(...ca).all();
+  const{results:dir}=await env.DB.prepare("SELECT slug,name company,company_logo,last_seen_at FROM companies").all();
+  const{results:live}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company`).bind(...a).all();
+  const liveBySlug=new Map();
+  for(const r of live){const k=slugify(r.company),e=liveBySlug.get(k);
+   if(!e)liveBySlug.set(k,{...r});
+   else{e.jobs+=r.jobs;e.worldwide+=r.worldwide;e.company_logo=e.company_logo||r.company_logo;
+    e.latest_posted_at=[e.latest_posted_at,r.latest_posted_at].filter(Boolean).sort().at(-1)||null;
+    e.categories=[...new Set([e.categories,r.categories].filter(Boolean).join(',').split(','))].join(',')}}
+  const dirSlugs=new Set(dir.map(c=>c.slug));
+  const results=[...dir.map(c=>{const l=liveBySlug.get(c.slug);
+     return{company:c.company,slug:c.slug,company_logo:l?.company_logo||c.company_logo||null,
+      jobs:l?.jobs||0,worldwide:l?.worldwide||0,latest_posted_at:l?.latest_posted_at||null,
+      categories:l?.categories||null,last_seen_at:c.last_seen_at}}),
+    // Live company not yet synced (new isolate race): never hide it.
+    ...[...liveBySlug.entries()].filter(([k])=>!dirSlugs.has(k)).map(([slug,l])=>({...l,slug,last_seen_at:null}))]
+   .sort((x,y)=>y.jobs-x.jobs||x.company.localeCompare(y.company));
   const mem=await membership(request,env);
   // Paid $25 featured job (?job=<slug|id> from its job page): founder/HR
   // contacts for that company are free for everyone for the 30 featured
@@ -181,15 +196,15 @@ async function handler({request,env,params}){
    const unlock=mem.member||(isCtx&&freeCtx);
    const founders=isCtx&&unlock?mergeSub(e.founders,'founder'):e.founders;
    const hiring=isCtx&&unlock?mergeSub(e.hiring_managers,'hr'):e.hiring_managers;
-   return{...r,slug:slugify(r.company),
+   return{...r,slug:r.slug||slugify(r.company),
    website_url:e.website_url||null,linkedin_url:e.linkedin_url||null,careers_url:e.careers_url||null,
    office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:gateFounders(founders,unlock),hiring_managers:gateContacts(hiring,unlock),member:mem.member,free_for_all:isCtx&&freeCtx}});
   if(p.startsWith('companies/')){const slug=decodeURIComponent(p.slice(10));const co=out.find(c=>c.slug===slug);
    return co?J({company:co},200,co.free_for_all?{'X-Eplicant-No-Cache':'1'}:{}):J({error:'Company not found'},404)}
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
-  return J({companies:out,limit:pageLimit,offset:pageOffset})}
+  return J({companies:out.slice(pageOffset,pageOffset+pageLimit),total:out.length,limit:pageLimit,offset:pageOffset})}
  if(p==='categories'){const{results}=await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all();return J({categories:results})}
- if(p==='stats'){const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,COUNT(DISTINCT company) companies,MAX(updated_at) last_checked FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed'))").first();return J({jobs:r.jobs,worldwide:r.worldwide||0,companies:r.companies,lastChecked:r.last_checked})}
+ if(p==='stats'){await ensureCompanies(env.DB,seedCompanies());const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,MAX(updated_at) last_checked,(SELECT COUNT(*) FROM companies) companies,(SELECT COUNT(DISTINCT company) FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity')) hiring_companies FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed'))").first();return J({jobs:r.jobs,worldwide:r.worldwide||0,companies:r.companies,hiring_companies:r.hiring_companies,lastChecked:r.last_checked})}
  if(p==='category-counts'&&m==='POST'){const d=await request.json().catch(()=>({}));const cats=(Array.isArray(d.categories)?d.categories:[]).slice(0,32).filter(c=>c.slug&&(c.terms||[]).length);
   // One pass over live titles instead of one full scan per category.
   const {results:allRows}=await env.DB.prepare("SELECT company,title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed')) ORDER BY created_at ASC,id ASC").all();
@@ -533,6 +548,10 @@ async function handler({request,env,params}){
     expires_at=datetime('now','+${LISTINGS.company.days} days'),gumroad_sale_id=?,gumroad_product_id=?,
     amount=?,currency='USD',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('pending','failed')`)
     .bind(lev.sale_id,lev.product_id,LISTINGS.company.usd*100,lev.id).run();
+   if(r.meta?.changes){try{const row=lev.type==='job'
+     ?await env.DB.prepare("SELECT company,company_logo FROM jobs WHERE id=?").bind(lev.id).first()
+     :await env.DB.prepare("SELECT name company,NULL company_logo FROM sponsored_listings WHERE id=?").bind(lev.id).first();
+    if(row)await rememberCompany(env.DB,row.company,row.company_logo)}catch{}}
    return J({ok:true,granted:lev.type,published:!!r.meta?.changes})}
   const ev=gumroadEvent(data,env);
   if(ev.action==='reject')return J({error:'Seller mismatch'},403);

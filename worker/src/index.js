@@ -53,6 +53,36 @@ const INSERT_BATCH = 500;
 const MAX_FETCH_SUBREQUESTS = 600; // Workers Paid; Breezy hydration budget
 let fetchSubrequests = 0;
 const USER_AGENT = "EplicantBot/1.0 (+https://eplicant.com)";
+// Permanent company directory: record every company seen so it stays
+// listed after its last job expires/deletes (jobs expire normally).
+function companySlug(name){return String(name??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"company"}
+async function rememberCompanies(db,rows,source="jobs"){
+  try{
+    await db.prepare(`CREATE TABLE IF NOT EXISTS companies(slug TEXT PRIMARY KEY,name TEXT NOT NULL,company_logo TEXT,first_seen_at TEXT,last_seen_at TEXT,source TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+    const bySlug=new Map();
+    for(const r of rows??[]){const name=String(r?.company??"").trim();if(!name)continue;
+      const slug=companySlug(name);if(!bySlug.has(slug))bySlug.set(slug,{slug,name,logo:r.company_logo??null,last:r.last_seen_at??null});}
+    const list=[...bySlug.values()];
+    for(let i=0;i<list.length;i+=100)
+      await db.batch(list.slice(i,i+100).map(c=>db.prepare(
+        `INSERT INTO companies(slug,name,company_logo,last_seen_at,source) VALUES(?,?,?,?,?)
+         ON CONFLICT(slug) DO UPDATE SET company_logo=COALESCE(companies.company_logo,excluded.company_logo),
+         last_seen_at=MAX(COALESCE(companies.last_seen_at,''),COALESCE(excluded.last_seen_at,''))`
+      ).bind(c.slug,c.name,c.logo,c.last,source)));
+  }catch(e){console.warn("rememberCompanies failed:",e?.message||e)}
+}
+async function syncCompaniesFromJobs(db){
+  try{const{results}=await db.prepare(
+    `SELECT company,MAX(company_logo) company_logo,MAX(COALESCE(last_seen_at,updated_at,created_at)) last_seen_at
+     FROM jobs WHERE TRIM(company)<>''
+       AND (source IS NULL OR source NOT IN ('himalayas','seed'))
+       AND (listing_type IS NULL OR listing_type<>'opportunity')
+       AND NOT (source='user_submission' AND COALESCE(payment_status,'pending')='pending')
+     GROUP BY company`).all();
+   await rememberCompanies(db,results);
+  }catch(e){console.warn("syncCompaniesFromJobs failed:",e?.message||e)}
+}
+
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -770,6 +800,7 @@ async function fetchSlice(env, sliceIndex) {
     stats.collapsed = (stats.collapsed || 0) + collapsedJobs.reduce((n, j) => n + (j.collapsed_count ? j.collapsed_count - 1 : 0), 0);
     stats.capped = (stats.capped || 0) + cappedCount;
     let boardInserted = 0;
+    await rememberCompanies(db, publishable.map(j=>({company:j.company,company_logo:j.company_logo,last_seen_at:nowIso})));
 
     for (let i = 0; i < publishable.length; i += INSERT_BATCH) {
       const batch = publishable.slice(i, i + INSERT_BATCH);
@@ -892,6 +923,7 @@ async function fetchSlice(env, sliceIndex) {
 
 async function archiveExpired(env) {
   const db = env.DB;
+  await syncCompaniesFromJobs(db);
   const nowIso = new Date().toISOString();
 
   // 1. Archive listings whose deadline has passed. date() normalizes both
@@ -1035,6 +1067,7 @@ async function deleteJobsWhere(db, conditionSql, params) {
 
 async function cleanupOld(env) {
   const db = env.DB;
+  await syncCompaniesFromJobs(db);
   const nowIso = new Date().toISOString();
   console.log(`Deleting expired listings (now ${nowIso})`);
 

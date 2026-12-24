@@ -13,7 +13,7 @@ export function usePrimaryJob(job:Pick<Job,"id"|"company"|"title">|undefined){re
 export interface Founder{name:string;title?:string|null;linkedin_url?:string|null;email?:string|null;email_label?:'verified'|'published'|'likely'|null;source?:string|null;contact_locked?:boolean}
 export interface CompanySummary{company:string;company_logo:string|null;jobs:number;worldwide:number;latest_posted_at:string|null;categories:string|null;slug?:string;website_url?:string|null;linkedin_url?:string|null;careers_url?:string|null;office_address?:string|null;city?:string|null;country?:string|null;founders?:Founder[];hiring_managers?:Founder[];member?:boolean;free_for_all?:boolean}
 export function useCompany(slug:string,jobKey?:string){return useQuery({queryKey:["company",slug,jobKey||""],queryFn:()=>api<{company:CompanySummary}>(`/api/companies/${encodeURIComponent(slug)}${jobKey?`?job=${encodeURIComponent(jobKey)}`:""}`).then(d=>d.company),enabled:!!slug,staleTime:jobKey?0:300000})}
-export function useCompanies(search=""){return useQuery({queryKey:["companies",search],queryFn:()=>api<{companies:CompanySummary[]}>(`/api/companies${search?`?search=${encodeURIComponent(search)}`:""}`),staleTime:300000})}
+export function useCompanies(search=""){return useQuery({queryKey:["companies",search],queryFn:()=>api<{companies:CompanySummary[]}>(`/api/companies?limit=5000${search?`&search=${encodeURIComponent(search)}`:""}`),staleTime:300000})}
 export function useCategories(){return useQuery({queryKey:["categories"],queryFn:()=>api<{categories:{category:string;jobs:number}[]}>("/api/categories"),staleTime:300000})}
 export function useCategoryCounts(cats:{slug:string;titleTerms:string[]}[]){
  return useQuery({queryKey:["category-counts",cats.map(c=>c.slug).join(",")],

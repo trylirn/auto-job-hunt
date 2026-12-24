@@ -29,7 +29,7 @@ function CompanyTile({ co }: { co: CompanySummary }) {
         <span className="min-w-0">
           <span className="block truncate font-semibold text-ink group-hover:text-primary">{co.company}</span>
           <span className="mt-0.5 block text-[13px] tabular-nums text-muted-foreground">
-            {co.jobs} open {co.jobs === 1 ? "role" : "roles"}
+            {co.jobs ? <>{co.jobs} open {co.jobs === 1 ? "role" : "roles"}</> : "No open roles right now"}
             {co.worldwide > 0 && <> · {co.worldwide} worldwide</>}
           </span>
           {(co.city || co.country) && (
@@ -59,7 +59,7 @@ export const Companies = () => {
   );
   const meta = buildMeta({
     title: "Companies Hiring Remotely Right Now",
-    description: "See which companies are hiring remotely today, how many roles each has open, and which are open worldwide. Search free on Eplicant.",
+    description: "Every company that has hired remotely on Eplicant, how many roles each has open right now, and which are open worldwide. Search free.",
     path: "/companies",
     // Thin until HUB_MIN_JOBS companies have live roles (middleware/sitemap agree).
     noindex: isLoading || companies.length < HUB_MIN_JOBS,
@@ -74,8 +74,9 @@ export const Companies = () => {
         </nav>
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Companies hiring remotely</h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
-          Every company below has at least one live fully remote role, checked against
-          the employer's own hiring system. Worldwide roles are counted separately.
+          Companies stay listed here even when they are not hiring right now.
+          Hiring companies come first, with live roles checked against the
+          employer's own hiring system.
         </p>
 
         <div className="relative mt-7 max-w-md">
@@ -153,7 +154,7 @@ export const CompanyPage = () => {
   const others = companies.filter((c) => c.company !== co?.company).slice(0, 6);
   const meta = buildMeta({
     title: `Remote Jobs at ${name}`,
-    description: `${name} is hiring remotely${co ? ` for ${co.jobs} live role${co.jobs === 1 ? "" : "s"}` : ""}. See every opening, where you can work from, and unlock the apply link as a member.`,
+    description: co?.jobs ? `${name} is hiring remotely for ${co.jobs} live role${co.jobs === 1 ? "" : "s"}. See every opening and where you can work from.` : `${name} has no live remote roles on Eplicant right now. See its profile and check back when it hires again.`,
     path: `/companies/${slug}`,
     // Thin company hub (< HUB_MIN_JOBS roles) or unknown/gone company (the
     // middleware serves 404/410; React must not re-render it indexable).
@@ -178,7 +179,7 @@ export const CompanyPage = () => {
             <h1 className="text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Remote jobs at {name}</h1>
             {co ? (
               <p className="mt-2 text-[15px] tabular-nums text-ink-2">
-                {co.jobs} open {co.jobs === 1 ? "role" : "roles"}
+                {co.jobs ? <>{co.jobs} open {co.jobs === 1 ? "role" : "roles"}</> : "No open roles right now"}
                 {co.worldwide > 0 && <> · {co.worldwide} worldwide</>}
                 {cats.length > 0 && <> · hiring in {cats.slice(0, 4).join(", ")}</>}
               </p>
@@ -196,19 +197,19 @@ export const CompanyPage = () => {
           <div className="mt-6"><FoundersContacts company={co} name={name} /></div>
         )}
 
-        {co && (
+        {co && co.jobs > 0 && (
           <div className="mt-8">
             <JobBrowser fixedCompany={co.company} heading={`Open roles at ${name}`} />
           </div>
         )}
 
-        {!co && !isLoading && (
+        {(!co || co.jobs === 0) && !isLoading && (
           <div className="mt-8">
             <NewsletterSignup id="company-newsletter" />
           </div>
         )}
 
-        {co && (
+        {co && co.jobs > 0 && (
           <ContentSections
             sections={COMPANY_GUIDE}
             vars={{ company: co.company, count: co.jobs.toLocaleString() }}
