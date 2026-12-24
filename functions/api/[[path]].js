@@ -1,4 +1,5 @@
-import { COUNTRY_HUBS } from '../_shared/seo-data.js';
+import { COUNTRY_HUBS, REMOTE_CATEGORIES } from '../_shared/seo-data.js';
+import { REGION_HUB_SLUGS } from '../_shared/seo.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
 import enrichment from '../_shared/company-enrichment.json';
@@ -226,6 +227,18 @@ async function handler({request,env,params}){
   const seenHub=new Set();const locs=allRows.filter(r=>{const k=r.company+'\n'+r.title;return seenHub.has(k)?false:(seenHub.add(k),true)}).map(r=>r.location);const counts={};
   for(const h of COUNTRY_HUBS){counts[h.slug]=locs.filter(l=>hubLocationMatches(h.locationQuery,l)).length}
   return J({counts})}
+ if(p==='combo-counts'){const {results:allRows}=await env.DB.prepare("SELECT company,title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed')) ORDER BY created_at ASC,id ASC").all();
+  // Primary copies only, same counting as the middleware combo/hub/category
+  // gates, so React internal links match the prerender/sitemap thresholds.
+  const seenCombo=new Set();const rows=allRows.filter(r=>{const k=r.company+'\n'+r.title;return seenCombo.has(k)?false:(seenCombo.add(k),true)});
+  const counts={},hubs={},categories={};
+  const comboHubs=COUNTRY_HUBS.filter(h=>!REGION_HUB_SLUGS.has(h.slug));
+  const locCache=new Map();const hubsFor=(loc)=>{const k=String(loc??'');if(!locCache.has(k))locCache.set(k,comboHubs.filter(h=>hubLocationMatches(h.locationQuery,k)).map(h=>h.slug));return locCache.get(k)};
+  for(const h of COUNTRY_HUBS)hubs[h.slug]=rows.filter(r=>hubLocationMatches(h.locationQuery,r.location)).length;
+  for(const c of REMOTE_CATEGORIES)categories[c.slug]=0;
+  for(const r of rows){const t=(r.title||'').toLowerCase();const cats=REMOTE_CATEGORIES.filter(c=>c.titleTerms.some(term=>t.includes(term.toLowerCase())));
+   for(const c of cats){categories[c.slug]++;for(const hs of hubsFor(r.location)){const k=c.slug+'|'+hs;counts[k]=(counts[k]||0)+1}}}
+  return J({counts,hubs,categories})}
  if(p==='locations'){const {results}=await env.DB.prepare("SELECT location FROM jobs WHERE archived_at IS NULL AND location IS NOT NULL GROUP BY location ORDER BY location LIMIT 500").all();return J({jobLocations:results.map(r=>r.location)})}
  if(p==='salary'){const {results}=await env.DB.prepare("SELECT title,salary,created_at FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND salary IS NOT NULL AND salary<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) ORDER BY created_at DESC LIMIT 1000").all();const ds=results.map(r=>r.created_at).sort();return J({rows:results.map(({title,salary})=>({title,salary})),oldest:ds[0]||null,newest:ds.at(-1)||null})}
  if(p==='posts'){const {results}=await env.DB.prepare("SELECT id,slug,title,excerpt,content_markdown,content_html,seo_title,meta_description,cover_image_url,author,category,tags,citations,published_at FROM posts ORDER BY published_at DESC LIMIT 100").all();return J(results.map(post))}
@@ -619,7 +632,7 @@ async function handler({request,env,params}){
  * so 5-15 min TTLs lose nothing. Auth/application endpoints never cache. */
 const CACHE_TTL = [
   [/^jobs$/, 300], [/^jobs\//, 1800], [/^companies$/, 900], [/^companies\//, 900],
-  [/^categories$/, 900], [/^category-counts$/, 900], [/^hub-counts$/, 900],
+  [/^categories$/, 900], [/^category-counts$/, 900], [/^hub-counts$/, 900], [/^combo-counts$/, 900],
   [/^stats$/, 300], [/^locations$/, 3600], [/^salary$/, 3600],
   [/^sponsored$/, 300], [/^posts$/, 900], [/^posts\//, 1800], [/^newsletter$/, 900],
 ];

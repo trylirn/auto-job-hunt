@@ -1,14 +1,14 @@
 import { useState, useCallback, useMemo } from "react";
 import { useParams, Link, useSearchParams, Navigate } from "react-router-dom";
 import { Seo } from "@/components/Seo";
-import { HUB_MIN_JOBS, REGION_HUB_SLUGS, buildMeta, categoryShortLabel, comboPath, hubCountTitle, hubCountHeading, hubPeopleIn, hubPlaceName, monthYearLabel } from "@/lib/seo";
+import { HUB_MIN_JOBS, REGION_HUB_SLUGS, buildMeta, categoryShortLabel, comboPath, hubCountTitle, hubCountHeading, hubPeopleIn, isIndexableCombo, monthYearLabel } from "@/lib/seo";
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JobCard } from "@/components/JobCard";
 import { JobCardSkeleton } from "@/components/JobCardSkeleton";
 import { JobPagination } from "@/components/JobPagination";
-import { useJobs } from "@/hooks/useJobs";
+import { useComboCounts, useJobs } from "@/hooks/useJobs";
 import { COUNTRY_HUBS, getCountryHubBySlug, hubHeading, LEGACY_CITY_REDIRECTS } from "@/data/countryHubs";
 import { Briefcase, MapPin } from "lucide-react";
 import { COUNTRY_GUIDE } from "@/data/pageContent";
@@ -49,6 +49,7 @@ export default function LocationPage() {
     [setSearchParams]
   );
 
+  const { data: comboData } = useComboCounts();
   const { data, isLoading } = useJobs({
     location: hub?.locationQuery ?? "",
     page,
@@ -67,7 +68,7 @@ export default function LocationPage() {
   const meta = buildMeta({
     title: totalCount !== undefined ? hubCountTitle(totalCount, hubRef) : heading,
     description: totalCount !== undefined
-      ? `${totalCount.toLocaleString()} live fully remote jobs explicitly open to people in ${hubPlaceName(hubRef)} (${monthYearLabel()}). ${hub.blurb}`
+      ? `${totalCount.toLocaleString()} live fully remote jobs explicitly open to ${hubPeopleIn(hubRef)} (${monthYearLabel()}). ${hub.blurb}`
       : hub.blurb,
     path: hub.urlPath,
   });
@@ -101,7 +102,14 @@ export default function LocationPage() {
     ],
   };
 
-  const otherHubs = COUNTRY_HUBS.filter((h) => h.slug !== hub.slug).slice(0, 20);
+  // Internal links gate at the middleware thresholds: country hubs at
+  // HUB_MIN_JOBS, category combos at COMBO_MIN_JOBS; unknown counts link
+  // nothing rather than thin noindex hubs.
+  const otherHubs = COUNTRY_HUBS
+    .filter((h) => h.slug !== hub.slug && (comboData?.hubs[h.slug] ?? 0) >= HUB_MIN_JOBS)
+    .slice(0, 20);
+  const comboCats = REMOTE_CATEGORIES.filter((c) =>
+    isIndexableCombo(comboData?.counts, c.slug, hub.slug));
 
   return (
     <div className="min-h-screen bg-background">
@@ -204,18 +212,18 @@ export default function LocationPage() {
         />
       </section>
 
-      {!REGION_HUB_SLUGS.has(hub.slug) && (
+      {!REGION_HUB_SLUGS.has(hub.slug) && comboCats.length > 0 && (
         <section className="border-t bg-card">
           <div className="container py-8 md:py-12">
             <h2 className="font-display text-lg font-semibold md:text-xl mb-4">
-              Remote jobs by type, open to people in {hubPlaceName(hubRef)}
+              Remote jobs by type, open to {hubPeopleIn(hubRef)}
             </h2>
             <ul className="flex flex-wrap gap-2">
-              {REMOTE_CATEGORIES.map((c) => (
+              {comboCats.map((c) => (
                 <li key={c.slug}>
                   <Link to={comboPath(c.slug, hub.slug)}
                     className="inline-flex min-h-11 items-center rounded-full border bg-background px-3.5 text-sm hover:border-primary/40 hover:text-foreground">
-                    Remote {categoryShortLabel(c).toLowerCase()} jobs open to people in {hubPlaceName(hubRef)}
+                    Remote {categoryShortLabel(c).toLowerCase()} jobs open to {hubPeopleIn(hubRef)}
                   </Link>
                 </li>
               ))}

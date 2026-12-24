@@ -8,7 +8,7 @@ import { LEVEL_HUBS, SKILL_HUBS, getLevelHub, getSkillHub, type LevelSkillHub } 
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
 import { useCategoryCounts, useJobs } from "@/hooks/useJobs";
 import {
-  LEVEL_SKILL_MIN_JOBS, breadcrumbJsonLd, buildMeta, faqJsonLd,
+  HUB_MIN_JOBS, LEVEL_SKILL_MIN_JOBS, breadcrumbJsonLd, buildMeta, faqJsonLd,
   levelPath, skillPath, levelSkillHeading, levelSkillTitle, monthYearLabel, absoluteUrl,
 } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
@@ -86,24 +86,31 @@ export function RemoteLevelSkillIndex({ kind }: { kind: Kind }) {
           can apply — worldwide, a region, named countries, or eligibility not stated.
         </p>
         <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((h) => (
-            <li key={h.slug}>
-              <Link to={pathFor(kind, h.slug)}
-                className="group flex h-full flex-col rounded-[10px] border border-border bg-card p-5 transition-colors hover:border-primary/50 hover:bg-blue-50/60">
+          {items.map((h) => {
+            const n = counts?.[`${kind}:${h.slug}`]?.jobs;
+            const card = (<>
                 <span className="flex items-start justify-between gap-2 text-lg font-semibold text-ink group-hover:text-primary">
                   Remote {h.name} jobs
                   <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
                 </span>
                 <span className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{h.metaDescription}</span>
-                {counts?.[`${kind}:${h.slug}`] && (
+                {n !== undefined && (
                   <span className="mt-3 text-[13px] font-medium tabular-nums text-ink-2">
-                    {counts[`${kind}:${h.slug}`].jobs.toLocaleString()} live{" "}
-                    {counts[`${kind}:${h.slug}`].jobs === 1 ? "job" : "jobs"}
+                    {n.toLocaleString()} live {n === 1 ? "job" : "jobs"}
                   </span>
                 )}
-              </Link>
+            </>);
+            const cls = "group flex h-full flex-col rounded-[10px] border border-border bg-card p-5 transition-colors hover:border-primary/50 hover:bg-blue-50/60";
+            // Thin hubs (< LEVEL_SKILL_MIN_JOBS, noindex) are listed but not
+            // linked, matching the middleware index; unknown counts too.
+            return (
+            <li key={h.slug}>
+              {(n ?? 0) >= LEVEL_SKILL_MIN_JOBS
+                ? <Link to={pathFor(kind, h.slug)} className={cls}>{card}</Link>
+                : <div className={cls}>{card}</div>}
             </li>
-          ))}
+            );
+          })}
         </ul>
         <HubLinks kind={kind === "level" ? "skill" : "level"}
           heading={kind === "level" ? "Popular remote jobs by skill" : "Remote jobs by level"} />
@@ -122,6 +129,7 @@ export function RemoteLevelSkillIndex({ kind }: { kind: Kind }) {
 export default function RemoteLevelSkillPage({ kind }: { kind: Kind }) {
   const { slug = "" } = useParams<{ slug: string }>();
   const hub: LevelSkillHub | undefined = kind === "level" ? getLevelHub(slug) : getSkillHub(slug);
+  const { data: catCountData } = useCategoryCounts(REMOTE_CATEGORIES);
   const { data } = useJobs({
     titleAny: hub?.titleTerms ?? [],
     pageSize: 1,
@@ -229,7 +237,7 @@ export default function RemoteLevelSkillPage({ kind }: { kind: Kind }) {
             heading={kind === "level" ? "Popular remote jobs by skill" : "Remote jobs by level"} />
           <h2 className="mt-10 text-xl text-ink">Remote jobs by type</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {REMOTE_CATEGORIES.map((c) => (
+            {REMOTE_CATEGORIES.filter((c) => (catCountData?.counts[c.slug]?.jobs ?? 0) >= HUB_MIN_JOBS).map((c) => (
               <li key={c.slug}>
                 <Link to={`/remote-jobs/${c.slug}`}
                   className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">

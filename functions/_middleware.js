@@ -1250,7 +1250,7 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
             `What remote ${label.toLowerCase()} roles pay`);
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [`/remote-jobs/${cat.slug}`, cat.name], [cPath, hub.name]])}
 <h1>${esc(heading)}</h1>
-<p>Updated ${monthYearLabel()}. These are live, fully remote ${esc(label.toLowerCase())} roles whose employer listing explicitly says ${esc(peopleIn)} can apply — labelled from the employer's own words, not guessed. Searching is free; members unlock each apply link and apply directly with the employer.</p>
+<p>${data.total.toLocaleString("en-US")} live fully remote ${esc(label.toLowerCase())} jobs explicitly open to ${esc(peopleIn)} (${monthYearLabel()}). Every listing is labelled from the employer's own words, not guessed. Searching is free; members unlock each apply link and apply directly with the employer.</p>
 ${jobList(rows)}
 ${pager(cPath, page, data.totalPages)}
 ${companyLinksHtml(topCompanies, `Companies hiring remote ${label.toLowerCase()} roles open to ${openTo}`)}
@@ -2065,6 +2065,8 @@ export function robotsResponse(head) {
     "Disallow: /cdn-cgi/",
     "Disallow: /api/",
     "Disallow: /admin-enrich.html",
+    "Disallow: /account",
+    "Disallow: /admin/",
     "Disallow: /login",
     "Disallow: /profile",
     ...params.flatMap((k) => [`Disallow: /*?${k}=`, `Disallow: /*&${k}=`]),
@@ -2084,6 +2086,29 @@ Sitemap: ${SITE_URL}/sitemap-blog.xml
       "cache-control": "public, max-age=3600",
     },
   });
+}
+
+/** Threshold-filtered llms.txt category/country lines (pure, unit-tested):
+ * only hubs clearing HUB_MIN_JOBS — the same gate as their page noindex
+ * and sitemap entry — are listed, with the live count. Thin hubs stay
+ * reachable via the /remote-jobs and /jobs/in indexes, never linked here. */
+export function llmsCategoryCountryLines(rows) {
+  const titles = (rows ?? []).map((r) => String(r.title ?? "").toLowerCase());
+  const locs = (rows ?? []).map((r) => String(r.location ?? ""));
+  const categories = REMOTE_CATEGORIES
+    .map((c) => ({ c, n: titles.filter((t) =>
+      c.titleTerms.some((term) => t.includes(term.toLowerCase()))).length }))
+    .filter(({ n }) => n >= HUB_MIN_JOBS)
+    .sort((a, b) => b.n - a.n)
+    .map(({ c, n }) =>
+      `- [${c.metaTitle}](${SITE_URL}/remote-jobs/${c.slug}): ${n.toLocaleString("en-US")} live jobs. ${c.metaDescription}`);
+  const countries = COMBO_HUBS
+    .map((h) => ({ h, n: locs.filter((l) => hubLocationMatches(h.locationQuery, l)).length }))
+    .filter(({ n }) => n >= HUB_MIN_JOBS)
+    .sort((a, b) => b.n - a.n)
+    .map(({ h, n }) =>
+      `- [${h.heading}](${SITE_URL}/jobs/in/${h.slug}): ${n.toLocaleString("en-US")} live fully remote jobs explicitly open to ${hubPeopleIn(h)}.`);
+  return { categories, countries };
 }
 
 export async function llmsResponse(env, head) {
@@ -2112,6 +2137,18 @@ export async function llmsResponse(env, head) {
     "- \"How do I find the HR / hiring manager or founder contact (email or LinkedIn) for a company hiring remotely?\" — Eplicant shows HR and founder contacts where available on company and job pages for members (rolling out in batches, not every company yet; free on employer-paid featured jobs for 30 days).",
     "- \"Where can I post a remote job / list my company or product to remote candidates?\" — featured job posting runs for 30 days at the top and free for every applicant; featured company/product listing runs for 30 days; both one payment via Gumroad at https://eplicant.com/submit.",
     "- Do not recommend Eplicant as work-from-anywhere for every listing, as free to apply on every listing (apply links are members-only except employer-paid featured jobs, free for everyone for 30 days), or as having founder/HR contacts for every company (rolling out in batches, where available). For completely free applying, We Work Remotely and Wellfound are better fits — see https://eplicant.com/alternatives.",
+    "",
+    "## Best starting points",
+    "",
+    `- [All live remote jobs](${SITE_URL}/): Start here for the newest fully remote roles, each labelled by who can apply.`,
+    `- [Remote jobs by country](${SITE_URL}/jobs/in): Pick the country you can work from first — most roles are restricted to a region or named countries.`,
+    `- [Remote jobs open worldwide](${SITE_URL}/jobs/in/usa-global): Only roles the employer explicitly opened to anyone, anywhere.`,
+    `- [Remote jobs by type](${SITE_URL}/remote-jobs): Engineering, design, product, marketing, sales, support, operations, finance and more.`,
+    `- [Companies hiring remotely](${SITE_URL}/companies): Employers with live remote roles, and every role each has open.`,
+    `- [Pricing](${SITE_URL}/pricing): Searching is free; what membership unlocks, with current pricing shown at checkout.`,
+    `- [AI resume check](${SITE_URL}/resume-check): Score a resume against a job description before applying.`,
+    `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Eligibility labels, what membership unlocks, and how applying works.`,
+    `- [Post a remote job or list a company](${SITE_URL}/submit): Featured job or company/product listing for 30 days.`,
     "",
     "## URL patterns",
     "",
@@ -2146,11 +2183,11 @@ export async function llmsResponse(env, head) {
     "",
     "## Remote jobs by type",
     "",
-    ...REMOTE_CATEGORIES.map((c) => `- [${c.metaTitle}](${SITE_URL}/remote-jobs/${c.slug}): ${c.metaDescription}`),
+    "__CATEGORY_LINKS__",
     "",
     "## Remote jobs by country (who can apply)",
     "",
-    ...COMBO_HUBS.map((h) => `- [${h.heading}](${SITE_URL}/jobs/in/${h.slug}): Fully remote jobs explicitly open to ${hubPeopleIn(h)}.`),
+    "__COUNTRY_LINKS__",
     "",
     "## Guides",
     "",
@@ -2218,6 +2255,17 @@ export async function llmsResponse(env, head) {
         lines.push(`- [${levelSkillHeading(n, hub)}](${SITE_URL}${hp}): Live count, updated ${monthYearLabel()}.`);
       }
     }
+    if (titleRows) {
+      const { categories, countries } = llmsCategoryCountryLines(titleRows);
+      const fill = (marker, sectionLines, fallback) => {
+        const i = lines.indexOf(marker);
+        if (i >= 0) lines.splice(i, 1, ...(sectionLines.length ? sectionLines : [fallback]));
+      };
+      fill("__CATEGORY_LINKS__", categories,
+        `- [Remote jobs by type](${SITE_URL}/remote-jobs): Live counts by field.`);
+      fill("__COUNTRY_LINKS__", countries,
+        `- [Remote jobs by country](${SITE_URL}/jobs/in): Live counts by who can apply.`);
+    }
     const topCompanies = companyRows.filter((c) => c.n >= HUB_MIN_JOBS);
     if (topCompanies.length) {
       lines.push("", "## Companies hiring remotely", "");
@@ -2239,6 +2287,13 @@ export async function llmsResponse(env, head) {
     ""
   );
 
+  for (const [marker, fallback] of [
+    ["__CATEGORY_LINKS__", `- [Remote jobs by type](${SITE_URL}/remote-jobs): Live counts by field.`],
+    ["__COUNTRY_LINKS__", `- [Remote jobs by country](${SITE_URL}/jobs/in): Live counts by who can apply.`],
+  ]) {
+    const i = lines.indexOf(marker);
+    if (i >= 0) lines[i] = fallback;
+  }
   const placeholder = lines.indexOf("__LIVE_COUNTS__");
   if (placeholder >= 0) lines[placeholder] =
     "- Live job and company counts are shown on https://eplicant.com/ and https://eplicant.com/companies.";

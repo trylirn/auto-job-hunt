@@ -8,7 +8,7 @@ import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { useListingStats } from "@/hooks/useListingStats";
 import { useCategoryCounts, useCompanies } from "@/hooks/useJobs";
-import { buildMeta, faqJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import { HUB_MIN_JOBS, buildMeta, faqJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
 import { slugify } from "@/lib/locationLabel";
 import { HOME_FAQS } from "@/data/homeFaqs";
@@ -29,8 +29,8 @@ const Index = () => {
   const { data: companiesData } = useCompanies();
 
   const counts = countsData?.counts ?? {};
-  const liveCategories = REMOTE_CATEGORIES.filter((c) => (counts[c.slug]?.jobs ?? 0) >= 1);
-  const companies = (companiesData?.companies ?? []).slice(0, 8);
+  const liveCategories = REMOTE_CATEGORIES.filter((c) => (counts[c.slug]?.jobs ?? 0) >= HUB_MIN_JOBS);
+  const companies = (companiesData?.companies ?? []).filter((co) => co.jobs >= HUB_MIN_JOBS).slice(0, 8);
 
   const freshness: string[] = [];
   if (stats?.jobs) freshness.push(`${stats.jobs.toLocaleString()} live jobs`);

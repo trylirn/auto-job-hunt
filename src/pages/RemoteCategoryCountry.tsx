@@ -5,11 +5,11 @@ import { JobBrowser } from "@/components/JobBrowser";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { REMOTE_CATEGORIES, getRemoteCategory } from "@/data/remoteCategories";
 import { COUNTRY_HUBS, getCountryHubBySlug } from "@/data/countryHubs";
-import { useJobs } from "@/hooks/useJobs";
+import { useComboCounts, useJobs } from "@/hooks/useJobs";
 import {
   COMBO_MIN_JOBS, REGION_HUB_SLUGS, breadcrumbJsonLd, buildMeta,
   categoryShortLabel, comboHeading, comboPath, comboTitle, faqJsonLd,
-  hubPlaceName, monthYearLabel, absoluteUrl,
+  hubPeopleIn, hubPlaceName, isIndexableCombo, monthYearLabel, absoluteUrl,
 } from "@/lib/seo";
 import NotFound from "./NotFound";
 import { getSsrTotalCount } from "@/lib/ssrSeed";
@@ -33,6 +33,7 @@ export default function RemoteCategoryCountryPage() {
     countOnly: true,
     listingType: "jobs",
   });
+  const { data: comboData } = useComboCounts();
   if (!cat || !hub || REGION_HUB_SLUGS.has(hub.slug)) return <NotFound />;
 
   const path = comboPath(cat.slug, hub.slug);
@@ -40,16 +41,19 @@ export default function RemoteCategoryCountryPage() {
   const count = seeded ?? 0;
   const label = categoryShortLabel(cat);
   const place = hubPlaceName(hub);
-  const heading = seeded !== undefined ? comboHeading(count, cat, hub) : `Remote ${label.toLowerCase()} jobs open to people in ${place}`;
+  const peopleIn = hubPeopleIn(hub);
+  const heading = seeded !== undefined ? comboHeading(count, cat, hub) : `Remote ${label.toLowerCase()} jobs open to ${peopleIn}`;
   const faqs = [
     {
-      question: `How many remote ${label.toLowerCase()} jobs are open to people in ${place} right now?`,
+      question: `How many remote ${label.toLowerCase()} jobs are open to ${peopleIn} right now?`,
       answer: seeded !== undefined
-        ? `${count.toLocaleString()} live fully remote ${label.toLowerCase()} jobs on Eplicant are explicitly open to people in ${place} (${monthYearLabel()}). The count comes from the same live listings shown on this page and changes as employers post and close roles.`
-        : `Live fully remote ${label.toLowerCase()} jobs on Eplicant explicitly open to people in ${place} are listed on this page (${monthYearLabel()}). The count changes as employers post and close roles.`,
+        ? `${count.toLocaleString()} live fully remote ${label.toLowerCase()} jobs on Eplicant are explicitly open to ${peopleIn} (${monthYearLabel()}). The count comes from the same live listings shown on this page and changes as employers post and close roles.`
+        : `Live fully remote ${label.toLowerCase()} jobs on Eplicant explicitly open to ${peopleIn} are listed on this page (${monthYearLabel()}). The count changes as employers post and close roles.`,
     },
     {
-      question: `Can I apply for these ${label.toLowerCase()} jobs from ${place}?`,
+      question: hub.slug === "usa-global"
+        ? `Can I apply for these ${label.toLowerCase()} jobs from anywhere?`
+        : `Can I apply for these ${label.toLowerCase()} jobs from ${place}?`,
       answer: hub.slug === "usa-global"
         ? "Yes. Every role on this page is explicitly open worldwide, with no country restriction in the employer's listing. Always confirm the eligibility line in the full job description before applying."
         : `Yes, if you are based in ${place}. Every role here is explicitly labelled open to ${place} in the employer's own listing. Roles open worldwide are listed separately, and you can apply for those from ${place} too.`,
@@ -65,9 +69,14 @@ export default function RemoteCategoryCountryPage() {
     path,
     noindex: seeded === undefined || count < COMBO_MIN_JOBS,
   });
+  // Internal combo links only to combos clearing COMBO_MIN_JOBS, matching
+  // the middleware prerender/sitemap; unknown counts link nothing.
   const siblingHubs = TOP_HUB_SLUGS
     .map((s) => COUNTRY_HUBS.find((h) => h.slug === s))
-    .filter((h) => h && h.slug !== hub.slug);
+    .filter((h) => h && h.slug !== hub.slug
+      && isIndexableCombo(comboData?.counts, cat.slug, h.slug));
+  const siblingCats = REMOTE_CATEGORIES.filter((c) => c.slug !== cat.slug
+    && isIndexableCombo(comboData?.counts, c.slug, hub.slug));
 
   return (
     <Layout>
@@ -95,16 +104,18 @@ export default function RemoteCategoryCountryPage() {
         </nav>
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{heading}</h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
-          Updated {monthYearLabel()}. Live, fully remote {label.toLowerCase()} roles whose
-          employer listing explicitly says people in {place} can apply — labelled from the
-          employer's own words, not guessed. Searching is free; members unlock each apply link.
+          {seeded !== undefined
+            ? `${count.toLocaleString()} live fully remote ${label.toLowerCase()} jobs explicitly open to ${peopleIn} (${monthYearLabel()}). `
+            : `Live fully remote ${label.toLowerCase()} jobs explicitly open to ${peopleIn} (${monthYearLabel()}). `}
+          Every listing is labelled from the employer's own words, not guessed.
+          Searching is free; members unlock each apply link.
         </p>
 
         <div className="mt-8">
           <JobBrowser
             fixedTitleAny={cat.titleTerms}
             fixedLocation={hub.locationQuery}
-            heading={`Latest remote ${label.toLowerCase()} jobs open to people in ${place}`}
+            heading={`Latest remote ${label.toLowerCase()} jobs open to ${peopleIn}`}
           />
         </div>
 
@@ -134,32 +145,36 @@ export default function RemoteCategoryCountryPage() {
         </div>
 
         <section className="mt-12 border-t border-border pt-8">
+          {siblingHubs.length > 0 && (<>
           <h2 className="text-xl text-ink">Remote {label.toLowerCase()} jobs in other countries</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
             {siblingHubs.map((h) => (
               <li key={h!.slug}>
                 <Link to={comboPath(cat.slug, h!.slug)}
                   className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
-                  Remote {label.toLowerCase()} jobs open to people in {hubPlaceName(h!)}
+                  Remote {label.toLowerCase()} jobs open to {hubPeopleIn(h!)}
                 </Link>
               </li>
             ))}
           </ul>
-          <h2 className="mt-10 text-xl text-ink">Other remote jobs open to people in {place}</h2>
+          </>)}
+          {siblingCats.length > 0 && (<>
+          <h2 className="mt-10 text-xl text-ink">Other remote jobs open to {peopleIn}</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {REMOTE_CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => (
+            {siblingCats.map((c) => (
               <li key={c.slug}>
                 <Link to={comboPath(c.slug, hub.slug)}
                   className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
-                  Remote {categoryShortLabel(c).toLowerCase()} jobs open to people in {place}
+                  Remote {categoryShortLabel(c).toLowerCase()} jobs open to {peopleIn}
                 </Link>
               </li>
             ))}
           </ul>
+          </>)}
           <p className="mt-8 text-sm">
             <Link to={`/remote-jobs/${cat.slug}`} className="text-primary hover:underline">All remote {label.toLowerCase()} jobs</Link>
             {" · "}
-            <Link to={`/jobs/in/${hub.slug}`} className="text-primary hover:underline">All remote jobs open to people in {place}</Link>
+            <Link to={`/jobs/in/${hub.slug}`} className="text-primary hover:underline">All remote jobs open to {peopleIn}</Link>
           </p>
           <div className="mt-10"><NewsletterSignup id="combo-newsletter" /></div>
         </section>

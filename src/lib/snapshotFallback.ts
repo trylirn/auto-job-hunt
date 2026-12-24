@@ -1,6 +1,8 @@
 import { GUIDES } from "../data/guides";
 import { hubLocationMatches, isWorldwideLocation } from "./locationMatch";
-import { displaySalary } from "./seo";
+import { displaySalary, REGION_HUB_SLUGS } from "./seo";
+import { COUNTRY_HUBS } from "../data/countryHubs";
+import { REMOTE_CATEGORIES } from "../data/remoteCategories";
 
 // Emergency static fallback: if the API errors (e.g. D1 daily rows-read
 // quota exhausted), serve public/jobs-snapshot.json so homepage, search,
@@ -110,7 +112,7 @@ export async function snapshotFallback<T>(path: string, init?: RequestInit): Pro
   const method = (init?.method || "GET").toUpperCase();
   const supported =
     (method === "GET" &&
-      ["jobs", "companies", "categories", "stats", "hub-counts", "locations", "salary", "posts"].includes(p)) ||
+      ["jobs", "companies", "categories", "stats", "hub-counts", "combo-counts", "locations", "salary", "posts"].includes(p)) ||
     (method === "GET" && p.startsWith("jobs/")) ||
     (method === "GET" && p.startsWith("posts/")) ||
     (method === "POST" && p === "category-counts");
@@ -159,6 +161,33 @@ export async function snapshotFallback<T>(path: string, init?: RequestInit): Pro
   if (p === "stats") return { ...s.counts, ...meta } as T;
   if (p === "hub-counts") return { counts: s.hubCounts, ...meta } as T;
   if (p === "category-counts") return { counts: s.categoryCounts, ...meta } as T;
+  if (p === "combo-counts") {
+    const seen = new Set<string>();
+    const rows = s.jobs.filter((j) => {
+      const k = `${j.company}\n${j.title}`;
+      return seen.has(k) ? false : (seen.add(k), true);
+    });
+    const counts: Record<string, number> = {};
+    const categories: Record<string, number> = {};
+    const comboHubs = COUNTRY_HUBS.filter((h) => !REGION_HUB_SLUGS.has(h.slug));
+    for (const c of REMOTE_CATEGORIES) categories[c.slug] = 0;
+    for (const r of rows) {
+      const t = lower(r.title);
+      const cats = REMOTE_CATEGORIES.filter((c) =>
+        c.titleTerms.some((term) => t.includes(term.toLowerCase())));
+      const hubSlugs = comboHubs
+        .filter((h) => hubLocationMatches(h.locationQuery, r.location))
+        .map((h) => h.slug);
+      for (const c of cats) {
+        categories[c.slug]++;
+        for (const hs of hubSlugs) {
+          const k = `${c.slug}|${hs}`;
+          counts[k] = (counts[k] || 0) + 1;
+        }
+      }
+    }
+    return { counts, hubs: s.hubCounts, categories, ...meta } as T;
+  }
   if (p === "locations")
     return {
       jobLocations: [...new Set(s.jobs.map((j) => j.location).filter(Boolean))].sort(),

@@ -19,3 +19,10 @@ export function useCategoryCounts(cats:{slug:string;titleTerms:string[]}[]){
  return useQuery({queryKey:["category-counts",cats.map(c=>c.slug).join(",")],
  queryFn:()=>api<{counts:Record<string,{jobs:number;worldwide:number}>}>("/api/category-counts",{method:"POST",body:JSON.stringify({categories:cats.map(c=>({slug:c.slug,terms:c.titleTerms}))})}),
  staleTime:300000})}
+export interface ComboCounts{counts:Record<string,number>;hubs:Record<string,number>;categories:Record<string,number>}
+/** Live combo/hub/category counts (primary copies, same counting as the
+ * middleware) so React internal links gate at the same thresholds as the
+ * prerender/sitemap: combos COMBO_MIN_JOBS, hubs/categories HUB_MIN_JOBS. */
+export function useComboCounts(){
+ return useQuery({queryKey:["combo-counts"],
+ queryFn:()=>api<ComboCounts>("/api/combo-counts"),staleTime:300000})}

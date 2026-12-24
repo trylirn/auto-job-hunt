@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   COMBO_MIN_JOBS, buildMeta, categoryCountTitle, comboHeading, comboPath,
-  comboTitle, hubCountTitle, categoryHeading, hubCountHeading,
+  comboTitle, hubCountTitle, categoryHeading, hubCountHeading, hubPeopleIn,
+  isIndexableCombo,
 } from "@/lib/seo";
 import { JobBrowser } from "@/components/JobBrowser";
 // @ts-expect-error plain JS middleware module
@@ -139,5 +140,19 @@ describe("location / eligibility filter (URL param -> API)", () => {
     expect(screen.getByRole("option", { name: "Canada" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Europe" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Nigeria" })).toBeInTheDocument();
+  });
+});
+
+describe("React internal-link gating + worldwide phrasing", () => {
+  it("combo links gate at COMBO_MIN_JOBS, unknown counts closed", () => {
+    const counts = { "product-management|canada": COMBO_MIN_JOBS, "design|canada": COMBO_MIN_JOBS - 1 };
+    expect(isIndexableCombo(counts, "product-management", "canada")).toBe(true);
+    expect(isIndexableCombo(counts, "design", "canada")).toBe(false);
+    expect(isIndexableCombo(counts, "sales", "canada")).toBe(false);
+    expect(isIndexableCombo(undefined, "product-management", "canada")).toBe(false);
+  });
+  it("never says people in worldwide", () => {
+    expect(hubPeopleIn(worldwide)).toBe("anyone, anywhere");
+    expect(hubPeopleIn(canada)).toBe("people in Canada");
   });
 });

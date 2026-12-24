@@ -7,11 +7,11 @@ import { JobBrowser } from "@/components/JobBrowser";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { REMOTE_CATEGORIES, getRemoteCategory } from "@/data/remoteCategories";
 import { LEVEL_HUBS, SKILL_HUBS } from "@/data/levelSkillHubs";
-import { levelPath, skillPath } from "@/lib/seo";
+import { LEVEL_SKILL_MIN_JOBS, hubPeopleIn, isIndexableCombo, levelPath, skillPath } from "@/lib/seo";
 import { useSalaryData } from "@/hooks/useSalaryData";
-import { useCategoryCounts, useJobs } from "@/hooks/useJobs";
+import { useCategoryCounts, useComboCounts, useJobs } from "@/hooks/useJobs";
 import { computeBenchmarks, formatUsd, LEVELS } from "@/lib/salaryBenchmarks";
-import { breadcrumbJsonLd, buildMeta, faqJsonLd, absoluteUrl, HUB_MIN_JOBS, categoryCountTitle, categoryHeading, categoryShortLabel, comboPath, hubPlaceName, monthYearLabel } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMeta, faqJsonLd, absoluteUrl, HUB_MIN_JOBS, categoryCountTitle, categoryHeading, categoryShortLabel, comboPath, monthYearLabel } from "@/lib/seo";
 import { COUNTRY_HUBS } from "@/data/countryHubs";
 import { getStaticRoute } from "@/lib/routes";
 import NotFound from "./NotFound";
@@ -24,6 +24,11 @@ const RemoteCategoryPage = () => {
   const cat = getRemoteCategory(category);
   const { data: listData } = useJobs({ titleAny: cat?.titleTerms ?? [], pageSize: 20, listingType: "jobs" });
   const { data: salary } = useSalaryData();
+  const { data: comboData } = useComboCounts();
+  const { data: levelSkillData } = useCategoryCounts([
+    ...LEVEL_HUBS.map((h) => ({ slug: `level:${h.slug}`, titleTerms: h.titleTerms })),
+    ...SKILL_HUBS.map((h) => ({ slug: `skill:${h.slug}`, titleTerms: h.titleTerms })),
+  ]);
   const bench = useMemo(
     () => (salary ? computeBenchmarks(salary.rows).benchmarks.filter((b) => b.family === cat?.family) : []),
     [salary, cat?.family]
@@ -46,6 +51,17 @@ const RemoteCategoryPage = () => {
   const rows = LEVELS.map((l) => bench.find((b) => b.level === l)).filter(Boolean) as typeof bench;
   const salarySample = rows.reduce((n, b) => n + b.count, 0);
   const jobs = listData?.jobs ?? [];
+  // Internal links gate at the middleware thresholds (combos
+  // COMBO_MIN_JOBS via isIndexableCombo, categories HUB_MIN_JOBS,
+  // level/skill LEVEL_SKILL_MIN_JOBS); unknown counts link nothing.
+  const comboHubs = ["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya"]
+    .map((slug) => COUNTRY_HUBS.find((h) => h.slug === slug))
+    .filter((h) => h && isIndexableCombo(comboData?.counts, cat.slug, h.slug));
+  const lsCounts = levelSkillData?.counts;
+  const levelLinks = LEVEL_HUBS.filter((h) => (lsCounts?.[`level:${h.slug}`]?.jobs ?? 0) >= LEVEL_SKILL_MIN_JOBS);
+  const skillLinks = SKILL_HUBS.filter((h) => (lsCounts?.[`skill:${h.slug}`]?.jobs ?? 0) >= LEVEL_SKILL_MIN_JOBS).slice(0, 20);
+  const otherCats = REMOTE_CATEGORIES.filter((c) => c.slug !== cat.slug
+    && (comboData?.categories[c.slug] ?? 0) >= HUB_MIN_JOBS);
 
   return (
     <Layout>
@@ -161,23 +177,22 @@ const RemoteCategoryPage = () => {
         </div>
 
         <section className="mt-12 border-t border-border pt-8">
+          {comboHubs.length > 0 && (<>
           <h2 className="text-xl text-ink">Remote {categoryShortLabel(cat).toLowerCase()} jobs by country</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya"]
-              .map((slug) => COUNTRY_HUBS.find((h) => h.slug === slug))
-              .filter(Boolean)
-              .map((h) => (
+            {comboHubs.map((h) => (
                 <li key={h!.slug}>
                   <Link to={comboPath(cat.slug, h!.slug)}
                     className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
-                    Remote {categoryShortLabel(cat).toLowerCase()} jobs open to people in {hubPlaceName(h!)}
+                    Remote {categoryShortLabel(cat).toLowerCase()} jobs open to {hubPeopleIn(h!)}
                   </Link>
                 </li>
               ))}
           </ul>
+          </>)}
           <h2 className="mt-10 text-xl text-ink">Remote jobs by level and skill</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {LEVEL_HUBS.map((h) => (
+            {levelLinks.map((h) => (
               <li key={h.slug}>
                 <Link to={levelPath(h.slug)}
                   className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
@@ -185,7 +200,7 @@ const RemoteCategoryPage = () => {
                 </Link>
               </li>
             ))}
-            {SKILL_HUBS.slice(0, 20).map((h) => (
+            {skillLinks.map((h) => (
               <li key={h.slug}>
                 <Link to={skillPath(h.slug)}
                   className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
@@ -200,9 +215,10 @@ const RemoteCategoryPage = () => {
               </Link>
             </li>
           </ul>
+          {otherCats.length > 0 && (<>
           <h2 className="mt-10 text-xl text-ink">Other categories</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {REMOTE_CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => (
+            {otherCats.map((c) => (
               <li key={c.slug}>
                 <Link to={`/remote-jobs/${c.slug}`}
                   className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
@@ -211,6 +227,7 @@ const RemoteCategoryPage = () => {
               </li>
             ))}
           </ul>
+          </>)}
           <div className="mt-10"><NewsletterSignup id="category-newsletter" /></div>
         </section>
       </div>
@@ -221,10 +238,19 @@ const RemoteCategoryPage = () => {
 export const RemoteCategoriesIndex = () => {
   const route = getStaticRoute("/remote-jobs")!;
   const meta = buildMeta({ title: route.title, description: route.description, path: "/remote-jobs" });
-  const { data } = useCategoryCounts(REMOTE_CATEGORIES);
+  const { data, isLoading } = useCategoryCounts(REMOTE_CATEGORIES);
   const counts = data?.counts;
-  const live = REMOTE_CATEGORIES.filter((c) => !counts || (counts[c.slug]?.jobs ?? 0) >= 1);
-  const empty = counts ? REMOTE_CATEGORIES.filter((c) => (counts[c.slug]?.jobs ?? 0) < 1) : [];
+  // Link only categories clearing HUB_MIN_JOBS (their noindex/sitemap
+  // gate), matching the middleware; unknown counts link nothing.
+  const live = REMOTE_CATEGORIES.filter((c) => (counts?.[c.slug]?.jobs ?? 0) >= HUB_MIN_JOBS);
+  const empty = counts ? REMOTE_CATEGORIES.filter((c) => (counts[c.slug]?.jobs ?? 0) < HUB_MIN_JOBS) : [];
+  const { data: lsData } = useCategoryCounts([
+    ...LEVEL_HUBS.map((h) => ({ slug: `level:${h.slug}`, titleTerms: h.titleTerms })),
+    ...SKILL_HUBS.map((h) => ({ slug: `skill:${h.slug}`, titleTerms: h.titleTerms })),
+  ]);
+  const lsCounts = lsData?.counts;
+  const levelLinks = LEVEL_HUBS.filter((h) => (lsCounts?.[`level:${h.slug}`]?.jobs ?? 0) >= LEVEL_SKILL_MIN_JOBS);
+  const skillLinks = SKILL_HUBS.filter((h) => (lsCounts?.[`skill:${h.slug}`]?.jobs ?? 0) >= LEVEL_SKILL_MIN_JOBS);
 
   return (
     <Layout>
@@ -264,7 +290,7 @@ export const RemoteCategoriesIndex = () => {
           </ul>
         ) : (
           <div className="mt-8 rounded-[10px] border border-border bg-card px-6 py-10 text-center">
-            <h2 className="text-xl">Categories fill as roles arrive</h2>
+            <h2 className="text-xl">{isLoading ? "Loading categories…" : "Categories fill as roles arrive"}</h2>
             <p className="mx-auto mt-2 max-w-md text-[15px] text-muted-foreground">
               Employers' hiring systems are regularly re-checked — categories
               appear here as soon as they have live roles.
@@ -274,14 +300,15 @@ export const RemoteCategoriesIndex = () => {
 
         {empty.length > 0 && (
           <p className="mt-8 text-sm text-muted-foreground">
-            No live roles yet in: {empty.map((c) => c.name).join(", ")}.
+            Fewer than {HUB_MIN_JOBS} live roles right now in: {empty.map((c) => c.name).join(", ")}.
           </p>
         )}
 
         <section className="mt-12">
+          {levelLinks.length > 0 && (<>
           <h2 className="text-xl text-ink">Remote jobs by level</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {LEVEL_HUBS.map((h) => (
+            {levelLinks.map((h) => (
               <li key={h.slug}>
                 <Link to={levelPath(h.slug)}
                   className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
@@ -290,9 +317,11 @@ export const RemoteCategoriesIndex = () => {
               </li>
             ))}
           </ul>
+          </>)}
+          {skillLinks.length > 0 && (<>
           <h2 className="mt-10 text-xl text-ink">Remote jobs by skill</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {SKILL_HUBS.map((h) => (
+            {skillLinks.map((h) => (
               <li key={h.slug}>
                 <Link to={skillPath(h.slug)}
                   className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
@@ -301,6 +330,7 @@ export const RemoteCategoriesIndex = () => {
               </li>
             ))}
           </ul>
+          </>)}
         </section>
 
         <ContentSections sections={CATEGORIES_INDEX_GUIDE} className="mt-12" />

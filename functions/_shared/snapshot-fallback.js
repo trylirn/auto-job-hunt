@@ -10,6 +10,8 @@ import { JOBS_SNAPSHOT } from "./jobs-snapshot.js";
 import { STATIC_POSTS, staticPost } from "./posts-fallback.js";
 import { gateJob } from "./membership.js";
 import { hubLocationMatches, isWorldwideLocation } from "./location-match.js";
+import { COUNTRY_HUBS, REMOTE_CATEGORIES } from "./seo-data.js";
+import { REGION_HUB_SLUGS } from "./seo.js";
 
 const S = JOBS_SNAPSHOT;
 const lower = (v) => String(v ?? "").toLowerCase();
@@ -100,6 +102,34 @@ export function snapshotFallback(path, method, q) {
     return { status: 200, body: { counts: S.hubCounts, ...meta } };
   if (path === "category-counts" && method === "POST")
     return { status: 200, body: { counts: S.categoryCounts, ...meta } };
+  if (path === "combo-counts" && method === "GET") {
+    // Snapshot jobs are a small sample, so counts understate: React then
+    // links fewer hubs during an outage, never thin ones.
+    const seen = new Set();
+    const rows = S.jobs.filter((j) => {
+      const k = `${j.company}\n${j.title}`;
+      return seen.has(k) ? false : (seen.add(k), true);
+    });
+    const counts = {}, categories = {};
+    const comboHubs = COUNTRY_HUBS.filter((h) => !REGION_HUB_SLUGS.has(h.slug));
+    for (const c of REMOTE_CATEGORIES) categories[c.slug] = 0;
+    for (const r of rows) {
+      const t = lower(r.title);
+      const cats = REMOTE_CATEGORIES.filter((c) =>
+        c.titleTerms.some((term) => t.includes(term.toLowerCase())));
+      const hubSlugs = comboHubs
+        .filter((h) => hubLocationMatches(h.locationQuery, r.location))
+        .map((h) => h.slug);
+      for (const c of cats) {
+        categories[c.slug]++;
+        for (const hs of hubSlugs) {
+          const k = `${c.slug}|${hs}`;
+          counts[k] = (counts[k] || 0) + 1;
+        }
+      }
+    }
+    return { status: 200, body: { counts, hubs: S.hubCounts, categories, ...meta } };
+  }
   if (path === "locations" && method === "GET")
     return { status: 200, body: {
       jobLocations: [...new Set(S.jobs.map((j) => j.location).filter(Boolean))].sort(),

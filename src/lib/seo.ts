@@ -802,6 +802,17 @@ export function comboPath(catSlug: string, hubSlug: string): string {
   return `/remote-jobs/${catSlug}/in/${hubSlug}`;
 }
 
+/** True only when a combo clears the index/link gate (COMBO_MIN_JOBS).
+ * Unknown counts (still loading / outage) gate closed, matching the
+ * middleware, which never links a thin combo. */
+export function isIndexableCombo(
+  counts: Record<string, number> | undefined | null,
+  catSlug: string,
+  hubSlug: string,
+): boolean {
+  return (counts?.[`${catSlug}|${hubSlug}`] ?? 0) >= COMBO_MIN_JOBS;
+}
+
 /* ------------------------------------------- Level / skill long-tail hubs
  * /remote-jobs/level/:slug ("remote junior jobs") and
  * /remote-jobs/skill/:slug ("remote Python jobs"), matched on the job

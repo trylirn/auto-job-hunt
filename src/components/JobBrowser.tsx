@@ -8,7 +8,7 @@ import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { Button } from "@/components/ui/button";
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
 import { COUNTRY_HUBS } from "@/data/countryHubs";
-import { REGION_HUB_SLUGS, hubPlaceName } from "@/lib/seo";
+import { REGION_HUB_SLUGS, hubPeopleIn } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 25;
@@ -195,7 +195,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
         <p className="mt-2 text-sm tabular-nums text-muted-foreground" aria-live="polite">
           <strong className="font-semibold text-ink">{total.toLocaleString()} {total === 1 ? "job" : "jobs"}</strong>
           {whereHub && !fixedLocation && (
-            <> · open to people in {hubPlaceName(whereHub)}</>
+            <> · open to {hubPeopleIn(whereHub)}</>
           )}
           {!worldwide && worldwideCount !== undefined && worldwideCount > 0 && (
             <> · {worldwideCount.toLocaleString()} worldwide</>

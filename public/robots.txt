@@ -1,7 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -125,8 +128,11 @@ Disallow: /*&cursor=
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -250,8 +256,11 @@ Disallow: /*&cursor=
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -375,8 +384,11 @@ Disallow: /*&cursor=
 
 User-agent: Claude-SearchBot
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -500,8 +512,11 @@ Disallow: /*&cursor=
 
 User-agent: Claude-User
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -625,8 +640,11 @@ Disallow: /*&cursor=
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -750,8 +768,11 @@ Disallow: /*&cursor=
 
 User-agent: Perplexity-User
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -875,8 +896,11 @@ Disallow: /*&cursor=
 
 User-agent: GPTBot
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -1000,8 +1024,11 @@ Disallow: /*&cursor=
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -1125,8 +1152,11 @@ Disallow: /*&cursor=
 
 User-agent: Claude-Web
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -1250,8 +1280,11 @@ Disallow: /*&cursor=
 
 User-agent: anthropic-ai
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -1375,8 +1408,11 @@ Disallow: /*&cursor=
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -1500,8 +1536,11 @@ Disallow: /*&cursor=
 
 User-agent: Bytespider
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -1625,8 +1664,11 @@ Disallow: /*&cursor=
 
 User-agent: GrokBot
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -1750,8 +1792,11 @@ Disallow: /*&cursor=
 
 User-agent: xAI-SearchBot
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -1875,8 +1920,11 @@ Disallow: /*&cursor=
 
 User-agent: Meta-ExternalAgent
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -2000,8 +2048,11 @@ Disallow: /*&cursor=
 
 User-agent: Meta-ExternalFetcher
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -2125,8 +2176,11 @@ Disallow: /*&cursor=
 
 User-agent: DuckAssistBot
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -2250,8 +2304,11 @@ Disallow: /*&cursor=
 
 User-agent: MistralAI-User
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -2375,8 +2432,11 @@ Disallow: /*&cursor=
 
 User-agent: cohere-ai
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -2500,8 +2560,11 @@ Disallow: /*&cursor=
 
 User-agent: Amazonbot
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -2625,8 +2688,11 @@ Disallow: /*&cursor=
 
 User-agent: CCBot
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=
@@ -2750,8 +2816,11 @@ Disallow: /*&cursor=
 
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /cdn-cgi/
 Disallow: /api/
 Disallow: /admin-enrich.html
+Disallow: /account
+Disallow: /admin/
 Disallow: /login
 Disallow: /profile
 Disallow: /*?q=

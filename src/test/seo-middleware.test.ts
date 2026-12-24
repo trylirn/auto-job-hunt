@@ -1,4 +1,5 @@
-import { sitemapIndex, robotsResponse, isGone, isClosedWithinRetention, CLOSED_RETENTION_DAYS, pageShell, pager, companyLinksHtml, companyNameHtml } from "../../functions/_middleware.js";
+import { sitemapIndex, robotsResponse, llmsCategoryCountryLines, isGone, isClosedWithinRetention, CLOSED_RETENTION_DAYS, pageShell, pager, companyLinksHtml, companyNameHtml } from "../../functions/_middleware.js";
+import { readFileSync } from "node:fs";
 import { HUB_MIN_JOBS, COMBO_MIN_JOBS, LEVEL_SKILL_MIN_JOBS } from "../../functions/_shared/seo.js";
 import { describe, expect, it } from "vitest";
 
@@ -36,6 +37,9 @@ describe("robots", () => {
     for (const param of ["utm_source", "fbclid", "gclid", "msclkid", "q", "sort", "filter"]) {
       expect(body).toContain(`Disallow: /*?${param}=`);
     }
+    expect(body).toContain("Disallow: /account");
+    expect(body).toContain("Disallow: /admin/");
+    expect(body).toContain("Disallow: /cdn-cgi/");
     expect(body).not.toContain("Disallow: /answers");
     expect(body).not.toContain("Disallow: /faq");
   });
@@ -262,5 +266,47 @@ describe("ChatGPT read fixes", () => {
     };
     const res = await handleRequest(mockContext("/job/old-role-abcd1234", "ChatGPT-User/1.0", jobRow));
     expect(res.status).toBe(410);
+  });
+});
+
+describe("AEO audit gaps (combo first line, llms thresholds, static fallbacks)", () => {
+  it("combo initial HTML first paragraph is count-first, not Updated-first", async () => {
+    const res = await handleRequest(mockContext("/remote-jobs/product-management/in/canada", "ChatGPT-User/1.0"));
+    const html = await res.text();
+    expect(html).toContain(
+      "<p>567 live fully remote product manager jobs explicitly open to people in Canada"
+    );
+    expect(html).not.toContain("<p>Updated");
+  });
+
+  it("llms category/country lines list only hubs clearing HUB_MIN_JOBS, with counts", () => {
+    const rows = [
+      ...Array.from({ length: HUB_MIN_JOBS }, (_, i) => ({
+        title: `Product Manager ${i}`, location: "Remote - Canada",
+      })),
+      ...Array.from({ length: HUB_MIN_JOBS - 1 }, (_, i) => ({
+        title: `Designer ${i}`, location: "Remote - Germany",
+      })),
+    ];
+    const { categories, countries } = llmsCategoryCountryLines(rows);
+    expect(categories.join("\n")).toContain("/remote-jobs/product-management");
+    expect(categories.join("\n")).toContain(`${HUB_MIN_JOBS} live jobs`);
+    expect(categories.join("\n")).not.toContain("/remote-jobs/design");
+    expect(countries.join("\n")).toContain("/jobs/in/canada");
+    expect(countries.join("\n")).not.toContain("/jobs/in/germany");
+    expect(countries.join("\n")).not.toContain("people in worldwide");
+  });
+
+  it("static robots/llms fallbacks match dynamic rules, pricing link kept, no amounts", () => {
+    const robots = readFileSync("public/robots.txt", "utf8");
+    expect(robots).toContain("Disallow: /account");
+    expect(robots).toContain("Disallow: /admin/");
+    expect(robots).toContain("Disallow: /cdn-cgi/");
+    for (const name of ["public/llms.txt", "public/llm.txt"]) {
+      const llms = readFileSync(name, "utf8");
+      expect(llms).toContain("## Best starting points");
+      expect(llms).toContain("[Pricing](https://eplicant.com/pricing)");
+      expect(llms).not.toMatch(/\$\d/);
+    }
   });
 });
