@@ -12,7 +12,7 @@ const Terms = () => (
     <Header />
     <main className="container max-w-3xl py-10 prose prose-sm">
       <h1 className="font-display text-3xl font-bold mb-6">Terms of Service</h1>
-      <p className="text-muted-foreground">Last updated: 20 December 2026</p>
+      <p className="text-muted-foreground">Last updated: 24 December 2026</p>
 
       <p>
         These Terms of Service ("Terms") govern your access to and use of eplicant.com and any
@@ -24,7 +24,7 @@ const Terms = () => (
 
       <H2>1. About Eplicant</H2>
       <p>
-        Eplicant is a job board for fully remote roles. Listings are aggregated from employers'
+        Eplicant, operated by Eplicant Limited, is a job board for fully remote roles. Listings are aggregated from employers'
         own hiring systems (applicant tracking systems such as Greenhouse, Lever, Ashby and
         Breezy) and from roles employers submit to us directly. We display openings and, for
         members, link applicants to the employer's own application page. We are not the
@@ -194,7 +194,19 @@ const Terms = () => (
         personal use.
       </p>
 
-      <H2>14. External Links and Third-Party Services</H2>
+      <H2>14. Advertising</H2>
+      <p>
+        Featured job and company placements bought by employers are labelled as featured or
+        sponsored and do not change eligibility labels. Third-party display advertising is
+        not currently shown on Eplicant. If it is introduced, ads will be visually separate
+        from job listings, apply links and account controls; clicking an ad will never be
+        required to apply for a job or unlock content, and users must not click ads
+        artificially or encourage others to do so. Advertising cookies and consent choices
+        will be explained in our <a href="/privacy" className="text-primary">Privacy Policy</a>
+        before any such advertising goes live.
+      </p>
+
+      <H2>16. External Links and Third-Party Services</H2>
       <p>
         Apply links lead to employer or applicant-tracking-system websites, and checkout,
         sign-in and other features are provided by third parties such as Gumroad, Paystack and
@@ -203,7 +215,7 @@ const Terms = () => (
         of them is subject to their own terms and privacy policies.
       </p>
 
-      <H2>15. Disclaimer</H2>
+      <H2>16. Disclaimer</H2>
       <p>
         The Service and all content on it are provided on an "as is" and "as available" basis,
         without warranties of any kind, whether express or implied, to the maximum extent
@@ -213,7 +225,7 @@ const Terms = () => (
         outcome. Nothing in these Terms excludes liability that cannot lawfully be excluded.
       </p>
 
-      <H2>16. Limitation of Liability</H2>
+      <H2>17. Limitation of Liability</H2>
       <p>
         To the maximum extent permitted by law, Eplicant and its operators will not be liable
         for any indirect, incidental, special, consequential, or punitive damages, or any loss
@@ -223,7 +235,7 @@ const Terms = () => (
         or sponsored placement in the 3 months before the event giving rise to the claim.
       </p>
 
-      <H2>17. Indemnification</H2>
+      <H2>18. Indemnification</H2>
       <p>
         You agree to indemnify and hold harmless Eplicant and its operators from any claim,
         demand, loss, or expense (including reasonable legal fees) arising from your use of the
@@ -231,7 +243,7 @@ const Terms = () => (
         violation of any law or third-party right.
       </p>
 
-      <H2>18. Suspension and Termination</H2>
+      <H2>19. Suspension and Termination</H2>
       <p>
         We may suspend or terminate your access to the Service, remove listings or sponsored
         cards, or cancel membership obtained in breach of these Terms, with or without notice,
@@ -241,7 +253,7 @@ const Terms = () => (
         will continue to apply.
       </p>
 
-      <H2>19. Governing Law</H2>
+      <H2>20. Governing Law</H2>
       <p>
         These Terms are governed by the laws applicable at our place of operation, without
         regard to conflict-of-law principles. Disputes arising out of or related to these Terms
@@ -250,14 +262,14 @@ const Terms = () => (
         otherwise.
       </p>
 
-      <H2>20. Severability</H2>
+      <H2>21. Severability</H2>
       <p>
         If any provision of these Terms is found to be unenforceable, the remaining provisions
         will remain in full force and effect, and the unenforceable provision will be modified
         to the minimum extent necessary to make it enforceable while preserving its intent.
       </p>
 
-      <H2>21. Changes to These Terms</H2>
+      <H2>22. Changes to These Terms</H2>
       <p>
         We may update these Terms from time to time, for example when features, prices or legal
         requirements change. When we make material changes we will update the "Last updated"
@@ -265,7 +277,7 @@ const Terms = () => (
         acceptance of the revised Terms.
       </p>
 
-      <H2>22. Contact</H2>
+      <H2>23. Contact</H2>
       <p>
         Questions about these Terms, billing, a listing, or a contact detail shown on Eplicant?
         Email <a href="mailto:hello@eplicant.com" className="text-primary">hello@eplicant.com</a>{" "}

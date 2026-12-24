@@ -169,7 +169,7 @@ export function sanitizeHtml(input, { stripLinks = false } = {}) {
     v = v.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
       .replace(/&#39;/g, "'").replace(/&amp;/g, "&");
   }
-  if (!/<\/?[a-z][^>]*>/i.test(v)) return formatPlainDescription(v, { stripLinks });
+  if (!/<\/?[a-z][^>]*>/i.test(v)) return dedupeDescriptionHtml(formatPlainDescription(v, { stripLinks }));
   v = normalizeDescriptionHtml(v);
   const clean = v.replace(/<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/gi, (_m, slash, rawTag, attrs) => {
     const tag = rawTag.toLowerCase();
@@ -183,9 +183,27 @@ export function sanitizeHtml(input, { stripLinks = false } = {}) {
     }
     return `<${tag}>`;
   });
+  const deduped = dedupeDescriptionHtml(clean);
   return stripLinks
-    ? clean.replace(/\b(?:https?:\/\/|www\.)[^\s<]+/gi, "")
-    : clean;
+    ? deduped.replace(/\b(?:https?:\/\/|www\.)[^\s<]+/gi, "")
+    : deduped;
+}
+
+
+/** Remove repeated employer boilerplate blocks without rewriting the text.
+ * Exact duplicate long paragraphs/headings/list items keep first occurrence;
+ * short repeated phrases are left alone. */
+export function dedupeDescriptionHtml(html) {
+  const seen = new Set();
+  return String(html ?? "").replace(/<(p|h2|h3|h4|li)>([\s\S]*?)<\/\1>/gi, (m, tag, inner) => {
+    const text = stripHtml(inner).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const min = tag.toLowerCase().startsWith("h") ? 4 : 80;
+    if (text.length < min) return m;
+    const key = `${tag.toLowerCase()}:${text}`;
+    if (seen.has(key)) return "";
+    seen.add(key);
+    return m;
+  }).replace(/<ul>\s*<\/ul>|<ol>\s*<\/ol>/gi, "");
 }
 
 /** Very small markdown → HTML (headings, lists, paragraphs, links, bold). */

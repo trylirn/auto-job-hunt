@@ -17,6 +17,7 @@ const About = () => (
       <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">About Eplicant</h1>
 
       {/* Same sections the middleware prerenders (src/data/pageContent.ts). */}
+      <p className="mt-4 text-[15px] leading-relaxed text-ink-2">Eplicant is operated by Eplicant Limited.</p>
       <ContentSections sections={ABOUT_SECTIONS} className="mt-8" />
 
       <section className="mt-10" aria-labelledby="about-labels">

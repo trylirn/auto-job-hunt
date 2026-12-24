@@ -157,6 +157,23 @@ function normalizeDescriptionHtml(v: string) {
 }
 
 
+
+/** Remove repeated employer boilerplate blocks without rewriting the text.
+ * Exact duplicate long paragraphs/headings/list items keep first occurrence;
+ * short repeated phrases are left alone. */
+export function dedupeDescriptionHtml(html: string): string {
+  const seen = new Set();
+  return String(html ?? "").replace(/<(p|h2|h3|h4|li)>([\s\S]*?)<\/\1>/gi, (m, tag, inner) => {
+    const text = inner.replace(/<[^>]+>/g, " ").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const min = tag.toLowerCase().startsWith("h") ? 4 : 80;
+    if (text.length < min) return m;
+    const key = `${tag.toLowerCase()}:${text}`;
+    if (seen.has(key)) return "";
+    seen.add(key);
+    return m;
+  }).replace(/<ul>\s*<\/ul>|<ol>\s*<\/ol>/gi, "");
+}
+
 /**
  * Parse HTML/markdown/plain-text descriptions into structured, sanitised
  * HTML: headings, paragraphs and real lists (never lone "•" lines).
@@ -169,12 +186,12 @@ export function renderDescriptionHtml(
   if (!content) return "";
   const value = stripSourceAttribution(decodeEscapedMarkup(content)).trim();
   if (!value) return "";
-  if (!HTML_TAG.test(value)) return sanitizeHtml(formatPlainDescription(value, stripLinks));
+  if (!HTML_TAG.test(value)) return sanitizeHtml(dedupeDescriptionHtml(formatPlainDescription(value, stripLinks)));
   let html = normalizeDescriptionHtml(value);
   if (stripLinks) {
     html = html
       .replace(/<a\s[^>]*href=["'](?:https?:|mailto:)[^"']*["'][^>]*>/gi, "<a>")
       .replace(/\b(?:https?:\/\/|www\.)[^\s<]+/gi, "");
   }
-  return sanitizeHtml(html);
+  return sanitizeHtml(dedupeDescriptionHtml(html));
 }

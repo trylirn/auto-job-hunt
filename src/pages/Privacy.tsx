@@ -15,7 +15,7 @@ const Privacy = () => (
     <Header />
     <main className="container max-w-3xl py-10 prose prose-sm">
       <h1 className="font-display text-3xl font-bold mb-6">Privacy Policy</h1>
-      <p className="text-muted-foreground">Last updated: 20 December 2026</p>
+      <p className="text-muted-foreground">Last updated: 24 December 2026</p>
 
       <p>
         This Privacy Policy explains how Eplicant ("we", "us", "our") collects, uses, stores,
@@ -27,8 +27,8 @@ const Privacy = () => (
 
       <H2>1. Who We Are</H2>
       <p>
-        Eplicant is a fully remote job board at eplicant.com, with a related weekly email
-        newsletter. For privacy questions, correction or removal requests, or to exercise your
+        Eplicant is operated by Eplicant Limited and is a fully remote job board at
+        eplicant.com, with a related weekly email newsletter. For privacy questions, correction or removal requests, or to exercise your
         rights, email{" "}
         <a href="mailto:hello@eplicant.com" className="text-primary">hello@eplicant.com</a> or
         use the <a href="/contact" className="text-primary">contact page</a>.
@@ -128,6 +128,8 @@ const Privacy = () => (
         <li>To respond to messages, listing reports, and correction or removal requests.</li>
         <li>To detect, prevent and address abuse, fraud, scraping and technical issues.</li>
         <li>To understand, in aggregate, how the Service is used so we can improve it.</li>
+        <li>To measure and improve the Service with analytics, subject to the consent
+          choices described in section 10.</li>
         <li>To promote Eplicant itself, for example by posting job listings (not member or
           subscriber personal data) to our own social channels. Marketing posts never include
           your account, payment or newsletter data.</li>
@@ -238,10 +240,17 @@ const Privacy = () => (
         We use cookies and similar technologies that are necessary for the site to function
         (for example sign-in sessions through Clerk and security features through Cloudflare),
         and analytics cookies from Google Analytics (GA4) — and PostHog where enabled — to
-        measure traffic and usage in aggregate. We do not use third-party advertising cookies,
-        retargeting, or cross-site profiling, and third-party ads are not shown on Eplicant.
-        You can block or delete cookies in your browser settings, though sign-in and other
-        features may then not work as expected.
+        measure traffic and usage in aggregate, subject to your privacy choices.
+        Third-party ads are not currently shown on Eplicant, and we do not currently use
+        third-party advertising cookies, retargeting, or cross-site profiling. If we
+        introduce advertising (for example Google AdSense or a comparable ad network), we
+        will update this policy before it goes live to name the provider and explain the
+        cookies or identifiers it uses, whether ads are personalised, what data is shared
+        for ad delivery and measurement, and how to refuse or withdraw consent. Where
+        consent is required, advertising cookies will not be set before you choose, and a
+        persistent privacy-choices control will let you change that choice. You can also
+        block or delete cookies in your browser settings, though sign-in and other features
+        may then not work as expected.
       </p>
 
       <H2>11. Children's Privacy</H2>

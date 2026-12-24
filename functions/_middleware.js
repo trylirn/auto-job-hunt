@@ -54,6 +54,7 @@ import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.j
 import { isPaidFeaturedFree } from "./_shared/membership.js";
 import { computeBenchmarks, familySalaryHtml, salaryTableHtml } from "./_shared/salary-benchmarks.js";
 import { ensureCompanies } from "./_shared/companies.js";
+import { PRIVACY_HTML, TERMS_HTML } from "./_shared/legal-content.js";
 const snapshotSeedCompanies=()=>(JOBS_SNAPSHOT.companies??[]).map(c=>({company:c.company,company_logo:c.company_logo}));
 
 const PAGE_SIZE = 24;
@@ -1587,7 +1588,9 @@ ${applyHref
   : freeForAll
     ? `<p>Free for everyone: the employer paid to feature this job, so the apply link, founder & HR contacts and resume check need no membership.</p>`
     : `<p><a href="/pricing">Members get the apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches) — see pricing</a></p>`}
-<h2>About the role</h2>
+<h2>Eplicant check</h2>
+<p>Eplicant added the eligibility label, freshness check and salary/deadline status on this page. The job description below is provided by ${esc(live.company)} through its hiring system; Eplicant has not rewritten it. Eligibility is taken from the employer's own wording${loc ? ` (${esc(loc)})` : ""}. Salary: ${live.salary ? esc(live.salary) + " (stated by employer)" : "not stated by employer"}. ${live.updated_at ? `Listing last checked by Eplicant: ${esc(String(live.updated_at).slice(0,10))}.` : "Eplicant regularly rechecks employer feeds and removes roles that disappear."} Always confirm eligibility and role details on the employer's application page.</p>
+<h2>Employer job description</h2>
 ${descriptionHtml}
 </article>
 ${sectionsHtml(PAGE_CONTENT.JOB_GUIDE, { title: live.title, company: live.company, location: loc || "eligibility not stated" })}
@@ -1677,21 +1680,15 @@ ${compareLinksHtml(c.slug)}`),
       "/newsletter": sectionsHtml(PAGE_CONTENT.NEWSLETTER_GUIDE),
       "/tools": sectionsHtml(PAGE_CONTENT.TOOLS_GUIDE),
       "/resume-check": `<h2>How it works</h2><p>Upload your resume as a PDF or .txt, pick a live Eplicant job or paste any job description, and get an AI match score with matched and missing keywords, strengths, gaps, priority fixes and rewritten bullets.</p><h2>Unlimited for members</h2><p>Every Eplicant plan — including the 7-day pass — includes unlimited resume checks, alongside apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches). <a href="/pricing">See pricing</a>.</p><h2>Private by default</h2><p>Your resume is processed for the check only and is not stored on Eplicant.</p>`,
-      "/contact": `<p>Questions about a listing, partnerships, or posting a role? Get in touch with the Eplicant team at <a href="mailto:hello@eplicant.com">hello@eplicant.com</a>.</p>
+      "/contact": `<p>Questions about a listing, partnerships, or posting a role? Eplicant is operated by Eplicant Limited. Get in touch with the Eplicant team at <a href="mailto:hello@eplicant.com">hello@eplicant.com</a>.</p>
 <h2>What to contact us about</h2><p>Report a listing that looks wrong or asks applicants for money, ask about posting a fully remote role, or ask about membership, apply links and founder/HR contacts. For how applying works, start with the <a href="/faq">frequently asked questions</a>; employers can <a href="/submit">post a featured remote job</a> (free for every applicant during its featured period).</p>
 <p><a href="/faq">Frequently asked questions</a> · <a href="/submit">Post a remote job</a> · <a href="/pricing">Pricing</a></p>`,
       "/pricing": `<h2>Searching is free</h2><p>${esc(EPLICANT_PRICING_FACTS)}</p>
 <h2>What membership unlocks</h2><p>Members unlock every apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. There is no fee per application, and Eplicant never collects your application.</p>
 <h2>Plans</h2><ul><li>7-day pass: $6 one-time, does not auto-renew.</li><li>1 month: $20.</li><li>3 months: $40.</li></ul>
 <p>Paid in USD via Gumroad. Manage or cancel from your account page; access runs to the end of the paid period. <a href="/answers">Is Eplicant legit? Pricing answers</a> · <a href="/faq">FAQ</a></p>`,
-      "/terms": `<h2>The short version</h2><p>Eplicant is a fully remote job board. Searching and reading listings is free; membership unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks. You apply directly with the employer — Eplicant does not collect applications and never charges a fee per application.</p>
-<h2>Eligibility labels</h2><p>"Fully remote" does not mean "work from anywhere". Each listing is labelled worldwide, a named region, named countries, or eligibility not stated, from the employer's own listing. Always confirm eligibility on the employer's application page before applying.</p>
-<h2>Listings and employers</h2><p>Listings come from employers' own hiring systems and from roles employers submit directly. We may decline or remove listings that are filled, expired, duplicated, not remote, or misleading. Sponsored cards, where offered, are clearly labelled advertising, not an endorsement.</p>
-<p>Questions: <a href="/contact">contact the Eplicant team</a> · <a href="/privacy">Privacy policy</a></p>`,
-      "/privacy": `<h2>The short version</h2><p>Eplicant collects the minimum needed to run the board: account details for members, the email address you give for the newsletter or a job submission, and basic analytics about how pages are used. Resumes uploaded for the AI resume check are processed for that check and are not stored.</p>
-<h2>What we do not do</h2><p>We do not collect your job applications — you apply on the employer's own site. Submitted contact emails for a listing are used to administer that listing and are not displayed publicly unless provided as the application address. Founder and HR contact details shown to members are business contacts; names and titles are public, while email and LinkedIn details are members-only.</p>
-<h2>Your choices</h2><p>Every newsletter email includes an unsubscribe link. For questions about your data, <a href="/contact">contact the Eplicant team</a>.</p>
-<p><a href="/terms">Terms of service</a> · <a href="/contact">Contact</a></p>`,
+      "/terms": TERMS_HTML,
+      "/privacy": PRIVACY_HTML,
     }[route.path] ?? "";
     return {
       kind: "page",

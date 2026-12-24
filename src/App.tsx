@@ -32,6 +32,7 @@ import ResumeCheck from "./pages/ResumeCheck";
 import AdminEnrich from "./pages/AdminEnrich";
 import { AlternativesPage, AnswersPage, VsPage } from "./pages/Compare";
 
+import { ConsentBanner } from "./components/ConsentBanner";
 import { PostHogPageview } from "./components/PostHogPageview";
 
 import { AuthProvider } from "@/lib/auth-config";
@@ -56,6 +57,7 @@ const App = () => (
         <BrowserRouter>
         <AuthProvider>
           <PostHogPageview />
+          <ConsentBanner />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/opportunities" element={<Navigate to="/" replace />} />

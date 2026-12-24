@@ -35,6 +35,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/about", label: "About" },
     { to: "/terms", label: "Terms" },
     { to: "/privacy", label: "Privacy" },
+    { to: "/privacy#privacy-choices", label: "Privacy choices" },
   ]},
 ];
 
