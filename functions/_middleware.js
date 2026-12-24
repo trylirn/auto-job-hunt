@@ -2092,20 +2092,23 @@ export async function llmsResponse(env, head) {
 
   // Latest posts + jobs, best-effort: the static part above always serves.
   try {
-    await ensureCompanies(db(env), snapshotSeedCompanies()).catch(() => {});
+    // No ensureCompanies() here: its per-isolate backfill made llms.txt the
+    // slowest crawler fetch on the site; the count below just reads the
+    // permanent-directory table other paths maintain.
     // Same query as /api/stats so llms.txt never disagrees with the site.
     // On DB failure the placeholder is replaced with a pointer to the live
     // pages instead of stale snapshot numbers.
     const settled = (pr, fallback) => pr.then((v) => v, () => fallback);
-    const [r, posts, jobRows, comboC, levelSkillC, companyRows] = await Promise.all([
+    const [r, posts, jobRows, titleRows, companyRows] = await Promise.all([
       settled(db(env).prepare(
         `SELECT COUNT(*) AS jobs, (SELECT COUNT(*) FROM companies) AS companies
          FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`
       ).first(), null),
       settled(listPosts(env, 10), []),
       settled(listJobs(env, { page: 1, limit: 60, withRows: true, withCount: false }), { rows: [] }),
-      settled(comboCounts(env), null),
-      settled(levelSkillCounts(env), null),
+      // One shared title/location scan feeds both combo and level/skill
+      // counts (calling both helpers raced two full scans past the cache).
+      settled(liveTitleLocationRows(env), null),
       settled(listCompanies(env, { limit: 20 }), []),
     ]);
     const idx = lines.indexOf("__LIVE_COUNTS__");
@@ -2134,14 +2137,14 @@ export async function llmsResponse(env, head) {
         lines.push(`- [${j.title} at ${j.company}](${SITE_URL}${jobPath(j)})${loc ? ` (${loc})` : ""}`);
       }
     }
-    const combos = comboC ? indexableCombos(comboC, { limit: 15 }) : [];
+    const combos = titleRows ? indexableCombos(comboCountsFromRows(titleRows), { limit: 15 }) : [];
     if (combos.length) {
       lines.push("", "## Popular exact searches", "");
       for (const { cat, hub, n } of combos) {
         lines.push(`- [${comboHeading(n, cat, hub)}](${SITE_URL}${comboPath(cat.slug, hub.slug)}): Live count, updated ${monthYearLabel()}.`);
       }
     }
-    const levelSkills = levelSkillC ? indexableLevelSkills(levelSkillC, { limit: 15 }) : [];
+    const levelSkills = titleRows ? indexableLevelSkills(levelSkillCountsFromRows(titleRows), { limit: 15 }) : [];
     if (levelSkills.length) {
       lines.push("", "## Popular level and skill searches", "");
       for (const { hub, n, path: hp } of levelSkills) {
