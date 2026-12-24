@@ -4,8 +4,11 @@ import { LockCta } from "@/pages/Pricing";
 
 /**
  * Prominent contacts panel on every company page and job page.
- * Business contacts (website, company LinkedIn, careers, office) are
- * public; founder and hiring-manager email/LinkedIn are members-only —
+ * HR-first (Isaac, 2026-12-24): HR/people contacts are the contact
+ * shown; founders appear only as a fallback when a company has no HR
+ * contact yet (small companies). Within a person, email shows before
+ * LinkedIn. Business contacts (website, company LinkedIn, careers,
+ * office) are public; HR/founder email/LinkedIn are members-only —
  * the API strips them for non-members (contact_locked), so this only
  * ever renders a blurred preview for them. Exception: on a paid $25
  * featured job (company.free_for_all) contacts are free for everyone
@@ -33,12 +36,12 @@ function PersonList({ people, compact, kind }: { people: Founder[]; compact: boo
             </span>
           ) : (
             <span className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
-              {f.linkedin_url
-                ? <a href={f.linkedin_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:underline"><Linkedin className="h-4 w-4" aria-hidden="true" />LinkedIn profile</a>
-                : <span className="text-muted-foreground">LinkedIn not listed yet</span>}
               {f.email
                 ? <a href={`mailto:${f.email}`} className="inline-flex min-h-11 items-center gap-1 break-all font-medium text-primary hover:underline"><Mail className="h-4 w-4 shrink-0" aria-hidden="true" />{f.email}</a>
                 : <span className="text-muted-foreground">Email not listed yet</span>}
+              {f.linkedin_url
+                ? <a href={f.linkedin_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:underline"><Linkedin className="h-4 w-4" aria-hidden="true" />LinkedIn profile</a>
+                : <span className="text-muted-foreground">LinkedIn not listed yet</span>}
               {f.email && f.email_label && (
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold capitalize">{f.email_label}</span>
               )}
@@ -53,7 +56,7 @@ function PersonList({ people, compact, kind }: { people: Founder[]; compact: boo
 function PeopleSection({ title, people, name, locked, compact }: {
   title: string; people: Founder[]; name: string; locked: boolean; compact: boolean;
 }) {
-  const kind = title === "Founders" ? "Founder" : "Hiring manager";
+  const kind = title.startsWith("Founders") ? "Founder" : "HR";
   return (
     <div className="mt-5">
       <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">{title}</h3>
@@ -105,14 +108,14 @@ export function FoundersContacts({ company, name, compact = false }: {
         <div>
           <h2 id="founders-contacts" className="flex items-center gap-2 text-[1.375rem] font-bold text-ink">
             <Users className="h-6 w-6 text-[#E06A14]" aria-hidden="true" />
-            Founders, hiring managers &amp; contacts
+            HR contacts
           </h2>
           <p className="mt-1 text-sm text-ink-2">
             {locked
-              ? `Founder & HR contacts at ${name} are members-only where available. Contacts are coming soon for more companies, rolling out in batches.`
+              ? `HR contacts at ${name} are members-only where available. Contacts are coming soon for more companies, rolling out in batches.`
               : freeForAll
-                ? `Founder & HR contacts at ${name} are free for everyone on this featured job, where available — no membership needed.`
-                : `Founder & HR contacts at ${name}, unlocked for you where available. More companies are coming soon as contacts roll out in batches.`}
+                ? `HR contacts at ${name} are free for everyone on this featured job, where available — no membership needed.`
+                : `HR contacts at ${name}, unlocked for you where available. More companies are coming soon as contacts roll out in batches.`}
           </p>
         </div>
         {company === undefined ? null : locked
@@ -142,17 +145,22 @@ export function FoundersContacts({ company, name, compact = false }: {
       )}
 
       {company === undefined ? (
-        <p className="mt-4 rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground" aria-busy="true">Loading founder, hiring manager and business contacts…</p>
+        <p className="mt-4 rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground" aria-busy="true">Loading HR and business contacts…</p>
       ) : (
         <>
-          <PeopleSection title="Founders" people={founders} name={name} locked={locked} compact={compact} />
-          <PeopleSection title="Hiring managers" people={hiringManagers} name={name} locked={locked} compact={compact} />
+          {hiringManagers.length > 0 ? (
+            <PeopleSection title="HR / people team" people={hiringManagers} name={name} locked={locked} compact={compact} />
+          ) : founders.length > 0 ? (
+            <PeopleSection title="Founders (no HR contact yet)" people={founders} name={name} locked={locked} compact={compact} />
+          ) : (
+            <PeopleSection title="HR / people team" people={hiringManagers} name={name} locked={locked} compact={compact} />
+          )}
         </>
       )}
 
       {locked && company !== undefined && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <LockCta what="founder & HR contacts where available" />
+          <LockCta what="HR contacts where available" />
           <span className="text-sm text-muted-foreground">From $6 for 7 days — apply links unlock too.</span>
         </div>
       )}

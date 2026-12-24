@@ -517,9 +517,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Mariah Nagy",
+     "title": "Vice President of People",
+     "source": "HR-first research 2026-12-24: VP of people, joined August 2025 (reported Oct 2025); no published personal email or exact LinkedIn /in URL found before 429 stop",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:09:40.150Z"
+   "enriched_at": "2026-12-24T10:25:28.715Z"
   },
   "fivetran": {
    "company": "Fivetran",
@@ -530,9 +539,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Anand Mehta",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Company press release appointing CPO 2025-02-12; no published email/exact LinkedIn (same-name profiles are other people).",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:09:54.383Z"
+   "enriched_at": "2026-12-24T10:26:55.567Z"
   },
   "snowflake": {
    "company": "Snowflake",
@@ -652,9 +670,18 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Julia Anas",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Signed Washington WARN letter as CPO dated 2026-08-19; no published personal email or exact LinkedIn /in/ found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:10:15.239Z"
+   "enriched_at": "2026-12-24T10:26:02.613Z"
   },
   "okta": {
    "company": "Okta",
@@ -720,7 +747,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:10:42.645Z"
+   "enriched_at": "2026-12-24T10:27:31.568Z"
   },
   "mercury": {
    "company": "Mercury",
@@ -762,9 +789,18 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Brady Mickelsen",
+     "title": "Chief Legal & Administrative Officer",
+     "source": "HR-first research 2026-12-24: Announced Jun 2026 to lead legal, people and real estate functions; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:10:47.332Z"
+   "enriched_at": "2026-12-24T10:29:10.042Z"
   },
   "hopper": {
    "company": "Hopper",
@@ -802,7 +838,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:10:51.138Z"
+   "enriched_at": "2026-12-24T10:34:19.654Z"
   },
   "a-place-for-mom": {
    "company": "A Place for Mom",
@@ -838,9 +874,18 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Michelle Deitchman",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Recruited as Chief People Officer Jan 2026",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:10:56.919Z"
+   "enriched_at": "2026-12-24T10:42:28.140Z"
   },
   "axios": {
    "company": "Axios",
@@ -868,9 +913,18 @@
      "email_label": null
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Dominique Taylor",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Comparably leadership listing Dec 2026 and Apr 2025 leadership summary name Dominique Taylor as Chief People Officer; no published personal email or exact LinkedIn /in/ found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:11:10.568Z"
+   "enriched_at": "2026-12-24T10:26:45.742Z"
   },
   "neo4j": {
    "company": "Neo4j",
@@ -919,9 +973,18 @@
    "city": "Bellevue",
    "country": "US",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Kate Caulfield",
+     "title": "Senior VP of People",
+     "source": "HR-first research 2026-12-24: Temporal blog Oct 2026: Senior VP of People Kate Caulfield | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification searches, n",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:11:35.432Z"
+   "enriched_at": "2026-12-24T10:28:04.735Z"
   },
   "five9": {
    "company": "Five9",
@@ -963,9 +1026,18 @@
      "source": "LinkedIn-first public research (2026-12-23)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Sarah Elliott",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Listed CPO in Apr 2025 leadership; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:11:31.534Z"
+   "enriched_at": "2026-12-24T10:31:54.349Z"
   },
   "glean": {
    "company": "Glean",
@@ -985,9 +1057,18 @@
      "source": "LinkedIn-first public research (2026-12-23)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Deb Battersby",
+     "title": "Head of People",
+     "source": "HR-first research 2026-12-24: Listed Head of People in Apr 2025 leadership; later postings reference a VP of People unnamed; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:11:16.071Z"
+   "enriched_at": "2026-12-24T10:26:27.099Z"
   },
   "northbeam": {
    "company": "Northbeam",
@@ -998,9 +1079,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Leif Blomquist",
+     "title": "Head of Talent",
+     "source": "HR-first research 2026-12-24: Head of Talent at Northbeam since June 2025",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:11:51.932Z"
+   "enriched_at": "2026-12-24T10:33:36.361Z"
   },
   "supabase": {
    "company": "Supabase",
@@ -1126,9 +1216,18 @@
    "city": "Singapore",
    "country": "SG",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Michelle Morales",
+     "title": "Head of People",
+     "source": "HR-first research 2026-12-24: Company profile leadership list: Michelle Morales, Head of People",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:12:14.103Z"
+   "enriched_at": "2026-12-24T10:30:20.076Z"
   },
   "gong": {
    "company": "Gong",
@@ -1245,9 +1344,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jennifer Fong",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Dec 2026 listing: Customer.io led by ... chief people officer Jennifer Fong.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:13:37.047Z"
+   "enriched_at": "2026-12-24T10:36:53.108Z"
   },
   "1password": {
    "company": "1Password",
@@ -1319,9 +1427,18 @@
      "email_label": null
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Lynne Oldham",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Dataiku press release 5 Feb 2025 appointing Lynne Oldham CPO | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification searches,",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:12:20.516Z"
+   "enriched_at": "2026-12-24T10:32:07.000Z"
   },
   "fireblocks": {
    "company": "Fireblocks",
@@ -1354,9 +1471,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Pratiksha Patel",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Branch (branch.com, Ohio insurance) appointed Pratiksha Patel its first CPO Nov 2022; podcast episode ~2025 still features her as Branch CPO. Note: Christine Park/Robin Lykins resu",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:14:02.636Z"
+   "enriched_at": "2026-12-24T10:35:20.388Z"
   },
   "ramp": {
    "company": "Ramp",
@@ -1398,9 +1524,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jim O'Gorman",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Dec 2026 event and leadership listings name Jim O'Gorman CPO | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification searches,",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:13:09.672Z"
+   "enriched_at": "2026-12-24T10:37:59.291Z"
   },
   "fleetio": {
    "company": "Fleetio",
@@ -1411,9 +1546,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Leslie Hurley",
+     "title": "Vice President, People",
+     "source": "HR-first research 2026-12-24: Fleetio appointed Leslie Hurley VP People Q4 2023 and a recently updated leadership directory still lists her in role; no published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:13:15.336Z"
+   "enriched_at": "2026-12-24T10:43:54.663Z"
   },
   "algolia": {
    "company": "Algolia",
@@ -1557,9 +1701,18 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Michelle Bucaria",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Jamf leadership as of April 2025 lists Michelle Bucaria Chief People Officer; 2026 SVP Head HR unnamed in postings",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:13:42.317Z"
+   "enriched_at": "2026-12-24T10:36:37.921Z"
   },
   "salesloft": {
    "company": "Salesloft",
@@ -1754,7 +1907,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:14:19.705Z"
+   "enriched_at": "2026-12-24T10:37:14.852Z"
   },
   "vetsez": {
    "company": "Vetsez",
@@ -1789,7 +1942,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:14:34.271Z"
+   "enriched_at": "2026-12-24T10:47:38.695Z"
   },
   "braze": {
    "company": "Braze",
@@ -1865,7 +2018,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:14:49.102Z"
+   "enriched_at": "2026-12-24T10:43:42.363Z"
   },
   "storyblok": {
    "company": "Storyblok",
@@ -1898,9 +2051,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Bernard Coleman",
+     "title": "Leader of People Operations",
+     "source": "HR-first research 2026-12-24: Speaker profile updated Nov 17 2026 describes Bernard Coleman as Leader of People Operations at Descript; Dec 2026 postings confirm VP of People function exists (incumbent unnamed)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:14:56.677Z"
+   "enriched_at": "2026-12-24T10:40:18.725Z"
   },
   "hex": {
    "company": "Hex",
@@ -1911,9 +2073,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Lili Jain",
+     "title": "Head of People",
+     "source": "HR-first research 2026-12-24: Directory listing updated Dec 9 2025: Lili Jain Head of People at Hex Oct 2025-Present; Nov 2026 Head of Talent posting reports to Head of People. Email masked only, no exact /in/",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:16:25.890Z"
+   "enriched_at": "2026-12-24T10:49:57.343Z"
   },
   "airtable": {
    "company": "Airtable",
@@ -1951,7 +2122,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:15:10.273Z"
+   "enriched_at": "2026-12-24T10:48:11.649Z"
   },
   "xero": {
    "company": "Xero",
@@ -2147,9 +2318,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Sara Fox",
+     "title": "Head of Talent Acquisition",
+     "source": "HR-first research 2026-12-24: Profile shows Head of Talent Acquisition at TiDB/PingCAP Sep 2023-Present (crawled Dec 2026); Sep 2025 directory update also lists her in role. Masked broker email rejected. No pub",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:16:02.572Z"
+   "enriched_at": "2026-12-24T10:45:22.735Z"
   },
   "lattice": {
    "company": "Lattice",
@@ -2244,9 +2424,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Amy Jones",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: The Org lists Amy Jones Chief People Officer at Sanity | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification searches, none ",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:16:04.963Z"
+   "enriched_at": "2026-12-24T10:46:14.816Z"
   },
   "sparrow": {
    "company": "Sparrow",
@@ -2447,7 +2636,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:13:27.124Z"
+   "enriched_at": "2026-12-24T10:31:25.893Z"
   },
   "linear": {
    "company": "Linear",
@@ -2467,9 +2656,18 @@
      "source": "LinkedIn-first public research (2026-12-23)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Cristina Cordova",
+     "title": "COO (incl. talent)",
+     "source": "HR-first research 2026-12-24: Executive listing: Cristina Cordova COO leads GTM/operations including talent; no dedicated HR head found | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:17:14.965Z"
+   "enriched_at": "2026-12-24T10:50:57.533Z"
   },
   "the-athletic": {
    "company": "The Athletic",
@@ -2482,7 +2680,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:17:21.861Z"
+   "enriched_at": "2026-12-24T10:52:15.418Z"
   },
   "fastly": {
    "company": "Fastly",
@@ -3134,7 +3332,7 @@
    "founders": [
     {
      "name": "Robb Rogers",
-     "title": "Co-Founder",
+     "title": "Co-Founder and CEO",
      "linkedin_url": null,
      "email": null,
      "email_label": null,
@@ -3143,7 +3341,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:18:56.006Z"
+   "enriched_at": "2026-12-24T10:44:10.250Z"
   },
   "vercel": {
    "company": "Vercel",
@@ -3251,9 +3449,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Maggie Landers",
+     "title": "VP of Talent",
+     "linkedin_url": "https://www.linkedin.com/in/maggiecohenlanders",
+     "source": "HR-first research 2026-12-24: a16z podcast episode 2026-09-27 as VP Talent; exact LinkedIn in podcast snippet; no published email.",
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:20:58.807Z"
+   "enriched_at": "2026-12-24T10:36:33.214Z"
   },
   "kinsta": {
    "company": "Kinsta",
@@ -3378,9 +3585,18 @@
      "source": "wikipedia infobox (domain-verified)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Shilpi Sardana",
+     "title": "Director, Talent Acquisition and People Operations",
+     "source": "HR-first research 2026-12-24: Crunchbase profile lists Shilpi Sardana as Director Talent Acquisition and people operations at Netomi.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-18T12:24:18.563Z"
+   "enriched_at": "2026-12-24T10:44:45.245Z"
   },
   "hootsuite": {
    "company": "Hootsuite",
@@ -4634,7 +4850,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:48:29.509Z"
+   "enriched_at": "2026-12-24T10:25:17.315Z"
   },
   "everai": {
    "company": "Everai",
@@ -4644,10 +4860,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Alexis Soulopoulos",
+     "title": "CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: No named HR/people leader in 2025-2026 postings; talent acquisition role reports directly to CEO Alexis Soulopoulos (team ~100, Nov 2026 posting). No published work email or exact "
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:48:33.757Z"
+   "enriched_at": "2026-12-24T10:26:17.435Z"
   },
   "clera": {
    "company": "Clera",
@@ -4657,10 +4882,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Sebastian Scott",
+     "title": "Co-founder and CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Clera About page via Present of AI (Dec 2026): Sebastian Scott co-founder/CEO; no HR leader named, 1-10 employees"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:48:36.388Z"
+   "enriched_at": "2026-12-24T10:25:30.841Z"
   },
   "hunt-st": {
    "company": "Hunt St",
@@ -4680,9 +4914,18 @@
      "source": "LinkedIn-first public research (2026-12-23)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Patrick O'Brien",
+     "title": "Head of Talent Partnerships",
+     "source": "HR-first research 2026-12-24: Company About page team list (crawled 1 day ago) names Patrick O'Brien Head of Talent Partnerships; no published personal email or exact LinkedIn /in/ in public results before 429",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:48:39.092Z"
+   "enriched_at": "2026-12-24T10:25:44.297Z"
   },
   "eversana": {
    "company": "EVERSANA",
@@ -4739,7 +4982,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:48:47.368Z"
+   "enriched_at": "2026-12-24T10:25:42.299Z"
   },
   "software-mind": {
    "company": "Software Mind",
@@ -4796,7 +5039,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:48:53.755Z"
+   "enriched_at": "2026-12-24T10:26:02.057Z"
   },
   "cohere": {
    "company": "Cohere",
@@ -4832,9 +5075,18 @@
      "email_label": null
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Nora Beatty",
+     "title": "SVP, People Operations",
+     "source": "HR-first research 2026-12-24: Cohere leadership listings 2025-2026 name Nora Beatty SVP People Operations | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identific",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:48:55.899Z"
+   "enriched_at": "2026-12-24T10:26:01.355Z"
   },
   "volga-partners": {
    "company": "Volga Partners",
@@ -4847,7 +5099,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:49:01.593Z"
+   "enriched_at": "2026-12-24T10:28:08.908Z"
   },
   "knowmad-mood": {
    "company": "knowmad mood",
@@ -4967,10 +5219,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Ingmar Klein",
+     "title": "Co-Founder & CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: No HR/people leader named in public results; founder-led, Ingmar Klein CEO in 2026 profiles. Only published email found was ingmar@huzzle.app in Apr 2024 press release on former do"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:49:54.165Z"
+   "enriched_at": "2026-12-24T10:27:09.374Z"
   },
   "n8n": {
    "company": "N8n",
@@ -5021,9 +5282,18 @@
      "source": "LinkedIn-first public research (2026-12-23)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Nadim Ali",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: TransPerfect leadership page lists Nadim Ali, Chief People Officer (crawled Dec 2026)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:50:02.796Z"
+   "enriched_at": "2026-12-24T10:26:22.325Z"
   },
   "trm-labs": {
    "company": "Trm Labs",
@@ -5088,7 +5358,7 @@
   },
   "d2b": {
    "company": "D2B",
-   "website_url": null,
+   "website_url": "https://d2b-.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -5097,7 +5367,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:50:05.492Z"
+   "enriched_at": "2026-12-24T10:31:04.892Z"
   },
   "nagarro": {
    "company": "Nagarro",
@@ -5129,10 +5399,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Charlie Chang",
+     "title": "CEO / Co-founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Small recruiting firm (11-50); team page lists Charlie Chang as CEO, no HR leader named. Founders Jeff and Charlie on company site. No published email/exact LinkedIn found."
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:50:18.458Z"
+   "enriched_at": "2026-12-24T10:27:09.983Z"
   },
   "pavago": {
    "company": "Pavago",
@@ -5145,7 +5424,7 @@
    "founders": [
     {
      "name": "Parker Cox",
-     "title": "Co-founder and CEO",
+     "title": "Co-founder",
      "linkedin_url": "https://www.linkedin.com/in/parker-cox-43b75368",
      "email": null,
      "email_label": null,
@@ -5154,7 +5433,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:50:38.100Z"
+   "enriched_at": "2026-12-24T10:28:45.569Z"
   },
   "terac": {
    "company": "Terac",
@@ -5196,9 +5475,18 @@
      "source": "LinkedIn-first public research (2026-12-23)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Victoria Weller",
+     "title": "Operations Lead (overseeing People/Talent)",
+     "source": "HR-first research 2026-12-24: 2026 profile: Victoria Weller leads Operations overseeing hiring, People, support | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in ide",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:02.368Z"
+   "enriched_at": "2026-12-24T10:27:26.982Z"
   },
   "home-instead": {
    "company": "Home Instead",
@@ -5231,9 +5519,18 @@
    "city": "Salt Lake City",
    "country": "USA",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Matt Kaminer",
+     "title": "Chief People, Legal, and Administrative Officer",
+     "source": "HR-first research 2026-12-24: Company page lists Matt Kaminer in this role, checked Dec 2026; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:12.086Z"
+   "enriched_at": "2026-12-24T10:28:21.855Z"
   },
   "miratech": {
    "company": "Miratech",
@@ -5257,9 +5554,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Ellen Nordahl",
+     "title": "Head of Talent Acquisition",
+     "source": "HR-first research 2026-12-24: Updated Nov 2025: Ellen Nordahl is Head of Talent Acquisition at Onebrief.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:17.486Z"
+   "enriched_at": "2026-12-24T10:27:48.709Z"
   },
   "digital-forms": {
    "company": "Digital Forms",
@@ -5269,10 +5575,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Cezary Bielecki",
+     "title": "Co-founder",
+     "linkedin_url": "https://www.linkedin.com/in/cezarybielecki",
+     "email": "cezary.bielecki@digitalforms.pl",
+     "email_label": "published",
+     "source": "HR-first research 2026-12-24: Company site lists Cezary Bielecki as co-founder with published email and LinkedIn; no HR leader found, founder-led."
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:23.309Z"
+   "enriched_at": "2026-12-24T10:26:34.458Z"
   },
   "sailorhealth": {
    "company": "Sailorhealth",
@@ -5282,10 +5597,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Roberto Kern",
+     "title": "Co-founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: 25-person team hiring first talent member (2026 postings), so founder fallback; Forbes 30U30 list names Roberto Kern as Sailor Health co-founder. No published email/exact LinkedIn "
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:25.643Z"
+   "enriched_at": "2026-12-24T10:27:45.352Z"
   },
   "directive": {
    "company": "Directive",
@@ -5296,9 +5620,18 @@
    "city": "Oneonta",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Carrie Muehlemann",
+     "title": "Head of People Ops",
+     "source": "HR-first research 2026-12-24: Serves as Head of People Ops, last checked 5 Aug 2026; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:28.937Z"
+   "enriched_at": "2026-12-24T10:27:56.486Z"
   },
   "carlisle": {
    "company": "Carlisle",
@@ -5353,9 +5686,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Eric Tinch",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Sutherland leadership page lists Eric Tinch Chief People Officer; HR Executive Nov 2025 | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found ",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:38.272Z"
+   "enriched_at": "2026-12-24T10:28:58.981Z"
   },
   "reworks-solutions": {
    "company": "ReWorks Solutions",
@@ -5368,7 +5710,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:43.759Z"
+   "enriched_at": "2026-12-24T10:28:36.398Z"
   },
   "meridianlink": {
    "company": "Meridianlink",
@@ -5379,9 +5721,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Elizabeth Rieveley",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Named CPO in company announcement; recent executive listings (crawled Dec 2026) still list Elizabeth Rieveley as Chief People Officer. No published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:44.486Z"
+   "enriched_at": "2026-12-24T10:29:18.223Z"
   },
   "hims-and-hers": {
    "company": "Hims And Hers",
@@ -5394,7 +5745,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:47.189Z"
+   "enriched_at": "2026-12-24T10:28:52.810Z"
   },
   "sentilink": {
    "company": "Sentilink",
@@ -5407,7 +5758,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:47.910Z"
+   "enriched_at": "2026-12-24T10:29:41.534Z"
   },
   "kodland": {
    "company": "Kodland",
@@ -5462,9 +5813,18 @@
    "city": "Campbell",
    "country": "US",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Ilia Lykov",
+     "title": "VP, HR",
+     "source": "HR-first research 2026-12-24: Mirantis leadership page lists Ilia Lykov VP, HR (crawled Dec 2026)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:51:59.945Z"
+   "enriched_at": "2026-12-24T10:29:08.077Z"
   },
   "sosi": {
    "company": "SOSi",
@@ -5506,9 +5866,18 @@
      "email_label": null
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Shirvani Mudaly",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Lightspeed investor management page (crawled Dec 2026) lists Shirvani Mudaly as Chief People Officer, formerly VP People & Culture APAC. No published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:52:12.749Z"
+   "enriched_at": "2026-12-24T10:28:30.820Z"
   },
   "pennylane": {
    "company": "Pennylane",
@@ -5516,7 +5885,7 @@
    "linkedin_url": "https://www.linkedin.com/company/pennylaneaccounting",
    "careers_url": "https://www.pennylane.com/fr/careers",
    "office_address": null,
-   "city": null,
+   "city": "Cherbourg-Octeville",
    "country": null,
    "founders": [
     {
@@ -5528,9 +5897,18 @@
      "email_label": null
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Marine Bustarret",
+     "title": "VP People",
+     "source": "HR-first research 2026-12-24: Current Pennylane job posting lists final interview with Marine Bustarret, VP People.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:52:22.255Z"
+   "enriched_at": "2026-12-24T10:31:20.708Z"
   },
   "owner": {
    "company": "Owner",
@@ -5563,9 +5941,18 @@
    "city": "Geneva",
    "country": "Switzerland",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Olivier Merkt",
+     "title": "Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: Apr 2025 leadership summary names Olivier Merkt as CHRO, appointed early 2024; no published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:52:35.105Z"
+   "enriched_at": "2026-12-24T10:29:29.826Z"
   },
   "bravehealth": {
    "company": "Bravehealth",
@@ -5578,7 +5965,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:52:37.969Z"
+   "enriched_at": "2026-12-24T10:29:49.614Z"
   },
   "helprise": {
    "company": "Helprise",
@@ -5610,10 +5997,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Viraj Bindra",
+     "title": "Co-founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Finch hiring its first Head of Talent & People (Nov 2026); team led by co-founders Viraj Bindra and Ben Weems, so founder fallback."
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:52:46.514Z"
+   "enriched_at": "2026-12-24T10:30:10.566Z"
   },
   "cruxclimate": {
    "company": "Cruxclimate",
@@ -5683,7 +6079,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:53:05.277Z"
+   "enriched_at": "2026-12-24T10:29:24.955Z"
   },
   "nbcuniversal": {
    "company": "NBCUniversal",
@@ -5691,12 +6087,21 @@
    "linkedin_url": "https://www.linkedin.com/company/nbcuniversal-inc-",
    "careers_url": "https://www.nbcuniversal.com/careers",
    "office_address": "30 Rockefeller Plaza",
-   "city": null,
+   "city": "30 Rockefeller Plaza",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Vicki Williams",
+     "title": "Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: NBCUniversal leadership page names Vicki Williams CHRO; Apr 2026 reports she remains NBCUniversal CHRO while adding Comcast CHRO role. No published work email (masked broker only) ",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:53:11.187Z"
+   "enriched_at": "2026-12-24T10:28:46.810Z"
   },
   "rula": {
    "company": "Rula",
@@ -5707,9 +6112,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Linda Lee",
+     "title": "Chief People Officer",
+     "source": "email pattern on company domain",
+     "linkedin_url": null,
+     "email": "linda.lee@rula.com",
+     "email_label": "likely"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:53:19.953Z"
+   "enriched_at": "2026-12-24T10:34:42.426Z"
   },
   "airwallex": {
    "company": "Airwallex",
@@ -5783,9 +6197,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Loni Sabo",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Company team/about pages list her as CPO, crawled Dec 2026; broker emails rejected, no published email/exact LinkedIn.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:53:27.615Z"
+   "enriched_at": "2026-12-24T10:29:41.895Z"
   },
   "cornerstone-building-brands": {
    "company": "Cornerstone Building Brands",
@@ -5796,9 +6219,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Michael Pulcanio",
+     "title": "Executive Vice President and Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: Company/Business Wire announcement, began 2026-05-18; no published email/exact LinkedIn.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:53:32.209Z"
+   "enriched_at": "2026-12-24T10:31:30.888Z"
   },
   "alphax": {
    "company": "AlphaX",
@@ -5811,7 +6243,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:53:41.006Z"
+   "enriched_at": "2026-12-24T10:34:11.330Z"
   },
   "lilt-production": {
    "company": "Lilt Production",
@@ -5824,7 +6256,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:53:48.358Z"
+   "enriched_at": "2026-12-24T10:31:14.507Z"
   },
   "gotham-enterprises-ltd": {
    "company": "Gotham Enterprises Ltd",
@@ -5835,9 +6267,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Matt Dudik",
+     "title": "Recruitment Manager",
+     "source": "HR-first research 2026-12-24: Growjo people list (crawled 4 days ago) names Matt Dudik Recruitment Manager; no published email or exact /in/ found before 429. Founder email only via broker, excluded",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:53:54.633Z"
+   "enriched_at": "2026-12-24T10:35:31.996Z"
   },
   "the-nielsen-company": {
    "company": "The Nielsen Company",
@@ -5848,9 +6289,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Nicolina Marzicola",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Nielsen leadership page lists Nicolina Marzicola Chief People Officer | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification ",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:53:56.294Z"
+   "enriched_at": "2026-12-24T10:30:34.998Z"
   },
   "sobi": {
    "company": "Sobi",
@@ -5874,9 +6324,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Coen van Acker",
+     "title": "Recruitment Project Manager",
+     "email": "c.vanacker@vdkgroep.com",
+     "email_label": "published",
+     "source": "HR-first research 2026-12-24: Dec 17 2026 VDK Groep Recruitment Business Partner posting: contact Coen van Acker, Recruitment Project Manager, c.vanacker@vdkgroep.com",
+     "linkedin_url": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:54:02.288Z"
+   "enriched_at": "2026-12-24T10:27:22.674Z"
   },
   "camunda": {
    "company": "Camunda",
@@ -5943,10 +6402,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Rachel Blank",
+     "title": "Founder and CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: First People Partner being hired reporting to COO; Director TA unnamed; Rachel Blank founder/CEO 2020-present"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:54:26.215Z"
+   "enriched_at": "2026-12-24T10:31:02.919Z"
   },
   "fieldguide": {
    "company": "Fieldguide",
@@ -5959,7 +6427,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:54:28.703Z"
+   "enriched_at": "2026-12-24T10:30:22.731Z"
   },
   "equip": {
    "company": "Equip",
@@ -5970,9 +6438,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Chris Jenkins",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Appointed CPO Aug 2025 after VP Talent; Equip leadership page (crawled Dec 2026) lists Chris Jenkins as Chief People Officer. No published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:54:32.534Z"
+   "enriched_at": "2026-12-24T10:32:34.503Z"
   },
   "skydio": {
    "company": "Skydio",
@@ -5983,9 +6460,18 @@
    "city": "San Francisco",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Morgan Culver",
+     "title": "Recruiting Manager",
+     "source": "HR-first research 2026-12-24: Named Recruiting Manager in 2026 careers guide; no senior people leader, published email or LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:54:36.853Z"
+   "enriched_at": "2026-12-24T10:32:36.405Z"
   },
   "atlean-world": {
    "company": "Atlean World",
@@ -6088,10 +6574,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "João Moura",
+     "title": "Founder & CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: CrewAI blog 2025: João (Joe) Moura Founder & CEO; no HR leader named"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:54:48.693Z"
+   "enriched_at": "2026-12-24T10:43:22.209Z"
   },
   "fullmind": {
    "company": "Fullmind",
@@ -6104,7 +6599,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:54:49.727Z"
+   "enriched_at": "2026-12-24T10:30:55.143Z"
   },
   "cd-projekt-red": {
    "company": "CD PROJEKT RED",
@@ -6115,9 +6610,18 @@
    "city": "Warsaw",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Karolina Radziszewska",
+     "title": "Chief People Officer",
+     "source": "email pattern on company domain",
+     "linkedin_url": null,
+     "email": "karolina.radziszewska@cdprojektred.com",
+     "email_label": "likely"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:54:51.691Z"
+   "enriched_at": "2026-12-24T10:32:57.346Z"
   },
   "jane": {
    "company": "Jane",
@@ -6130,7 +6634,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:03.819Z"
+   "enriched_at": "2026-12-24T10:31:53.159Z"
   },
   "matx": {
    "company": "Matx",
@@ -6143,7 +6647,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:05.420Z"
+   "enriched_at": "2026-12-24T10:33:17.326Z"
   },
   "acumatica": {
    "company": "Acumatica",
@@ -6163,9 +6667,18 @@
      "email_label": null
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Martha-Lucia Groulx",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Acumatica leadership page lists Martha-Lucia Groulx as CPO; Dec 9 2026 podcast listing also calls her Acumatica's Chief People Officer. Broker/masked contacts rejected; no publishe",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:06.089Z"
+   "enriched_at": "2026-12-24T10:31:37.120Z"
   },
   "kin": {
    "company": "Kin",
@@ -6176,9 +6689,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Vince Vanderlaan",
+     "title": "Vice President, People",
+     "source": "HR-first research 2026-12-24: 2026 company profile and 2025 directory listings name Vince Vanderlaan VP People at Kin Insurance; email only masked broker, no exact /in/ found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:09.831Z"
+   "enriched_at": "2026-12-24T10:31:29.582Z"
   },
   "sika-ag": {
    "company": "Sika AG",
@@ -6189,9 +6711,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Raffaella Marzi",
+     "title": "Head Human Resources, Legal & Compliance",
+     "source": "HR-first research 2026-12-24: Sika Group Management page lists Raffaella Marzi Head HR, Legal & Compliance",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:14.463Z"
+   "enriched_at": "2026-12-24T10:32:30.587Z"
   },
   "wns-global-services": {
    "company": "WNS Global Services",
@@ -6202,9 +6733,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Thomas Joseph",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Appointed CPO, assumed role March 2026, announced 2026-04-18; no published email/exact LinkedIn.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:14.936Z"
+   "enriched_at": "2026-12-24T10:30:39.500Z"
   },
   "vynca": {
    "company": "Vynca",
@@ -6217,7 +6757,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:15.727Z"
+   "enriched_at": "2026-12-24T10:34:27.015Z"
   },
   "wingman-group-pty-ltd": {
    "company": "Wingman Group PTY LTD",
@@ -6230,7 +6770,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:17.849Z"
+   "enriched_at": "2026-12-24T10:33:32.544Z"
   },
   "workana": {
    "company": "Workana",
@@ -6253,10 +6793,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Alex Mashrabov",
+     "title": "Co-Founder and CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Head of People role was being hired May 2026; founder fallback Alex Mashrabov CEO | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in ide"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:25.751Z"
+   "enriched_at": "2026-12-24T10:33:01.811Z"
   },
   "livekit": {
    "company": "Livekit",
@@ -6269,7 +6818,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:26.019Z"
+   "enriched_at": "2026-12-24T10:32:17.245Z"
   },
   "msx-international": {
    "company": "MSX International",
@@ -6292,10 +6841,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Neha Narkhede",
+     "title": "Founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Founded by Neha Narkhede; People Ops Manager role was being hired to build function, no HR leader named; no published email/LinkedIn found"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:36.447Z"
+   "enriched_at": "2026-12-24T10:33:21.427Z"
   },
   "netboxlabs": {
    "company": "Netboxlabs",
@@ -6327,10 +6885,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Roman Kirsch",
+     "title": "Co-Founder & CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: No named HR leader found; co-founder/CEO Roman Kirsch | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification searches, none g"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:46.805Z"
+   "enriched_at": "2026-12-24T10:39:11.946Z"
   },
   "silver": {
    "company": "Silver",
@@ -6340,10 +6907,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Gabriel Benmergui",
+     "title": "Founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Interpreted as Silver.dev (founder-led technical recruiting); founder Gabriel Benmergui named in company/job sources. No published email/exact LinkedIn found."
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:55:51.985Z"
+   "enriched_at": "2026-12-24T10:33:59.071Z"
   },
   "tiger-analytics-inc": {
    "company": "Tiger Analytics Inc.",
@@ -6367,9 +6943,18 @@
    "city": "Asker",
    "country": "NO",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Stefan Schrahe",
+     "title": "Executive Vice President, People & Organization",
+     "source": "HR-first research 2026-12-24: TOMRA executive leadership page (updated 2026) names Stefan Schrahe EVP People & Organization since Apr 2023; no published tomra.com email (broker/personal excluded), no exact /in/",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:56:05.957Z"
+   "enriched_at": "2026-12-24T10:32:51.417Z"
   },
   "sopra-steria": {
    "company": "Sopra Steria",
@@ -6380,9 +6965,18 @@
    "city": "Annecy-le-Vieux",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Louis-Maxime Nègre",
+     "title": "Human Resources Director",
+     "source": "HR-first research 2026-12-24: Official Sopra Steria release 11 Mar 2025 quotes Louis-Maxime Nègre as Human Resources Director; no published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-20T20:56:10.301Z"
+   "enriched_at": "2026-12-24T10:32:51.865Z"
   },
   "headway": {
    "company": "Headway",
@@ -6417,7 +7011,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:10:32.306Z"
+   "enriched_at": "2026-12-24T10:32:47.063Z"
   },
   "armadin": {
    "company": "Armadin",
@@ -6461,7 +7055,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:10:39.172Z"
+   "enriched_at": "2026-12-24T10:32:24.470Z"
   },
   "voize": {
    "company": "Voize",
@@ -6472,9 +7066,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Gesa Schlangen",
+     "title": "Head of People",
+     "source": "HR-first research 2026-12-24: Company about page crawled 2026-12-24 lists Head of People; no published email/exact LinkedIn.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:10:40.716Z"
+   "enriched_at": "2026-12-24T10:42:15.216Z"
   },
   "inpost": {
    "company": "InPost",
@@ -6498,9 +7101,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jeremy Phillips-Powell",
+     "title": "Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: Rentokil Initial executive leadership page: Jeremy Phillips-Powell CHRO appointed August 2026; no published email or exact /in/ found before 429",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:10:49.412Z"
+   "enriched_at": "2026-12-24T10:33:29.933Z"
   },
   "wealthsimple": {
    "company": "Wealthsimple",
@@ -6533,9 +7145,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Laura McGann",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Prosci team page and Dec 2026 interviews name Laura McGann Chief People Officer; email masked broker only, no exact /in/ found before 429",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:10:54.003Z"
+   "enriched_at": "2026-12-24T10:34:34.171Z"
   },
   "bosch-group": {
    "company": "Bosch Group",
@@ -6546,9 +7167,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Stefan Grosch",
+     "title": "Member of the Board of Management, Human Resources",
+     "source": "HR-first research 2026-12-24: Bosch 2025 annual report / CV page: Stefan Grosch board member responsible for Human Resources since 1 Apr 2023; no published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:10:59.340Z"
+   "enriched_at": "2026-12-24T10:53:18.373Z"
   },
   "zelh": {
    "company": "Zelh",
@@ -6559,9 +7189,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Oksana Maika",
+     "title": "Global Head of HR",
+     "source": "HR-first research 2026-12-24: Zelh official about page lists Oksana Maika Global Head of HR | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification searches",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:00.171Z"
+   "enriched_at": "2026-12-24T10:34:42.999Z"
   },
   "brightwheel": {
    "company": "Brightwheel",
@@ -6574,7 +7213,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:03.751Z"
+   "enriched_at": "2026-12-24T10:33:51.400Z"
   },
   "chainalysis-careers": {
    "company": "Chainalysis Careers",
@@ -6609,7 +7248,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:08.027Z"
+   "enriched_at": "2026-12-24T10:32:05.437Z"
   },
   "certifyos": {
    "company": "Certifyos",
@@ -6620,9 +7259,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Bailey Acevedo",
+     "title": "Chief Operations and People Officer",
+     "source": "HR-first research 2026-12-24: Growjo people list (crawled ~Nov 2026): Bailey Acevedo Chief Operations and People Officer; not on company leadership page, treat as tentative",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:09.194Z"
+   "enriched_at": "2026-12-24T10:35:04.071Z"
   },
   "ifs": {
    "company": "IFS",
@@ -6633,9 +7281,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Mihita Podobnik",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Official IFS release 30 Sep 2025 appoints Mihita Podobnik as Chief People Officer succeeding CHRO Debra McCowan; no published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:17.938Z"
+   "enriched_at": "2026-12-24T10:40:37.167Z"
   },
   "halter": {
    "company": "Halter",
@@ -6646,9 +7303,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Kirby Wotherspoon",
+     "title": "Global Head of People Programmes and Operations",
+     "source": "HR-first research 2026-12-24: Named in NZ Tech Events Halter panel 2026-07-07 and Icehouse Ventures post Dec 2026; no published email/exact LinkedIn.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:21.623Z"
+   "enriched_at": "2026-12-24T10:28:20.308Z"
   },
   "revecore": {
    "company": "Revecore",
@@ -6683,7 +7349,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:24.614Z"
+   "enriched_at": "2026-12-24T10:35:28.340Z"
   },
   "ruby-labs": {
    "company": "Ruby Labs",
@@ -6707,9 +7373,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Marissa Farrar",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Turnitin award post 2026-01-29 names her CPO, Ragan Top Women in HR 2026; broker masked emails rejected.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:30.434Z"
+   "enriched_at": "2026-12-24T10:35:40.523Z"
   },
   "valsoft-corporation": {
    "company": "Valsoft Corporation",
@@ -6720,9 +7395,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Erica Singerman",
+     "title": "Head of People",
+     "source": "HR-first research 2026-12-24: Valsoft announced Erica Singerman as Head of People 26 Mar 2025. (Hussain Ahmed is VP HR for TAG Software Group division from Jan 2026.) No published email/exact LinkedIn for Singe",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:31.776Z"
+   "enriched_at": "2026-12-24T10:35:45.731Z"
   },
   "deephealth": {
    "company": "DeepHealth",
@@ -6735,7 +7419,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:37.606Z"
+   "enriched_at": "2026-12-24T10:33:49.476Z"
   },
   "eye-security": {
    "company": "Eye Security",
@@ -6746,9 +7430,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Sonita Uijt de Haag",
+     "title": "SVP People and Talent",
+     "source": "HR-first research 2026-12-24: Leadership listings name Sonita Uijt de Haag SVP People and Talent | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification sea",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:43.674Z"
+   "enriched_at": "2026-12-24T10:36:21.551Z"
   },
   "webai": {
    "company": "Webai",
@@ -6758,10 +7451,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "David Stout",
+     "title": "Founder, CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: webAI About executive profiles list David Stout Founder CEO, no HR leader named"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:44.088Z"
+   "enriched_at": "2026-12-24T10:36:08.195Z"
   },
   "gcore": {
    "company": "Gcore",
@@ -6772,9 +7474,18 @@
    "city": "Contern",
    "country": "LU",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Brendan Coyne",
+     "title": "Vice President of HR",
+     "source": "HR-first research 2026-12-24: Company about page lists Brendan Coyne as VP of HR; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:55.056Z"
+   "enriched_at": "2026-12-24T10:34:59.284Z"
   },
   "highlightta": {
    "company": "Highlightta",
@@ -6785,9 +7496,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Joseph Withers",
+     "title": "Co-Founder & Talent Leader",
+     "source": "HR-first research 2026-12-24: Company about page current Dec 2026, podcast 2026-02-24; no published email/exact LinkedIn.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:11:56.927Z"
+   "enriched_at": "2026-12-24T10:33:14.148Z"
   },
   "illumio": {
    "company": "Illumio",
@@ -6798,9 +7518,18 @@
    "city": "Sunnyvale",
    "country": "USA",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "L. David Kingsley",
+     "title": "Chief People Officer",
+     "linkedin_url": "https://www.linkedin.com/in/ldavidkingsley",
+     "source": "HR-first research 2026-12-24: Oct 13 2026 podcast: L. David Kingsley, Chief People Officer at Illumio; episode notes publish his exact LinkedIn URL. No published work email found.",
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:03.260Z"
+   "enriched_at": "2026-12-24T10:36:30.515Z"
   },
   "keywords-studios": {
    "company": "Keywords Studios",
@@ -6811,9 +7540,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Joe Binnion",
+     "title": "Chief People and Culture Officer",
+     "source": "HR-first research 2026-12-24: Official Keywords leadership page lists Joe Binnion as Chief People and Culture Officer; no published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:05.458Z"
+   "enriched_at": "2026-12-24T10:44:35.127Z"
   },
   "lambda": {
    "company": "Lambda",
@@ -6824,9 +7562,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Matthew Worby",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Leadership roster May 2026 lists Matthew Worby as CPO; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:15.210Z"
+   "enriched_at": "2026-12-24T10:36:53.809Z"
   },
   "latamcent": {
    "company": "Latamcent",
@@ -6837,9 +7584,18 @@
    "city": "Miami Beach",
    "country": "US",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Nicole Bejarano",
+     "title": "Talent Partner Team Lead",
+     "source": "HR-first research 2026-12-24: LatamCent About page team list names Nicole Bejarano Talent Partner Team Lead, senior-most talent role listed; no published email or exact /in/ found before 429",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:20.041Z"
+   "enriched_at": "2026-12-24T10:36:55.833Z"
   },
   "thumbtack": {
    "company": "Thumbtack",
@@ -6872,9 +7628,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Terry Kim",
+     "title": "HR Director / Head of HR",
+     "source": "HR-first research 2026-12-24: Org-chart directory as of 2026-10-26 for US TransGrid Energy; directory-only evidence, no published email/exact LinkedIn. Not Australian Transgrid.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:27.475Z"
+   "enriched_at": "2026-12-24T10:37:08.459Z"
   },
   "mistral-ai": {
    "company": "Mistral Ai",
@@ -6912,7 +7677,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:27.917Z"
+   "enriched_at": "2026-12-24T10:50:14.418Z"
   },
   "devoteam": {
    "company": "Devoteam",
@@ -6932,9 +7697,18 @@
      "email_label": null
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Ditte Hirs",
+     "title": "Group Chief People Officer",
+     "source": "HR-first research 2026-12-24: Appointed Group Chief People Officer effective 1 Nov 2026",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:31.577Z"
+   "enriched_at": "2026-12-24T10:40:56.591Z"
   },
   "orderyoyo": {
    "company": "OrderYOYO",
@@ -6947,7 +7721,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:34.236Z"
+   "enriched_at": "2026-12-24T10:35:36.789Z"
   },
   "virtasant": {
    "company": "Virtasant",
@@ -6958,9 +7732,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Ashley Cashion",
+     "title": "VP of People",
+     "source": "HR-first research 2026-12-24: Leadership list as of April 2025; no 2026 confirmation or published email/exact LinkedIn found - recheck before outreach.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:42.529Z"
+   "enriched_at": "2026-12-24T10:39:21.442Z"
   },
   "altius-search-group": {
    "company": "Altius Search Group",
@@ -6971,9 +7754,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Dan Nelson",
+     "title": "Vice President of Recruitment",
+     "source": "HR-first research 2026-12-24: Company leadership page names Dan Nelson VP/Sr Recruiter leading Hospitality Division; no published personal email or exact /in/ in results (LinkedIn post slug not counted as exact",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:44.212Z"
+   "enriched_at": "2026-12-24T10:36:06.251Z"
   },
   "aleph": {
    "company": "Aleph",
@@ -6984,9 +7776,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Michal Mullor",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Leadership list Dec 2026 for aleph.com digital advertising/fintech Aleph lists Michal Mullor as CPO; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:46.191Z"
+   "enriched_at": "2026-12-24T10:36:08.255Z"
   },
   "careyn": {
    "company": "Careyn",
@@ -6999,7 +7800,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:50.971Z"
+   "enriched_at": "2026-12-24T10:37:25.814Z"
   },
   "avery-dennison": {
    "company": "Avery Dennison",
@@ -7010,9 +7811,18 @@
    "city": "Glendale",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Deena Baker-Nel",
+     "title": "Senior Vice President and Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: Promoted effective 2025-03-01; SEC ownership filing 2026-03-01 confirms SVP & Chief HR Officer; no published email/exact LinkedIn.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:12:55.931Z"
+   "enriched_at": "2026-12-24T10:34:51.273Z"
   },
   "coder": {
    "company": "Coder",
@@ -7045,9 +7855,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Emily Cohen",
+     "title": "Head of People",
+     "source": "HR-first research 2026-12-24: Dec 2026 reporting names Emily Cohen as Cognition's head of people; no published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:13:02.565Z"
+   "enriched_at": "2026-12-24T10:36:15.095Z"
   },
   "comeon-group": {
    "company": "ComeOn Group",
@@ -7058,9 +7877,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Michela Tabone Valetta",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Announced Dec 2025 joining executive team as CPO to lead People & Culture; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:13:02.998Z"
+   "enriched_at": "2026-12-24T10:37:40.618Z"
   },
   "fp-markets": {
    "company": "FP Markets",
@@ -7071,9 +7899,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Christina Koro",
+     "title": "Group Head of HR & People Culture",
+     "source": "HR-first research 2026-12-24: Group Head HR & People Culture, speaker Mar 2026 and honoured 2026",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:13:05.656Z"
+   "enriched_at": "2026-12-24T10:49:36.146Z"
   },
   "fortune-brands": {
    "company": "Fortune Brands",
@@ -7108,7 +7945,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:13:12.667Z"
+   "enriched_at": "2026-12-24T10:49:47.952Z"
   },
   "limitless-agency": {
    "company": "Limitless Agency",
@@ -7118,10 +7955,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Gill Valerio Jr.",
+     "title": "Founder & CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: No HR leader found; founder fallback, company site current Dec 2026; broker email rejected."
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:13:12.976Z"
+   "enriched_at": "2026-12-24T10:38:13.059Z"
   },
   "rescale": {
    "company": "Rescale",
@@ -7141,9 +7987,18 @@
      "email_label": null
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jacquelyn Arenas",
+     "title": "Vice President, Global People",
+     "source": "HR-first research 2026-12-24: Official Rescale About/leadership page lists Jacquelyn Arenas as VP, Global People; no published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:13:18.833Z"
+   "enriched_at": "2026-12-24T10:38:59.992Z"
   },
   "sectigo": {
    "company": "Sectigo",
@@ -7154,22 +8009,40 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Julie Gettys",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Appointed CHRO May 2023, quoted as Chief People Officer Sep 2024, and Dec 2026 company summary still lists Julie Gettys as Chief People Officer. No published email/exact LinkedIn f",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:13:27.581Z"
+   "enriched_at": "2026-12-24T10:46:36.800Z"
   },
   "middlebury-college": {
    "company": "Middlebury College",
    "website_url": "https://middleburycollege.com/",
    "linkedin_url": null,
-   "careers_url": null,
+   "careers_url": "https://middleburycollege.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Caitlin Goss",
+     "title": "Vice President for Human Resources and Chief People Officer",
+     "email": "cgoss@middlebury.edu",
+     "email_label": "published",
+     "source": "HR-first research 2026-12-24: Official Middlebury senior leadership page lists Caitlin Goss, title and cgoss@middlebury.edu; recent Dec 2026 news confirms current role. No exact LinkedIn /in/ found.",
+     "linkedin_url": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:13:28.071Z"
+   "enriched_at": "2026-12-24T10:37:04.415Z"
   },
   "stabl-energy-gmbh": {
    "company": "Stabl Energy Gmbh",
@@ -7241,12 +8114,21 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Ewa Szczodrak",
+     "title": "Talent Acquisition Lead",
+     "email": "ewa.szczodrak@thecodest.co",
+     "email_label": "published",
+     "source": "HR-first research 2026-12-24: RocketReach management list names Ewa Szczodrak Talent Acquisition Lead; current job listing says contact recruiting team ewa.szczodrak@thecodest.co",
+     "linkedin_url": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:13:48.430Z"
+   "enriched_at": "2026-12-24T10:39:31.115Z"
   },
   "3e": {
-   "company": "3e",
+   "company": "3E",
    "website_url": "https://3e.com/",
    "linkedin_url": null,
    "careers_url": null,
@@ -7254,9 +8136,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Stephanie Harris",
+     "title": "Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: 3E leadership page lists Stephanie Harris as CHRO responsible for global people strategy; Equilar bio sourced to 3E on 09 Dec 2026. No published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:13:54.360Z"
+   "enriched_at": "2026-12-24T10:42:38.326Z"
   },
   "samy": {
    "company": "SAMY",
@@ -7280,9 +8171,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Shannon Hoff",
+     "title": "Director, Human Resources",
+     "source": "HR-first research 2026-12-24: Directory listing names Shannon Hoff Director Human Resources; HR Director referenced in Nov 2026 posting | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:14:01.298Z"
+   "enriched_at": "2026-12-24T10:39:48.050Z"
   },
   "covergo": {
    "company": "CoverGo",
@@ -7317,7 +8217,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:14:05.897Z"
+   "enriched_at": "2026-12-24T10:40:26.421Z"
   },
   "join9am": {
    "company": "Join9am",
@@ -7327,10 +8227,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Frank Westermann",
+     "title": "Co-Founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: 9amHealth was hiring VP People Oct 2026; founder fallback Frank Westermann | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identifica"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:14:12.931Z"
+   "enriched_at": "2026-12-24T10:40:47.942Z"
   },
   "companion-group-ltd": {
    "company": "Companion Group Ltd",
@@ -7341,9 +8250,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jaymes Chapman",
+     "title": "Head of Talent",
+     "source": "HR-first research 2026-12-24: Official Companion Group careers page lists Jaymes Chapman as Head of Talent; no published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:14:22.596Z"
+   "enriched_at": "2026-12-24T10:39:36.151Z"
   },
   "equus": {
    "company": "Equus",
@@ -7367,9 +8285,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Karen Scott",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Listed CPO in Apr 2025 UK leadership; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:14:29.417Z"
+   "enriched_at": "2026-12-24T10:50:29.112Z"
   },
   "openly": {
    "company": "Openly",
@@ -7380,9 +8307,18 @@
    "city": "Boston",
    "country": "US",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Marjorie Hook",
+     "title": "VP of People and Culture",
+     "source": "HR-first research 2026-12-24: Openly VP People and Culture Marjorie Hook interviewed; Director roles report to VP People and Culture Oct 2025",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:14:35.773Z"
+   "enriched_at": "2026-12-24T10:38:42.053Z"
   },
   "playtech": {
    "company": "Playtech",
@@ -7402,9 +8338,18 @@
      "email_label": null
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Karen Zammit",
+     "title": "Head of Global HR",
+     "source": "HR-first research 2026-12-24: Executive team listing 2026; no published email/LinkedIn found (USTalent@playtech.com is generic team inbox, not used)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:14:40.049Z"
+   "enriched_at": "2026-12-24T10:45:34.087Z"
   },
   "redcare-pharmacy": {
    "company": "Redcare Pharmacy",
@@ -7428,9 +8373,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Yaroslav Yudenko",
+     "title": "Head of Recruitment",
+     "source": "HR-first research 2026-12-24: Official Talentin people page lists Yaroslav Yudenko as Head of Recruitment; no published personal email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:14:47.584Z"
+   "enriched_at": "2026-12-24T10:41:30.652Z"
   },
   "abridge": {
    "company": "Abridge",
@@ -7441,9 +8395,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jonathan Lydon",
+     "title": "VP People & Talent",
+     "source": "HR-first research 2026-12-24: Leadership team listing Jan 2026; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:14:57.943Z"
+   "enriched_at": "2026-12-24T10:42:58.097Z"
   },
   "envipco": {
    "company": "Envipco",
@@ -7454,9 +8417,18 @@
    "city": "Naugatuck",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Filomena Cionti",
+     "title": "Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: Company about page lists Filomena Cionti as CHRO; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:14:59.535Z"
+   "enriched_at": "2026-12-24T10:41:07.050Z"
   },
   "agent": {
    "company": "Agent",
@@ -7479,10 +8451,19 @@
    "office_address": "3 Peter Coutts Circle, Stanford, US",
    "city": "Stanford",
    "country": "US",
-   "founders": [],
+   "founders": [
+    {
+     "name": "Justin Lewis-Weber",
+     "title": "Founder & CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: No HR/people leader named in public results despite People dept hiring; founder fallback Justin Lewis-Weber Founder & CEO in 2026 leadership profiles. No published email/exact /in/"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:04.631Z"
+   "enriched_at": "2026-12-24T10:42:56.054Z"
   },
   "coface": {
    "company": "Coface",
@@ -7493,9 +8474,18 @@
    "city": "Bois-Colombes",
    "country": "FR",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Pierre Bevierre",
+     "title": "Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: Company governance page current Dec 2026, H1-2026 presentation 2026-07-30; no published email/exact LinkedIn, pattern not guessed.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:09.286Z"
+   "enriched_at": "2026-12-24T10:43:14.499Z"
   },
   "commure": {
    "company": "Commure",
@@ -7506,9 +8496,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Celeste Stephens",
+     "title": "Head of People",
+     "source": "HR-first research 2026-12-24: The Org (crawled Dec 2026) lists Celeste Stephens as Head of People at Commure leading global People team. 2021 CPO Christine Tibbits not used without current evidence. No publishe",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:13.711Z"
+   "enriched_at": "2026-12-24T10:43:31.512Z"
   },
   "clipboard": {
    "company": "Clipboard",
@@ -7519,9 +8518,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jesse Ferrigno",
+     "title": "Head of People Operations",
+     "source": "HR-first research 2026-12-24: Leadership listing names Jesse Ferrigno Head of People Operations | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification sear",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:14.094Z"
+   "enriched_at": "2026-12-24T10:43:34.206Z"
   },
   "constructor": {
    "company": "Constructor",
@@ -7534,7 +8542,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:18.788Z"
+   "enriched_at": "2026-12-24T10:39:55.849Z"
   },
   "darkroom": {
    "company": "Darkroom",
@@ -7545,9 +8553,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Courtney Burns",
+     "title": "VP, Human Resources",
+     "source": "HR-first research 2026-12-24: Darkroom About page names Courtney Burns VP Human Resources leading HR/talent/org design; Liza Ramos Director of People joined Jan 2026. No published email or exact /in/ found befo",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:21.748Z"
+   "enriched_at": "2026-12-24T10:37:51.226Z"
   },
   "finni-health": {
    "company": "Finni Health",
@@ -7557,10 +8574,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Bukhtar Khan",
+     "title": "Co-founder & CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: People Operations Lead was being hired Oct 2025 and no named HR leader found, so founder fallback; Bukhtar (Bucky) Khan is co-founder/CEO. No published email/exact LinkedIn found."
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:22.068Z"
+   "enriched_at": "2026-12-24T10:37:41.496Z"
   },
   "endava": {
    "company": "Endava",
@@ -7571,22 +8597,40 @@
    "city": "London",
    "country": "Roman Empire",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Leticia Chajchir",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Endava leaders page (recent crawl) lists Leticia Chajchir CPO, Rob Machin Interim CEO | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:23.628Z"
+   "enriched_at": "2026-12-24T10:54:38.358Z"
   },
   "hirehawk": {
    "company": "HireHawk",
    "website_url": "https://hirehawk.com/",
-   "linkedin_url": null,
-   "careers_url": "https://hirehawk.com/careers",
+   "linkedin_url": "https://www.linkedin.com/company/hire-with-hirehawk",
+   "careers_url": "https://hirehawk.com/careers/",
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "David Manshoory",
+     "title": "Founder & CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Company about page lists David Manshoory Founder & CEO, small core team, no HR leader named; no published email/LinkedIn found"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:30.605Z"
+   "enriched_at": "2026-12-24T10:44:25.981Z"
   },
   "irth-solutions": {
    "company": "Irth Solutions",
@@ -7599,7 +8643,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:32.335Z"
+   "enriched_at": "2026-12-24T10:49:56.928Z"
   },
   "gc-ai": {
    "company": "Gc Ai",
@@ -7609,10 +8653,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Cecilia Ziniti",
+     "title": "Co-Founder and CEO",
+     "linkedin_url": "https://www.linkedin.com/in/ceciliaziniti",
+     "email": "cecilia@gc.ai",
+     "email_label": "published",
+     "source": "HR-first research 2026-12-24: No HR leader found; founder fallback (note ~125 staff Sep 2026, above small-company guideline). Email+LinkedIn published in First Builders podcast notes."
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:33.847Z"
+   "enriched_at": "2026-12-24T10:44:10.685Z"
   },
   "fuku": {
    "company": "Fuku",
@@ -7625,7 +8678,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:34.645Z"
+   "enriched_at": "2026-12-24T10:44:03.468Z"
   },
   "nexthink": {
    "company": "Nexthink",
@@ -7649,9 +8702,18 @@
    "city": "Walldorf",
    "country": "DE",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jennifer Benning",
+     "title": "Global Lead Talent Acquisition",
+     "source": "HR-first research 2026-12-24: Oct 2026 post tracked in Nov 2026 benchmark: Jennifer Benning starting again as Global Lead Talent Acquisition at Natuvion. No published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:47.052Z"
+   "enriched_at": "2026-12-24T10:38:40.574Z"
   },
   "neara": {
    "company": "Neara",
@@ -7674,10 +8736,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Alex Atallah",
+     "title": "CEO, Co-Founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Head of People role posted/hiring; founder fallback Alex Atallah CEO | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification s"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:15:58.411Z"
+   "enriched_at": "2026-12-24T10:45:05.574Z"
   },
   "paxos": {
    "company": "Paxos",
@@ -7688,9 +8759,18 @@
    "city": "New York City",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Maria Chung",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Appointed Dec 2024, still listed CPO Nov 2026; ZoomInfo masked email rejected, no published email/exact LinkedIn.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:16:00.895Z"
+   "enriched_at": "2026-12-24T10:45:05.599Z"
   },
   "pleo": {
    "company": "Pleo",
@@ -7701,9 +8781,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Martin Cerullo",
+     "title": "Chief People Officer",
+     "linkedin_url": "https://www.linkedin.com/in/martincerullo",
+     "source": "email pattern on company domain",
+     "email": "martin.cerullo@pleo.com",
+     "email_label": "likely"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:16:08.035Z"
+   "enriched_at": "2026-12-24T10:51:11.053Z"
   },
   "repsco-recrutement": {
    "company": "REPSCO RECRUTEMENT",
@@ -7727,22 +8816,40 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Felicia Taylor",
+     "title": "Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: Quantum Health appointed Felicia Taylor CHRO 21 Oct 2025",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:16:10.660Z"
+   "enriched_at": "2026-12-24T10:41:12.138Z"
   },
   "sand-cherry-associates": {
    "company": "Sand Cherry Associates",
-   "website_url": null,
+   "website_url": "https://sand-cherry-associates-.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Kathy Reilly",
+     "title": "VP of Human Resources",
+     "source": "HR-first research 2026-12-24: 2025 directory coworker listings name Kathy Reilly VP Human Resources; only published email found was in 2016 company guide, excluded as stale. No exact /in/ found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:16:15.324Z"
+   "enriched_at": "2026-12-24T10:42:06.349Z"
   },
   "runpod": {
    "company": "Runpod",
@@ -7755,7 +8862,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:16:18.247Z"
+   "enriched_at": "2026-12-24T10:45:57.620Z"
   },
   "rythm-health": {
    "company": "Rythm Health",
@@ -7768,7 +8875,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:16:21.542Z"
+   "enriched_at": "2026-12-24T10:46:04.827Z"
   },
   "sibylline-ltd": {
    "company": "Sibylline Ltd",
@@ -7779,9 +8886,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Nick Ekendahl",
+     "title": "Global Human Resources Director",
+     "source": "HR-first research 2026-12-24: Global HR Director, latest update 31 Oct 2025",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:16:26.475Z"
+   "enriched_at": "2026-12-24T10:46:26.681Z"
   },
   "sardine": {
    "company": "Sardine",
@@ -7792,9 +8908,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Shirin Parineh",
+     "title": "Head of People & Talent",
+     "source": "HR-first research 2026-12-24: Sardine leadership page (recent crawl) lists Shirin Parineh Head of People & Talent | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in i",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:16:27.644Z"
+   "enriched_at": "2026-12-24T10:37:20.134Z"
   },
   "m-kopa": {
    "company": "M Kopa",
@@ -7807,7 +8932,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:16:29.253Z"
+   "enriched_at": "2026-12-24T10:41:48.847Z"
   },
   "spellbook-com": {
    "company": "Spellbook Com",
@@ -7818,9 +8943,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Amanda Nagy",
+     "title": "Director, People",
+     "source": "HR-first research 2026-12-24: Named Director, People at Spellbook for Tech Talent North 2026; no published email/LinkedIn /in found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:16:31.386Z"
+   "enriched_at": "2026-12-24T10:46:46.849Z"
   },
   "tekion": {
    "company": "Tekion",
@@ -7844,9 +8978,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Teri Harrell",
+     "title": "Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: Sysdig About page: Teri Harrell, CHRO, leads global people strategy including recruiting.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-21T16:16:38.009Z"
+   "enriched_at": "2026-12-24T10:39:13.037Z"
   },
   "manila-recruitment": {
    "company": "Manila Recruitment",
@@ -7857,9 +9000,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Ron Cullimore",
+     "title": "Head of Client Services",
+     "source": "HR-first research 2026-12-24: Heads client services at Manila Recruitment per 2026 recruiter roundup; only generic hello@ published, not used as personal email; no LinkedIn /in found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:11:15.182Z"
+   "enriched_at": "2026-12-24T10:34:04.190Z"
   },
   "virtuhire": {
    "company": "VirtuHire",
@@ -7869,23 +9021,41 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Brandon Katz",
+     "title": "Founder and Director",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Small firm (11-50); company about page (2026, crawled Dec 2026) lists Brandon Katz as Founder and Director, Nicholas Avnit co-founder; Director of Recruiting was a vacancy Oct 2026"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:11:15.585Z"
+   "enriched_at": "2026-12-24T10:47:18.568Z"
   },
   "weekday-ai": {
    "company": "Weekday AI",
-   "website_url": null,
+   "website_url": "https://weekday-.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Amit Singh",
+     "title": "Co-founder and CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: No current HR leader found (People Lead role being hired, 2026); founder fallback. Amit published group founders inbox in his post 2026-11-05; personal email only via brokers, reje"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:11:20.681Z"
+   "enriched_at": "2026-12-24T10:26:18.690Z"
   },
   "gramian-consulting-group": {
    "company": "Gramian Consulting Group",
@@ -7922,9 +9092,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Viktoria Karathanasi",
+     "title": "Head of People & Talent",
+     "source": "HR-first research 2026-12-24: Wellfound/TheOrg/Wiza (updated Oct 2025) name Viktoria Karathanasi Head of People & Talent at Mimica Automation; email masked broker only, no exact /in/ found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:11:33.686Z"
+   "enriched_at": "2026-12-24T10:31:56.782Z"
   },
   "jump-app": {
    "company": "Jump App",
@@ -7934,10 +9113,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Parker Ence",
+     "title": "Co-founder and CEO",
+     "linkedin_url": null,
+     "email": "Parker@JumpApp.com",
+     "email_label": "published",
+     "source": "HR-first research 2026-12-24: No HR leader found; founder fallback; email published on WealthStack podcast page."
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:11:38.886Z"
+   "enriched_at": "2026-12-24T10:40:58.503Z"
   },
   "blend360": {
    "company": "Blend360",
@@ -7948,9 +9136,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Sara Pryor",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Appointed CPO Mar 2025, company announcement; only generic toa@blend360.com seen, not personal; no LinkedIn /in found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:11:43.723Z"
+   "enriched_at": "2026-12-24T10:39:45.930Z"
   },
   "maintainx": {
    "company": "Maintainx",
@@ -7974,9 +9171,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Katie Branham",
+     "title": "Senior Vice President, People",
+     "source": "HR-first research 2026-12-24: Leadership listing updated Sep 2026: Katie Branham, Senior Vice President, People.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:11:50.904Z"
+   "enriched_at": "2026-12-24T10:38:22.362Z"
   },
   "protege": {
    "company": "Protege",
@@ -7987,9 +9193,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Hillary Acer",
+     "title": "Head of People & Operations",
+     "source": "HR-first research 2026-12-24: HackerNoon company profile updated Feb 25 2025 names Hillary Acer Head of People & Operations; caveat: Sep 2025 posting hiring Head of People & Operations suggests role may have tu",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:11:54.118Z"
+   "enriched_at": "2026-12-24T10:38:57.466Z"
   },
   "aerovect": {
    "company": "Aerovect",
@@ -8000,9 +9215,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jordan Moy",
+     "title": "Head of Talent",
+     "source": "HR-first research 2026-12-24: The Org lists Jordan Moy as Head of Talent at AeroVect (crawled Dec 2026); Dec 22 2026 recruiter index lists Jordan M. as Head of Talent. Email-format patterns rejected; no publish",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:11:58.931Z"
+   "enriched_at": "2026-12-24T10:37:27.305Z"
   },
   "creatoriq": {
    "company": "Creatoriq",
@@ -8078,10 +9302,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Clint Zhang",
+     "title": "Founder & Chief Executive Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: People Operations posting reports to VP People but incumbent unnamed in public results; founder fallback Clint Zhang Founder & CEO. No published email/exact /in/"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:12:19.707Z"
+   "enriched_at": "2026-12-24T10:45:25.547Z"
   },
   "sixt": {
    "company": "SIXT",
@@ -8114,9 +9347,18 @@
    "city": "Las Vegas",
    "country": "US",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Tony McNeal",
+     "title": "Head of Talent",
+     "source": "HR-first research 2026-12-24: 2026 org chart lists Tony McNeal as Head of Talent (Lacy Knaffla Director People Operations also listed); no published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:12:31.083Z"
+   "enriched_at": "2026-12-24T10:46:49.657Z"
   },
   "stuut-ai": {
    "company": "Stuut Ai",
@@ -8126,10 +9368,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Tarek Alaruri",
+     "title": "CEO & Co-Founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: No HR/people leader named on team/about pages; founder fallback Tarek Alaruri CEO & Co-Founder (2025-2026 sources). No published personal email/exact /in/; email pattern only, not "
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:12:33.088Z"
+   "enriched_at": "2026-12-24T10:46:56.272Z"
   },
   "gusti-leder-gmbh": {
    "company": "Gusti Leder GmbH",
@@ -8139,10 +9390,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Christian Pietsch",
+     "title": "Founder / CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Founded 2009 by Christian Pietsch, CEO; HR contact persons first-name only in postings"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:12:35.125Z"
+   "enriched_at": "2026-12-24T10:44:54.081Z"
   },
   "the-kk-group": {
    "company": "The KK Group",
@@ -8165,10 +9425,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Chris Severn",
+     "title": "CEO & Co-founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Senior Director of People referenced but not named in results; founder fallback Chris Severn | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email f"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:12:44.027Z"
+   "enriched_at": "2026-12-24T10:47:08.931Z"
   },
   "tonal": {
    "company": "Tonal",
@@ -8179,9 +9448,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Michele MacDougall",
+     "title": "Head of People",
+     "source": "HR-first research 2026-12-24: Oct 28 2026 attendee list: Michele MacDougall, Head of People, Tonal. Note Head of People vacancy also posted Oct 2026, verify currency.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:12:53.201Z"
+   "enriched_at": "2026-12-24T10:47:39.369Z"
   },
   "valatam": {
    "company": "Valatam",
@@ -8192,9 +9470,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Valeria Chourio",
+     "title": "Human Resources Manager",
+     "source": "HR-first research 2026-12-24: Management listing names Valeria Chourio HR Manager | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification searches, none gue",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:13:04.915Z"
+   "enriched_at": "2026-12-24T10:42:11.383Z"
   },
   "wsh-group": {
    "company": "WSH Group",
@@ -8207,7 +9494,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:13:10.790Z"
+   "enriched_at": "2026-12-24T10:52:46.942Z"
   },
   "wetravel": {
    "company": "Wetravel",
@@ -8218,9 +9505,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jeranne Koekkoek",
+     "title": "VP People (Interim)",
+     "source": "HR-first research 2026-12-24: Dec 5 2026 org listing shows Jeranne Koekkoek as VP People | Interim at WeTravel. No published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:13:15.191Z"
+   "enriched_at": "2026-12-24T10:39:19.709Z"
   },
   "withclutch": {
    "company": "Withclutch",
@@ -8233,7 +9529,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:13:23.893Z"
+   "enriched_at": "2026-12-24T10:52:31.759Z"
   },
   "zeely": {
    "company": "Zeely",
@@ -8243,10 +9539,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Dmytro Samoiliuk",
+     "title": "CEO and Co-Founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Co-founder/CEO; no HR/people leader identified before 429; no published email/LinkedIn found"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:13:24.689Z"
+   "enriched_at": "2026-12-24T10:47:46.267Z"
   },
   "zip": {
    "company": "Zip",
@@ -8259,7 +9564,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:13:40.084Z"
+   "enriched_at": "2026-12-24T10:48:22.357Z"
   },
   "transfr": {
    "company": "Transfr",
@@ -8270,9 +9575,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Catherine Zyskowski",
+     "title": "VP, People",
+     "source": "HR-first research 2026-12-24: Public directory updated Oct 29 2025 lists Catherine Zyskowski as VP, People at Transfr; no email taken from broker.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:13:40.400Z"
+   "enriched_at": "2026-12-24T10:42:20.695Z"
   },
   "vattenfall": {
    "company": "Vattenfall",
@@ -8283,9 +9597,18 @@
    "city": "Stockholm",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Louise Anderberg",
+     "title": "VP HR, Customers and Solutions",
+     "email": "louise.anderberg@vattenfall.com",
+     "email_label": "published",
+     "source": "HR-first research 2026-12-24: Divisional VP HR (not group CHRO); email published on Vattenfall careers posting, deadline 2026-10-05, as hiring manager contact.",
+     "linkedin_url": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:13:43.305Z"
+   "enriched_at": "2026-12-24T10:53:04.600Z"
   },
   "arketa": {
    "company": "Arketa",
@@ -8309,9 +9632,18 @@
    "city": "Los Angeles",
    "country": "US",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Amy Yu",
+     "title": "Head of People",
+     "linkedin_url": "https://www.linkedin.com/in/amy-yu",
+     "source": "HR-first research 2026-12-24: 2026 People Operations postings say role reports to Amy Yu, Head of People, with exact LinkedIn URL in public job text; no published email found.",
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:14:05.600Z"
+   "enriched_at": "2026-12-24T10:43:06.348Z"
   },
   "ambient-ai": {
    "company": "Ambient Ai",
@@ -8322,9 +9654,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Katy DeWitt",
+     "title": "Vice President, People",
+     "source": "HR-first research 2026-12-24: Co-worker listings Oct/Nov 2025 name Katy DeWitt VP People | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification searches, n",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:14:09.802Z"
+   "enriched_at": "2026-12-24T10:49:06.012Z"
   },
   "axle-careers": {
    "company": "Axle Careers",
@@ -8343,14 +9684,23 @@
    "company": "Ayming",
    "website_url": "https://ayming.com/",
    "linkedin_url": null,
-   "careers_url": "https://ayming.com/careers",
+   "careers_url": "https://www.ayming.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Marie-Alice Thierry-Portmann",
+     "title": "Chief HR Officer & Business Sponsor",
+     "source": "HR-first research 2026-12-24: Ayming people page: Marie-Alice Thierry-Portmann Chief HR Officer, Executive Committee, leads Group HR strategy; 2026 podcast confirms. No published email/exact /in/",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:14:20.999Z"
+   "enriched_at": "2026-12-24T10:49:19.843Z"
   },
   "axion": {
    "company": "Axion",
@@ -8360,10 +9710,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Daniel First",
+     "title": "Founder and CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Founder/CEO; Head of Talent role was open Dec 2026 (vacant), so founder fallback; no published email/LinkedIn found"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:14:23.683Z"
+   "enriched_at": "2026-12-24T10:49:26.272Z"
   },
   "aecom": {
    "company": "AECOM",
@@ -8374,9 +9733,18 @@
    "city": "Los Angeles",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Emily Gepner",
+     "title": "Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: AECOM appointed Emily Gepner CHRO 31 Mar 2025; company bio current",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:14:23.907Z"
+   "enriched_at": "2026-12-24T10:40:14.606Z"
   },
   "check-technologies": {
    "company": "Check Technologies",
@@ -8389,7 +9757,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:14:24.283Z"
+   "enriched_at": "2026-12-24T10:42:54.600Z"
   },
   "crewbloom": {
    "company": "CrewBloom",
@@ -8399,10 +9767,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Brianna Carney",
+     "title": "Founder & CEO",
+     "linkedin_url": "https://www.linkedin.com/in/brianna-carney-crewbloom",
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: HR director only initials in results; founder fallback Brianna Carney, LinkedIn published on podcast page | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:14:34.024Z"
+   "enriched_at": "2026-12-24T10:49:33.902Z"
   },
   "deutsche-telekom-it-solutions-slovakia": {
    "company": "Deutsche Telekom IT Solutions Slovakia",
@@ -8438,10 +9815,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "David Kennedy",
+     "title": "Founder & Managing Director",
+     "linkedin_url": null,
+     "email": "david@davidkennedyrecruitment.com",
+     "email_label": "published",
+     "source": "HR-first research 2026-12-24: Founder fallback; company Instagram 2025-11-18 says send CV to this address; also company cookie policy."
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:14:44.782Z"
+   "enriched_at": "2026-12-24T10:40:07.654Z"
   },
   "gainsight": {
    "company": "Gainsight",
@@ -8452,9 +9838,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Robin Merritt",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: 2025 JMI HR Roundtable keynote Robin Merritt CPO Gainsight | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification searches, n",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:14:52.910Z"
+   "enriched_at": "2026-12-24T10:43:58.264Z"
   },
   "groupement-mousquetaires": {
    "company": "Groupement Mousquetaires",
@@ -8480,7 +9875,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:14:58.597Z"
+   "enriched_at": "2026-12-24T10:49:48.072Z"
   },
   "kruger-nearshore-llc-rekluti": {
    "company": "Kruger NearShore LLC - Rekluti",
@@ -8493,7 +9888,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:15:02.682Z"
+   "enriched_at": "2026-12-24T10:49:58.161Z"
   },
   "dandy": {
    "company": "Dandy",
@@ -8506,7 +9901,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:15:03.117Z"
+   "enriched_at": "2026-12-24T10:53:51.729Z"
   },
   "lexroom": {
    "company": "Lexroom",
@@ -8571,7 +9966,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:15:34.320Z"
+   "enriched_at": "2026-12-24T10:50:30.443Z"
   },
   "netguru": {
    "company": "Netguru",
@@ -8610,16 +10005,25 @@
   },
   "prologa-gmbh": {
    "company": "PROLOGA GmbH",
-   "website_url": null,
+   "website_url": "https://prologa-.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Anna Stegner",
+     "title": "Head of Human Resources",
+     "source": "HR-first research 2026-12-24: Dec 2026 executive-team summary lists Anna Stegner as Head of Human Resources at PROLOGA (Halle). Earlier HR chief Jana Goetze (2024) not used. No published email/exact LinkedIn fo",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:15:41.590Z"
+   "enriched_at": "2026-12-24T10:51:44.085Z"
   },
   "ottimate": {
    "company": "Ottimate",
@@ -8630,9 +10034,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Nicki Suarez",
+     "title": "VP, Human Resources",
+     "source": "HR-first research 2026-12-24: Company profile Dec 2026 lists Nicki Suarez, VP, Human Resources.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:15:43.425Z"
+   "enriched_at": "2026-12-24T10:50:44.911Z"
   },
   "reach-plc": {
    "company": "Reach plc",
@@ -8640,12 +10053,21 @@
    "linkedin_url": null,
    "careers_url": "https://www.reachplc.com/careers",
    "office_address": null,
-   "city": null,
+   "city": "One Canada Square",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Julia Warren",
+     "title": "Chief People Officer and People Transformation Lead",
+     "source": "HR-first research 2026-12-24: HR department led by Julia Warren, 2026 listing; talentacquisition@reachplc.com is generic, not used; no LinkedIn /in found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:15:50.922Z"
+   "enriched_at": "2026-12-24T10:51:07.545Z"
   },
   "phantom": {
    "company": "Phantom",
@@ -8678,9 +10100,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Stephanie Cadet",
+     "title": "Chief People & Culture Officer",
+     "source": "HR-first research 2026-12-24: Protect Democracy staff page lists Stephanie Cadet Chief People & Culture Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:15:54.419Z"
+   "enriched_at": "2026-12-24T10:51:05.738Z"
   },
   "redpanda-data": {
    "company": "Redpanda Data",
@@ -8691,9 +10122,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jennifer Taylor",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: TheOrg and 2026 profiles name Jennifer Taylor Chief People Officer at Redpanda since Aug 2023, updated Sep 2026; no published email/exact /in/",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:16:05.388Z"
+   "enriched_at": "2026-12-24T10:51:15.363Z"
   },
   "oviva": {
    "company": "Oviva",
@@ -8725,10 +10165,19 @@
    "office_address": "2261 Market Street #5039, San Francisco, US",
    "city": "San Francisco",
    "country": "US",
-   "founders": [],
+   "founders": [
+    {
+     "name": "Jonni Lundy",
+     "title": "Co-founder & COO",
+     "linkedin_url": null,
+     "email": "jonni@resend.com",
+     "email_label": "published",
+     "source": "company website"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:16:17.618Z"
+   "enriched_at": "2026-12-24T10:51:29.326Z"
   },
   "redis": {
    "company": "Redis",
@@ -8763,7 +10212,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:16:23.439Z"
+   "enriched_at": "2026-12-24T10:51:27.108Z"
   },
   "second-front-systems": {
    "company": "Second Front Systems",
@@ -8774,9 +10223,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Ali Edmond",
+     "title": "Head of People",
+     "source": "HR-first research 2026-12-24: Company leadership page via listings names Ali Edmond Head of People | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification s",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:16:28.506Z"
+   "enriched_at": "2026-12-24T10:51:25.828Z"
   },
   "syntegon": {
    "company": "SYNTEGON",
@@ -8787,9 +10245,18 @@
    "city": "Waiblingen",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Wolfgang Schiller",
+     "title": "Vice President of Human Resources",
+     "source": "HR-first research 2026-12-24: VP Human Resources, last update 4 Nov 2026; note Itee Satpathy also reported joining as VP People and Organisation - verify seniority",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:16:29.822Z"
+   "enriched_at": "2026-12-24T10:51:41.512Z"
   },
   "sensor-tower": {
    "company": "Sensor Tower",
@@ -8813,9 +10280,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Drew Wilhite",
+     "title": "Vice President, Human Resources",
+     "source": "email pattern on company domain",
+     "linkedin_url": null,
+     "email": "drew.wilhite@serverobotics.com",
+     "email_label": "likely"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:16:41.022Z"
+   "enriched_at": "2026-12-24T10:51:38.002Z"
   },
   "trusteq-gmbh": {
    "company": "TRUSTEQ GmbH",
@@ -8826,9 +10302,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Sven Herrmann",
+     "title": "Partner & HR Lead",
+     "source": "HR-first research 2026-12-24: TRUSTEQ management page: Sven Herrmann, Partner & HR Lead, oversees Human Resources department.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:16:44.324Z"
+   "enriched_at": "2026-12-24T10:51:56.633Z"
   },
   "second-nature": {
    "company": "Second Nature",
@@ -8839,9 +10324,18 @@
    "city": "Raleigh",
    "country": "US",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Nicole Johnson",
+     "title": "Head of People",
+     "source": "HR-first research 2026-12-24: Directory coworker lists Oct 2025-Dec 2026 for secondnature.com (air filters, Raleigh); broker-only evidence, no published email/exact LinkedIn - recheck.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:16:45.709Z"
+   "enriched_at": "2026-12-24T10:46:22.473Z"
   },
   "surplus-magazin-gmbh": {
    "company": "Surplus Magazin GmbH",
@@ -8851,10 +10345,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Lukas Scholle",
+     "title": "Founder and Managing Director",
+     "linkedin_url": null,
+     "email": "scholle@surplus.media",
+     "email_label": "published",
+     "source": "HR-first research 2026-12-24: Small magazine (~12 staff); founder/managing director Lukas Scholle per Dec 2026 Press Gazette and company legal notice updated 3 Dec 2026, which publishes his work email. No exact"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:16:47.793Z"
+   "enriched_at": "2026-12-24T10:51:44.512Z"
   },
   "terabase-energy": {
    "company": "Terabase Energy",
@@ -8877,10 +10380,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Michael C. Bertoni",
+     "title": "Founder and CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: No HR leader found; Michael C. Bertoni Founder/CEO UPROSPECT 2019-present | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identificat"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:17:00.283Z"
+   "enriched_at": "2026-12-24T10:52:06.504Z"
   },
   "talan": {
    "company": "Talan",
@@ -8891,9 +10403,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Delphine Renard",
+     "title": "Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: CHRO from Jan 2026 per profile summary; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:17:05.182Z"
+   "enriched_at": "2026-12-24T10:52:05.423Z"
   },
   "vendelux": {
    "company": "Vendelux",
@@ -8916,10 +10437,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Mikkel Wad Thorsen",
+     "title": "CEO & Co-Founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: VP Talent & People incumbent unnamed (initials only) and Head of Talent role posted Nov 2026 reporting to CEO; founder fallback Mikkel Wad Thorsen CEO & Co-Founder. No published pe"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:17:08.815Z"
+   "enriched_at": "2026-12-24T10:52:07.000Z"
   },
   "zippymh": {
    "company": "Zippymh",
@@ -8932,7 +10462,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:17:18.120Z"
+   "enriched_at": "2026-12-24T10:52:44.414Z"
   },
   "voltai-careers": {
    "company": "Voltai Careers",
@@ -8945,7 +10475,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:17:19.025Z"
+   "enriched_at": "2026-12-24T10:52:25.056Z"
   },
   "myhotel-team-gmbh": {
    "company": "myhotel.team GmbH",
@@ -8955,10 +10485,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Bernd Fritzges",
+     "title": "Founder and CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: MICE DESK product of myhotel.team GmbH; Bernd Fritzges Founder and CEO; People & Culture Manager role being hired Dec 2026"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:17:19.589Z"
+   "enriched_at": "2026-12-24T10:50:08.668Z"
   },
   "world-business-lenders-llc": {
    "company": "World Business Lenders, LLC",
@@ -8969,9 +10508,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Stephanie Hamilton",
+     "title": "Managing Director, Human Resources / Chief of Staff",
+     "source": "HR-first research 2026-12-24: WBL team page: Stephanie Hamilton MD Chief of Staff, formerly Director HR/Chief Administration Officer, 18y HR; Oct 2025 directories list MD Human Resources. No published email/exa",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:17:22.796Z"
+   "enriched_at": "2026-12-24T10:52:35.919Z"
   },
   "afry": {
    "company": "AFRY",
@@ -8982,9 +10530,18 @@
    "city": "Solna Municipality",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Sara Klingenborg",
+     "title": "EVP People & Culture",
+     "source": "HR-first research 2026-12-24: Executive team effective 2025-07-01, quoted Nov 2026; her email only shown protected/masked in job ad, not guessed.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:17:40.716Z"
+   "enriched_at": "2026-12-24T10:53:04.447Z"
   },
   "alten": {
    "company": "ALTEN",
@@ -9008,9 +10565,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Francisco Farias",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Hacking HR Executive Network 2026 lists Francisco (Paco) Farias CPO Addi | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identificati",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:17:45.602Z"
+   "enriched_at": "2026-12-24T10:52:57.004Z"
   },
   "acquisition": {
    "company": "Acquisition",
@@ -9023,7 +10589,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:17:46.116Z"
+   "enriched_at": "2026-12-24T10:48:33.211Z"
   },
   "apollo-graphql": {
    "company": "Apollo Graphql",
@@ -9036,7 +10602,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:18:02.601Z"
+   "enriched_at": "2026-12-24T10:53:07.700Z"
   },
   "ambiencehealthcare": {
    "company": "Ambiencehealthcare",
@@ -9049,7 +10615,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:18:06.810Z"
+   "enriched_at": "2026-12-24T10:53:01.011Z"
   },
   "alan": {
    "company": "Alan",
@@ -9073,22 +10639,40 @@
    "city": "Dubai",
    "country": "AE",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Reham Selim",
+     "title": "People & Culture Manager",
+     "source": "HR-first research 2026-12-24: Company author page: leads people and culture, articles Nov-Dec 2026; only generic info@ published, not used.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:18:34.102Z"
+   "enriched_at": "2026-12-24T10:48:42.775Z"
   },
   "arista-networks": {
    "company": "Arista Networks",
    "website_url": "https://aristanetworks.com/",
    "linkedin_url": "https://www.linkedin.com/company/arista-networks-inc",
-   "careers_url": "https://www.arista.com/en/careers",
+   "careers_url": "https://www.arista.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Isabelle Bertin-Bailly",
+     "title": "Group Vice President, Worldwide Human Resources & Operations",
+     "source": "HR-first research 2026-12-24: Arista management team page (crawled Dec 2026) lists Isabelle Bertin-Bailly overseeing Global HR Organization in this role. No published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:18:40.894Z"
+   "enriched_at": "2026-12-24T10:48:53.313Z"
   },
   "artelia": {
    "company": "Artelia",
@@ -9114,7 +10698,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:18:46.314Z"
+   "enriched_at": "2026-12-24T10:49:13.555Z"
   },
   "bankjoy": {
    "company": "Bankjoy",
@@ -9127,7 +10711,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:18:50.198Z"
+   "enriched_at": "2026-12-24T10:53:15.180Z"
   },
   "control-risks": {
    "company": "Control Risks",
@@ -9210,7 +10794,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:19:34.587Z"
+   "enriched_at": "2026-12-24T10:54:13.571Z"
   },
   "astronomer": {
    "company": "Astronomer",
@@ -9223,7 +10807,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:19:37.017Z"
+   "enriched_at": "2026-12-24T10:54:03.962Z"
   },
   "drug-hunter": {
    "company": "Drug Hunter",
@@ -9236,7 +10820,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:19:37.506Z"
+   "enriched_at": "2026-12-24T10:54:22.148Z"
   },
   "duck-duck-go": {
    "company": "Duck Duck Go",
@@ -9249,7 +10833,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:19:49.489Z"
+   "enriched_at": "2026-12-24T10:54:24.872Z"
   },
   "deciphera-pharmaceuticals": {
    "company": "Deciphera Pharmaceuticals",
@@ -9260,9 +10844,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Annah Litzenberger",
+     "title": "Chief Human Resources Officer",
+     "source": "HR-first research 2026-12-24: Company leadership page current Dec 2026; 2026 Conference for Women mentor listing; no published email/exact LinkedIn.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T16:19:52.494Z"
+   "enriched_at": "2026-12-24T10:54:18.789Z"
   },
   "evolv-technologies-inc": {
    "company": "Evolv Technologies Inc.",
@@ -9288,7 +10881,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T18:24:04.976Z"
+   "enriched_at": "2026-12-24T10:54:42.712Z"
   },
   "ema": {
    "company": "Ema",
@@ -9301,7 +10894,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T18:24:07.172Z"
+   "enriched_at": "2026-12-24T10:54:40.981Z"
   },
   "freshworks": {
    "company": "Freshworks",
@@ -9329,14 +10922,23 @@
    "company": "EVERIENCE",
    "website_url": "https://everience.com/",
    "linkedin_url": "https://www.linkedin.com/company/everience-group",
-   "careers_url": "https://www.everience.com/fr/",
+   "careers_url": "https://www.everience.com/",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Sylvia Weishaupt",
+     "title": "Head of Human Resources",
+     "source": "HR-first research 2026-12-24: Everience org/company profile (2026) lists Sylvia Weishaupt as Head of Human Resources (Germany entity). No published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T18:24:16.728Z"
+   "enriched_at": "2026-12-24T10:49:43.072Z"
   },
   "hinge-health": {
    "company": "Hinge Health",
@@ -9434,9 +11036,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Kate Saber",
+     "title": "Chief People Officer",
+     "source": "HR-first research 2026-12-24: Company post welcoming Kate Saber as Chief People Officer of Imprint.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T18:24:45.720Z"
+   "enriched_at": "2026-12-24T10:40:46.298Z"
   },
   "informa-group-plc": {
    "company": "Informa Group Plc.",
@@ -9460,9 +11071,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Sherri Oakes",
+     "title": "VP of Human Resources",
+     "source": "HR-first research 2026-12-24: Company LinkedIn key executives in public search results name Sherri Oakes VP Human Resources; no published email or exact /in/ found before 429",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T18:24:55.899Z"
+   "enriched_at": "2026-12-24T10:44:36.946Z"
   },
   "integrichain": {
    "company": "IntegriChain",
@@ -9612,9 +11232,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Mallory Mazer",
+     "title": "Vice President of People",
+     "source": "HR-first research 2026-12-24: Executive listing names Mallory Mazer VP People (entity ambiguity noted: also Meaghan Curran Head of Talent in panel) | Email/LinkedIn pass stopped: browser_search 429 rate limit; ",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T18:26:06.558Z"
+   "enriched_at": "2026-12-24T10:50:43.031Z"
   },
   "niva-health": {
    "company": "NIVA Health",
@@ -10132,9 +11761,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Dale Player",
+     "title": "Head Of Talent",
+     "source": "HR-first research 2026-12-24: Beam (Beam Up Ltd) leadership listing names Dale Player as Head Of Talent; chief people officer shown only as Sasha W., so not used. No published email/exact LinkedIn found.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T18:32:28.564Z"
+   "enriched_at": "2026-12-24T10:49:26.202Z"
   },
   "checkmate": {
    "company": "Checkmate",
@@ -10197,9 +11835,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jan Hellmann",
+     "title": "Head of Human Resources (Leiter Human Resources)",
+     "source": "HR-first research 2026-12-24: 2026 management/HR department listings: Breuninger HR led by Jan Hellmann, Leiter/Head of Human Resources; Benjamin Fuest holds Chief Sales Officer & HR board remit. No published e",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-22T18:33:25.812Z"
+   "enriched_at": "2026-12-24T10:54:24.406Z"
   },
   "embedding-vc": {
    "company": "Embedding Vc",
@@ -11138,9 +12785,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Sylvia Holding",
+     "title": "Talent Acquisition Manager",
+     "source": "HR-first research 2026-12-24: Company who-we-are page lists Sylvia Holding as Talent Acquisition Manager; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-23T16:12:09.474Z"
+   "enriched_at": "2026-12-24T10:30:00.462Z"
   },
   "remotely": {
    "company": "Remotely",
@@ -11153,7 +12809,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-23T16:12:15.750Z"
+   "enriched_at": "2026-12-24T10:30:36.316Z"
   },
   "remote-talent-latam": {
    "company": "Remote Talent LATAM",
@@ -11163,10 +12819,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Angel Salinas",
+     "title": "Founder & CEO",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Company about page: founder & CEO, team of 9, no separate HR leader; no published email/LinkedIn found"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-23T16:12:17.077Z"
+   "enriched_at": "2026-12-24T10:41:10.128Z"
   },
   "plain-concepts": {
    "company": "Plain Concepts",
@@ -11177,22 +12842,40 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Ander Perez",
+     "title": "Head of Digital HR and People Analytics",
+     "source": "HR-first research 2026-12-24: Listed in top employees 2026; no published email/LinkedIn found",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-23T16:12:23.302Z"
+   "enriched_at": "2026-12-24T10:38:50.769Z"
   },
   "virtual-staff-365": {
    "company": "Virtual Staff 365",
-   "website_url": null,
+   "website_url": "https://virtual-staff-.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Neville Samuels",
+     "title": "Founder and CEO",
+     "linkedin_url": "https://www.linkedin.com/in/outsourcingexperts",
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Founder fallback; company post 2026-05-12; exact LinkedIn in CX Files podcast page 2025-01-09; broker email rejected."
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-23T16:12:24.153Z"
+   "enriched_at": "2026-12-24T10:47:57.208Z"
   },
   "blankslate-partners": {
    "company": "BLANKSLATE Partners",
@@ -11216,13 +12899,22 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Austin Lee",
+     "title": "Director of People Operations",
+     "source": "HR-first research 2026-12-24: Leadership listing: Austin Lee, Director of People Operations. Note same role advertised Dec 2026, verify currency.",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-23T16:12:30.315Z"
+   "enriched_at": "2026-12-24T10:49:27.197Z"
   },
   "coursedog": {
    "company": "Coursedog",
-   "website_url": null,
+   "website_url": "https://coursedog-.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -11231,7 +12923,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-23T16:12:35.008Z"
+   "enriched_at": "2026-12-24T10:54:06.666Z"
   },
   "oktoberagency": {
    "company": "Oktoberagency",
@@ -11242,9 +12934,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Christin Haschke",
+     "title": "People & Culture Lead",
+     "source": "HR-first research 2026-12-24: Public company profile key executives name Christin Haschke People & Culture Lead; Nov/Dec 2026 postings confirm People & Culture Lead runs intro calls. No published email/exact /i",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-23T16:12:36.536Z"
+   "enriched_at": "2026-12-24T10:50:29.044Z"
   },
   "nest-health": {
    "company": "Nest Health",
@@ -11297,15 +12998,24 @@
   "runware": {
    "company": "Runware",
    "website_url": "https://runware.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://linkedin.com/company/runware",
+   "careers_url": "https://runware.ai/about",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Francois Louvel",
+     "title": "Head of Talent",
+     "source": "HR-first research 2026-12-24: Nov 2025 appointment as Head of Talent, global recruitment and people ops | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identificat",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-23T16:12:59.749Z"
+   "enriched_at": "2026-12-24T10:35:47.782Z"
   },
   "st-ubli": {
    "company": "Stäubli",
@@ -11513,7 +13223,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-23T16:14:27.380Z"
+   "enriched_at": "2026-12-24T10:50:53.437Z"
   },
   "remotebase": {
    "company": "Remotebase",
@@ -12485,7 +14195,55 @@
    "hiring_managers": [],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-23T16:19:25.870Z"
+  },
+  "pivot-edge": {
+   "company": "Pivot + Edge",
+   "website_url": "https://pivotandedge.com/",
+   "linkedin_url": "https://www.linkedin.com/company/pivot-edge",
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [
+    {
+     "name": "EA Clarke",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/eaclarke",
+     "email": null,
+     "email_label": null,
+     "source": "HR-first research 2026-12-24: Pivot + Edge About: EA Clarke Founder; LinkedIn exact URL in public podcast listing"
+    }
+   ],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-24T10:45:30.450Z"
+  },
+  "dna-payments": {
+   "company": "DNA Payments",
+   "website_url": "https://dnapayments.com/",
+   "linkedin_url": "https://www.linkedin.com/company/dna-payments",
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-24T10:43:34.040Z"
+  },
+  "vizcom": {
+   "company": "Vizcom",
+   "website_url": "https://vizcom.com/",
+   "linkedin_url": "https://www.linkedin.com/company/vizcomhq",
+   "careers_url": "https://vizcom.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-24T10:52:17.521Z"
   }
  },
- "generatedAt": "2026-12-23T16:19:25.870Z"
+ "generatedAt": "2026-12-24T10:54:42.712Z"
 }
