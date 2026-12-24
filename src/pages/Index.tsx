@@ -33,10 +33,11 @@ const Index = () => {
   const companies = (companiesData?.companies ?? []).filter((co) => co.jobs >= HUB_MIN_JOBS).slice(0, 8);
 
   const freshness: string[] = [];
-  if (stats?.jobs) freshness.push(`${stats.jobs.toLocaleString()} live jobs`);
-  if (stats?.worldwide) freshness.push(`${stats.worldwide.toLocaleString()} worldwide`);
-  if (stats?.companies) freshness.push(`${stats.companies.toLocaleString()} companies`);
-  if (stats?.lastChecked) {
+  if (stats?.snapshot) freshness.push("Live counts refreshing — showing a cached sample");
+  else if (stats?.jobs) freshness.push(`${stats.jobs.toLocaleString()} live jobs`);
+  if (!stats?.snapshot && stats?.worldwide) freshness.push(`${stats.worldwide.toLocaleString()} worldwide`);
+  if (!stats?.snapshot && stats?.companies) freshness.push(`${stats.companies.toLocaleString()} companies`);
+  if (!stats?.snapshot && stats?.lastChecked) {
     const d = new Date(stats.lastChecked.replace(" ", "T") + (stats.lastChecked.endsWith("Z") ? "" : "Z"));
     if (!isNaN(d.getTime()))
       freshness.push(`last checked ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`);
