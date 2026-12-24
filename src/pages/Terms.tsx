@@ -206,7 +206,7 @@ const Terms = () => (
         before any such advertising goes live.
       </p>
 
-      <H2>16. External Links and Third-Party Services</H2>
+      <H2>15. External Links and Third-Party Services</H2>
       <p>
         Apply links lead to employer or applicant-tracking-system websites, and checkout,
         sign-in and other features are provided by third parties such as Gumroad, Paystack and

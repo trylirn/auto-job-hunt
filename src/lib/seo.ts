@@ -440,8 +440,9 @@ export function jobPostingJsonLd(
   const employment = normalizeEmploymentType(job.employment_type || job.job_type);
   if (employment) jsonLd.employmentType = employment;
 
-  if (job.salary) {
-    const salary = parseSalary(job.salary);
+  const shownSalary = displaySalary(job);
+  if (shownSalary) {
+    const salary = parseSalary(shownSalary);
     if (salary) jsonLd.baseSalary = salary;
   }
 
@@ -615,7 +616,7 @@ export function jobTitleTag(job: JobSeoInput): string {
 export function jobMetaDescription(job: JobSeoInput): string {
   const loc = jobLocationLabel(job.location);
   const plain = stripHtml(job.clean_description || job.description);
-  const salary = job.salary ? ` Salary: ${String(job.salary).replace(/\s+/g, " ").trim()}.` : "";
+  const shownSalary = displaySalary(job); const salary = shownSalary ? ` Salary: ${shownSalary.replace(/\s+/g, " ").trim()}.` : "";
   const lead = `${job.company} is hiring a remote ${job.title}${loc ? ` (${loc})` : ""}.${salary} Search free; members unlock the apply link and contacts.`;
   return clampDescription(plain ? `${lead} ${plain}` : `${lead} Read the full role before you apply.`);
 }
@@ -634,6 +635,23 @@ export function jobIsIndexable(job: JobSeoInput): boolean {
  */
 export function jobDuplicateKey(job: { company: string; title: string }): string {
   return `${job.company}\u0000${job.title}`;
+}
+
+/** Structured salary, else a clear annual range stated in the description.
+ * Conservative: currency range with k/comma values, no bonus/equity/OTE. */
+export function displaySalary(job: JobSeoInput): string | null {
+  if (job.salary?.trim()) return job.salary.trim();
+  const text = stripHtml(job.clean_description || job.description);
+  const re = /([$£€])\s*(\d{2,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*k)\s*(?:-|–|—|to)\s*(?:[$£€]\s*)?(\d{2,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*k)/gi;
+  for (const m of text.matchAll(re)) {
+    const around = text.slice(Math.max(0, (m.index ?? 0) - 140), (m.index ?? 0) + m[0].length + 80);
+    if (/\b(bonus|equity|commission|ote|on[- ]target|signing)\b/i.test(around)) continue;
+    const vals = [m[2], m[3]].map((v) => /k/i.test(v) ? parseFloat(v) * 1000 : Number(v.replace(/,/g, "")));
+    if (vals.some((v) => v < 20000 || v > 2000000) || vals[1] < vals[0]) continue;
+    const fmt = (v: number) => v % 1000 === 0 ? `${v / 1000}k` : v.toLocaleString("en-US");
+    return `${m[1]}${fmt(vals[0])}–${m[1]}${fmt(vals[1])}`;
+  }
+  return null;
 }
 
 /**

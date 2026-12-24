@@ -4,7 +4,7 @@ import { Seo } from "@/components/Seo";
 import { useJobBySlug, useJob, usePrimaryJob, useSimilarJobs, useCompany } from "@/hooks/useJobs";
 import {
   absoluteUrl, jobIsIndexable, jobMetaDescription,
-  jobPath as buildJobPath, jobPostingJsonLd, jobTitleTag,
+  displaySalary, jobPath as buildJobPath, jobPostingJsonLd, jobTitleTag,
 } from "@/lib/seo";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -174,6 +174,7 @@ const JobDetail = () => {
   const displayDescription = job.clean_description || job.description;
   const isEmailApply = !!applyUrl && applyUrl.toLowerCase().startsWith("mailto:");
   const applyEmail = isEmailApply ? decodeURIComponent(applyUrl!.slice(7).split("?")[0]) : null;
+  const shownSalary = displaySalary(job);
   const deadline = getDeadlineInfo(job.apply_before_date);
   const eligibility = eligibilityOf(job.location);
   const variantLocations = [...new Set(
@@ -199,8 +200,8 @@ const JobDetail = () => {
       : []),
     { label: "Employment type", value: job.job_type || "Not stated" },
     ...(job.category ? [{ label: "Category", value: job.category }] : []),
-    { label: "Salary", value: job.salary
-      ? <span className="tabular-nums">{job.salary} <span className="text-muted-foreground">(stated by employer)</span></span>
+    { label: "Salary", value: shownSalary
+      ? <span className="tabular-nums">{shownSalary} <span className="text-muted-foreground">(stated by employer)</span></span>
       : "Not stated" },
     ...(posted && job.posted_at ? [{ label: "Added", value: (
       <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()}>{posted}</time>
@@ -255,7 +256,7 @@ const JobDetail = () => {
                 <EligibilityBadge location={job.location} />
                 {job.job_type && <span className="chip">{job.job_type}</span>}
                 {job.category && <span className="chip">{job.category}</span>}
-                {job.salary && <span className="chip tabular-nums">{job.salary}</span>}
+                {shownSalary && <span className="chip tabular-nums">{shownSalary}</span>}
                 {posted && job.posted_at && (
                   <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()}>
                     Added {posted}
@@ -319,7 +320,7 @@ const JobDetail = () => {
                 Eplicant added the eligibility label ({eligibility.label}), freshness check and
                 salary/deadline status on this page. The job description below is provided by{" "}
                 {job.company} through its hiring system; Eplicant has not rewritten it.
-                Salary: {job.salary ? `${job.salary} (stated by employer)` : "not stated by employer"}.
+                Salary: {shownSalary ? `${shownSalary} (stated by employer)` : "not stated by employer"}.
                 {job.updated_at ? ` Listing last checked by Eplicant: ${String(job.updated_at).slice(0, 10)}.` : " Eplicant regularly rechecks employer feeds and removes roles that disappear."}{" "}
                 Always confirm eligibility and role details on the employer's application page.
               </p>
@@ -349,7 +350,7 @@ const JobDetail = () => {
             />
             <div className="mt-8 border-t border-border pt-5">
               <ShareButtons title={job.title} company={job.company} jobUrl={jobUrl}
-                location={job.location} jobType={job.job_type} salary={job.salary}
+                location={job.location} jobType={job.job_type} salary={shownSalary}
                 cleanDescription={job.clean_description} />
             </div>
             <div className="mt-8 lg:hidden"><SafetyPanel job={job} /></div>

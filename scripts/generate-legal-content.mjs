@@ -13,7 +13,7 @@ function extract(file) {
        .replace(/&amp;/g, "&").replace(/&quot;/g, '"');
   s = s.replace(/<a href="([^"]+)"[^>]*>/g, '<a href="$1">');
   s = s.replace(/<p className="[^"]*">/g, "<p>");
-  s = s.replace(/\s+/g, " ").replace(/> </g, "><").trim();
+  s = s.replace(/\s+/g, " ").replace(/> </g, (m, offset, whole) => /[a-z]/.test(whole[offset + 3] || "") ? "> " : "><").trim();
   if (!s.includes("Eplicant Limited") || s.length < 6000) throw new Error(`${file} extraction looks incomplete: ${s.length}`);
   return s;
 }

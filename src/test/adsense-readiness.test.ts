@@ -4,6 +4,8 @@ import fs from "node:fs";
 import { isAdEligiblePage } from "../../functions/_shared/ad-eligibility.js";
 // @ts-expect-error shared JS module
 import { sanitizeHtml } from "../../functions/_shared/html.js";
+// @ts-expect-error shared JS module
+import { displaySalary } from "../../functions/_shared/seo.js";
 // @ts-expect-error generated JS module
 import { PRIVACY_HTML, TERMS_HTML } from "../../functions/_shared/legal-content.js";
 
@@ -32,5 +34,23 @@ describe("AdSense readiness", () => {
     const html = fs.readFileSync("index.html", "utf8");
     expect(html.indexOf("consent', 'default'")).toBeLessThan(html.indexOf("gtag/js"));
     expect(fs.existsSync("public/ads.txt")).toBe(false);
+    const middleware = fs.readFileSync("functions/_middleware.js", "utf8");
+    expect(middleware).not.toContain('"/sw.js", "/ads.txt"');
+  });
+  it("legal numbering and spacing are clean", () => {
+    expect(TERMS_HTML).toContain("15. External Links");
+    expect(TERMS_HTML).toContain("16. Disclaimer");
+    expect(TERMS_HTML).not.toContain("Policybefore");
+    expect(TERMS_HTML).toContain("Policy</a> before");
+  });
+  it("extracts a clear salary range from the description", () => {
+    expect(displaySalary({ salary: null, description: "Base salary range: $113k-$159k per year." })).toBe("$113k–$159k");
+    expect(displaySalary({ salary: null, description: "Bonus range: $20k-$40k." })).toBeNull();
+  });
+  it("dedupes exact short benefits list items", () => {
+    const benefits = "<h2>Benefits</h2><ul><li>Health insurance</li><li>Remote work stipend</li></ul>";
+    const out = sanitizeHtml(benefits + benefits);
+    expect(out.match(/Health insurance/g)).toHaveLength(1);
+    expect(out.match(/Remote work stipend/g)).toHaveLength(1);
   });
 });

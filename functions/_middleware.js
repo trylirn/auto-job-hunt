@@ -43,7 +43,7 @@ import { staticPostsList, staticPost } from "./_shared/posts-fallback.js";
 import {
   SITE_URL, SITE_NAME, SITE_LOGO, HUB_MIN_JOBS, absoluteUrl, applyQueryToMeta,
   articleJsonLd, breadcrumbJsonLd, buildMeta, clampDescription, faqJsonLd,
-  isBot, jobIsIndexable, jobLocationLabel, jobMetaDescription, jobPath,
+  displaySalary, isBot, jobIsIndexable, jobLocationLabel, jobMetaDescription, jobPath,
   jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
   jobDuplicateKey, MIN_POST_CHARS, COMBO_MIN_JOBS, REGION_HUB_SLUGS,
   categoryShortLabel, comboHeading, comboPath, comboTitle,
@@ -1564,13 +1564,14 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
         const cat = categoryForTitle(live.title);
         const hub = hubForLocation(live.location);
         const loc = jobLocationLabel(live.location);
+        const shownSalary = displaySalary(live);
         const rawApply = live.apply_url || live.url || "";
         const applyHref = freeForAll && /^(https?:|mailto:)/i.test(rawApply) ? rawApply : "";
         const facts = [
           `<li><strong>Company:</strong> ${companyNameHtml(live.company, companyCounts.get(live.company) ?? 0)}</li>`,
           `<li><strong>Where you can work from:</strong> ${loc ? esc(loc) : "Anywhere (remote)"}</li>`,
           live.employment_type || live.job_type ? `<li><strong>Job type:</strong> ${esc(live.employment_type || live.job_type)}</li>` : "",
-          live.salary ? `<li><strong>Salary:</strong> ${esc(live.salary)}</li>` : "",
+          shownSalary ? `<li><strong>Salary:</strong> ${esc(shownSalary)}</li>` : "",
           live.posted_at ? `<li><strong>Posted:</strong> ${esc(live.posted_at.slice(0, 10))}</li>` : "",
           live.apply_before_date ? `<li><strong>Apply before:</strong> ${esc(live.apply_before_date.slice(0, 10))}</li>` : "",
         ].join("");
@@ -1589,7 +1590,7 @@ ${applyHref
     ? `<p>Free for everyone: the employer paid to feature this job, so the apply link, founder & HR contacts and resume check need no membership.</p>`
     : `<p><a href="/pricing">Members get the apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches) — see pricing</a></p>`}
 <h2>Eplicant check</h2>
-<p>Eplicant added the eligibility label, freshness check and salary/deadline status on this page. The job description below is provided by ${esc(live.company)} through its hiring system; Eplicant has not rewritten it. Eligibility is taken from the employer's own wording${loc ? ` (${esc(loc)})` : ""}. Salary: ${live.salary ? esc(live.salary) + " (stated by employer)" : "not stated by employer"}. ${live.updated_at ? `Listing last checked by Eplicant: ${esc(String(live.updated_at).slice(0,10))}.` : "Eplicant regularly rechecks employer feeds and removes roles that disappear."} Always confirm eligibility and role details on the employer's application page.</p>
+<p>Eplicant added the eligibility label, freshness check and salary/deadline status on this page. The job description below is provided by ${esc(live.company)} through its hiring system; Eplicant has not rewritten it. Eligibility is taken from the employer's own wording${loc ? ` (${esc(loc)})` : ""}. Salary: ${shownSalary ? esc(shownSalary) + " (stated by employer)" : "not stated by employer"}. ${live.updated_at ? `Listing last checked by Eplicant: ${esc(String(live.updated_at).slice(0,10))}.` : "Eplicant regularly rechecks employer feeds and removes roles that disappear."} Always confirm eligibility and role details on the employer's application page.</p>
 <h2>Employer job description</h2>
 ${descriptionHtml}
 </article>
@@ -2250,11 +2251,11 @@ async function handleRequest(context) {
   if (path === "/admin-enrich") return context.next();
   if (/\.[a-z0-9]{2,8}$/i.test(path)) {
     // Known static files pass through; anything else file-like is a real 404.
-    // Without this, _redirects serves index.html with 200 for /ads.txt,
-    // /missing.png, /sitemap-foo.xml etc. — soft-404s that waste crawl and
+    // Without this, _redirects serves index.html with 200 for /ads.txt (no
+    // verified publisher file is published), /missing.png etc. — soft-404s
     // can fail AdSense ads.txt verification.
     const KNOWN_FILES = new Set([
-      "/favicon.ico", "/logo.png", "/placeholder.svg", "/sw.js", "/ads.txt",
+      "/favicon.ico", "/logo.png", "/placeholder.svg", "/sw.js",
       "/jobs-snapshot.json",
       "/admin-enrich.html", // owner-only Monid trigger page (noindex)
       "/8aac24519bd55434079e97180d8a080d.txt",

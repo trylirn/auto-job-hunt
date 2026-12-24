@@ -191,13 +191,13 @@ export function sanitizeHtml(input, { stripLinks = false } = {}) {
 
 
 /** Remove repeated employer boilerplate blocks without rewriting the text.
- * Exact duplicate long paragraphs/headings/list items keep first occurrence;
- * short repeated phrases are left alone. */
+ * Exact duplicate paragraphs/headings/list items keep first occurrence;
+ * very short repeated phrases are left alone. */
 export function dedupeDescriptionHtml(html) {
   const seen = new Set();
   return String(html ?? "").replace(/<(p|h2|h3|h4|li)>([\s\S]*?)<\/\1>/gi, (m, tag, inner) => {
     const text = stripHtml(inner).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    const min = tag.toLowerCase().startsWith("h") ? 4 : 80;
+    const min = tag.toLowerCase().startsWith("h") ? 4 : tag.toLowerCase() === "li" ? 15 : 80;
     if (text.length < min) return m;
     const key = `${tag.toLowerCase()}:${text}`;
     if (seen.has(key)) return "";
