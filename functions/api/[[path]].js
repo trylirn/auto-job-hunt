@@ -136,7 +136,11 @@ async function handler({request,env,params}){
   const sc=normalizeSubmissionContacts(d.contacts);if(sc.error)return J({error:sc.error},400);
   await ensureListingSchema(env);
   const id=crypto.randomUUID(),slug=(d.title+'-'+d.company).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+id.slice(0,6),u=await user(request,env);
-  await env.DB.prepare(`INSERT INTO jobs(id,title,company,location,job_type,category,description,clean_description,apply_url,url,salary,submitter_email,is_remote,listing_type,source,payment_status,posted_at,slug,owner_id,archived_at,is_featured) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,'user_submission','pending',CURRENT_TIMESTAMP,?,?,CURRENT_TIMESTAMP,0)`).bind(id,d.title,d.company,d.location,d.job_type,d.category||null,d.description,d.description,d.apply_url,d.apply_url,d.salary||null,d.submitter_email,d.listing_type||'job',slug,u?.id||null).run();
+  // Optional company website (no logo upload): the listing mark is that
+  // site's favicon, same as paid company listings. Invalid/absent -> null
+  // and the client falls back to initials; never guess from the name here.
+  const companyLogo=websiteFaviconUrl(d.company_website);
+  await env.DB.prepare(`INSERT INTO jobs(id,title,company,company_logo,location,job_type,category,description,clean_description,apply_url,url,salary,submitter_email,is_remote,listing_type,source,payment_status,posted_at,slug,owner_id,archived_at,is_featured) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,'user_submission','pending',CURRENT_TIMESTAMP,?,?,CURRENT_TIMESTAMP,0)`).bind(id,d.title,d.company,companyLogo,d.location,d.job_type,d.category||null,d.description,d.description,d.apply_url,d.apply_url,d.salary||null,d.submitter_email,d.listing_type||'job',slug,u?.id||null).run();
   const contacts_stored=await storeSubmissionContacts(env,id,d.company,sc.contacts);
   const checkout_url=gumroadListingCheckoutUrl(env,'job',id,d.submitter_email);
   return J({ok:true,id,slug,contacts_stored,checkout_url,authorization_url:checkout_url,price_usd:LISTINGS.job.usd,days:LISTINGS.job.days},201)}

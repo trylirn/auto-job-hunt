@@ -187,6 +187,20 @@ describe("Gumroad featured listings end-to-end (simulated pings)", () => {
     expect(row.is_featured).toBe(0);
   });
 
+  it("stores the company website favicon as the job logo (no logo upload)", async () => {
+    const r = await call("jobs", {
+      method: "POST",
+      body: JSON.stringify({ ...jobBody("Gamma"), company_website: "https://www.gamma.io/about" }),
+    });
+    expect(r.status).toBe(201);
+    const row = sqlite.prepare("SELECT company_logo FROM jobs WHERE id=?").get(r.body.id);
+    expect(row.company_logo).toContain("gamma.io");
+    // No website -> no guessed logo.
+    const bare = await call("jobs", { method: "POST", body: JSON.stringify(jobBody("Delta")) });
+    const bareRow = sqlite.prepare("SELECT company_logo FROM jobs WHERE id=?").get(bare.body.id);
+    expect(bareRow.company_logo).toBeNull();
+  });
+
   it("rejects pings from another seller", async () => {
     const r = await ping({ seller_id: "someone-else", price: "2500", sale_id: "sale-x",
       "url_params[listing_type]": "job", "url_params[listing_id]": jobId });
