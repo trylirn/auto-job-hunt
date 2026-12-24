@@ -22,6 +22,23 @@ describe("robots", () => {
       expect(body).toContain(`Sitemap: https://eplicant.com/${n}`);
     }
   });
+
+  it("explicitly allows AI search, user-fetch and training bots and filters junk params", async () => {
+    const body = await robotsResponse(false).text();
+    for (const bot of ["OAI-SearchBot", "ChatGPT-User", "GPTBot", "ClaudeBot",
+      "Claude-Web", "anthropic-ai", "Claude-User", "PerplexityBot",
+      "Perplexity-User", "Google-Extended", "GrokBot", "xAI-SearchBot",
+      "Meta-ExternalAgent", "Meta-ExternalFetcher", "DuckAssistBot",
+      "MistralAI-User", "cohere-ai", "Amazonbot", "CCBot",
+      "Applebot-Extended", "Bytespider"]) {
+      expect(body).toContain(`User-agent: ${bot}\nAllow: /`);
+    }
+    for (const param of ["utm_source", "fbclid", "gclid", "msclkid", "q", "sort", "filter"]) {
+      expect(body).toContain(`Disallow: /*?${param}=`);
+    }
+    expect(body).not.toContain("Disallow: /answers");
+    expect(body).not.toContain("Disallow: /faq");
+  });
 });
 
 describe("expired jobs", () => {
