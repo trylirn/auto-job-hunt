@@ -37,7 +37,11 @@ export async function seedRegistry(db) {
     const chunk = ALL_BOARDS.slice(i, i + 200);
     const stmts = chunk.map((b) => {
       const id = boardId(b);
-      const due = new Date(now + (b.tier === "A" ? 0 : staggerMinutes(id, b.interval)) * 60000).toISOString();
+      // First fetch staggers over 3h (not the full 12h interval) so a
+      // newly discovered batch ingests the same day; capacity is
+      // 16 slices x 150 boards/hour and claim order puts never-fetched
+      // boards first.
+      const due = new Date(now + (b.tier === "A" ? 0 : staggerMinutes(id, 180)) * 60000).toISOString();
       return db.prepare(
         `INSERT OR IGNORE INTO ats_boards
            (id, source, slug, company_name, host, tier, fetch_interval_minutes, next_fetch_at, discovered_via)
@@ -61,7 +65,9 @@ export async function claimDueBoards(db, limit = 120) {
     `SELECT id, source, slug, company_name AS name, host, tier, fetch_interval_minutes
      FROM ats_boards
      WHERE status = 'active' AND datetime(next_fetch_at) <= datetime(?)
-     ORDER BY CASE tier WHEN 'A' THEN 0 WHEN 'B' THEN 1 ELSE 2 END, next_fetch_at ASC
+     ORDER BY CASE tier WHEN 'A' THEN 0 WHEN 'B' THEN 1 ELSE 2 END,
+              CASE WHEN last_success_at IS NULL THEN 0 ELSE 1 END,
+              next_fetch_at ASC
      LIMIT ?`
   ).bind(nowIso, limit).all();
   if (results.length) {
