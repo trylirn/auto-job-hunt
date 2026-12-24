@@ -1,4 +1,4 @@
-import { sitemapIndex, robotsResponse, isGone, pageShell, pager, companyLinksHtml } from "../../functions/_middleware.js";
+import { sitemapIndex, robotsResponse, isGone, pageShell, pager, companyLinksHtml, companyNameHtml } from "../../functions/_middleware.js";
 import { HUB_MIN_JOBS, COMBO_MIN_JOBS, LEVEL_SKILL_MIN_JOBS } from "../../functions/_shared/seo.js";
 import { describe, expect, it } from "vitest";
 
@@ -70,6 +70,12 @@ describe("indexing concentration (2026-12-24 GSC fix)", () => {
     expect(html).toContain("/companies/big-co");
     expect(html).not.toContain("thin-co");
     expect(companyLinksHtml([{ company: "Thin Co", n: 1 }], "x")).toBe("");
+  });
+
+  it("job-page company name links only to indexable company hubs", () => {
+    expect(companyNameHtml("Big Co", HUB_MIN_JOBS)).toContain('href="/companies/big-co"');
+    expect(companyNameHtml("Thin Co", HUB_MIN_JOBS - 1)).toBe("Thin Co");
+    expect(companyNameHtml("Thin Co", 0)).not.toContain("<a");
   });
 
   it("footer links level/skill indexes, not every level hub", () => {

@@ -516,6 +516,37 @@ export function companyLinksHtml(companies, heading) {
 <ul>${indexable.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> (${c.n})</li>`).join("")}</ul>`;
 }
 
+/** Link a company name to its hub only when that hub is indexable
+ * (>= HUB_MIN_JOBS primary live jobs); thin company hubs are noindex, and
+ * most companies are thin, so unconditional job->company links sent most
+ * job-page crawl into noindex pages (2026-12-24 indexing audit). */
+export function companyNameHtml(company, n) {
+  return n >= HUB_MIN_JOBS
+    ? `<a href="${companyPath(company)}">${esc(company)}</a>`
+    : esc(company);
+}
+
+let companyCountsCache = null; // { at, counts: Map company -> primary live n }
+async function companyJobCounts(env) {
+  if (companyCountsCache && Date.now() - companyCountsCache.at < COUNTS_TTL_MS) {
+    return companyCountsCache.counts;
+  }
+  try {
+    const { results } = await db(env)
+      .prepare(`SELECT company, COUNT(*) AS n FROM jobs
+                WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}
+                GROUP BY company`)
+      .all();
+    const counts = new Map((results ?? []).map((r) => [r.company, r.n]));
+    companyCountsCache = { at: Date.now(), counts };
+    return counts;
+  } catch {
+    const counts = new Map();
+    for (const j of snapJobs()) counts.set(j.company, (counts.get(j.company) ?? 0) + 1);
+    return counts;
+  }
+}
+
 function comboLinksHtml(combos, heading) {
   if (!combos.length) return "";
   return `<h2>${esc(heading)}</h2>
@@ -1178,7 +1209,7 @@ ${pay ? `${pay}
 ${faqHtml(faqs)}
 ${comboLinksHtml(siblings, `Remote ${label.toLowerCase()} jobs in other countries`)}
 ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
-<p><a href="/remote-jobs/${cat.slug}">All remote ${esc(label.toLowerCase())} jobs</a> · <a href="/jobs/in/${hub.slug}">All remote jobs open to ${esc(peopleIn)}</a>${hub.slug !== "usa-global" ? ` · <a href="${comboPath(cat.slug, "usa-global")}">Remote ${esc(label.toLowerCase())} jobs open worldwide</a>` : ""} · <a href="/companies">Companies hiring remotely</a></p>`);
+<p><a href="/remote-jobs/${cat.slug}">All remote ${esc(label.toLowerCase())} jobs</a> · <a href="/jobs/in/${hub.slug}">All remote jobs open to ${esc(peopleIn)}</a>${hub.slug !== "usa-global" && (counts.get(`${cat.slug}|usa-global`) ?? 0) >= COMBO_MIN_JOBS ? ` · <a href="${comboPath(cat.slug, "usa-global")}">Remote ${esc(label.toLowerCase())} jobs open worldwide</a>` : ""} · <a href="/companies">Companies hiring remotely</a></p>`);
         },
       };
     }
@@ -1215,6 +1246,7 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
         const topCompanies = await listCompanies(env, { limit: 12, titleAny: cat.titleTerms }).catch(() => []);
         const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { catSlug: cat.slug, limit: 12 });
         const levelSkills = indexableLevelSkills(await levelSkillCounts(env).catch(() => new Map()), { limit: 10 });
+        const hubCounts = await hubJobCounts(env).catch(() => new Map());
         const pay = familySalaryHtml((await salaryBenchmarks(env)).benchmarks, cat.family,
           `What remote ${cat.name.toLowerCase()} roles pay`);
         return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [catPath, cat.name]])}
@@ -1225,7 +1257,7 @@ ${jobList(rows)}
 ${pager(catPath, page, data.totalPages)}
 ${companyLinksHtml(topCompanies, `Companies hiring remote ${cat.name.toLowerCase()} roles`)}
 ${combos.length ? comboLinksHtml(combos, `Remote ${categoryShortLabel(cat).toLowerCase()} jobs by country`) : `<h2>Remote jobs by country</h2>
-<ul>${["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya", "europe"].map((s) => hubBySlug.get(s)).filter(Boolean).map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>`}
+<ul>${["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya", "europe"].map((s) => hubBySlug.get(s)).filter((h) => h && (hubCounts.get(h.slug) ?? 0) >= HUB_MIN_JOBS).map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>`}
 <h2>Common remote roles</h2>
 <ul>${cat.roles.map((r) => `<li><strong>${esc(r.name)}</strong>: ${esc(r.summary)}</li>`).join("")}</ul>
 <h2>Skills employers look for</h2>
@@ -1524,13 +1556,17 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
       ],
       body: async () => {
         const similar = await getSimilarJobs(env, live);
+        const [hubCounts, companyCounts] = await Promise.all([
+          hubJobCounts(env).catch(() => new Map()),
+          companyJobCounts(env).catch(() => new Map()),
+        ]);
         const cat = categoryForTitle(live.title);
         const hub = hubForLocation(live.location);
         const loc = jobLocationLabel(live.location);
         const rawApply = live.apply_url || live.url || "";
         const applyHref = freeForAll && /^(https?:|mailto:)/i.test(rawApply) ? rawApply : "";
         const facts = [
-          `<li><strong>Company:</strong> <a href="${companyPath(live.company)}">${esc(live.company)}</a></li>`,
+          `<li><strong>Company:</strong> ${companyNameHtml(live.company, companyCounts.get(live.company) ?? 0)}</li>`,
           `<li><strong>Where you can work from:</strong> ${loc ? esc(loc) : "Anywhere (remote)"}</li>`,
           live.employment_type || live.job_type ? `<li><strong>Job type:</strong> ${esc(live.employment_type || live.job_type)}</li>` : "",
           live.salary ? `<li><strong>Salary:</strong> ${esc(live.salary)}</li>` : "",
@@ -1557,7 +1593,7 @@ ${descriptionHtml}
 ${sectionsHtml(PAGE_CONTENT.JOB_GUIDE, { title: live.title, company: live.company, location: loc || "eligibility not stated" })}
 <h2>Similar remote jobs</h2>
 ${jobList(similar)}
-<p><a href="${companyPath(live.company)}">More remote jobs at ${esc(live.company)}</a> · ${cat ? `<a href="/remote-jobs/${cat.slug}">More remote ${esc(cat.name.toLowerCase())} jobs</a> · ` : ""}${hub ? `<a href="/jobs/in/${hub.slug}">${esc(hub.heading)}</a> · ` : ""}<a href="/">All remote jobs</a></p>`);
+<p>${(companyCounts.get(live.company) ?? 0) >= HUB_MIN_JOBS ? `<a href="${companyPath(live.company)}">More remote jobs at ${esc(live.company)}</a> · ` : ""}${cat ? `<a href="/remote-jobs/${cat.slug}">More remote ${esc(cat.name.toLowerCase())} jobs</a> · ` : ""}${hub && (hubCounts.get(hub.slug) ?? 0) >= HUB_MIN_JOBS ? `<a href="/jobs/in/${hub.slug}">${esc(hub.heading)}</a> · ` : ""}<a href="/">All remote jobs</a></p>`);
       },
     };
   }
@@ -2321,7 +2357,7 @@ export async function onRequest(context) {
   const variant = generated ? "gen" : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v7-indexing-2026-12-24/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v8-indexing-2026-12-24/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);
