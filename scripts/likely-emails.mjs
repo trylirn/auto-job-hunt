@@ -126,7 +126,7 @@ if(isMain){
         if(pub){ p.email=pub; p.email_label='published'; p.source='company website'; added[kind]++; changed.push(t.slug); continue; }
         const d=decideLikely({name:p.name,kind,domain,jobs:t.jobs,patternInfo});
         if(!d?.email) continue;
-        p.email=d.email; p.email_label='likely'; p.source=d.source; added[kind]++; changed.push(t.slug);
+        p.email=d.email; p.email_label='likely'; p.source=p.source?`${p.source}; ${d.source}`:d.source; added[kind]++; changed.push(t.slug);
         if(smtpDone<smtpLimit){ smtpDone++; const r=await smtpCheck(d.email);
           if(r.status==='verified'){p.email_label='verified';p.source='likely pattern, mail server accepted (not catch-all)';smtpVerified++;}
           else if(r.status==='catch-all'){smtpCatchAll++; p.source+='; domain catch-all, not verified';}
