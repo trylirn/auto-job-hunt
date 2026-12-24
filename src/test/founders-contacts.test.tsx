@@ -34,7 +34,7 @@ describe("HR contacts panel (HR first, founder fallback)", () => {
     expect(screen.getByText("Unlocked")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /LinkedIn profile/ })).toHaveAttribute("href", "https://linkedin.com/in/ada");
     expect(screen.getByRole("link", { name: /ada@acme\.com/ })).toHaveAttribute("href", "mailto:ada@acme.com");
-    expect(screen.getByText("verified")).toBeInTheDocument();
+    expect(screen.getAllByText("Verified").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByRole("link", { name: /Unlock the HR contacts where available/ })).not.toBeInTheDocument();
   });
 
@@ -64,7 +64,15 @@ describe("HR contacts panel (HR first, founder fallback)", () => {
     show({ ...base, member: true, hiring_managers: [{ name: "Hana Hiring", title: "Head of Talent",
       email: "hana@acme.com", email_label: "published", linkedin_url: "https://linkedin.com/in/hana" }] });
     expect(screen.getByRole("link", { name: /hana@acme\.com/ })).toHaveAttribute("href", "mailto:hana@acme.com");
-    expect(screen.getByText("published")).toBeInTheDocument();
+    expect(screen.getAllByText("Published").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("likely email is clearly labelled not confirmed, with removal route", () => {
+    show({ ...base, member: true, hiring_managers: [{ name: "Hana Hiring", title: "Head of Talent",
+      email: "hana@acme.com", email_label: "likely", linkedin_url: null }] });
+    expect(screen.getAllByText(/Likely — not confirmed/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/may bounce or reach the wrong person/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /hello@eplicant\.com/ })).toBeInTheDocument();
   });
 
   it("member with missing founder data is told honestly, panel still prominent", () => {

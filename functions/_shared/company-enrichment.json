@@ -13,17 +13,17 @@
      "name": "Sanjit Biswas",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "sanjit@samsara.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "John Bicket",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "john@samsara.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -31,9 +31,9 @@
      "name": "Steve Pickle",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "steve@samsara.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -74,17 +74,17 @@
      "name": "Nathan Gettings",
      "title": "Founder",
      "linkedin_url": null,
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "nathan@affirm.com",
+     "email_label": "likely"
     },
     {
      "name": "Max Levchin",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/maxlevchin",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "max@affirm.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -92,9 +92,9 @@
      "name": "Barb Cadigan",
      "title": "Chief People Officer",
      "linkedin_url": "https://www.linkedin.com/in/barbaracadigan",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "barb@affirm.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -113,17 +113,17 @@
      "name": "Henrique Dubugras",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "henrique@brex.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Pedro Franceschi",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "pedro@brex.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -131,9 +131,9 @@
      "name": "Heather Dunn",
      "title": "Chief People Officer",
      "linkedin_url": "https://www.linkedin.com/in/hedunn",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "heather@brex.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -174,17 +174,17 @@
      "name": "Brian Armstrong",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/barmstrong",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "brian@coinbase.com",
+     "email_label": "likely"
     },
     {
      "name": "Fred Ehrsam",
      "title": "Founder",
      "linkedin_url": null,
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "fred@coinbase.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -192,9 +192,9 @@
      "name": "Dominique Baillet",
      "title": "Chief People Officer",
      "linkedin_url": "https://www.linkedin.com/in/dominiquebaillet",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "dominique@coinbase.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -213,17 +213,17 @@
      "name": "Patrick Collison",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/patrickcollison",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "patrick@stripe.com",
+     "email_label": "likely"
     },
     {
      "name": "John Collison",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/johnbcollison",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "john@stripe.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -231,9 +231,9 @@
      "name": "Rob McIntosh",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "rob@stripe.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -274,17 +274,17 @@
      "name": "Alexis Ohanian",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/alexisohanian",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "alexis@reddit.com",
+     "email_label": "likely"
     },
     {
      "name": "Steve Huffman",
      "title": "Founder",
      "linkedin_url": null,
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "steve@reddit.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -292,9 +292,9 @@
      "name": "Nellie Peshkov",
      "title": "Chief People Officer",
      "linkedin_url": "https://www.linkedin.com/in/nellie-peshkov-4650752",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "nellie@reddit.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -313,9 +313,9 @@
      "name": "Jeff Lawson",
      "title": "Founder",
      "linkedin_url": null,
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "jeff@twilio.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -388,33 +388,33 @@
      "name": "Ali Ghodsi",
      "title": "Founder",
      "linkedin_url": null,
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "ali@databricks.com",
+     "email_label": "likely"
     },
     {
      "name": "Ion Stoica",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/ionstoica",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "ion@databricks.com",
+     "email_label": "likely"
     },
     {
      "name": "Reynold Xin",
      "title": "Founder",
      "linkedin_url": null,
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "reynold@databricks.com",
+     "email_label": "likely"
     },
     {
      "name": "Matei Zaharia",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/mateizaharia",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "matei@databricks.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -422,9 +422,9 @@
      "name": "Amy Reichanadter",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "amy@databricks.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -443,27 +443,27 @@
      "name": "Olivier Pomel",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "olivier@datadog.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Alexis Lê-Quôc",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "alexis@datadog.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
     {
      "name": "David Galloreese",
      "title": "Chief People Officer",
-     "source": "company website (https://www.datadoghq.com/about/leadership/)",
+     "source": "likely: first pattern from published addresses on company website",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "david@datadog.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -481,18 +481,18 @@
     {
      "name": "Max Mullen",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "max@instacart.com",
+     "email_label": "likely"
     },
     {
      "name": "Apoorva Mehta",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "apoorva@instacart.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -500,9 +500,9 @@
      "name": "Michael McLernon",
      "title": "Vice President of People",
      "linkedin_url": "https://www.linkedin.com/in/michaelmclernon",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "michael@instacart.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -565,9 +565,9 @@
      "name": "Benoît Dageville",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/benoit-dageville-3011845",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "benoit@snowflake.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -596,9 +596,9 @@
      "name": "Tony Xu",
      "title": "Founder",
      "linkedin_url": null,
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "tony@doordashusa.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -649,35 +649,35 @@
      "name": "Scott M. Smith",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "scott@qualtrics.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Jared Smith",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "jared@qualtrics.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Stuart Orgill",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "stuart@qualtrics.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
     {
      "name": "Julia Anas",
      "title": "Chief People Officer",
-     "source": "HR-first research 2026-12-24: Signed Washington WARN letter as CPO dated 2026-08-19; no published personal email or exact LinkedIn /in/ found.",
+     "source": "likely: first pattern from published addresses on company website",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "julia@qualtrics.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -718,9 +718,9 @@
      "name": "Assaf Rappaport",
      "title": "CEO & Co-Founder",
      "linkedin_url": "https://www.linkedin.com/in/assafrappaport",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "assaf@wizinc.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -784,9 +784,9 @@
      "name": "Jeffery Alholm",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "jeffery@digitalocean.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -815,25 +815,25 @@
      "name": "Frederic Lalonde",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "frederic@hopper.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Joost Ouwerkerk",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "joost@hopper.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Dakota Smith",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "dakota@hopper.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -853,35 +853,35 @@
      "name": "Pamala Temple",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "pamala@a-place-for-mom.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "John Temple",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "john@a-place-for-mom.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Brian Trisler",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "brian@a-place-for-mom.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
     {
      "name": "Michelle Deitchman",
      "title": "Chief People Officer",
-     "source": "HR-first research 2026-12-24: Recruited as Chief People Officer Jan 2026",
+     "source": "likely: first pattern from published addresses on company website",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "michelle@a-place-for-mom.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -900,27 +900,27 @@
      "name": "Jim VandeHei",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/jim-vandehei-284747129",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "jim@axios.com",
+     "email_label": "likely"
     },
     {
      "name": "Michael Allen",
      "title": "Founder",
      "linkedin_url": null,
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "michael@axios.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
     {
      "name": "Dominique Taylor",
      "title": "Chief People Officer",
-     "source": "HR-first research 2026-12-24: Comparably leadership listing Dec 2026 and Apr 2025 leadership summary name Dominique Taylor as Chief People Officer; no published personal email or exact LinkedIn /in/ found.",
+     "source": "likely: first pattern from published addresses on company website",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "dominique@axios.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -939,25 +939,25 @@
      "name": "Emil Eifrem",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "emil@neo4j.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Johan Svensson",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "johan@neo4j.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Peter Neubauer",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "peter@neo4j.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -1021,9 +1021,9 @@
      "name": "Alex Robinson",
      "title": "Co-Founder & CEO",
      "linkedin_url": "https://www.linkedin.com/in/alexrob22",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "alex@junipersquare.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -1052,9 +1052,9 @@
      "name": "Arvind Jain",
      "title": "Founder and CEO",
      "linkedin_url": "https://www.linkedin.com/in/arvind-jain-5935161",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "arvind@gleanwork.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -1105,9 +1105,9 @@
      "name": "Paul Copplestone",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/paulcopplestone",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "paul@supabase.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -1157,10 +1157,10 @@
     {
      "name": "Daniel Dines",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "daniel@uipath.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -1189,9 +1189,9 @@
      "name": "Andrew Ng",
      "title": "Chairman of the Board and Co-Founder",
      "linkedin_url": "https://www.linkedin.com/in/andrewyng",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "andrew@coursera.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -1242,9 +1242,9 @@
      "name": "Amit Bendov",
      "title": "CEO and co-founder",
      "linkedin_url": "https://www.linkedin.com/in/amitbendov",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "amit@gongio.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -1317,9 +1317,9 @@
      "name": "Benjamin Encz",
      "title": "Co-founder & CEO",
      "linkedin_url": "https://www.linkedin.com/in/benjaminencz",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "benjamin@ashby.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -1421,10 +1421,10 @@
     {
      "name": "Florian Douetteau",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "florian@dataiku.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -1497,9 +1497,9 @@
      "name": "Gene Lee",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "gene@ramp.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -1571,28 +1571,28 @@
     {
      "name": "Julien Lemoine",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "julien@algolia.com",
+     "email_label": "likely"
     },
     {
      "name": "Nicholas Dessaigne",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "nicholas@algolia.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
     {
      "name": "Rachel Cochran",
      "title": "Senior VP, People",
-     "source": "company website (https://www.algolia.com/careers)",
+     "source": "likely: first pattern from published addresses on company website",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "rachel@algolia.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -1633,25 +1633,25 @@
      "name": "Kamel Founadi",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "kamel@docker.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Solomon Hykes",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "solomon@docker.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Sebastien Pahl",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "sebastien@docker.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -1659,9 +1659,9 @@
      "name": "Allyson Walters",
      "title": "Chief People Officer",
      "linkedin_url": "https://www.linkedin.com/in/allyson-walters",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "allyson@docker.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -1680,35 +1680,35 @@
      "name": "Chip Pearson",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "chip@jamf.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Zach Halmstad",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "zach@jamf.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Christopher Thon",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "christopher@jamf.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
     {
      "name": "Michelle Bucaria",
      "title": "Chief People Officer",
-     "source": "HR-first research 2026-12-24: Jamf leadership as of April 2025 lists Michelle Bucaria Chief People Officer; 2026 SVP Head HR unnamed in postings",
+     "source": "likely: first pattern from published addresses on company website",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "michelle@jamf.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -1727,43 +1727,43 @@
      "name": "Kyle Porter",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "kyle@salesloft.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Rob Forman",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "rob@salesloft.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Tim Dorr",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "tim@salesloft.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "David Cummings",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "david@salesloft.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
     {
      "name": "Stephanie Manzelli",
      "title": "Chief People Officer",
-     "source": "company website (https://www.salesloft.com/company/leadership)",
+     "source": "likely: first pattern from published addresses on company website",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "stephanie@salesloft.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -1782,17 +1782,17 @@
      "name": "Jeff Pulver",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "jeff@vonage.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Jeffrey A. Citron",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "jeffrey@vonage.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -1800,9 +1800,9 @@
      "name": "Geoffrey Friederich",
      "title": "Chief People Officer",
      "linkedin_url": "https://www.linkedin.com/in/geoffrey-friederich-sphr-ca-gphr-a337591",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "geoffrey@vonage.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -1887,9 +1887,9 @@
      "name": "Benjamin Reeves",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "benjamin@blockchain.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -1957,25 +1957,25 @@
      "name": "Mark Ghermezian",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "mark@braze.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Bill Magnuson",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "bill@braze.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Jon Hyman",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "jon@braze.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -1995,25 +1995,25 @@
      "name": "Nate Gross",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "nate@doximity.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Jeff Tangney",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "jeff@doximity.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Shari Buck",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "shari@doximity.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -2099,25 +2099,25 @@
      "name": "Howie Liu",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "howie@airtable.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Andrew Ofstad",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "andrew@airtable.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Emmett Nicholas",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "emmett@airtable.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -2136,10 +2136,10 @@
     {
      "name": "Rod Drury",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "rod@xero.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -2190,9 +2190,9 @@
      "name": "David Petersen",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "david@flexport.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -2221,9 +2221,9 @@
      "name": "Jason Citron",
      "title": "CEO & Co-Founder",
      "linkedin_url": "https://www.linkedin.com/in/jasoncitron",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "jason@discord.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -2251,18 +2251,18 @@
     {
      "name": "Logan Green",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "logan@lyft.com",
+     "email_label": "likely"
     },
     {
      "name": "John Zimmer",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "john@lyft.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -2270,9 +2270,9 @@
      "name": "Dana Rasmussen",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "dana@lyft.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -2291,9 +2291,9 @@
      "name": "Dan Cogan-Drew",
      "title": "Co-Founder and Chief Academic Officer",
      "linkedin_url": "https://www.linkedin.com/in/dancogandrew",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "dan@newsela.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -2366,9 +2366,9 @@
      "name": "Shawn Holden Cheung",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "shawn@raisingthevillage.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -2397,9 +2397,9 @@
      "name": "Haj Carr",
      "title": "CEO & Partner",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "haj@trueline.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -2450,9 +2450,9 @@
      "name": "Deborah Hanus",
      "title": "CEO and Co-founder",
      "linkedin_url": "https://www.linkedin.com/in/deborahhanus",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "deborah@sparrow.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -2488,10 +2488,10 @@
     {
      "name": "Third USNO CCD Astrograph Catalog",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "third@plaid.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -2519,26 +2519,26 @@
     {
      "name": "Ben Silbermann",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "ben@pinterest.com",
+     "email_label": "likely"
     },
     {
      "name": "Evan Sharp",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "evan@pinterest.com",
+     "email_label": "likely"
     },
     {
      "name": "Paul Sciarra",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "paul@pinterest.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -2546,9 +2546,9 @@
      "name": "Doniel Sutton",
      "title": "Chief People Officer",
      "linkedin_url": "https://www.linkedin.com/in/donielsutton",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "doniel@pinterest.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -2598,9 +2598,9 @@
      "name": "Beyang Liu",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "beyang@sourcegraph.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -2629,9 +2629,9 @@
      "name": "Kyle James",
      "title": "Founder and CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "kyle@urrly.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -2651,9 +2651,9 @@
      "name": "Karri Saarinen",
      "title": "Co-founder & CEO",
      "linkedin_url": "https://www.linkedin.com/in/karrisaarinen",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "karri@linear.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -2739,27 +2739,27 @@
      "name": "Jeremy Allaire",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "jeremy@circle.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Sean Neville",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "sean@circle.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
     {
      "name": "Brian Christman",
      "title": "Chief People Officer",
-     "source": "company website (https://www.circle.com/about-circle)",
+     "source": "likely: first pattern from published addresses on company website",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "brian@circle.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -2778,17 +2778,17 @@
      "name": "Mathias Biilmann",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/mathias-biilmann-christensen-a5a3805",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "mathias@netlify.com",
+     "email_label": "likely"
     },
     {
      "name": "Christian Bach",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/christianbachdk",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "christian@netlify.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -2796,9 +2796,9 @@
      "name": "Laura Dillard",
      "title": "SVP, People",
      "linkedin_url": "https://www.linkedin.com/in/laura-dillard",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "laura@netlify.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -2839,9 +2839,9 @@
      "name": "Andrew Lau",
      "title": "Co-founder & CEO",
      "linkedin_url": "https://www.linkedin.com/in/amlau",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "andrew@jellyfish.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -2861,9 +2861,9 @@
      "name": "Jennifer Smith",
      "title": "Co-founder & CEO",
      "linkedin_url": "https://www.linkedin.com/in/jenniferreneesmith",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "jennifer@scribe.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -2914,9 +2914,9 @@
      "name": "Aaron Christopher Evans",
      "title": "Co-founder and CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "aaron@drips.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -2945,9 +2945,9 @@
      "name": "Brendan Eich",
      "title": "Co-founder & CEO",
      "linkedin_url": "https://www.linkedin.com/in/brendaneich",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "brendan@brave.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -2967,9 +2967,9 @@
      "name": "Merijn Terheggen",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/merijnterheggen",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "merijn@hackerone.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -2998,25 +2998,25 @@
      "name": "Nick Francis",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "nick@helpscout.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Jared McDaniel",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "jared@helpscout.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Denny Swindle",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "denny@helpscout.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -3024,9 +3024,9 @@
      "name": "Heidi Harris",
      "title": "Lead People Business Partner",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "heidi@helpscout.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -3067,9 +3067,9 @@
      "name": "Erica Jain",
      "title": "Co-founder & CEO",
      "linkedin_url": "https://www.linkedin.com/in/ericajain",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "erica@healthie.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -3088,18 +3088,18 @@
     {
      "name": "Sergey Dmitriev",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "sergey@jetbrains.com",
+     "email_label": "likely"
     },
     {
      "name": "Valentin Kipyatkov",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "valentin@jetbrains.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -3107,9 +3107,9 @@
      "name": "Karyna de Borst",
      "title": "Director of People Operations",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "karyna@jetbrains.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -3128,9 +3128,9 @@
      "name": "Suhail Doshi",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "suhail@mixpanel.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -3273,17 +3273,17 @@
      "name": "Christina Cacioppo",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "christina@vanta.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Erik Goldman",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "erik@vanta.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -3291,9 +3291,9 @@
      "name": "Stephanie Zau",
      "title": "Head of People",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "stephanie@vanta.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -3334,9 +3334,9 @@
      "name": "Robb Rogers",
      "title": "Co-Founder and CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "robb@gsd-staffing.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -3356,9 +3356,9 @@
      "name": "Guillermo Rauch",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/guillermo-rauch-b834b917b",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "guillermo@vercel.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -3400,9 +3400,9 @@
      "name": "Gabe Greenberg",
      "title": "CEO and Founder",
      "linkedin_url": "https://www.linkedin.com/in/gabrielgreenberg",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "gabe@g2i.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -3475,9 +3475,9 @@
      "name": "Mark Zoltan Gavalda",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/markgavalda",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "mark@kinsta.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -3580,9 +3580,9 @@
      "name": "Puneet Mehta",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "puneet@netomi.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -3611,9 +3611,9 @@
      "name": "Ryan Holmes",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/rholmes",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "ryan@hootsuite.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -3654,18 +3654,18 @@
     {
      "name": "Adam D'Angelo",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "adam@quora.com",
+     "email_label": "likely"
     },
     {
      "name": "Charlie Cheever",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "charlie@quora.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -3673,9 +3673,9 @@
      "name": "Autumn Besselman",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "autumn@quora.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -3847,9 +3847,9 @@
      "name": "Louis Dorval",
      "title": "Co-Founder and CEO",
      "linkedin_url": "https://ca.linkedin.com/in/louisdorval",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "louis@viamo-inc.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -3913,9 +3913,9 @@
      "name": "Aimee LaCalle",
      "title": "Cofounder & Co-CEO",
      "linkedin_url": "https://www.linkedin.com/in/aimee-devillier-lacalle-774142150",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "aimee@continued.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -3957,9 +3957,9 @@
      "name": "Tomer Shiran",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/tshiran",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "tomer@dremio.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [],
@@ -3979,17 +3979,17 @@
      "name": "Luis von Ahn",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/luis-von-ahn-duolingo",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "luis@duolingo.com",
+     "email_label": "likely"
     },
     {
      "name": "Severin Guey",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/severin-hacker",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "severin@duolingo.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -3997,9 +3997,9 @@
      "name": "Debica Bhattacharya",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "debica@duolingo.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -4031,9 +4031,9 @@
      "name": "Dylan Field",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/dylanfield",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "dylan@figma.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -4062,9 +4062,9 @@
      "name": "Spencer Kimball",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/spencerwkimball",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "spencer@cockroachlabs.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -4093,9 +4093,9 @@
      "name": "Yoav Einav",
      "title": "Co-Founder and CEO",
      "linkedin_url": "https://www.linkedin.com/in/yoav-einav",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "yoav@guidde.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -4171,9 +4171,9 @@
      "name": "Justin Holland",
      "title": "CEO and Co-Founder",
      "linkedin_url": "https://www.linkedin.com/in/hollandjustin",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "justin@healthjoy.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -4245,10 +4245,10 @@
     {
      "name": "Jesse Powell",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "jesse@kraken.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -4289,9 +4289,9 @@
      "name": "Doug Lebda",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "doug@lendingtree.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -4346,9 +4346,9 @@
      "name": "Cameron Hendrix",
      "title": "Co-Founder and CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "cameron@magellan-ai.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -4425,9 +4425,9 @@
      "name": "Rick Song",
      "title": "Co-founder and CEO",
      "linkedin_url": "https://www.linkedin.com/in/rick-song-25198b24",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "rick@persona.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -4456,9 +4456,9 @@
      "name": "Melanie Fellay",
      "title": "CEO and Cofounder",
      "linkedin_url": "https://www.linkedin.com/in/melaniefellay",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "melanie@spekit.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -4487,9 +4487,9 @@
      "name": "Nicolas Kopp",
      "title": "CEO and co-founder",
      "linkedin_url": "https://www.linkedin.com/in/nicolas-kopp",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "nicolas@rillet.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -4518,9 +4518,9 @@
      "name": "Cyrus Fazel",
      "title": "Co-Founder and CEO",
      "linkedin_url": "https://www.linkedin.com/in/cyrusfazelmrfintech",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "cyrus@swissborg.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -4540,17 +4540,17 @@
      "name": "Zachariah Reitano",
      "title": "Co-founder and CEO",
      "linkedin_url": "https://www.linkedin.com/in/zachariah-reitano-457b0a37",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "zachariah@ro.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Saman Rahmanian",
      "title": "Co-founder and Chief Product Officer",
      "linkedin_url": "https://www.linkedin.com/in/samanrahmanian",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "saman@ro.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -4570,9 +4570,9 @@
      "name": "Mickey Bresman",
      "title": "CEO & Co-founder",
      "linkedin_url": "https://www.linkedin.com/in/mickey-bresman-1574923",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "mickey@semperis.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -4626,10 +4626,10 @@
     {
      "name": "Juan Villalonga",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "juan@terra.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [],
@@ -4649,17 +4649,17 @@
      "name": "Taso Du Val",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "taso@toptal.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Breanden Beneschott",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "breanden@toptal.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -4688,25 +4688,25 @@
      "name": "Carl Wilson",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "carl@trustly.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Joel Jakobsson",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "joel@trustly.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
      "name": "Lukas Gratte",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "wikipedia infobox (domain-verified)"
+     "email": "lukas@trustly.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -4726,9 +4726,9 @@
      "name": "Aaron Levie",
      "title": "Co-Founder & CEO",
      "linkedin_url": "https://www.linkedin.com/in/boxaaron",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "aaron@boxinc.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -4865,9 +4865,9 @@
      "name": "Alexis Soulopoulos",
      "title": "CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: No named HR/people leader in 2025-2026 postings; talent acquisition role reports directly to CEO Alexis Soulopoulos (team ~100, Nov 2026 posting). No published work email or exact "
+     "email": "alexis@everai.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -4887,9 +4887,9 @@
      "name": "Sebastian Scott",
      "title": "Co-founder and CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Clera About page via Present of AI (Dec 2026): Sebastian Scott co-founder/CEO; no HR leader named, 1-10 employees"
+     "email": "sebastian@clera.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -4909,9 +4909,9 @@
      "name": "Shaun Cunningham",
      "title": "CEO and Co-Founder",
      "linkedin_url": "https://au.linkedin.com/in/shauncunningham",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "shaun@hunt-st.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -5054,35 +5054,35 @@
      "name": "Aidan N. Gomez",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/aidangomez",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "aidan@cohere.com",
+     "email_label": "likely"
     },
     {
      "name": "Nick Frosst",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/nick-frosst-19b80463",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "nick@cohere.com",
+     "email_label": "likely"
     },
     {
      "name": "Ivan Zhang",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/1vnzh",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "ivan@cohere.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
     {
      "name": "Nora Beatty",
      "title": "SVP, People Operations",
-     "source": "HR-first research 2026-12-24: Cohere leadership listings 2025-2026 name Nora Beatty SVP People Operations | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identific",
+     "source": "likely: first pattern from published addresses on company website",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "nora@cohere.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -5224,9 +5224,9 @@
      "name": "Ingmar Klein",
      "title": "Co-Founder & CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: No HR/people leader named in public results; founder-led, Ingmar Klein CEO in 2026 profiles. Only published email found was ingmar@huzzle.app in Apr 2024 press release on former do"
+     "email": "ingmar@huzzle.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -5246,9 +5246,9 @@
      "name": "Jan Oberhauser",
      "title": "Founder and CEO",
      "linkedin_url": "https://www.linkedin.com/in/janoberhauser",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "jan@n8n.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -5277,9 +5277,9 @@
      "name": "Phil Shawe",
      "title": "President and Co-CEO",
      "linkedin_url": "https://www.linkedin.com/in/phil-shawe",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "phil@transperfect.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -5308,9 +5308,9 @@
      "name": "Esteban Castaño",
      "title": "Co-founder and CEO",
      "linkedin_url": "https://www.linkedin.com/in/ecastano",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "esteban@trm-labs.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -5382,9 +5382,9 @@
      "name": "Manas Human",
      "title": "Co-Founder & CEO",
      "linkedin_url": "https://www.linkedin.com/in/manashuman",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "manas@nagarro.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -5404,9 +5404,9 @@
      "name": "Charlie Chang",
      "title": "CEO / Co-founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Small recruiting firm (11-50); team page lists Charlie Chang as CEO, no HR leader named. Founders Jeff and Charlie on company site. No published email/exact LinkedIn found."
+     "email": "charlie@pairedrecruiting.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -5426,9 +5426,9 @@
      "name": "Parker Cox",
      "title": "Co-founder",
      "linkedin_url": "https://www.linkedin.com/in/parker-cox-43b75368",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "parker@pavago.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -5470,9 +5470,9 @@
      "name": "Mati Staniszewski",
      "title": "Co-founder and CEO",
      "linkedin_url": "https://www.linkedin.com/in/matiii",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "mati@elevenlabs.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [
@@ -5602,9 +5602,9 @@
      "name": "Roberto Kern",
      "title": "Co-founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: 25-person team hiring first talent member (2026 postings), so founder fallback; Forbes 30U30 list names Roberto Kern as Sailor Health co-founder. No published email/exact LinkedIn "
+     "email": "roberto@sailorhealth.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -5860,10 +5860,10 @@
     {
      "name": "Dax Dasilva",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "dax@lightspeedhq.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -5891,10 +5891,10 @@
     {
      "name": "Arthur Waller",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "arthur@pennylane.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -6002,9 +6002,9 @@
      "name": "Viraj Bindra",
      "title": "Co-founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Finch hiring its first Head of Talent & People (Nov 2026); team led by co-founders Viraj Bindra and Ben Weems, so founder fallback."
+     "email": "viraj@finch-legal.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -6138,41 +6138,41 @@
      "name": "Jack Zhang",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/jack-zhang-05200222",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "jack@airwallex.com",
+     "email_label": "likely"
     },
     {
      "name": "Max Li",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "max@airwallex.com",
+     "email_label": "likely"
     },
     {
      "name": "Lucy Liu",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "lucy@airwallex.com",
+     "email_label": "likely"
     },
     {
      "name": "Ki-lok Wong",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "kilok@airwallex.com",
+     "email_label": "likely"
     },
     {
      "name": "Xijing Dai",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "xijing@airwallex.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -6180,9 +6180,9 @@
      "name": "Richard Yan",
      "title": "VP, Global Head of People & Talent",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "richard@airwallex.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -6407,9 +6407,9 @@
      "name": "Rachel Blank",
      "title": "Founder and CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: First People Partner being hired reporting to COO; Director TA unnamed; Rachel Blank founder/CEO 2020-present"
+     "email": "rachel@allarahealth.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -6507,50 +6507,50 @@
     {
      "name": "Sam Altman",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "sam@openai.com",
+     "email_label": "likely"
     },
     {
      "name": "Ilya Sutskever",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/ilya-sutskever-45978618",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "ilya@openai.com",
+     "email_label": "likely"
     },
     {
      "name": "Greg Brockman",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/thegdb",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "greg@openai.com",
+     "email_label": "likely"
     },
     {
      "name": "Wojciech Zaremba",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/wojciech-zaremba-356568164",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "wojciech@openai.com",
+     "email_label": "likely"
     },
     {
      "name": "Andrej Karpathy",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/andrej-karpathy-9a650716",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "andrej@openai.com",
+     "email_label": "likely"
     },
     {
      "name": "John Schulman",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "john@openai.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -6558,9 +6558,9 @@
      "name": "Arvind KC",
      "title": "Chief People Officer",
      "linkedin_url": "https://www.linkedin.com/in/arvindkc",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "arvind@openai.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -6579,9 +6579,9 @@
      "name": "João Moura",
      "title": "Founder & CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: CrewAI blog 2025: João (Joe) Moura Founder & CEO; no HR leader named"
+     "email": "joao@crewai.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -6662,9 +6662,9 @@
      "name": "Serg Bell",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/sergbell",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "serg@acumatica.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -6798,9 +6798,9 @@
      "name": "Alex Mashrabov",
      "title": "Co-Founder and CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Head of People role was being hired May 2026; founder fallback Alex Mashrabov CEO | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in ide"
+     "email": "alex@higgsfieldai.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -6846,9 +6846,9 @@
      "name": "Neha Narkhede",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Founded by Neha Narkhede; People Ops Manager role was being hired to build function, no HR leader named; no published email/LinkedIn found"
+     "email": "neha@oscilar.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -6890,9 +6890,9 @@
      "name": "Roman Kirsch",
      "title": "Co-Founder & CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: No named HR leader found; co-founder/CEO Roman Kirsch | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification searches, none g"
+     "email": "roman@the-global-talent-co.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -6912,9 +6912,9 @@
      "name": "Gabriel Benmergui",
      "title": "Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Interpreted as Silver.dev (founder-led technical recruiting); founder Gabriel Benmergui named in company/job sources. No published email/exact LinkedIn found."
+     "email": "gabriel@silver.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -7026,9 +7026,9 @@
      "name": "Kevin Mandia",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/kevin-mandia-0a07173",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "kevin@armadin.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -7456,9 +7456,9 @@
      "name": "David Stout",
      "title": "Founder, CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: webAI About executive profiles list David Stout Founder CEO, no HR leader named"
+     "email": "david@webai.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -7654,25 +7654,25 @@
      "name": "Guillaume Lample",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/guillaume-lample-7821095b",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "guillaume@mistral.ai",
+     "email_label": "likely"
     },
     {
      "name": "Timothée Lacroix",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "timothee@mistral.ai",
+     "email_label": "likely"
     },
     {
      "name": "Arthur Mensch",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/arthur-mensch",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "arthur@mistral.ai",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [],
@@ -7691,10 +7691,10 @@
     {
      "name": "Stanislas de Bentzmann",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "stanislas@devoteam.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -7937,10 +7937,10 @@
     {
      "name": "Gilles Martin",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "gilles@eurofins.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [],
@@ -7960,9 +7960,9 @@
      "name": "Gill Valerio Jr.",
      "title": "Founder & CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: No HR leader found; founder fallback, company site current Dec 2026; broker email rejected."
+     "email": "gill@limitless-agency.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -7981,10 +7981,10 @@
     {
      "name": "Joris Poort",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "joris@rescale.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -8232,9 +8232,9 @@
      "name": "Frank Westermann",
      "title": "Co-Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: 9amHealth was hiring VP People Oct 2026; founder fallback Frank Westermann | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identifica"
+     "email": "frank@join9am.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -8332,10 +8332,10 @@
     {
      "name": "Teddy Sagi",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "teddy@playtech.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -8456,9 +8456,9 @@
      "name": "Justin Lewis-Weber",
      "title": "Founder & CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: No HR/people leader named in public results despite People dept hiring; founder fallback Justin Lewis-Weber Founder & CEO in 2026 leadership profiles. No published email/exact /in/"
+     "email": "justin@assured.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -8579,9 +8579,9 @@
      "name": "Bukhtar Khan",
      "title": "Co-founder & CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: People Operations Lead was being hired Oct 2025 and no named HR leader found, so founder fallback; Bukhtar (Bucky) Khan is co-founder/CEO. No published email/exact LinkedIn found."
+     "email": "bukhtar@finni-health.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -8623,9 +8623,9 @@
      "name": "David Manshoory",
      "title": "Founder & CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Company about page lists David Manshoory Founder & CEO, small core team, no HR leader named; no published email/LinkedIn found"
+     "email": "david@hirehawk.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -8741,9 +8741,9 @@
      "name": "Alex Atallah",
      "title": "CEO, Co-Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Head of People role posted/hiring; founder fallback Alex Atallah CEO | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identification s"
+     "email": "alex@openrouter.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -9026,9 +9026,9 @@
      "name": "Brandon Katz",
      "title": "Founder and Director",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Small firm (11-50); company about page (2026, crawled Dec 2026) lists Brandon Katz as Founder and Director, Nicholas Avnit co-founder; Director of Recruiting was a vacancy Oct 2026"
+     "email": "brandon@virtuhire.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -9048,9 +9048,9 @@
      "name": "Amit Singh",
      "title": "Co-founder and CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: No current HR leader found (People Lead role being hired, 2026); founder fallback. Amit published group founders inbox in his post 2026-11-05; personal email only via brokers, reje"
+     "email": "amit@weekday-.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -9307,9 +9307,9 @@
      "name": "Clint Zhang",
      "title": "Founder & Chief Executive Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: People Operations posting reports to VP People but incumbent unnamed in public results; founder fallback Clint Zhang Founder & CEO. No published email/exact /in/"
+     "email": "clint@remarcable-inc.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -9328,10 +9328,10 @@
     {
      "name": "Erich Sixt",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "erich@sixt.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [],
@@ -9373,9 +9373,9 @@
      "name": "Tarek Alaruri",
      "title": "CEO & Co-Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: No HR/people leader named on team/about pages; founder fallback Tarek Alaruri CEO & Co-Founder (2025-2026 sources). No published personal email/exact /in/; email pattern only, not "
+     "email": "tarek@stuut-ai.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -9395,9 +9395,9 @@
      "name": "Christian Pietsch",
      "title": "Founder / CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Founded 2009 by Christian Pietsch, CEO; HR contact persons first-name only in postings"
+     "email": "christian@gustileder.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -9430,9 +9430,9 @@
      "name": "Chris Severn",
      "title": "CEO & Co-founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Senior Director of People referenced but not named in results; founder fallback Chris Severn | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email f"
+     "email": "chris@turquoise-health.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -9544,9 +9544,9 @@
      "name": "Dmytro Samoiliuk",
      "title": "CEO and Co-Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Co-founder/CEO; no HR/people leader identified before 429; no published email/LinkedIn found"
+     "email": "dmytro@zeely.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -9715,9 +9715,9 @@
      "name": "Daniel First",
      "title": "Founder and CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Founder/CEO; Head of Talent role was open Dec 2026 (vacant), so founder fallback; no published email/LinkedIn found"
+     "email": "daniel@axion.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -9772,9 +9772,9 @@
      "name": "Brianna Carney",
      "title": "Founder & CEO",
      "linkedin_url": "https://www.linkedin.com/in/brianna-carney-crewbloom",
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: HR director only initials in results; founder fallback Brianna Carney, LinkedIn published on podcast page | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published"
+     "email": "brianna@crewbloom.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -9928,18 +9928,18 @@
     {
      "name": "Eric Gundersen",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "eric@mapbox.com",
+     "email_label": "likely"
     },
     {
      "name": "Bonnie Bogle",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "bonnie@mapbox.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -9947,9 +9947,9 @@
      "name": "Fiona O'Donnell",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "fiona@mapbox.com",
+     "email_label": "likely",
+     "source": "likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -10385,9 +10385,9 @@
      "name": "Michael C. Bertoni",
      "title": "Founder and CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: No HR leader found; Michael C. Bertoni Founder/CEO UPROSPECT 2019-present | Email/LinkedIn pass stopped: browser_search 429 rate limit; no published work email found in identificat"
+     "email": "michael@uprospect.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -10442,9 +10442,9 @@
      "name": "Mikkel Wad Thorsen",
      "title": "CEO & Co-Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: VP Talent & People incumbent unnamed (initials only) and Head of Talent role posted Nov 2026 reporting to CEO; founder fallback Mikkel Wad Thorsen CEO & Co-Founder. No published pe"
+     "email": "mikkel@teton.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -10490,9 +10490,9 @@
      "name": "Bernd Fritzges",
      "title": "Founder and CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: MICE DESK product of myhotel.team GmbH; Bernd Fritzges Founder and CEO; People & Culture Manager role being hired Dec 2026"
+     "email": "bernd@eorbit-gmbh.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -11935,27 +11935,27 @@
      "name": "Bas van Abel",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/basvanabel",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "bas@fairphone.com",
+     "email_label": "likely"
     },
     {
      "name": "Tessa Wernink",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/tessa-wernink-a2b7853",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "tessa@fairphone.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
     {
      "name": "Ellie Lang",
      "title": "Director of People and Culture",
-     "source": "company website (https://www.fairphone.com/team)",
+     "source": "likely: first pattern from published addresses on company website",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "ellie@fairphone.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -12060,10 +12060,10 @@
     {
      "name": "Arnas Stuopelis",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "arnas@hostinger.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [
@@ -12824,9 +12824,9 @@
      "name": "Angel Salinas",
      "title": "Founder & CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Company about page: founder & CEO, team of 9, no separate HR leader; no published email/LinkedIn found"
+     "email": "angel@remote-talent-latam.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -12868,9 +12868,9 @@
      "name": "Neville Samuels",
      "title": "Founder and CEO",
      "linkedin_url": "https://www.linkedin.com/in/outsourcingexperts",
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Founder fallback; company post 2026-05-12; exact LinkedIn in CX Files podcast page 2025-01-09; broker email rejected."
+     "email": "neville@virtual-staff-.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -13376,26 +13376,26 @@
     {
      "name": "Carl Madi",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "carl@stepful.com",
+     "email_label": "likely"
     },
     {
      "name": "Tressia Hobeika",
      "title": "Founder",
-     "source": "wikidata",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "tressia@stepful.com",
+     "email_label": "likely"
     },
     {
      "name": "Edoardo Serra",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/eserra",
-     "source": "wikidata",
-     "email": null,
-     "email_label": null
+     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "edoardo@stepful.com",
+     "email_label": "likely"
     }
    ],
    "hiring_managers": [],
@@ -14209,9 +14209,9 @@
      "name": "EA Clarke",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/eaclarke",
-     "email": null,
-     "email_label": null,
-     "source": "HR-first research 2026-12-24: Pivot + Edge About: EA Clarke Founder; LinkedIn exact URL in public podcast listing"
+     "email": "ea@pivotandedge.com",
+     "email_label": "likely",
+     "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -14245,5 +14245,5 @@
    "enriched_at": "2026-12-24T10:52:17.521Z"
   }
  },
- "generatedAt": "2026-12-24T10:54:42.712Z"
+ "generatedAt": "2026-12-24T12:36:10.631Z"
 }

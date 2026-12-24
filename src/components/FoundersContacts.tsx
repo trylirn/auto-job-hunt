@@ -43,7 +43,9 @@ function PersonList({ people, compact, kind }: { people: Founder[]; compact: boo
                 ? <a href={f.linkedin_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:underline"><Linkedin className="h-4 w-4" aria-hidden="true" />LinkedIn profile</a>
                 : <span className="text-muted-foreground">LinkedIn not listed yet</span>}
               {f.email && f.email_label && (
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold capitalize">{f.email_label}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${f.email_label === "likely" ? "bg-amber-100 text-amber-900" : "bg-muted"}`}>
+                  {f.email_label === "likely" ? "Likely — not confirmed" : f.email_label === "verified" ? "Verified" : "Published"}
+                </span>
               )}
             </span>
           )}
@@ -164,11 +166,14 @@ export function FoundersContacts({ company, name, compact = false }: {
           <span className="text-sm text-muted-foreground">From $6 for 7 days — apply links unlock too.</span>
         </div>
       )}
-      {[...founders, ...hiringManagers].some((f) => f.email && f.email_label) && (
-        <p className="mt-3 text-[13px] text-muted-foreground">
-          Email labels: verified = confirmed deliverable, published = listed on the company website, likely = inferred from the company's email pattern.
-        </p>
-      )}
+      <p className="mt-3 text-[13px] text-muted-foreground">
+        Email labels: <strong>Published</strong> = listed on the company's own website.{" "}
+        <strong>Verified</strong> = the mail server accepted the address and the domain is not catch-all.{" "}
+        <strong>Likely — not confirmed</strong> = worked out from the company's email pattern; it has not been
+        confirmed, so it may bounce or reach the wrong person. If your details appear here and you want them
+        corrected or removed, email{" "}
+        <a href="mailto:hello@eplicant.com?subject=Contact%20correction%20or%20removal" className="font-medium text-primary hover:underline">hello@eplicant.com</a>.
+      </p>
     </section>
   );
 }

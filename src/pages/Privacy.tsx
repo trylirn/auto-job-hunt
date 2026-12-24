@@ -83,7 +83,9 @@ const Privacy = () => (
       <p>
         Company profiles may show founder and hiring-manager names and titles, which are free
         to view. For members, we may also show researched business contact details (email
-        and/or LinkedIn) labelled "verified", "published" or "likely". These come from public
+        and/or LinkedIn) "published" (listed on the company's own website), "verified" (the mail server accepted the
+        address and the domain is not catch-all) or "likely" (worked out from the company's email
+        pattern and not confirmed — it may be wrong). These come from public
         or company sources, from the employer, or from business-contact research providers.
         Coverage is incomplete and rolling out in batches. If your details appear and you want
         them corrected or removed, email{" "}

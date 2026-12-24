@@ -10,7 +10,7 @@ export const MEMBER_BENEFITS = [
   {
     key: "founder-contacts", // founders + hiring managers
     title: "HR contacts — rolling out in batches",
-    detail: "Available for some companies now and coming soon for more, rolling out in batches. Where available, HR email and LinkedIn appear (founder contacts only for small companies with no HR contact yet) on company and job pages, labelled verified, published or likely. Coverage is not complete yet — please do not buy membership expecting contacts for every company.",
+    detail: "Available for some companies now and coming soon for more, rolling out in batches. Where available, HR email and LinkedIn appear (founder contacts only for small companies with no HR contact yet) on company and job pages, labelled published (listed by the company), verified (mail server accepted, not catch-all) or likely — not confirmed (worked out from the company's email pattern, may be wrong). Coverage is not complete yet — please do not buy membership expecting contacts for every company.",
   },
   {
     key: "resume-checks",

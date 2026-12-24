@@ -99,8 +99,9 @@ const Terms = () => (
       <H2>6. Founder and HR Contacts</H2>
       <p>
         Where available, members may see researched founder and HR contact details (email
-        and/or LinkedIn), labelled "verified", "published" or "likely" to indicate how the
-        detail was sourced. Contacts are rolling out in batches, coverage is not complete, and
+        and/or LinkedIn), "published" (listed on the company's own website), "verified" (the mail server accepted the
+        address and the domain is not catch-all) or "likely" (worked out from the company's email
+        pattern and not confirmed — it may bounce or reach the wrong person). Contacts are rolling out in batches, coverage is not complete, and
         details may be unavailable, incomplete or out of date. We do not guarantee a contact for
         any particular company or person, so please do not purchase membership expecting
         contacts for every company. Contact details are provided for legitimate, individual
