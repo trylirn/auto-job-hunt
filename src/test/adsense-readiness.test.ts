@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
+import { renderDescriptionHtml } from "@/lib/sanitize";
+import { displaySalary as reactDisplaySalary } from "@/lib/seo";
 // @ts-expect-error shared JS module
 import { isAdEligiblePage } from "../../functions/_shared/ad-eligibility.js";
 // @ts-expect-error shared JS module
@@ -46,11 +48,19 @@ describe("AdSense readiness", () => {
   it("extracts a clear salary range from the description", () => {
     expect(displaySalary({ salary: null, description: "Base salary range: $113k-$159k per year." })).toBe("$113k–$159k");
     expect(displaySalary({ salary: null, description: "Bonus range: $20k-$40k." })).toBeNull();
+    expect(displaySalary({ salary: null, description: "The base salary range does not include any bonuses, equity, or benefits. Sales roles are also eligible for incentive pay. United States Salary Range $113,000 — $159,000 USD" })).toBe("$113k–$159k");
+    expect(displaySalary({ salary: null, description: "Total compensation includes equity. Annual pay range: £80,000 to £95,000." })).toBe("£80k–£95k");
   });
   it("dedupes exact short benefits list items", () => {
     const benefits = "<h2>Benefits</h2><ul><li>Health insurance</li><li>Remote work stipend</li></ul>";
     const out = sanitizeHtml(benefits + benefits);
     expect(out.match(/Health insurance/g)).toHaveLength(1);
     expect(out.match(/Remote work stipend/g)).toHaveLength(1);
+    const gitlab = sanitizeHtml("<h2>How GitLab will support you</h2><ul><li>Be nefits to support your health, finances, and well-being</li><li>Parental leave</li></ul><h2>How GitLab Supports Full-Time Employees</h2><ul><li>Benefits to support your health, finances, and well-being</li><li>Parental Leave</li></ul><p>Country Hiring Guidelines</p>");
+    expect(gitlab).not.toContain("How GitLab Supports Full-Time Employees");
+    expect(gitlab.match(/Parental [Ll]eave/g)).toHaveLength(1);
+    expect(gitlab).toContain("Country Hiring Guidelines");
+    expect(renderDescriptionHtml(gitlab)).not.toContain("How GitLab Supports Full-Time Employees");
+    expect(reactDisplaySalary({ salary: null, description: "United States Salary Range $113,000 — $159,000 USD" } as any)).toBe("$113k–$159k");
   });
 });

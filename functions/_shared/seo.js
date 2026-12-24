@@ -496,8 +496,14 @@ export function displaySalary(job) {
   const text = stripHtml(job.clean_description || job.description);
   const re = /([$£€])\s*(\d{2,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*k)\s*(?:-|–|—|to)\s*(?:[$£€]\s*)?(\d{2,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*k)/gi;
   for (const m of text.matchAll(re)) {
-    const around = text.slice(Math.max(0, (m.index ?? 0) - 140), (m.index ?? 0) + m[0].length + 80);
-    if (/\b(bonus|equity|commission|ote|on[- ]target|signing)\b/i.test(around)) continue;
+    const start = m.index ?? 0;
+    const before = text.slice(Math.max(0, start - 320), start);
+    const after = text.slice(start + m[0].length, start + m[0].length + 80);
+    const explicitSalary = /\b(base salary|salary range|salary|pay range|compensation range|annual pay|base pay)\b[^.]{0,220}$/i.test(before)
+      || /^\s*(usd|eur|gbp)?\s*(per year|annually|annual salary|base salary)\b/i.test(after);
+    const directlyNonBase = /\b(bonus|equity|commission|ote|on[- ]target|signing(?: bonus)?|incentive pay)\b[^.]{0,60}$/i.test(before);
+    if (directlyNonBase && !/\b(base salary|salary range|pay range|base pay)\b[^.]{0,80}$/i.test(before)) continue;
+    if (!explicitSalary && /\b(bonus|equity|commission|ote|on[- ]target|signing)\b/i.test(`${before.slice(-140)} ${after}`)) continue;
     const vals = [m[2], m[3]].map((v) => /k/i.test(v) ? parseFloat(v) * 1000 : Number(v.replace(/,/g, "")));
     if (vals.some((v) => v < 20000 || v > 2000000) || vals[1] < vals[0]) continue;
     const fmt = (v) => v % 1000 === 0 ? `${v / 1000}k` : v.toLocaleString("en-US");

@@ -1,5 +1,6 @@
 import { GUIDES } from "../data/guides";
 import { hubLocationMatches, isWorldwideLocation } from "./locationMatch";
+import { displaySalary } from "./seo";
 
 // Emergency static fallback: if the API errors (e.g. D1 daily rows-read
 // quota exhausted), serve public/jobs-snapshot.json so homepage, search,
@@ -58,7 +59,7 @@ function filterJobs(s: Snapshot, q: URLSearchParams) {
     jobs = jobs.filter((j) => lower(j.category).includes(lower(q.get("category"))));
   if (q.get("company")) jobs = jobs.filter((j) => j.company === q.get("company"));
   if (q.get("title")) jobs = jobs.filter((j) => j.title === q.get("title"));
-  if (q.get("salary") === "1") jobs = jobs.filter((j) => j.salary);
+  if (q.get("salary") === "1") jobs = jobs.filter((j) => displaySalary(j));
   if (q.get("worldwide") === "1") jobs = jobs.filter((j) => worldwideLoc(j.location));
   if (q.get("region") === "us")
     jobs = jobs.filter((j) => hubLocationMatches("United States", j.location));
@@ -165,7 +166,7 @@ export async function snapshotFallback<T>(path: string, init?: RequestInit): Pro
     } as T;
   if (p === "salary")
     return {
-      rows: s.jobs.filter((j) => j.salary).map((j) => ({ title: j.title, salary: j.salary })),
+      rows: s.jobs.map((j) => ({ title: j.title, salary: displaySalary(j) })).filter((j) => j.salary),
       oldest: null,
       newest: s.generatedAt,
       ...meta,

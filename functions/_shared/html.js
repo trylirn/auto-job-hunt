@@ -197,13 +197,15 @@ export function dedupeDescriptionHtml(html) {
   const seen = new Set();
   return String(html ?? "").replace(/<(p|h2|h3|h4|li)>([\s\S]*?)<\/\1>/gi, (m, tag, inner) => {
     const text = stripHtml(inner).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    const min = tag.toLowerCase().startsWith("h") ? 4 : tag.toLowerCase() === "li" ? 15 : 80;
+    const min = tag.toLowerCase().startsWith("h") ? 4 : tag.toLowerCase() === "li" ? 8 : 80;
     if (text.length < min) return m;
-    const key = `${tag.toLowerCase()}:${text}`;
+    const key = `${tag.toLowerCase()}:${text.replace(/\s+/g, "")}`;
     if (seen.has(key)) return "";
     seen.add(key);
     return m;
-  }).replace(/<ul>\s*<\/ul>|<ol>\s*<\/ol>/gi, "");
+  }).replace(/<h[234]>[^<]*(?:benefits|support(?:s|ing)?[^<]*(?:employees|team|you)|perks)[^<]*<\/h[234]>\s*<(?:ul|ol)>\s*<\/(?:ul|ol)>/gi, "")
+    .replace(/<ul>\s*<\/ul>|<ol>\s*<\/ol>/gi, "")
+    .replace(/<h[234]>[^<]*(?:benefits|support(?:s|ing)?[^<]*(?:employees|team|you)|perks)[^<]*<\/h[234]>\s*(?=<h[234]>|$)/gi, "");
 }
 
 /** Very small markdown → HTML (headings, lists, paragraphs, links, bold). */

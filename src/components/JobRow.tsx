@@ -5,6 +5,7 @@ import type { Job } from "@/types/job";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { cn } from "@/lib/utils";
 import { isWorldwideLocation } from "@/lib/locationMatch";
+import { displaySalary } from "@/lib/seo";
 
 export const isWorldwide = isWorldwideLocation;
 
@@ -75,6 +76,7 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
   const posted = relativePosted(job.posted_at);
   const isNew = !!job.posted_at && Date.now() - new Date(job.posted_at).getTime() < 24 * 3600 * 1000;
   const source = sourceLabel(job.source);
+  const shownSalary = displaySalary(job);
 
   return (
     <article>
@@ -100,7 +102,7 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
             <span className="break-words font-medium text-ink-2">{job.company}</span>
             <EligibilityBadge location={job.location} />
             {job.job_type && <span>{job.job_type}</span>}
-            {job.salary && <span className="font-medium tabular-nums text-ink-2">{job.salary}</span>}
+            {shownSalary && <span className="font-medium tabular-nums text-ink-2">{shownSalary}</span>}
             {posted && job.posted_at && (
               <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()} className="sm:hidden">
                 · {posted}

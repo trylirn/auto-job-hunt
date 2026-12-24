@@ -696,7 +696,8 @@ function jobList(rows) {
   return `<ul>${rows
     .map((j) => {
       const loc = jobLocationLabel(j.location);
-      const bits = [esc(j.company), loc ? esc(loc) : "Remote", j.salary ? esc(j.salary) : ""].filter(Boolean);
+      const shownSalary = displaySalary(j);
+      const bits = [esc(j.company), loc ? esc(loc) : "Remote", shownSalary ? esc(shownSalary) : ""].filter(Boolean);
       return `<li><a href="${jobPath(j)}">${esc(j.title)}</a> — ${bits.join(" · ")}</li>`;
     })
     .join("\n")}</ul>`;
