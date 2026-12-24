@@ -68,25 +68,6 @@ const Index = () => {
             <NewsletterSignup variant="inline" id="hero-newsletter" />
           </div>
         </div>
-        {companies.length > 0 && (
-          <nav aria-label="Companies hiring remotely" className="border-t border-border/70">
-            <div className="container flex items-center gap-2 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <span className="shrink-0 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Hiring now</span>
-              {companies.map((co) => (
-                <Link key={co.company} to={`/companies/${slugify(co.company)}`}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border border-border bg-background px-3 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
-                  <CompanyLogo company={co.company} logo={co.company_logo}
-                    className="h-5 w-5 rounded border border-border bg-white object-contain" size={20} />
-                  {co.company}
-                  <span className="tabular-nums text-muted-foreground">{co.jobs}</span>
-                </Link>
-              ))}
-              <Link to="/companies" className="inline-flex min-h-9 shrink-0 items-center px-2 text-sm font-semibold text-primary hover:underline">
-                All companies →
-              </Link>
-            </div>
-          </nav>
-        )}
       </section>
 
       {/* Latest jobs */}
