@@ -47,35 +47,50 @@ const Index = () => {
     <Layout>
       <Seo {...meta} jsonLd={[organizationJsonLd, websiteJsonLd, faqJsonLd(HOME_FAQS)]} />
 
-      {/* Hero (spec §7.1) */}
+      {/* Compact hero: jobs start on the first screen */}
       <section className="border-b border-border bg-card">
-        <div className="container py-8 sm:py-10 md:py-16">
-          <p className="text-xs font-bold uppercase tracking-[0.08em] text-primary">
-            Worldwide-remote jobs
-          </p>
-          <h1 className="mt-3 max-w-3xl text-[clamp(2rem,9vw,3.5rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink">
-            Remote jobs labelled by <span className="text-primary">who can apply</span>.
-          </h1>
-          <p className="mt-4 max-w-2xl text-[1.0625rem] leading-relaxed text-ink-2">
-            Eplicant collects live roles from employers' own hiring systems and labels
-            every one by who can apply: worldwide, a named region, or a named country.
-            No guesswork, no stale posts.
-          </p>
-
-          <div className="mt-6 max-w-3xl rounded-xl border border-primary/20 bg-blue-50/70 p-4 sm:mt-7 sm:p-5">
-            <p className="text-base font-bold text-ink">Get new remote jobs in your inbox</p>
-            <p className="mb-3 mt-1 text-sm text-ink-2">Subscribe to the free Eplicant newsletter — weekly digest, no spam.</p>
+        <div className="container grid items-center gap-4 py-5 md:grid-cols-[1.35fr_1fr] md:gap-8 md:py-6">
+          <div>
+            <h1 className="max-w-2xl text-[clamp(1.65rem,4vw,2.5rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink">
+              Remote jobs labelled by <span className="text-primary">who can apply</span>.
+            </h1>
+            <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-2">
+              Live roles from employers' own hiring systems, labelled worldwide,
+              by region, or by country. No guesswork, no stale posts.
+            </p>
+            {freshness.length > 0 && (
+              <p className="mt-2.5 text-sm font-medium tabular-nums text-muted-foreground">{freshness.join(" · ")}</p>
+            )}
+          </div>
+          <div className="rounded-xl border border-primary/20 bg-blue-50/70 p-3.5 sm:p-4">
+            <p className="text-sm font-bold text-ink">Get new remote jobs in your inbox</p>
+            <p className="mb-2.5 mt-0.5 text-[13px] text-ink-2">Free weekly digest, no spam.</p>
             <NewsletterSignup variant="inline" id="hero-newsletter" />
           </div>
-
-          {freshness.length > 0 && (
-            <p className="mt-6 text-sm tabular-nums text-muted-foreground">{freshness.join(" · ")}</p>
-          )}
         </div>
+        {companies.length > 0 && (
+          <nav aria-label="Companies hiring remotely" className="border-t border-border/70">
+            <div className="container flex items-center gap-2 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <span className="shrink-0 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Hiring now</span>
+              {companies.map((co) => (
+                <Link key={co.company} to={`/companies/${slugify(co.company)}`}
+                  className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border border-border bg-background px-3 text-sm font-medium text-ink-2 transition-colors hover:border-primary/50 hover:text-primary">
+                  <CompanyLogo company={co.company} logo={co.company_logo}
+                    className="h-5 w-5 rounded border border-border bg-white object-contain" size={20} />
+                  {co.company}
+                  <span className="tabular-nums text-muted-foreground">{co.jobs}</span>
+                </Link>
+              ))}
+              <Link to="/companies" className="inline-flex min-h-9 shrink-0 items-center px-2 text-sm font-semibold text-primary hover:underline">
+                All companies →
+              </Link>
+            </div>
+          </nav>
+        )}
       </section>
 
       {/* Latest jobs */}
-      <div id="jobs" className="container scroll-mt-24 py-10 md:py-12">
+      <div id="jobs" className="container scroll-mt-24 py-5 md:py-6">
         <SponsoredCards />
         <JobBrowser heading="Latest jobs" launchEmptyState />
       </div>
