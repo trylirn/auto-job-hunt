@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { ArrowRight, ArrowUpRight, ExternalLink, FileCheck2, Mail, Search } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
@@ -30,6 +32,14 @@ const Index = () => {
   const { data: companiesData } = useCompanies();
 
   const counts = countsData?.counts ?? {};
+  // Footer discovery links follow the same thin-hub gate as browse sections,
+  // sitemap and bot prerender: link a hub only at HUB_MIN_JOBS+ live jobs,
+  // and link nothing while counts are unknown.
+  const { data: hubCounts } = useQuery({
+    queryKey: ["hub-counts"],
+    queryFn: async () => (await api<{ counts: Record<string, number> }>("/api/hub-counts")).counts,
+    staleTime: 5 * 60 * 1000,
+  });
   const liveCategories = REMOTE_CATEGORIES.filter((c) => (counts[c.slug]?.jobs ?? 0) >= HUB_MIN_JOBS);
   const companies = (companiesData?.companies ?? []).filter((co) => co.jobs >= HUB_MIN_JOBS).slice(0, 8);
 
@@ -47,7 +57,7 @@ const Index = () => {
 
   return (
     <Layout>
-      <Seo {...meta} jsonLd={[organizationJsonLd, websiteJsonLd, faqJsonLd([...HOME_FAQS, ...DIRECT_ANSWER_FAQS])]} />
+      <Seo {...meta} jsonLd={[organizationJsonLd, websiteJsonLd, faqJsonLd([...DIRECT_ANSWER_FAQS, ...HOME_FAQS])]} />
 
       {/* Compact hero: jobs start on the first screen */}
       <section className="border-b border-border bg-card">
@@ -203,7 +213,7 @@ const Index = () => {
         <h2 id="home-direct-answers" className="text-[1.375rem] md:text-[1.625rem]">Direct answers, before you apply</h2>
         {stats && !stats.snapshot && stats.jobs > 0 && (
           <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
-            {stats.jobs.toLocaleString()} live fully remote jobs from {stats.companies.toLocaleString()} companies are listed right now, {stats.worldwide.toLocaleString()} of them explicitly open worldwide; every other role is labelled by the region or countries the employer stated.
+            {stats.jobs.toLocaleString()} live fully remote jobs are listed right now, alongside {stats.companies.toLocaleString()} companies in the permanent company directory, {stats.worldwide.toLocaleString()} of them explicitly open worldwide; every other role is labelled by the region or countries the employer stated.
           </p>
         )}
         <dl className="mt-6 grid gap-6 md:grid-cols-2">
@@ -214,6 +224,12 @@ const Index = () => {
             </div>
           ))}
         </dl>
+        <p className="mt-6 text-[15px] text-muted-foreground">
+          Start here: <Link className="font-medium text-primary hover:underline" to="/jobs/in">remote jobs by country</Link> ·{" "}
+          <Link className="font-medium text-primary hover:underline" to="/companies">companies hiring remotely</Link> ·{" "}
+          <Link className="font-medium text-primary hover:underline" to="/resume-check">AI resume check</Link> ·{" "}
+          <Link className="font-medium text-primary hover:underline" to="/answers">Is Eplicant legit?</Link>
+        </p>
       </section>
 
       {/* FAQ */}
@@ -261,7 +277,7 @@ const Index = () => {
           <div>
             <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Categories</h2>
             <ul className="space-y-0.5">
-              {HOME_REMOTE_CATEGORY_SLUGS.map((slug) => {
+              {HOME_REMOTE_CATEGORY_SLUGS.filter((slug) => (counts[slug]?.jobs ?? 0) >= HUB_MIN_JOBS).map((slug) => {
                 const c = REMOTE_CATEGORIES.find((r) => r.slug === slug);
                 return c ? (
                   <li key={slug}><Link to={`/remote-jobs/${slug}`} className="flex min-h-11 items-center text-muted-foreground hover:text-primary">
@@ -273,7 +289,7 @@ const Index = () => {
           <div>
             <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Countries</h2>
             <ul className="space-y-0.5">
-              {HOME_LOCATION_SLUGS.map((slug) => {
+              {HOME_LOCATION_SLUGS.filter((slug) => (hubCounts?.[slug] ?? 0) >= HUB_MIN_JOBS).map((slug) => {
                 const hub = COUNTRY_HUBS.find((h) => h.slug === slug);
                 return hub ? (
                   <li key={slug}><Link to={`/jobs/in/${slug}`} className="flex min-h-11 items-center text-muted-foreground hover:text-primary">
@@ -285,10 +301,13 @@ const Index = () => {
           <div>
             <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Companies</h2>
             <ul className="space-y-0.5">
-              {HOME_TOP_COMPANIES.map((name) => (
-                <li key={name}><Link to={`/companies/${slugify(name)}`} className="flex min-h-11 items-center text-muted-foreground hover:text-primary">
+              {HOME_TOP_COMPANIES.map((name) => {
+                const live = (companiesData?.companies ?? []).some((co) => co.company === name && co.jobs >= HUB_MIN_JOBS);
+                return (
+                <li key={name}><Link to={live ? `/companies/${slugify(name)}` : "/companies"} className="flex min-h-11 items-center text-muted-foreground hover:text-primary">
                   Remote jobs at {name}</Link></li>
-              ))}
+                );
+              })}
             </ul>
           </div>
         </div>

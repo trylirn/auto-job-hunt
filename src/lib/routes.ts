@@ -134,7 +134,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
   },
   {
     path: "/answers",
-    title: "Is Eplicant Legit? Pricing & Eligibility Answers",
+    title: "Is Eplicant Legit? Eligibility, Contacts & Membership Answers",
     description:
       "Direct answers: is Eplicant legit, what membership unlocks, and how eligibility labels work.",
     indexable: true,

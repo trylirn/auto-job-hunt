@@ -41,7 +41,7 @@ function CompareLinks({ current }: { current?: string }) {
           </li>
         ))}
         <li><Link className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" to="/alternatives">Remote job board alternatives, compared</Link></li>
-        <li><Link className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" to="/answers">Is Eplicant legit? Pricing and eligibility answers</Link></li>
+        <li><Link className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" to="/answers">Is Eplicant legit? Eligibility and membership answers</Link></li>
         <li><Link className="inline-flex min-h-11 items-center font-medium text-primary hover:underline" to="/pricing">Eplicant pricing</Link></li>
       </ul>
     </nav>
@@ -181,7 +181,7 @@ export function AlternativesPage() {
 export function AnswersPage() {
   const { data: stats } = useListingStats();
   const meta = buildMeta({
-    title: "Is Eplicant Legit? Pricing & Eligibility Answers",
+    title: "Is Eplicant Legit? Eligibility, Contacts & Membership Answers",
     description: "Direct answers: is Eplicant legit, how to find remote jobs you can apply for, HR and founder contacts, resume checks and apply links.",
     path: "/answers",
   });
@@ -190,12 +190,12 @@ export function AnswersPage() {
       <Seo {...meta} jsonLd={[
         organizationJsonLd, websiteJsonLd,
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Answers", path: "/answers" }]),
-        faqJsonLd([...BUYER_FAQS, ...DIRECT_ANSWER_FAQS]),
+        faqJsonLd([BUYER_FAQS[0], ...DIRECT_ANSWER_FAQS, ...BUYER_FAQS.slice(1)]),
       ]} />
-      <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Is Eplicant legit? Pricing, eligibility and membership answers</h1>
+      <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Is Eplicant legit? Eligibility, contacts and membership answers</h1>
       {stats && !stats.snapshot && stats.jobs > 0 && (
         <p className="mt-4 text-[17px] leading-relaxed text-ink">
-          {stats.jobs.toLocaleString()} live fully remote jobs from {stats.companies.toLocaleString()} companies are listed on Eplicant right now, {stats.worldwide.toLocaleString()} of them explicitly open worldwide; the rest are labelled by the region or countries the employer stated.
+          {stats.jobs.toLocaleString()} live fully remote jobs are listed on Eplicant right now, alongside {stats.companies.toLocaleString()} companies in the permanent company directory, {stats.worldwide.toLocaleString()} of them explicitly open worldwide; the rest are labelled by the region or countries the employer stated.
         </p>
       )}
       <p className="mt-4 text-[17px] leading-relaxed text-ink">{BUYER_FAQS[0].answer}</p>

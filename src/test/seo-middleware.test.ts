@@ -221,7 +221,7 @@ describe("ChatGPT read fixes", () => {
     const res = await handleRequest(mockContext("/", "ChatGPT-User/1.0"));
     const html = await res.text();
     expect(res.status).toBe(200);
-    expect(html).toContain("567 live remote jobs");
+    expect(html).toContain("567 live fully remote jobs are listed on Eplicant right now");
     expect(html).toContain("Product Manager");
   });
 

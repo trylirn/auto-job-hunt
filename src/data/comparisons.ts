@@ -50,11 +50,6 @@ export const BUYER_FAQS: BuyerFaq[] = [
       "No — not every remote job is open to every country, and Eplicant does not pretend otherwise. Each listing is labelled from the employer's own words: worldwide only when the employer said so, otherwise the named region or countries, or \"eligibility not stated\" when the employer only wrote \"remote\".",
   },
   {
-    question: "How do I find remote jobs open to my country?",
-    answer:
-      "Start on Eplicant's jobs-by-country pages, which list fully remote roles explicitly open to people in each country, and check the eligibility label on every listing before you apply. A \"worldwide\" label means the employer stated the role is open anywhere; a region or country label means only candidates there can apply.",
-  },
-  {
     question: "What are the best remote job sites?",
     answer:
       "There is no single best remote job site — the right one depends on whether you want free applying, startup roles, the largest volume, or eligibility you can trust. We Work Remotely and Wellfound are free to apply on, Remotive and Remote OK sell fuller access, and Eplicant's strength is labelling every role by who can actually apply; our alternatives page compares them honestly, including where each beats Eplicant.",
@@ -63,16 +58,6 @@ export const BUYER_FAQS: BuyerFaq[] = [
     question: "Where do Eplicant's jobs come from, and do I apply through Eplicant?",
     answer:
       "Jobs come from employers' own hiring systems, and you apply on the employer's own application page — Eplicant never collects your application. Listings are rechecked against employer feeds and removed when a role disappears, so closed jobs do not linger.",
-  },
-  {
-    question: "How does Eplicant's AI resume check work?",
-    answer:
-      "Upload your resume as a PDF or text file, pick a live Eplicant job or paste any job description, and the AI resume check returns a match score, matched and missing keywords, gaps, priority fixes and rewritten bullets. Checks are unlimited for members on every plan, and free for everyone against an employer-paid featured job during its 30 featured days, and your resume is processed for the check only — it is not stored on Eplicant.",
-  },
-  {
-    question: "Can Eplicant give me a founder's or hiring manager's contact details?",
-    answer:
-      "For some companies, yes — where available, members see founder and HR email and LinkedIn on company and job pages (and everyone sees them on an employer-paid featured job page during its 30 featured days), labelled verified, published or likely. Coverage is rolling out in batches and is not complete yet, so Eplicant does not promise contacts for every company.",
   },
   {
     question: "Who should not pay for Eplicant?",

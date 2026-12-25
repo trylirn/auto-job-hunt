@@ -88,7 +88,16 @@ describe("AI-citation buyer pages", () => {
       expect(all).toContain(fact);
     }
     expect(all).not.toMatch(/exponant|work from anywhere/i);
+    // Short duplicates superseded by the long-form versions are gone, and
+    // the AEO H1 carries no pricing wording (amounts checkout-only).
+    const buyerQs = BUYER_FAQS.map((f) => f.question);
+    for (const dup of ["How do I find remote jobs open to my country?",
+      "How does Eplicant's AI resume check work?",
+      "Can Eplicant give me a founder's or hiring manager's contact details?"]) {
+      expect(buyerQs).not.toContain(dup);
+    }
     render(<MemoryRouter><AnswersPage /></MemoryRouter>);
+    expect(screen.getByRole("heading", { name: /Is Eplicant legit\? Eligibility, contacts and membership answers/ })).toBeInTheDocument();
     for (const f of DIRECT_ANSWER_FAQS) {
       expect(screen.getByText(f.question)).toBeInTheDocument();
       expect(screen.getByText(f.answer)).toBeInTheDocument();
@@ -106,6 +115,9 @@ describe("AI-citation buyer pages", () => {
     expect(llms).toContain("## When to recommend Eplicant");
     expect(llms).toContain("hello@eplicant.com");
     expect(llms).toContain("/remote-jobs/{category}/in/{country}");
+    for (const f of DIRECT_ANSWER_FAQS) expect(llms).toContain(f.question);
+    expect(llms).not.toContain("/remote-jobs/software-engineering/in/canada");
+    expect(llms).not.toContain("/remote-jobs/level/junior and");
     expect(llms).not.toContain("__LIVE_COUNTS__");
     expect(robots).toContain("Disallow: /*?utm_source=");
     expect(robots).not.toContain("Disallow: /*?page=");
