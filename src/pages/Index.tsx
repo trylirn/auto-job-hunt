@@ -12,6 +12,7 @@ import { HUB_MIN_JOBS, buildMeta, faqJsonLd, organizationJsonLd, websiteJsonLd }
 import { getStaticRoute } from "@/lib/routes";
 import { slugify } from "@/lib/locationLabel";
 import { HOME_FAQS } from "@/data/homeFaqs";
+import { DIRECT_ANSWER_FAQS } from "@/data/comparisons";
 import { HOME_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
@@ -46,7 +47,7 @@ const Index = () => {
 
   return (
     <Layout>
-      <Seo {...meta} jsonLd={[organizationJsonLd, websiteJsonLd, faqJsonLd(HOME_FAQS)]} />
+      <Seo {...meta} jsonLd={[organizationJsonLd, websiteJsonLd, faqJsonLd([...HOME_FAQS, ...DIRECT_ANSWER_FAQS])]} />
 
       {/* Compact hero: jobs start on the first screen */}
       <section className="border-b border-border bg-card">
@@ -195,6 +196,24 @@ const Index = () => {
 
       <section className="container py-6 md:py-8">
         <ContentSections sections={HOME_GUIDE} />
+      </section>
+
+      {/* GEO direct answers: long-form problem questions, visible + schema */}
+      <section className="container py-10 md:py-12" aria-labelledby="home-direct-answers">
+        <h2 id="home-direct-answers" className="text-[1.375rem] md:text-[1.625rem]">Direct answers, before you apply</h2>
+        {stats && !stats.snapshot && stats.jobs > 0 && (
+          <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
+            {stats.jobs.toLocaleString()} live fully remote jobs from {stats.companies.toLocaleString()} companies are listed right now, {stats.worldwide.toLocaleString()} of them explicitly open worldwide; every other role is labelled by the region or countries the employer stated.
+          </p>
+        )}
+        <dl className="mt-6 grid gap-6 md:grid-cols-2">
+          {DIRECT_ANSWER_FAQS.map((faq) => (
+            <div key={faq.question} className="rounded-[10px] border border-border bg-card p-5">
+              <dt className="font-semibold text-ink">{faq.question}</dt>
+              <dd className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{faq.answer}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       {/* FAQ */}

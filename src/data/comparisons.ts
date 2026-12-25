@@ -86,6 +86,34 @@ export const BUYER_FAQS: BuyerFaq[] = [
   },
 ];
 
+/** GEO direct answers: natural long-form versions of the four problems
+ *  Eplicant solves. No 8+ word GSC query exists in available data (top
+ *  query is a brand-confusion term), so these are written from product
+ *  intent, not fabricated search data. Shown verbatim on home + /answers
+ *  with matching FAQ schema; no pricing amounts (checkout only). */
+export const DIRECT_ANSWER_FAQS: BuyerFaq[] = [
+  {
+    question: "How can I find fully remote jobs that I am actually eligible to apply for from my country?",
+    answer:
+      "Start with eligibility, not the job title: open Eplicant's jobs-by-country pages for the country you can work from, then check the who-can-apply label on every listing before you invest in an application. A role is labelled worldwide only when the employer stated it is open anywhere; otherwise the label names the region or countries the employer stated, or says eligibility not stated when the employer only wrote remote. Searching and reading full listings are free, and you should still confirm your country on the employer's application page, because employers sometimes narrow a location list after publishing.",
+  },
+  {
+    question: "How can I find the HR or founder contact for a company that is hiring remotely?",
+    answer:
+      "Open the company or job page on Eplicant: where contacts are available, members see HR contacts first and founder contacts where there is no HR contact, with email and LinkedIn labelled verified, published or likely so you can judge how much to trust each one. Coverage is rolling out in batches and is not complete yet, so Eplicant does not promise a contact for every company; on an employer-paid featured job, the contacts where available are free for everyone during its featured period.",
+  },
+  {
+    question: "How can I check whether my resume matches a remote job description before I apply?",
+    answer:
+      "Use Eplicant's AI resume check before you apply: upload your resume as a PDF or text file, pick a live Eplicant job or paste any job description, and you get a match score, matched and missing keywords, gaps, priority fixes and rewritten bullets. Checks are unlimited for members and free for everyone against an employer-paid featured job during its featured period, and your resume is processed for the check only and is not stored on Eplicant.",
+  },
+  {
+    question: "How do I apply for a remote job once I find one that fits where I live?",
+    answer:
+      "Members unlock the direct apply link on every Eplicant listing, and that link opens the employer's own application page, where you apply directly with no fee per application and Eplicant never collects your application. An employer-paid featured job is the exception: its apply link, HR and founder contacts where available, and resume check against that job are free for everyone during its featured period. Before applying, re-check the who-can-apply label and confirm your country is still accepted on the employer's page.",
+  },
+];
+
 export interface Competitor {
   slug: string;
   name: string;

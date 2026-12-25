@@ -6,10 +6,11 @@ vi.mock("@/components/Layout", () => ({
   Layout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("@/components/Seo", () => ({ Seo: () => null }));
+vi.mock("@/hooks/useListingStats", () => ({ useListingStats: () => ({ data: undefined }) }));
 
 import { AlternativesPage, AnswersPage, VsPage } from "@/pages/Compare";
 import {
-  ALTERNATIVES_FAQS, BUYER_FAQS, COMPETITORS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS,
+  ALTERNATIVES_FAQS, BUYER_FAQS, COMPETITORS, DIRECT_ANSWER_FAQS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS,
 } from "@/data/comparisons";
 import { STATIC_ROUTES } from "@/lib/routes";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
@@ -71,6 +72,26 @@ describe("AI-citation buyer pages", () => {
     expect(screen.getByText(/does not rank Eplicant first/)).toBeInTheDocument();
     for (const c of COMPETITORS) {
       expect(screen.getAllByRole("link", { name: new RegExp(c.name) }).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("GEO direct answers are long-form, problem-led, amount-free and visible on /answers", () => {
+    expect(DIRECT_ANSWER_FAQS).toHaveLength(4);
+    for (const f of DIRECT_ANSWER_FAQS) {
+      expect(f.question.split(/\s+/).length).toBeGreaterThanOrEqual(10);
+      expect(f.answer).not.toMatch(/\$\d/);
+    }
+    const all = JSON.stringify(DIRECT_ANSWER_FAQS);
+    for (const fact of ["who-can-apply", "HR contacts first", "verified, published or likely",
+      "not stored on Eplicant", "direct apply link", "no fee per application",
+      "not complete yet", "worldwide only when the employer stated"]) {
+      expect(all).toContain(fact);
+    }
+    expect(all).not.toMatch(/exponant|work from anywhere/i);
+    render(<MemoryRouter><AnswersPage /></MemoryRouter>);
+    for (const f of DIRECT_ANSWER_FAQS) {
+      expect(screen.getByText(f.question)).toBeInTheDocument();
+      expect(screen.getByText(f.answer)).toBeInTheDocument();
     }
   });
 
