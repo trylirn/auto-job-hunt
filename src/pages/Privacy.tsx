@@ -23,7 +23,9 @@ const Privacy = () => (
         membership, subscribe to our newsletter, post or sponsor a listing, or appear in our
         company profiles as a founder or hiring contact. We do not sell personal data, and we
         do not currently use third-party advertising networks or advertising cookies on
-        Eplicant. Analytics cookies are on by default (see section 10).
+        Eplicant. Analytics cookies depend on where you visit from: in the EEA, UK and
+        Switzerland they are off until you opt in, and elsewhere they are on by default
+        (see section 10).
       </p>
 
       <H2>1. Who We Are</H2>
@@ -129,8 +131,8 @@ const Privacy = () => (
         <li>To respond to messages, listing reports, and correction or removal requests.</li>
         <li>To detect, prevent and address abuse, fraud, scraping and technical issues.</li>
         <li>To understand, in aggregate, how the Service is used so we can improve it.</li>
-        <li>To measure and improve the Service with analytics cookies that are on by
-          default, as described in section 10.</li>
+        <li>To measure and improve the Service with analytics cookies, as described in
+          section 10 (opt-in in the EEA, UK and Switzerland; on by default elsewhere).</li>
         <li>To promote Eplicant itself, for example by posting job listings (not member or
           subscriber personal data) to our own social channels. Marketing posts never include
           your account, payment or newsletter data.</li>
@@ -140,10 +142,12 @@ const Privacy = () => (
       <p>
         Where the GDPR or a similar law applies, we rely on: <strong>contract</strong>{" "}
         (accounts, membership, sponsored placement and resume checks you request); your{" "}
-        <strong>consent</strong> (newsletter subscriptions and optional details an employer
-        chooses to share, which you may withdraw at any time); our{" "}
+        <strong>consent</strong> (newsletter subscriptions, optional details an employer
+        chooses to share, and analytics cookies where opt-in is required, which you may
+        withdraw at any time); our{" "}
         <strong>legitimate interests</strong> in operating, securing and improving the Service,
-        including aggregate analytics measurement with cookies that are on by default, and in
+        including aggregate analytics measurement where analytics cookies are on by
+        default, and in
         publishing accurate business-contact information for job seekers, balanced
         against the rights of the people concerned; and{" "}
         <strong>compliance with legal obligations</strong> where required.
@@ -238,14 +242,23 @@ const Privacy = () => (
       </p>
 
       <H2>10. Cookies and Analytics</H2>
-      <p>
+      <p id="privacy-choices">
         We use cookies and similar technologies that are necessary for the site to function
         (for example sign-in sessions through Clerk and security features through Cloudflare).
-        Analytics cookies from Google Analytics (GA4) — and PostHog where enabled — are on by
-        default when you visit Eplicant, without a consent banner, and measure traffic and
-        usage in aggregate. Plausible Analytics also counts page views in aggregate without
-        cookies. You can block or delete cookies, including analytics cookies, in your
-        browser settings, though sign-in and other features may then not work as expected.
+        How analytics cookies work depends on where you visit from. If you visit from the
+        EEA, the UK or Switzerland, analytics cookies from Google Analytics (GA4) are
+        off until you opt in by choosing Accept on the consent
+        banner; choosing Reject keeps them off. You can change or withdraw that choice at
+        any time through the Privacy choices link in the footer of any page, which reopens
+        the banner. If you visit from elsewhere, analytics cookies (GA4, and PostHog
+        where enabled) are on by default and
+        measure traffic and usage in aggregate; a notice on the site explains that this
+        site and our partners use cookies for functionality and analytics and that
+        continuing to use the site constitutes consent to that use, and you can dismiss
+        that notice with its close button. Plausible Analytics also counts page views in
+        aggregate without cookies. You can block or delete cookies, including analytics
+        cookies, in your browser settings, though sign-in and other features may then not
+        work as expected.
       </p>
       <p>
         Third-party ads are not currently shown on Eplicant, and we do not currently use

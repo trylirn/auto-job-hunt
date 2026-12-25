@@ -32,12 +32,25 @@ describe("AdSense readiness", () => {
     expect(isAdEligiblePage({ path: "/login", indexable: true, contentChars: 3000 })).toBe(false);
     expect(isAdEligiblePage({ path: "/remote-jobs/x", indexable: true, contentChars: 3000, liveJobs: 30, hasSearchOrFilter: true })).toBe(false);
   });
-  it("consent defaults precede GA and no unverified ads.txt remains", () => {
+  it("region consent defaults precede GA and no unverified ads.txt remains", () => {
     const html = fs.readFileSync("index.html", "utf8");
+    // EEA/UK/CH denied-by-default (region) first, then granted elsewhere,
+    // ads denied throughout, all before the gtag loader.
+    expect(html.indexOf("analytics_storage: 'denied'")).toBeLessThan(
+      html.indexOf("analytics_storage: 'granted'"),
+    );
     expect(html.indexOf("consent', 'default'")).toBeLessThan(html.indexOf("gtag/js"));
+    expect(html).toContain("region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']");
+    expect(html).not.toContain("ad_storage: 'granted'");
+    expect(html).not.toContain("ad_personalization: 'granted'");
     expect(fs.existsSync("public/ads.txt")).toBe(false);
     const middleware = fs.readFileSync("functions/_middleware.js", "utf8");
     expect(middleware).not.toContain('"/sw.js", "/ads.txt"');
+    // Crawler legal HTML carries the same region-based story.
+    expect(PRIVACY_HTML).toContain("off until you opt in");
+    expect(PRIVACY_HTML).toContain("Privacy choices");
+    expect(TERMS_HTML).toContain("off until you opt in");
+    expect(PRIVACY_HTML).not.toContain("without a consent banner");
   });
   it("legal numbering and spacing are clean", () => {
     expect(TERMS_HTML).toContain("15. External Links");

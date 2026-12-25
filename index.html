@@ -2,20 +2,39 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Consent defaults must be set before Google tags load. Analytics
-         storage is granted by default and there is no consent banner.
-         Advertising storage stays denied: third-party ads are not currently
-         shown, and a certified CMP (Google Privacy & Messaging after AdSense
-         setup, or equivalent) plus consent where required must be in place
-         before personalised ads serve in EEA/UK/CH. -->
+    <!-- Region-based consent defaults must be set before Google tags load.
+         EEA/UK/Switzerland: analytics denied until the visitor opts in via
+         the banner. Everywhere else (e.g. Nigeria): analytics granted by
+         default, with a dismiss-only continuing-use notice and no
+         accept/reject buttons. Advertising storage always stays denied:
+         third-party ads are not currently shown, and a certified CMP
+         (Google Privacy & Messaging after AdSense setup, or equivalent)
+         plus consent where required must be in place before personalised
+         ads serve in EEA/UK/CH. -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('consent', 'default', {
+        analytics_storage: 'denied',
         ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
-        analytics_storage: 'granted', functionality_storage: 'granted',
-        security_storage: 'granted'
+        functionality_storage: 'granted', security_storage: 'granted',
+        wait_for_update: 500,
+        region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']
       });
+      gtag('consent', 'default', {
+        analytics_storage: 'granted',
+        ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+        functionality_storage: 'granted', security_storage: 'granted'
+      });
+      try {
+        var savedConsent = JSON.parse(localStorage.getItem('eplicant-consent-v2') || 'null');
+        if (savedConsent && typeof savedConsent.analytics === 'boolean') {
+          gtag('consent', 'update', {
+            analytics_storage: savedConsent.analytics ? 'granted' : 'denied',
+            ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+          });
+        }
+      } catch (e) {}
     </script>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-FJTL2TMEF2"></script>
     <script>

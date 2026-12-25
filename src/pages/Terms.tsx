@@ -199,9 +199,14 @@ const Terms = () => (
         Featured job and company placements bought by employers are labelled as featured or
         sponsored and do not change eligibility labels. Third-party ads are not currently shown
         on Eplicant, and we do not currently use third-party advertising
-        cookies. Analytics cookies are on by default when you visit Eplicant, as explained
-        in our <a href="/privacy" className="text-primary">Privacy Policy</a>; you can block
-        or delete them in your browser settings.
+        cookies. Analytics cookies depend on where you visit from: in the EEA, UK and
+        Switzerland they are off until you opt in on the consent banner, and you can change
+        or withdraw that choice through the Privacy choices link in the footer; elsewhere
+        they are on by default, a notice explains that continuing to use the site
+        constitutes consent to cookies for functionality and analytics, and you can dismiss
+        that notice with its close button. This is explained in our{" "}
+        <a href="/privacy" className="text-primary">Privacy Policy</a>; you can also block
+        or delete cookies in your browser settings.
       </p>
       <p>
         If third-party advertising is introduced, ads will be visually separate from job
@@ -210,8 +215,10 @@ const Terms = () => (
         encourage others to do so. Before any such advertising goes live, our{" "}
         <a href="/privacy" className="text-primary">Privacy Policy</a> will explain the
         advertising cookies involved, and where consent is required for advertising cookies
-        or personalised ads, that consent will be obtained through a consent tool before
-        those cookies are set or personalised ads are served.
+        or personalised ads, that consent will be obtained through a consent tool (a
+        certified CMP where one is required, such as for personalised ads in the EEA, UK
+        or Switzerland) before those cookies are set or personalised ads are served, with
+        a way to refuse or withdraw that consent.
       </p>
 
       <H2>15. External Links and Third-Party Services</H2>

@@ -34,6 +34,7 @@ import { AlternativesPage, AnswersPage, VsPage } from "./pages/Compare";
 
 import { PostHogPageview } from "./components/PostHogPageview";
 import { GaPageview } from "./components/GaPageview";
+import { ConsentNotice } from "./components/ConsentNotice";
 
 import { AuthProvider } from "@/lib/auth-config";
 
@@ -58,6 +59,7 @@ const App = () => (
         <AuthProvider>
           <PostHogPageview />
           <GaPageview />
+          <ConsentNotice />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/opportunities" element={<Navigate to="/" replace />} />
