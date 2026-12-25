@@ -34,6 +34,7 @@ import { AlternativesPage, AnswersPage, VsPage } from "./pages/Compare";
 
 import { ConsentBanner } from "./components/ConsentBanner";
 import { PostHogPageview } from "./components/PostHogPageview";
+import { GaPageview } from "./components/GaPageview";
 
 import { AuthProvider } from "@/lib/auth-config";
 
@@ -57,6 +58,7 @@ const App = () => (
         <BrowserRouter>
         <AuthProvider>
           <PostHogPageview />
+          <GaPageview />
           <ConsentBanner />
           <Routes>
             <Route path="/" element={<Index />} />

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { CONSENT_KEY as KEY, sendGaPageView } from "@/lib/analytics";
 
 type Consent = { analytics: boolean; advertising: boolean; savedAt: string };
-const KEY = "eplicant-consent-v1";
 
 function applyConsent(c: Consent) {
   const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
@@ -43,6 +43,10 @@ export function ConsentBanner() {
     const value = { ...c, savedAt: new Date().toISOString() };
     localStorage.setItem(KEY, JSON.stringify(value));
     applyConsent(value);
+    // The initial gtag config page_view ran under the denied default, so
+    // granting analytics now must send a fresh page_view or this visit
+    // never appears in GA4 realtime.
+    if (value.analytics) sendGaPageView();
     setVisible(false);
     if (location.hash === "#privacy-choices") history.replaceState(null, "", location.pathname + location.search);
   };
