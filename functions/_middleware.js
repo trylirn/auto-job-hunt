@@ -1858,8 +1858,6 @@ ${jobList(similar)}`
   : freeForAll
     ? `<p>Free for everyone: the employer paid to feature this job, so the apply link, founder & HR contacts and resume check need no membership.</p>`
     : `<p><a href="/pricing">Members get the apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches) — see pricing</a></p>`}
-<h2>Eplicant check</h2>
-<p>${closed ? "Eplicant marked this role closed when it disappeared from the employer's hiring system or its deadline passed; it is excluded from live lists, counts and the sitemap, and applications are disabled. " : ""}Eplicant added the eligibility label, freshness check and salary/deadline status on this page. The job description below is provided by ${esc(live.company)} through its hiring system; Eplicant has not rewritten it. Eligibility is taken from the employer's own wording${loc ? ` (${esc(loc)})` : ""}. Salary: ${shownSalary ? esc(shownSalary) + " (stated by employer)" : "not stated by employer"}. ${live.updated_at ? `Listing last checked by Eplicant: ${esc(String(live.updated_at).slice(0,10))}.` : "Eplicant regularly rechecks employer feeds and removes roles that disappear."} ${closed ? "Do not apply to this closed role; use the similar live jobs above instead." : "Always confirm eligibility and role details on the employer's application page."}</p>
 <h2>Employer job description${closed ? " (archived)" : ""}</h2>
 ${descriptionHtml}
 </article>
@@ -2848,7 +2846,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v20-prose-dark-contrast-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v21-no-eplicant-check-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

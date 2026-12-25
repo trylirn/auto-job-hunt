@@ -396,20 +396,6 @@ const JobDetail = () => {
 
         <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,720px)_320px] lg:justify-between">
           <div className="min-w-0">
-            <section className="mb-8 rounded-xl border border-border bg-card p-5" aria-label="Eplicant check">
-              <h2 className="text-base font-semibold text-ink">Eplicant check</h2>
-              <p className="mt-2 text-sm leading-relaxed text-ink-2">
-                {closed && "Eplicant marked this role closed when it disappeared from the employer's hiring system or its deadline passed; it is excluded from live lists, counts and the sitemap, and applications are disabled. "}
-                Eplicant added the eligibility label ({eligibility.label}), freshness check and
-                salary/deadline status on this page. The job description below is provided by{" "}
-                {job.company} through its hiring system; Eplicant has not rewritten it.
-                Salary: {shownSalary ? `${shownSalary} (stated by employer)` : "not stated by employer"}.
-                {job.updated_at ? ` Listing last checked by Eplicant: ${String(job.updated_at).slice(0, 10)}.` : " Eplicant regularly rechecks employer feeds and removes roles that disappear."}{" "}
-                {closed
-                  ? "Do not apply to this closed role; use the similar live jobs below instead."
-                  : "Always confirm eligibility and role details on the employer's application page."}
-              </p>
-            </section>
             {displayDescription && (
               <>
               <h2 className="mb-3 text-lg font-semibold text-ink">Employer job description{closed ? " (archived)" : ""}</h2>
