@@ -9,7 +9,10 @@
 // column is not a meaningful taxonomy), so a role can match more than one
 // area and the counts need not sum to the live-role total.
 
+import { isJunkCompanyName } from "./companies.js";
 import { REMOTE_CATEGORIES } from "./seo-data.js";
+
+export { isJunkCompanyName };
 import { isWorldwideLocation } from "./location-match.js";
 import { absoluteUrl, displaySalary, jobEligibilityLabel } from "./seo.js";
 
@@ -22,16 +25,6 @@ const cleanDate = (v) => {
   return Number.isFinite(ms) && ms <= Date.now() ? day : null;
 };
 const maxDate = (a, b) => (!a ? b : !b ? a : a > b ? a : b);
-
-/** ATS placeholder entities, not employers: UUIDs, generic job-post buckets. */
-export function isJunkCompanyName(name) {
-  const v = String(name ?? "").trim();
-  if (!v) return true;
-  if (/^[0-9a-f]{8}[- ][0-9a-f]{4}[- ][0-9a-f]{4}[- ][0-9a-f]{4}[- ][0-9a-f]{12}$/i.test(v)) return true;
-  if (/^(third[- ]party job posts?|job posts?|jobs?|careers?|company|unknown|confidential|stealth|n\/?a|null|undefined)$/i.test(v)) return true;
-  if (/^[0-9a-f]{24,}$/i.test(v.replace(/[- ]/g, ""))) return true;
-  return false;
-}
 
 /** Only absolute http(s) URLs are verified enough for schema/links. */
 export function verifiedUrl(v) {

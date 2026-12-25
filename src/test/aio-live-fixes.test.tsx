@@ -58,11 +58,13 @@ describe("live AIO extraction", () => {
     expect(faqJsonLd(faqs).mainEntity).toHaveLength(2);
   });
 
-  it("sitemap lastmod uses latest real row date", () => {
+  it("sitemap hub lastmod uses posted/created, not the recheck date", () => {
+    // updated_at bumps on every worker recheck; using it stamped every
+    // hub with today. Newest posted/created is the honest lastmod.
     expect(latestRowDay([
-      { posted_at: "2026-12-20", updated_at: null },
-      { posted_at: "2026-12-24", updated_at: "2026-12-25" },
-    ])).toBe("2026-12-25");
+      { posted_at: "2026-12-20", created_at: "2026-12-20", updated_at: "2026-12-25" },
+      { posted_at: "2026-12-24", created_at: "2026-12-23", updated_at: "2026-12-25" },
+    ])).toBe("2026-12-24");
   });
 
   it("job card does not truncate title/company and shows evidence", () => {

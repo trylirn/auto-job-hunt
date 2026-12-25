@@ -5,6 +5,37 @@
 // company profiles/founders/HR, paid listings, snapshot, ATS boards that
 // previously produced remote jobs) and topped up whenever seen again.
 
+/**
+ * ATS placeholder entities, not employers: UUIDs, generic job-post buckets
+ * ("Third-Party Job Posts"), test/demo accounts and vendor-host names
+ * derived from a Workday board slug ("Alteryx Wd108 Myworkdayjobs
+ * Com~Alteryxcareers"). Real names that merely contain those words
+ * (TestGorilla, Third and Grove, Workday) are kept.
+ */
+export function isJunkCompanyName(name) {
+  const v = String(name ?? "").trim();
+  if (!v) return true;
+  // UUID anywhere in the name (hyphen, space or slug form), not only alone.
+  if (/[0-9a-f]{8}[- ][0-9a-f]{4}[- ][0-9a-f]{4}[- ][0-9a-f]{4}[- ][0-9a-f]{12}/i.test(v)) return true;
+  if (/^[0-9a-f]{24,}$/i.test(v.replace(/[-_ ]/g, ""))) return true;
+  // Vendor host / board-slug names, never an employer display name.
+  if (/myworkday(jobs)?/i.test(v) || /\bwd\d+\b[^a-z0-9]+[a-z0-9.-]*\bcom\b/i.test(v)) return true;
+  const words = v.toLowerCase().replace(/[-_~.]+/g, " ").replace(/\s+/g, " ").trim();
+  if (/^(third party|3rd party)\b/.test(words)) return true;
+  if (/^(test|testing|demo|sample|example|placeholder)( company| co| corp| inc| llc| account| employer| job| jobs| posting| post| posts)?$/.test(words)) return true;
+  if (/^(test|demo|sample)\d+$/.test(words.replace(/ /g, ""))) return true;
+  if (/^(job posts?|jobs?|careers?|company|unknown|confidential|stealth|n\/?a|null|undefined)$/.test(words)) return true;
+  return false;
+}
+
+/** True permanent-directory count: non-junk rows only, so the headline
+ * number agrees with the filtered /companies list (raw COUNT(*) included
+ * placeholder rows). Reads names only; never triggers the backfill. */
+export async function countDirectoryCompanies(db) {
+  const { results } = await db.prepare("SELECT name FROM companies").all();
+  return (results ?? []).filter((c) => !isJunkCompanyName(c.name)).length;
+}
+
 export function companySlug(name) {
   return String(name ?? "")
     .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
@@ -46,7 +77,7 @@ async function insertMissing(db, rows, source) {
   const seen = new Set();
   for (const r of rows ?? []) {
     const name = String(r?.company ?? r?.name ?? "").trim();
-    if (!name) continue;
+    if (!name || isJunkCompanyName(name)) continue;
     const slug = r.slug && /^[a-z0-9-]+$/.test(r.slug) ? r.slug : companySlug(name);
     if (seen.has(slug)) continue;
     seen.add(slug);
@@ -112,6 +143,18 @@ export function ensureCompanies(db, seedCompanies = []) {
       await insertMissing(db, await optionalRows(db,
         `SELECT company_name AS company,last_success_at AS last_seen_at
          FROM ats_boards WHERE COALESCE(remote_jobs_last,0)>0`), "ats_board_history");
+      // 6. Purge placeholder rows inserted before the junk filter existed
+      // (Third-Party/UUID/test/MyWorkday buckets). Real companies are
+      // never deleted; only names that are not employers go, so raw and
+      // filtered counts converge on the true directory size.
+      const junkSlugs = (await optionalRows(db, "SELECT slug,name FROM companies"))
+        .filter((c) => isJunkCompanyName(c.name)).map((c) => c.slug);
+      for (let i = 0; i < junkSlugs.length; i += 100) {
+        const chunk = junkSlugs.slice(i, i + 100);
+        await db.prepare(
+          `DELETE FROM companies WHERE slug IN (${chunk.map(() => "?").join(",")})`
+        ).bind(...chunk).run();
+      }
     })().catch((e) => { readyByDb.delete(db); throw e; }));
   }
   return readyByDb.get(db);
@@ -119,7 +162,7 @@ export function ensureCompanies(db, seedCompanies = []) {
 
 /** Record one company as permanent (paid job/company listing publish). */
 export async function rememberCompany(db, name, logo = null) {
-  if (!db || !String(name ?? "").trim()) return;
+  if (!db || !String(name ?? "").trim() || isJunkCompanyName(name)) return;
   await db.prepare(COMPANIES_TABLE_SQL).run();
   await insertMissing(db, [{ company: name, company_logo: logo,
     last_seen_at: new Date().toISOString() }], "listing");

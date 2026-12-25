@@ -75,6 +75,7 @@ const App = () => (
             <Route path="/tools" element={<Tools />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<ArticlePage />} />
+            <Route path="/guides" element={<Navigate to="/blog" replace />} />
             <Route path="/guides/un-careers" element={<Navigate to="/" replace />} />
             <Route path="/guides/:slug" element={<GuidePage />} />
             <Route path="/remote-jobs" element={<RemoteCategoriesIndex />} />

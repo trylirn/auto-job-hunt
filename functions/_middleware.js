@@ -53,7 +53,7 @@ import {
 import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.js";
 import { isPaidFeaturedFree } from "./_shared/membership.js";
 import { computeBenchmarks, familySalaryHtml, salaryTableHtml } from "./_shared/salary-benchmarks.js";
-import { ensureCompanies } from "./_shared/companies.js";
+import { countDirectoryCompanies, ensureCompanies } from "./_shared/companies.js";
 import {
   companyEvidenceFromRows, companyDateModified, companyPageJsonLd, isJunkCompanyName,
 } from "./_shared/company-evidence.js";
@@ -150,7 +150,8 @@ const snapCompanies = ({ limit = 100, offset = 0, titleAny } = {}) => {
     if (d && (!c.latest || d > c.latest)) c.latest = d;
     map.set(j.company, c);
   }
-  return [...map.values()].sort((a, b) => b.n - a.n || a.company.localeCompare(b.company))
+  return [...map.values()].filter((c) => !isJunkCompanyName(c.company))
+    .sort((a, b) => b.n - a.n || a.company.localeCompare(b.company))
     .slice(offset, offset + limit);
 };
 
@@ -373,8 +374,7 @@ async function salaryBenchmarks(env) {
 async function countCompanies(env) {
   try {
   await ensureCompanies(db(env), snapshotSeedCompanies());
-  const { results } = await db(env).prepare("SELECT name FROM companies").all();
-  return (results ?? []).filter((c) => !isJunkCompanyName(c.name)).length;
+  return await countDirectoryCompanies(db(env));
   } catch { return JOBS_SNAPSHOT.counts.companies; }
 }
 
@@ -431,7 +431,7 @@ async function liveTitleLocationRows(env, { strict = false } = {}) {
   }
   countsPromise = (async () => {
     const { results } = await db(env)
-      .prepare(`SELECT title, location, posted_at, updated_at FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
+      .prepare(`SELECT title, location, posted_at, created_at, updated_at FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
       .all();
     const rows = results ?? [];
     countsCache = { at: Date.now(), rows, derived: new Map() };
@@ -696,7 +696,6 @@ ${links}
 </section>`;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 export const CLOSED_RETENTION_DAYS = 20;
 
@@ -913,7 +912,7 @@ export function hubEvidenceHtml(rows, { total = null } = {}) {
     .join(" · ");
   return `<section aria-label="Freshness and salary evidence"><h2>Freshness and salary evidence</h2><ul>
 <li><strong>Listings:</strong> ${total != null ? `${Number(total).toLocaleString("en-US")} live roles match this page; ` : ""}${list.length} shown here, each labelled by who can apply from the employer's own listing.</li>
-<li><strong>Count last updated:</strong> <time datetime="${today()}">${countDateLabel()}</time>. Counts are recalculated from live listings and can change during the day as employers post or close roles.</li>
+${latestChecked ? `<li><strong>Count last updated:</strong> <time datetime="${latestChecked}">${countDateLabel(new Date(`${latestChecked}T00:00:00Z`))}</time> (latest check of the listings shown). Counts are recalculated from live listings and can change during the day as employers post or close roles.</li>` : `<li><strong>Count:</strong> recalculated from live listings; no check date is recorded for the listings shown.</li>`}
 <li><strong>Freshness:</strong> ${newestPosted ? `Newest listing shown was posted ${timeHtml(newestPosted)}.` : "No posted dates are stated for the listings shown."} ${latestChecked ? `Listings shown were last checked by Eplicant up to ${timeHtml(latestChecked)}.` : "No last-checked date is recorded for the listings shown; Eplicant rechecks employer feeds and removes roles that disappear."}</li>
 <li><strong>Salary evidence:</strong> ${withSalary.length
     ? `${withSalary.length} of the ${list.length} listings shown state a salary: ${evidenceLinks}. The rest do not state one — no figure is estimated for them.`
@@ -1052,6 +1051,7 @@ async function resolve(env, url, bot) {
   /* --- legacy redirects (were client-side <Navigate>, now real 301s) --- */
   if (path === "/opportunities" || parts[0] === "opportunity") return { kind: "redirect", to: "/" };
   if (path === "/guides/un-careers") return { kind: "redirect", to: "/" };
+  if (path === "/guides") return { kind: "redirect", to: "/blog" };
   if (parts[0] === "jobs" && parts[1] === "in" && parts[2] === "cities") {
     return { kind: "redirect", to: LEGACY_CITY_REDIRECTS[(parts[3] || "").toLowerCase()] || "/jobs/in" };
   }
@@ -1082,7 +1082,7 @@ async function resolve(env, url, bot) {
   }
   if (path === "/faqs" || path === "/help") return { kind: "redirect", to: "/faq" };
   // Case-normalise known hub prefixes (/Remote-Jobs/… -> /remote-jobs/…).
-  if (path !== path.toLowerCase() && ["remote-jobs", "jobs", "companies", "categories", "faq", "blog"].includes(parts[0]?.toLowerCase())) {
+  if (path !== path.toLowerCase() && ["remote-jobs", "jobs", "companies", "categories", "faq", "blog", "guides", "tools", "about", "contact", "terms", "privacy", "newsletter", "submit", "pricing", "resume-check", "answers", "alternatives", "vs", "sponsored"].includes(parts[0]?.toLowerCase())) {
     return { kind: "redirect", to: `${path.toLowerCase()}${pageQs}` };
   }
 
@@ -1530,8 +1530,8 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
       if (page > totalPages) return notFound(path);
       const companies = indexableCompanies.slice((page - 1) * 100, page * 100);
       const meta = withPager(buildMeta({
-        title: "Companies Hiring Remotely Right Now",
-        description: "Every company that has hired remotely on Eplicant, how many roles each has open right now, and which are open worldwide. Search free.",
+        title: "Companies Hiring Remotely",
+        description: "The permanent directory of companies that have hired remotely on Eplicant: hiring companies first, how many roles each has open right now, and which are open worldwide. Companies stay listed when they are not hiring. Search free.",
         path: "/companies",
         noindex: total < HUB_MIN_JOBS,
       }), "/companies", page, totalPages);
@@ -1877,10 +1877,14 @@ ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
       body: async () => {
         let countLine = "";
         try {
-          const r = await db(env).prepare(
-            `SELECT COUNT(*) AS jobs, (SELECT COUNT(*) FROM companies) AS companies
-             FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`).first();
-          if (r?.jobs) countLine = `<p>${Number(r.jobs).toLocaleString("en-US")} live fully remote jobs are listed on Eplicant right now, alongside ${Number(r.companies).toLocaleString("en-US")} companies in the permanent company directory; every role is labelled worldwide, by region, or by named countries from the employer's own listing.</p>\n`;
+          const [r, companies] = await Promise.all([
+            db(env).prepare(
+              `SELECT COUNT(*) AS jobs FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`).first(),
+            // Filtered count, not raw COUNT(*): placeholder rows are not
+            // companies and must not inflate the headline number.
+            countDirectoryCompanies(db(env)),
+          ]);
+          if (r?.jobs) countLine = `<p>${Number(r.jobs).toLocaleString("en-US")} live fully remote jobs are listed on Eplicant right now, alongside ${Number(companies).toLocaleString("en-US")} companies in the permanent company directory; every role is labelled worldwide, by region, or by named countries from the employer's own listing.</p>\n`;
         } catch { /* omit count rather than show stale snapshot numbers */ }
         return pageShell(`${crumbs([["/", "Home"], [path, "Answers"]])}
 <h1>Is Eplicant legit? Eligibility, contacts and membership answers</h1>
@@ -2036,7 +2040,34 @@ ${entries.map((e) => `  <sitemap><loc>${SITE_URL}/${e.name}</loc>${validLastmod(
 }
 
 export function latestRowDay(rows) {
-  return (rows ?? []).map((r) => validLastmod(r.updated_at) || validLastmod(r.posted_at)).filter(Boolean).sort().at(-1) || undefined;
+  // Hub content changes when a listing is posted/added, not when the
+  // worker rechecks it: updated_at bumps for most rows on every refresh,
+  // so using it stamped every hub with today and taught Google to ignore
+  // lastmod. Newest posted/created date among matching rows is the
+  // honest hub lastmod (same basis as job sitemap entries).
+  return (rows ?? [])
+    .flatMap((r) => [validLastmod(r.posted_at), validLastmod(r.created_at)])
+    .filter(Boolean).sort().at(-1) || undefined;
+}
+
+const guideLastmod = () =>
+  GUIDES.map((g) => validLastmod(g.updated)).filter(Boolean).sort().at(-1);
+
+/** Cheap companies-indexable check for the sitemap: never run
+ * ensureCompanies() (cold-isolate backfill writes) in a sitemap read. */
+async function companiesIndexable(env) {
+  try {
+    const row = await db(env)
+      .prepare(`SELECT COUNT(*) AS n FROM (SELECT 1 FROM companies LIMIT ?)`)
+      .bind(HUB_MIN_JOBS).first();
+    if ((row?.n ?? 0) >= HUB_MIN_JOBS) return true;
+  } catch { /* companies table may not exist yet; fall through */ }
+  const row = await db(env)
+    .prepare(`SELECT COUNT(*) AS n FROM (
+                SELECT 1 FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
+                AND TRIM(company) <> '' GROUP BY company LIMIT ?)`)
+    .bind(HUB_MIN_JOBS).first();
+  return (row?.n ?? 0) >= HUB_MIN_JOBS;
 }
 
 async function pagesEntries(env) {
@@ -2044,21 +2075,38 @@ async function pagesEntries(env) {
   // noindex below it), so hold it out of the static list and re-add it
   // conditionally. Everything is de-duplicated by URL at the end, so a
   // regenerated seo-data.js can never produce duplicate sitemap entries.
+  const guides = GUIDES.map((g) => ({ loc: `${SITE_URL}/guides/${g.slug}`, lastmod: g.updated }));
+  // Static core (incl. /tools) + guides must survive a D1 outage: they need
+  // no database, and a 503 here dropped them from the sitemap entirely.
+  // Only the job-driven entries (country hubs, /companies, daily-page
+  // lastmod) are conditional on D1 answering.
+  let hubs = [];
+  let latestDay;
+  let companiesOk = false;
+  try {
+    // Same count the hub page uses, so a hub noindexed for being thin is
+    // never listed — one pass over live locations, not one COUNT scan
+    // per hub (39 full scans per sitemap fetch burned the D1 quota).
+    const titleRows = await liveTitleLocationRows(env, { strict: true });
+    latestDay = latestRowDay(titleRows);
+    const hubCounts = await hubJobCounts(env, { strict: true });
+    hubs = COUNTRY_HUBS
+      .filter((h) => (hubCounts.get(h.slug) ?? 0) >= HUB_MIN_JOBS)
+      .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}`, lastmod: latestRowDay(titleRows.filter((r) => hubLocationMatches(h.locationQuery, r.location))) }));
+    companiesOk = await companiesIndexable(env).catch(() => false);
+  } catch (e) {
+    console.error("sitemap-pages job-driven entries unavailable:", e);
+  }
+  // Daily/weekly job-driven static pages share the newest listing date;
+  // monthly/yearly pages get no invented lastmod.
   const statics = STATIC_ROUTES.filter((r) => r.indexable && r.path !== "/companies")
-    .map((r) => ({ loc: `${SITE_URL}${r.path === "/" ? "/" : r.path}` }));
+    .map((r) => ({
+      loc: `${SITE_URL}${r.path === "/" ? "/" : r.path}`,
+      lastmod: (r.changefreq === "daily" || r.changefreq === "weekly") ? latestDay : undefined,
+    }));
   const extra = [];
   if (!statics.some((e) => e.loc === `${SITE_URL}/faq`)) extra.push({ loc: `${SITE_URL}/faq` });
-  if ((await countCompanies(env)) >= HUB_MIN_JOBS) extra.push({ loc: `${SITE_URL}/companies` });
-  const guides = GUIDES.map((g) => ({ loc: `${SITE_URL}/guides/${g.slug}`, lastmod: g.updated }));
-
-  // Same count the hub page uses, so a hub noindexed for being thin is never
-  // listed — one pass over live locations, not one COUNT scan per hub
-  // (39 full scans per sitemap fetch burned the D1 read quota).
-  const hubCounts = await hubJobCounts(env, { strict: true });
-  const titleRows = await liveTitleLocationRows(env, { strict: true });
-  const hubs = COUNTRY_HUBS
-    .filter((h) => (hubCounts.get(h.slug) ?? 0) >= HUB_MIN_JOBS)
-    .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}`, lastmod: latestRowDay(titleRows.filter((r) => hubLocationMatches(h.locationQuery, r.location))) }));
+  if (companiesOk) extra.push({ loc: `${SITE_URL}/companies`, lastmod: latestDay });
 
   const seen = new Set();
   return [...statics, ...extra, ...guides, ...hubs].filter((e) =>
@@ -2095,7 +2143,10 @@ export async function levelSkillEntries(env) {
 }
 
 async function companyEntries(env) {
-  const companies = await listCompanies(env, { limit: 45000, permanent: true });
+  // Only >= HUB_MIN_JOBS live-job companies are listed, so the permanent
+  // directory merge (ensureCompanies cold-isolate backfill writes) is
+  // unnecessary here and made this sitemap 503/timeout on cold isolates.
+  const companies = await listCompanies(env, { limit: 45000 });
   const seen = new Set();
   const out = [];
   for (const c of companies) {
@@ -2128,6 +2179,14 @@ const JOB_SITEMAP_WHERE =
    )`;
 
 async function jobSitemapChunks(env) {
+  // Cheap upper bound first: the exact WHERE (length + primary-copy
+  // NOT EXISTS self-join) is the most expensive query in the sitemap and
+  // ran on every index/jobs fetch. If all live unexpired jobs fit in one
+  // chunk, the filtered subset certainly does.
+  const live = await db(env)
+    .prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
+    .first();
+  if ((live?.n ?? 0) <= SITEMAP_CHUNK) return 1;
   const row = await db(env)
     .prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${JOB_SITEMAP_WHERE}`)
     .first();
@@ -2139,14 +2198,15 @@ async function jobEntries(env, chunk = 1) {
   // indexability check in JS: raw HTML length >= 1200 is not the same as
   // 1200 plain-text chars, and office-required roles are noindexed per page,
   // so neither belongs in the sitemap. A description prefix is enough to
-  // decide both (thin check needs 150 plain chars; office patterns are
-  // checked against the same prefix the page check would see first).
+  // decide both. 4,000 chars, not 8,000: at ~26k rows the 8k prefix
+  // pulled tens of MB from D1 per fetch and the jobs sitemap timed out
+  // (503 "temporarily unavailable") instead of serving.
   const { results } = await db(env)
     .prepare(
       `SELECT id, slug, title, company, location, posted_at, created_at,
               substr(CASE WHEN clean_description IS NOT NULL AND clean_description <> ''
                           THEN clean_description ELSE COALESCE(description, '') END,
-                     1, 8000) AS clean_description
+                     1, 4000) AS clean_description
        FROM jobs
        WHERE ${JOB_SITEMAP_WHERE}
        ORDER BY COALESCE(posted_at, created_at) DESC, id ASC LIMIT ? OFFSET ?`
@@ -2162,7 +2222,10 @@ async function jobEntries(env, chunk = 1) {
 }
 
 export async function blogEntries(env) {
-  try {
+  // No try/catch: a D1 failure must 503 (retry) via sitemapResponse, not
+  // serve an empty 200 urlset that then edge-caches for an hour and tells
+  // crawlers the blog has no posts. Guide fallback posts are still never
+  // listed here (they live at /guides/:slug in sitemap-pages).
   const { results } = await db(env)
     .prepare(
       `SELECT slug, published_at,
@@ -2184,13 +2247,6 @@ export async function blogEntries(env) {
       return true;
     })
     .map((p) => ({ loc: `${SITE_URL}/blog/${p.slug}`, lastmod: p.published_at }));
-  } catch {
-    // D1 quota/outage: return no blog entries. The static fallback posts
-    // are the guides, already listed at /guides/:slug in sitemap-pages;
-    // listing them again as /blog/:slug would put duplicate URLs in the
-    // sitemap. An empty blog sitemap during an outage beats duplicates.
-    return [];
-  }
 }
 
 async function sitemapResponse(env, pathname, head) {
@@ -2198,32 +2254,48 @@ async function sitemapResponse(env, pathname, head) {
     let body;
     const jobChunk = pathname.match(/^\/sitemap-jobs(?:-(\d+))?\.xml$/);
     if (pathname === "/sitemap.xml") {
-      const chunks = await jobSitemapChunks(env);
-      const blog = await blogEntries(env).catch(() => []);
-      const latestJob = await db(env)
-        .prepare(`SELECT MAX(created_at) AS latest FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
-        .first().catch(() => null);
-      const [pages, categories, companies] = await Promise.all([
-        pagesEntries(env).catch(() => []),
-        Promise.all([categoryEntries(env), comboEntries(env), levelSkillEntries(env)]).then((x) => x.flat()).catch(() => []),
-        companyEntries(env).catch(() => []),
+      // Child lastmod from cheap aggregates + static guide dates only.
+      // Computing every child's full entry list here (pages + categories
+      // + combos + level/skill + permanent companies) timed out / hit D1
+      // quota on cold isolates, the catches swallowed it, and the index
+      // shipped lastmod only for jobs/blog. Pages always has the guide
+      // date even if D1 is down; job-driven children share the newest
+      // live listing date (their entries' lastmod basis).
+      const aggregate = async (sql, bind) => {
+        try {
+          const stmt = db(env).prepare(sql);
+          return await (bind ? stmt.bind(bind) : stmt).first();
+        } catch { return null; }
+      };
+      const [chunks, latestJob, latestPost] = await Promise.all([
+        jobSitemapChunks(env).catch(() => 1),
+        aggregate(
+          `SELECT MAX(posted_at) AS posted, MAX(created_at) AS created
+           FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`),
+        aggregate(
+          `SELECT MAX(published_at) AS latest FROM posts
+           WHERE published_at IS NOT NULL AND published_at <= ?`,
+          new Date().toISOString()),
       ]);
-      const childLastmod = (entries) => entries.map((e) => validLastmod(e.lastmod)).filter(Boolean).sort().at(-1);
+      const jobDay = [validLastmod(latestJob?.posted), validLastmod(latestJob?.created)]
+        .filter(Boolean).sort().at(-1);
+      const pagesDay = [guideLastmod(), jobDay].filter(Boolean).sort().at(-1);
       body = sitemapIndex([
-        { name: "sitemap-pages.xml", lastmod: childLastmod(pages) },
+        { name: "sitemap-pages.xml", lastmod: pagesDay },
         ...Array.from({ length: chunks }, (_, i) => ({
           name: i === 0 ? "sitemap-jobs.xml" : `sitemap-jobs-${i + 1}.xml`,
-          lastmod: latestJob?.latest || undefined,
+          lastmod: jobDay,
         })),
-        { name: "sitemap-categories.xml", lastmod: childLastmod(categories) },
-        { name: "sitemap-companies.xml", lastmod: childLastmod(companies) },
-        { name: "sitemap-blog.xml", lastmod: blog[0]?.lastmod || undefined },
+        { name: "sitemap-categories.xml", lastmod: jobDay },
+        { name: "sitemap-companies.xml", lastmod: jobDay },
+        { name: "sitemap-blog.xml", lastmod: latestPost?.latest || undefined },
       ]);
     } else if (pathname === "/sitemap-pages.xml") {
       body = urlset(await pagesEntries(env));
     } else if (jobChunk) {
       const chunk = parseInt(jobChunk[1] || "1", 10);
-      if (chunk < 1 || chunk > (await jobSitemapChunks(env))) {
+      // Chunk 1 always exists; only pay the count query for chunk 2+.
+      if (chunk < 1 || (chunk > 1 && chunk > (await jobSitemapChunks(env)))) {
         return new Response(head ? null : "Not found", { status: 404 });
       }
       body = urlset(await jobEntries(env, chunk));
@@ -2366,7 +2438,7 @@ export async function llmsResponse(env, head) {
     `- [Remote jobs by country](${SITE_URL}/jobs/in): Pick the country you can work from first — most roles are restricted to a region or named countries.`,
     `- [Remote jobs open worldwide](${SITE_URL}/jobs/in/usa-global): Only roles the employer explicitly opened to anyone, anywhere.`,
     `- [Remote jobs by type](${SITE_URL}/remote-jobs): Engineering, design, product, marketing, sales, support, operations, finance and more.`,
-    `- [Companies hiring remotely](${SITE_URL}/companies): Employers with live remote roles, and every role each has open.`,
+    `- [Companies hiring remotely](${SITE_URL}/companies): The permanent company directory — hiring companies first, with each company's live remote roles where it is hiring; companies stay listed when they are not hiring.`,
     `- [Pricing](${SITE_URL}/pricing): Searching is free; what membership unlocks, with current pricing shown at checkout.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against a job description before applying.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Eligibility labels, what membership unlocks, and how applying works.`,
@@ -2425,11 +2497,13 @@ export async function llmsResponse(env, head) {
     // On DB failure the placeholder is replaced with a pointer to the live
     // pages instead of stale snapshot numbers.
     const settled = (pr, fallback) => pr.then((v) => v, () => fallback);
-    const [r, posts, jobRows, titleRows, companyRows] = await Promise.all([
+    const [r, companies, posts, jobRows, titleRows, companyRows] = await Promise.all([
       settled(db(env).prepare(
-        `SELECT COUNT(*) AS jobs, (SELECT COUNT(*) FROM companies) AS companies
-         FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`
+        `SELECT COUNT(*) AS jobs FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`
       ).first(), null),
+      // Filtered permanent-directory count (placeholder rows excluded),
+      // matching /companies and /api/stats; names-only, no backfill.
+      settled(countDirectoryCompanies(db(env)), null),
       settled(listPosts(env, 10), []),
       settled(listJobs(env, { page: 1, limit: 60, withRows: true, withCount: false }), { rows: [] }),
       // One shared title/location scan feeds both combo and level/skill
@@ -2438,8 +2512,8 @@ export async function llmsResponse(env, head) {
       settled(listCompanies(env, { limit: 20 }), []),
     ]);
     const idx = lines.indexOf("__LIVE_COUNTS__");
-    if (idx >= 0 && r?.jobs) lines[idx] =
-      `- ${Number(r.jobs).toLocaleString("en-US")} live fully remote jobs from ${Number(r.companies).toLocaleString("en-US")} companies in the permanent directory (live count at time of fetching, ${monthYearLabel()}).`;
+    if (idx >= 0 && r?.jobs && companies != null) lines[idx] =
+      `- ${Number(r.jobs).toLocaleString("en-US")} live fully remote jobs from ${Number(companies).toLocaleString("en-US")} companies in the permanent directory (live count at time of fetching, ${monthYearLabel()}).`;
     if (posts.length) {
       lines.push("", "## Latest articles", "");
       for (const p of posts) {
@@ -2740,7 +2814,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v14-company-evidence-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v15-sitemap-lastmod-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

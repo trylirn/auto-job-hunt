@@ -11,7 +11,7 @@ import { LEVEL_SKILL_MIN_JOBS, hubPeopleIn, isIndexableCombo, levelPath, skillPa
 import { useSalaryData } from "@/hooks/useSalaryData";
 import { useCategoryCounts, useComboCounts, useJobs } from "@/hooks/useJobs";
 import { computeBenchmarks, formatUsd, LEVELS } from "@/lib/salaryBenchmarks";
-import { breadcrumbJsonLd, buildMeta, dedupeFaqs, faqJsonLd, absoluteUrl, HUB_MIN_JOBS, categoryCountTitle, categoryHeading, categoryShortLabel, comboPath, countDateLabel, monthYearLabel } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMeta, dedupeFaqs, faqJsonLd, absoluteUrl, HUB_MIN_JOBS, categoryCountTitle, categoryHeading, categoryShortLabel, comboPath, latestCountDateLabel, monthYearLabel } from "@/lib/seo";
 import { COUNTRY_HUBS } from "@/data/countryHubs";
 import { getStaticRoute } from "@/lib/routes";
 import NotFound from "./NotFound";
@@ -89,7 +89,7 @@ const RemoteCategoryPage = () => {
         </nav>
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{totalCount !== undefined ? categoryHeading(totalCount, cat) : cat.metaTitle}</h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
-          {totalCount !== undefined ? `${totalCount.toLocaleString()} live fully remote ${categoryShortLabel(cat).toLowerCase()} jobs (${monthYearLabel()}), each labelled by who can apply. Count last updated ${countDateLabel()}; counts can change during the day as roles open or close. ` : ""}Remote {cat.name.toLowerCase()} jobs — worldwide roles labelled in green,
+          {totalCount !== undefined ? `${totalCount.toLocaleString()} live fully remote ${categoryShortLabel(cat).toLowerCase()} jobs (${monthYearLabel()}), each labelled by who can apply.${latestCountDateLabel(jobs) ? ` Count last updated ${latestCountDateLabel(jobs)} (latest check of the listings shown);` : ""} counts can change during the day as roles open or close. ` : ""}Remote {cat.name.toLowerCase()} jobs — worldwide roles labelled in green,
           region and country restrictions labelled on every listing.
         </p>
 

@@ -12,7 +12,7 @@ import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, TREG_TOTAL_CAP_USD
 import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
-import { companySlug, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
+import { companySlug, countDirectoryCompanies, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
 import { companyEvidenceFromRows, isJunkCompanyName } from '../_shared/company-evidence.js';
 const seedCompanies=()=>Object.values(enrichment.companies||{}).map(c=>({company:c.company}));
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
@@ -169,7 +169,9 @@ async function handler({request,env,params}){
   // count stay findable as the board registry scales to thousands.
   // Permanent directory: every company ever listed stays, with live job
   // counts joined on (0 when not hiring right now). Hiring first.
-  const pageLimit=p.startsWith('companies/')?45000:Math.min(20000,Math.max(1,parseInt(q.get('limit'),10)||1000));
+  // Cap matches the SSR/sitemap directory scan (45,000); `total` below is
+  // always the true filtered count, even when `limit` caps the page.
+  const pageLimit=p.startsWith('companies/')?45000:Math.min(45000,Math.max(1,parseInt(q.get('limit'),10)||1000));
   const pageOffset=p.startsWith('companies/')?0:Math.max(0,parseInt(q.get('offset'),10)||0);
   const{results:dir}=await env.DB.prepare("SELECT slug,name company,company_logo,last_seen_at FROM companies").all();
   const{results:live}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company`).bind(...a).all();
@@ -216,7 +218,7 @@ async function handler({request,env,params}){
    // Live-listing evidence for the company page (same computation as the
    // SSR page): salary-stated count, eligibility breakdown, newest
    // posting, title-matched hiring areas. Single-company only, so the
-   // 5,000-company list never pays for it. Failure -> evidence:null and
+   // full-directory list never pays for it. Failure -> evidence:null and
    // React hides the numbers rather than inventing them.
    let evidence=null;
    try{const{results:rows}=await env.DB.prepare(`SELECT id,slug,title,location,salary,posted_at,created_at,updated_at,substr(COALESCE(NULLIF(clean_description,''),description,''),1,8000) AS description FROM jobs WHERE ${w.join(' AND ')} AND company=?`).bind(co.company).all();
@@ -225,7 +227,12 @@ async function handler({request,env,params}){
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
   return J({companies:out.slice(pageOffset,pageOffset+pageLimit),total:out.length,limit:pageLimit,offset:pageOffset})}
  if(p==='categories'){const{results}=await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all();return J({categories:results})}
- if(p==='stats'){await ensureCompanies(env.DB,seedCompanies());const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,MAX(updated_at) last_checked,(SELECT COUNT(*) FROM companies) companies,(SELECT COUNT(DISTINCT company) FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity')) hiring_companies FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed'))").first();return J({jobs:r.jobs,worldwide:r.worldwide||0,companies:r.companies,hiring_companies:r.hiring_companies,lastChecked:r.last_checked})}
+ if(p==='stats'){await ensureCompanies(env.DB,seedCompanies());const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,MAX(updated_at) last_checked,(SELECT COUNT(DISTINCT company) FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity')) hiring_companies FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed'))").first();
+  // True directory count: placeholder rows (Third-Party/UUID/test/
+  // MyWorkday) excluded, agreeing with /api/companies total — raw
+  // COUNT(*) over companies overstated it (9,972 vs 9,645 live).
+  const companies=await countDirectoryCompanies(env.DB);
+  return J({jobs:r.jobs,worldwide:r.worldwide||0,companies,hiring_companies:r.hiring_companies,lastChecked:r.last_checked})}
  if(p==='category-counts'&&m==='POST'){const d=await request.json().catch(()=>({}));const cats=(Array.isArray(d.categories)?d.categories:[]).slice(0,32).filter(c=>c.slug&&(c.terms||[]).length);
   // One pass over live titles instead of one full scan per category.
   const {results:allRows}=await env.DB.prepare("SELECT company,title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed')) ORDER BY created_at ASC,id ASC").all();

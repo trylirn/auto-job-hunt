@@ -62,9 +62,9 @@ export const STATIC_ROUTES: StaticRoute[] = [
   },
   {
     path: "/companies",
-    title: "Companies Hiring Remotely Right Now",
+    title: "Companies Hiring Remotely",
     description:
-      "See which companies are hiring remotely today, how many roles each has open, and which are open worldwide. Search free on Eplicant.",
+      "The permanent directory of companies that have hired remotely on Eplicant: hiring companies first, how many roles each has open, and which are open worldwide. Companies stay listed when they are not hiring. Search free.",
     indexable: true,
     changefreq: "daily",
     priority: 0.7,

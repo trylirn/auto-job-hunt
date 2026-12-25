@@ -649,6 +649,15 @@ export function countDateLabel(date = new Date()) {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
+/** Mirror of src/lib/seo.ts latestCountDateLabel. */
+export function latestCountDateLabel(rows) {
+  const day = (rows ?? [])
+    .map((r) => String(r.updated_at ?? "").slice(0, 10))
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Date.parse(`${d}T00:00:00Z`) <= Date.now())
+    .sort().at(-1);
+  return day ? countDateLabel(new Date(`${day}T00:00:00Z`)) : null;
+}
+
 export function monthYearLabel(date = new Date()) {
   return date.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 }

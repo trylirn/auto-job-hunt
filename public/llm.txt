@@ -32,7 +32,7 @@ Live job and company counts are generated in the dynamic https://eplicant.com/ll
 - [Remote jobs by country](https://eplicant.com/jobs/in): Pick the country you can work from first — most roles are restricted to a region or named countries.
 - [Remote jobs open worldwide](https://eplicant.com/jobs/in/usa-global): Only roles the employer explicitly opened to anyone, anywhere.
 - [Remote jobs by type](https://eplicant.com/remote-jobs): Engineering, design, product, marketing, sales, support, operations, finance and more.
-- [Companies hiring remotely](https://eplicant.com/companies): Employers with live remote roles, and every role each has open.
+- [Companies hiring remotely](https://eplicant.com/companies): The permanent company directory — hiring companies first, with each company's live remote roles where it is hiring; companies stay listed when they are not hiring.
 - [Pricing](https://eplicant.com/pricing): Searching is free; what membership unlocks, with current pricing shown at checkout.
 - [AI resume check](https://eplicant.com/resume-check): Score a resume against a job description before applying.
 - [Is Eplicant legit? Answers](https://eplicant.com/answers): Eligibility labels, what membership unlocks, and how applying works.
@@ -58,7 +58,7 @@ Jobs come from employers' own hiring systems and you apply on the employer's own
 - [Jobs](https://eplicant.com/): Browse current fully remote jobs — full-time, part-time and contract.
 - [Remote jobs by type](https://eplicant.com/remote-jobs): Remote roles grouped by field (categories).
 - [Remote jobs by country](https://eplicant.com/jobs/in): Remote roles grouped by the country you can work from.
-- [Companies hiring remotely](https://eplicant.com/companies): Every employer with live remote openings, and all of each company's roles.
+- [Companies hiring remotely](https://eplicant.com/companies): The permanent directory of companies that have hired remotely, with current open-role counts; a zero count means not hiring right now, not removed.
 - [Career advice](https://eplicant.com/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.
 - [Pricing](https://eplicant.com/pricing): Searching is free. Members get every apply link, founder and hiring manager contacts and unlimited AI resume checks, with a 7-day pass option.
 - [AI resume check](https://eplicant.com/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. Unlimited for members.

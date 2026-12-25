@@ -4,7 +4,7 @@ import {
   isOfficeRequired, jobMetaDescription, jobPostingJsonLd, jobTitleTag, websiteJsonLd,
 } from "@/lib/seo";
 import { STATIC_ROUTES } from "@/lib/routes";
-import { blogEntries, llmsResponse, validLastmod } from "../../functions/_middleware.js";
+import { blogEntries, handleRequest, hubEvidenceHtml, llmsResponse, validLastmod } from "../../functions/_middleware.js";
 
 const job = {
   id: "1", title: "Dev", company: "Acme", location: "Remote - United States",
@@ -168,9 +168,56 @@ describe("sitemap lastmod + blog fallback", () => {
     expect(validLastmod("junk")).toBeNull();
     expect(validLastmod(undefined)).toBeNull();
   });
-  it("blog sitemap is empty on D1 failure, no duplicate guide URLs", async () => {
+  it("blog sitemap 503s on D1 failure instead of serving an empty 200", async () => {
     const env = { DB: { prepare: () => { throw new Error("quota"); } } };
-    await expect(blogEntries(env)).resolves.toEqual([]);
+    await expect(blogEntries(env)).rejects.toThrow("quota");
+    const res = await handleRequest({
+      request: new Request("https://eplicant.com/sitemap-blog.xml"),
+      env, next: async () => new Response("next"),
+    });
+    expect(res.status).toBe(503);
+  });
+  it("sitemap index keeps pages lastmod (guide date) when D1 is down", async () => {
+    const env = { DB: { prepare: () => { throw new Error("quota"); } } };
+    const res = await handleRequest({
+      request: new Request("https://eplicant.com/sitemap.xml"),
+      env, next: async () => new Response("next"),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    expect(body).toMatch(/sitemap-pages\.xml<\/loc><lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+    expect(body).toContain("sitemap-categories.xml");
+    expect(body).toContain("sitemap-companies.xml");
+  });
+  it("sitemap-pages keeps /tools and guides when D1 is down", async () => {
+    const env = { DB: { prepare: () => { throw new Error("quota"); } } };
+    const res = await handleRequest({
+      request: new Request("https://eplicant.com/sitemap-pages.xml"),
+      env, next: async () => new Response("next"),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    expect(body).toContain("<loc>https://eplicant.com/tools</loc>");
+    expect(body).toContain("<loc>https://eplicant.com/guides/find-legitimate-remote-jobs</loc>");
+  });
+  it("/guides redirects to /blog and guide case normalises", async () => {
+    const env = { DB: { prepare: () => { throw new Error("quota"); } } };
+    const ctx = (url) => ({
+      request: new Request(url), env, next: async () => new Response("next"),
+    });
+    const guides = await handleRequest(ctx("https://eplicant.com/guides"));
+    expect(guides.status).toBe(301);
+    expect(guides.headers.get("location")).toContain("/blog");
+    const cased = await handleRequest(ctx("https://eplicant.com/Guides/Find-Legitimate-Remote-Jobs"));
+    expect(cased.status).toBe(301);
+    expect(cased.headers.get("location")).toContain("/guides/find-legitimate-remote-jobs");
+  });
+  it("hub count date is the latest check shown, not today", () => {
+    const html = hubEvidenceHtml(
+      [{ title: "AE", company: "Acme", slug: "ae-12345678", posted_at: "2026-12-20", updated_at: "2026-12-21", salary: null }],
+      { total: 4500 },
+    );
+    expect(html).toContain('Count last updated:</strong> <time datetime="2026-12-21">21 Dec 2026</time>');
   });
 });
 

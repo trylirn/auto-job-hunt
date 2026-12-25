@@ -92,7 +92,10 @@ export function snapshotFallback(path, method, q) {
     const companies = search
       ? S.companies.filter((c) => lower(c.company).includes(search))
       : S.companies;
-    return { status: 200, body: { companies, ...meta } };
+    // total = companies actually returned by this fallback sample, so the
+    // page never presents a capped sample length as a live directory size
+    // without the snapshot flag alongside it.
+    return { status: 200, body: { companies, total: companies.length, ...meta } };
   }
   if (path === "categories" && method === "GET")
     return { status: 200, body: { categories: [{ category: "jobs", jobs: S.counts.jobs }], ...meta } };

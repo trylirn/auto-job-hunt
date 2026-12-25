@@ -154,7 +154,7 @@ export async function snapshotFallback<T>(path: string, init?: RequestInit): Pro
     const companies = search
       ? s.companies.filter((c) => lower(c.company).includes(search))
       : s.companies;
-    return { companies, ...meta } as T;
+    return { companies, total: companies.length, ...meta } as T;
   }
   if (p === "categories")
     return { categories: [{ category: "jobs", jobs: s.counts.jobs }], ...meta } as T;

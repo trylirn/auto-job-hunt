@@ -59,8 +59,8 @@ export const Companies = () => {
     (!letter || c.company.trim().toUpperCase().startsWith(letter))
   );
   const meta = buildMeta({
-    title: "Companies Hiring Remotely Right Now",
-    description: "Every company that has hired remotely on Eplicant, how many roles each has open right now, and which are open worldwide. Search free.",
+    title: "Companies Hiring Remotely",
+    description: "The permanent directory of companies that have hired remotely on Eplicant: hiring companies first, how many roles each has open right now, and which are open worldwide. Companies stay listed when they are not hiring. Search free.",
     path: "/companies",
     // Thin until HUB_MIN_JOBS companies have live roles (middleware/sitemap agree).
     noindex: isLoading || companies.length < HUB_MIN_JOBS,
@@ -75,10 +75,15 @@ export const Companies = () => {
         </nav>
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Companies hiring remotely</h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
-          {(data?.total ?? companies.length).toLocaleString()} companies in the permanent directory.{" "}
+          {data?.snapshot
+            ? <>Showing a saved sample of {companies.length.toLocaleString()} companies while live data reloads.{" "}</>
+            : <>{(data?.total ?? companies.length).toLocaleString()} companies in the permanent directory.{" "}</>}
           Companies stay listed here even when they are not hiring right now.
           Hiring companies come first, with live roles checked against the
           employer's own hiring system.
+          {!data?.snapshot && data?.total != null && data.total > companies.length && (
+            <> Showing the first {companies.length.toLocaleString()} of {data.total.toLocaleString()}.</>
+          )}
         </p>
 
         <div className="relative mt-7 max-w-md">
