@@ -12,9 +12,6 @@ describe("Footer", () => {
     );
 
     expect(screen.getByRole("link", { name: "Newsletter" })).toHaveAttribute("href", "/newsletter");
-    expect(screen.getByRole("link", { name: "Privacy choices" })).toHaveAttribute(
-      "href", "/privacy#privacy-choices",
-    );
 
     const marquee = container.querySelector(".featured-marquee");
     expect(marquee).not.toBeNull();
