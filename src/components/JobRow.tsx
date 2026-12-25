@@ -48,7 +48,7 @@ export function EligibilityBadge({ location, job, className }: { location?: stri
         e.kind === "worldwide" && "bg-green-50 text-green-700",
         e.kind === "restricted" && "bg-amber-50 text-amber-700",
         e.kind === "unstated" && "bg-blue-50 text-muted-foreground",
-        e.kind === "onsite" && "bg-red-50 text-destructive",
+        e.kind === "onsite" && "bg-destructive/10 text-destructive",
         className
       )}>
       {e.kind === "worldwide"
@@ -98,7 +98,7 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
               </span>
             )}
             {job.is_featured && (
-              <span className="ml-2 inline-block rounded-full border border-accent bg-white px-2 py-px align-middle text-[11px] font-bold uppercase tracking-wide text-orange-700">
+              <span className="ml-2 inline-block rounded-full border border-accent bg-card px-2 py-px align-middle text-[11px] font-bold uppercase tracking-wide text-orange-700">
                 Featured
               </span>
             )}

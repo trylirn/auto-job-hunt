@@ -795,7 +795,7 @@ export function pageShell(main) {
   const topHubs = ["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "europe"]
     .map((s) => hubBySlug.get(s))
     .filter(Boolean);
-  return `<div class="ssr" style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:960px;margin:0 auto;padding:16px;line-height:1.55;color:#111">
+  return `<div class="ssr" style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:960px;margin:0 auto;padding:16px;line-height:1.55;color:inherit">
 <header><nav aria-label="Main"><a href="/"><strong>Eplicant</strong></a> · ${NAV.map(([h, l]) => `<a href="${h}">${esc(l)}</a>`).join(" · ")}</nav></header>
 <main>
 ${main}
@@ -1019,7 +1019,7 @@ function goneHtml(path) {
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">
 <title>Listing no longer available — Eplicant</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fafafa;color:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px}.card{max-width:520px;text-align:center}h1{font-size:22px;margin:0 0 12px}p{color:#555;line-height:1.5;margin:0 0 20px}a.btn{display:inline-block;background:#111;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:500;margin:4px}</style>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fafafa;color:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px}.card{max-width:520px;text-align:center}h1{font-size:22px;margin:0 0 12px}p{color:#555;line-height:1.5;margin:0 0 20px}a.btn{display:inline-block;background:#111;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:500;margin:4px}@media (prefers-color-scheme:dark){body{background:#0b1622;color:#eef4fa}p{color:#b9ccdd}a.btn{background:#eef4fa;color:#0b1622}}</style>
 </head><body><div class="card"><h1>This listing is no longer available</h1>
 <p>The role at <code>${esc(path)}</code> has been closed or removed. Browse current openings on Eplicant.</p>
 <a class="btn" href="/">All remote jobs</a> <a class="btn" href="/remote-jobs">Jobs by type</a> <a class="btn" href="/jobs/in">Jobs by country</a> <a class="btn" href="/companies">Companies hiring</a></div></body></html>`;
@@ -1845,7 +1845,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
           [jobPath(live), live.title],
         ])}
 <article>
-${closed ? `<p role="status" style="border:2px solid #b45309;background:#fffbeb;padding:12px 16px;border-radius:8px"><strong>Closed</strong> — this role is <strong>not accepting applications</strong>. It was removed from Eplicant's live job lists${closedAt ? ` on ${esc(String(closedAt).slice(0, 10))}` : ""} and this page is kept for reference only. <a href="#similar-live-jobs">See similar live remote jobs</a> or <a href="/">browse all live remote jobs</a>.</p>` : ""}
+${closed ? `<p role="status" style="border:2px solid #b45309;background:#fffbeb;color:#111;padding:12px 16px;border-radius:8px"><strong>Closed</strong> — this role is <strong>not accepting applications</strong>. It was removed from Eplicant's live job lists${closedAt ? ` on ${esc(String(closedAt).slice(0, 10))}` : ""} and this page is kept for reference only. <a href="#similar-live-jobs">See similar live remote jobs</a> or <a href="/">browse all live remote jobs</a>.</p>` : ""}
 <h1>${closed ? "Closed: " : ""}${esc(live.title)} @ ${esc(live.company)}</h1>
 <p>${closed ? `This remote ${esc(live.title)} role at ${esc(live.company)}${loc ? ` (${esc(loc)})` : ""} has closed and is not accepting applications.` : `${esc(live.company)} is hiring a remote ${esc(live.title)}${loc ? ` (${esc(loc)})` : ""}.`}</p>
 ${takeaways}

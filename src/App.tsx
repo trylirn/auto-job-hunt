@@ -36,6 +36,7 @@ import { PostHogPageview } from "./components/PostHogPageview";
 import { GaPageview } from "./components/GaPageview";
 
 import { AuthProvider } from "@/lib/auth-config";
+import { ThemeProvider } from "@/lib/theme";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false } } });
 
@@ -49,7 +50,8 @@ const CountryOrLegacyRoute = () => {
 };
 
 const App = () => (
-  <HelmetProvider>
+  <ThemeProvider>
+    <HelmetProvider>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
@@ -109,6 +111,7 @@ const App = () => (
       </TooltipProvider>
     </QueryClientProvider>
   </HelmetProvider>
+    </ThemeProvider>
 );
 
 export default App;

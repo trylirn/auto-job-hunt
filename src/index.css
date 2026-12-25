@@ -46,6 +46,47 @@
     --sidebar-accent-foreground: 212 55% 20%;
     --sidebar-border: 210 32% 89%;
     --sidebar-ring: 206 67% 45%;
+    color-scheme: light;
+  }
+  .dark {
+    --background: 208 45% 7%;
+    --foreground: 210 40% 94%;
+    --card: 208 38% 11%;
+    --card-foreground: 210 40% 94%;
+    --popover: 208 36% 13%;
+    --popover-foreground: 210 40% 94%;
+    --primary: 205 90% 64%;
+    --primary-foreground: 208 55% 9%;
+    --secondary: 208 32% 18%;
+    --secondary-foreground: 210 40% 94%;
+    --muted: 208 30% 17%;
+    --muted-foreground: 210 22% 74%;
+    --accent: 24 92% 58%;
+    --accent-foreground: 24 60% 9%;
+    --destructive: 4 82% 66%;
+    --destructive-foreground: 4 60% 10%;
+    --border: 208 26% 24%;
+    --input: 208 24% 32%;
+    --ring: 205 90% 66%;
+    --rule: 208 26% 24%;
+    --ink: 210 40% 95%;
+    --ink-2: 210 26% 80%;
+    --blue-50: 208 42% 17%;
+    --orange-700: 27 96% 68%;
+    --orange-50: 24 48% 16%;
+    --green-700: 150 62% 68%;
+    --green-50: 152 38% 15%;
+    --amber-700: 40 92% 68%;
+    --amber-50: 38 48% 16%;
+    --sidebar-background: 208 38% 11%;
+    --sidebar-foreground: 210 32% 88%;
+    --sidebar-primary: 205 90% 64%;
+    --sidebar-primary-foreground: 208 55% 9%;
+    --sidebar-accent: 208 32% 18%;
+    --sidebar-accent-foreground: 210 40% 94%;
+    --sidebar-border: 208 26% 24%;
+    --sidebar-ring: 205 90% 66%;
+    color-scheme: dark;
   }
 }
 
@@ -87,7 +128,8 @@
     letter-spacing: -0.02em;
     line-height: 1.12;
   }
-  ::selection { background: hsl(var(--accent) / 0.25); }
+  ::selection { background: hsl(var(--accent) / 0.35); }
+  input, select, textarea { color-scheme: inherit; }
 }
 
 @layer components {
@@ -164,4 +206,11 @@
   .job-row { transition: none; }
   .featured-marquee { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
   .featured-marquee-track { animation: none; }
+}
+
+.dark .hero-band {
+  background:
+    radial-gradient(42rem 22rem at 85% -10%, hsl(var(--accent) / 0.16), transparent 60%),
+    radial-gradient(48rem 26rem at 8% 110%, hsl(205 90% 45% / 0.35), transparent 62%),
+    linear-gradient(135deg, hsl(208 50% 9%), hsl(208 55% 18%));
 }

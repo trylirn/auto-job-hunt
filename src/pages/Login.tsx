@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { SignIn } from "@clerk/react";
 import { useAuthProviders } from "@/lib/auth-config";
+import { useThemePreference } from "@/lib/theme";
 
 const Login = () => {
   const { clerk } = useAuthProviders();
+  const { resolvedTheme } = useThemePreference();
   const [mode, setMode] = useState<"login" | "register">("register");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,7 +49,9 @@ const Login = () => {
         {clerk ? (
           <div className="mt-7 [&_.cl-card]:shadow-none [&_.cl-card]:border [&_.cl-card]:border-border">
             <SignIn routing="hash" fallbackRedirectUrl="/pricing" signUpFallbackRedirectUrl="/pricing"
-              appearance={{ variables: { colorPrimary: "#F17821", borderRadius: "0.75rem" } }} />
+              appearance={{ variables: resolvedTheme === "dark"
+                ? { colorPrimary: "#F17821", colorBackground: "#142434", colorText: "#eef4fa", colorTextSecondary: "#b9ccdd", colorInputBackground: "#0f1e2e", colorInputText: "#eef4fa", borderRadius: "0.75rem" }
+                : { colorPrimary: "#F17821", borderRadius: "0.75rem" } }} />
             <p className="mt-5 text-sm text-muted-foreground">
               Google sign-in included. <Link to="/pricing" className="underline">See pricing</Link>
             </p>
@@ -79,7 +83,7 @@ const Login = () => {
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1.5 h-12 w-full rounded-lg border border-input bg-card px-4 text-base" />
           </div>
-          {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+          {error && <p role="alert" className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={busy} className="min-h-12 w-full rounded-full">
             {busy ? "Please wait…" : mode === "register" ? "Create account" : "Sign in"}
           </Button>

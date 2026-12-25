@@ -2,6 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="theme-color" content="#f2f7fb" />
+    <style>html{background:#f2f7fb;color:#102a43}html.dark{background:#0b1622;color:#eef4fa}html.dark a{color:#7cc0f5}</style>
+    <script>
+      (function(){try{var p=localStorage.getItem('eplicant-theme');if(p!=='light'&&p!=='dark'&&p!=='system')p='system';var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.classList.toggle('dark',d);r.dataset.theme=d?'dark':'light';r.dataset.themePreference=p;r.style.colorScheme=d?'dark':'light';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#0b1622':'#f2f7fb');}catch(e){}})();
+    </script>
     <!-- Consent defaults must be set before Google tags load. Analytics
          storage is granted by default and there is no consent banner.
          Advertising storage stays denied: third-party ads are not currently

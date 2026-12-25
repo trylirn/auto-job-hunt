@@ -49,7 +49,7 @@ const BADGES: { href: string; src: string; alt: string }[] = [
 
 export function Footer() {
   return (
-    <footer className="mt-14 bg-ink md:mt-20 text-[#B9CCDD]">
+    <footer className="mt-14 bg-[hsl(206_57%_12.5%)] dark:bg-card md:mt-20 text-[#B9CCDD]">
       <div className="container py-10 md:py-14">
         <div className="grid gap-10 md:grid-cols-[1.4fr_2.4fr] md:gap-12">
           <div>

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { ClerkProvider, useAuth } from "@clerk/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { setAuthTokenGetter } from "@/lib/api";
+import { useThemePreference } from "@/lib/theme";
 
 export interface AuthProviders {
   clerk: boolean;
@@ -35,6 +36,7 @@ function ClerkBridge() {
  * until then the legacy Google/password auth is the fallback.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { resolvedTheme } = useThemePreference();
   const cached = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(CACHE_KEY) : null;
   const { data } = useQuery({
     queryKey: ["auth-providers"],
@@ -53,7 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={providers}>
       {pk ? (
-        <ClerkProvider publishableKey={pk} afterSignOutUrl="/">
+        <ClerkProvider publishableKey={pk} afterSignOutUrl="/" appearance={{ variables: resolvedTheme === "dark"
+          ? { colorPrimary: "#F17821", colorBackground: "#142434", colorText: "#eef4fa", colorTextSecondary: "#b9ccdd", colorInputBackground: "#0f1e2e", colorInputText: "#eef4fa", borderRadius: "0.75rem" }
+          : { colorPrimary: "#F17821", borderRadius: "0.75rem" } }}>
           <ClerkBridge />
           {children}
         </ClerkProvider>

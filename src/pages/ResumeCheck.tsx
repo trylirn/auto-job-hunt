@@ -103,32 +103,32 @@ export default function ResumeCheck() {
   return (
     <Layout>
       <Seo {...meta} />
-      <section className="bg-white text-slate-900">
+      <section className="bg-background text-foreground">
         <div className="container py-12 md:py-16">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-[#F17821]">Member tool</p>
           <h1 className="mt-3 max-w-3xl text-[clamp(2rem,4vw,3rem)] font-extrabold leading-[1.05] tracking-tight">
             Unlimited AI resume checks
           </h1>
-          <p className="mt-4 max-w-2xl text-lg text-slate-600">
+          <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
             Score your resume against any job description — a live Eplicant listing or one you
             paste — and get missing keywords, gaps, fixes and rewritten bullets. Run it as many
             times as you like while you're a member.
           </p>
-          <p className="mt-3 flex max-w-2xl items-start gap-2 text-sm text-slate-500">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-green-600" aria-hidden="true" />
+          <p className="mt-3 flex max-w-2xl items-start gap-2 text-sm text-muted-foreground">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-green-700" aria-hidden="true" />
             Private by default: your resume is processed for the check only and is not stored on
             Eplicant. It is sent to our AI provider to generate feedback.
           </p>
 
           {isLoading ? (
-            <p className="mt-10 flex items-center gap-2 text-slate-500">
+            <p className="mt-10 flex items-center gap-2 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Checking your access…
             </p>
           ) : !me?.member && !freeJobSlug ? (
-            <div className="mt-10 max-w-xl rounded-3xl border border-slate-200 bg-slate-50 p-7">
+            <div className="mt-10 max-w-xl rounded-3xl border border-border bg-muted/60 p-7">
               <Lock className="h-6 w-6 text-[#F17821]" aria-hidden="true" />
               <h2 className="mt-3 text-xl font-bold">Members only</h2>
-              <p className="mt-2 text-slate-600">
+              <p className="mt-2 text-muted-foreground">
                 Unlimited resume checks are included with every plan — including the $6 7-day
                 pass — alongside apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches).
               </p>
@@ -137,7 +137,7 @@ export default function ResumeCheck() {
                   See pricing
                 </Link>
                 {!me && (
-                  <Link to="/login" className="inline-flex min-h-11 items-center rounded-full border border-slate-300 px-6 py-2.5 font-semibold hover:border-slate-500">
+                  <Link to="/login" className="inline-flex min-h-11 items-center rounded-full border border-input px-6 py-2.5 font-semibold hover:border-primary/60">
                     Sign in
                   </Link>
                 )}
@@ -145,23 +145,23 @@ export default function ResumeCheck() {
             </div>
           ) : (
             <div className="mt-10 grid gap-6 lg:grid-cols-2">
-              <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
+              <div className="rounded-3xl border border-border bg-muted/60 p-6">
                 <h2 className="font-bold">1. Your resume</h2>
                 <input ref={fileRef} type="file" accept=".pdf,.txt,application/pdf,text/plain"
                   className="sr-only" aria-label="Upload resume PDF or text file"
                   onChange={(e) => onFile(e.target.files?.[0])} />
                 <button type="button" onClick={() => fileRef.current?.click()}
-                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold hover:border-slate-500">
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-input bg-card px-5 py-2.5 text-sm font-semibold hover:border-primary/60">
                   <FileUp className="h-4 w-4" aria-hidden="true" />
                   {fileName ? `Uploaded: ${fileName}` : "Upload PDF or .txt"}
                 </button>
-                <p className="mt-3 text-xs text-slate-500">Upload only — PDF or .txt, not stored.</p>
+                <p className="mt-3 text-xs text-muted-foreground">Upload only — PDF or .txt, not stored.</p>
               </div>
 
-              <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
+              <div className="rounded-3xl border border-border bg-muted/60 p-6">
                 <h2 className="font-bold">2. The job</h2>
                 {!me?.member && freeJobSlug ? (
-                  <p className="mt-4 text-sm text-slate-600">
+                  <p className="mt-4 text-sm text-muted-foreground">
                     This featured job is free for everyone — the employer paid, so checking
                     your resume against it needs no membership.
                   </p>
@@ -173,14 +173,14 @@ export default function ResumeCheck() {
                   <input id="job-search" value={query} onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && searchJobs()}
                     placeholder="Search title or company"
-                    className="min-h-11 flex-1 rounded-full border border-slate-300 bg-white px-4 text-base" />
+                    className="min-h-11 flex-1 rounded-full border border-input bg-card px-4 text-base" />
                   <button type="button" onClick={searchJobs}
-                    className="min-h-11 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold hover:border-slate-500">
+                    className="min-h-11 rounded-full border border-input bg-card px-5 text-sm font-semibold hover:border-primary/60">
                     Search
                   </button>
                 </div>
                 {hits.length > 0 && (
-                  <ul className="mt-3 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+                  <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-card">
                     {hits.map((h) => (
                       <li key={h.slug}>
                         <button type="button" onClick={() => pickJob(h)}
@@ -191,41 +191,41 @@ export default function ResumeCheck() {
                     ))}
                   </ul>
                 )}
-                {jobTitle && <p className="mt-3 text-sm font-medium text-orange-800">Checking against: {jobTitle}</p>}
+                {jobTitle && <p className="mt-3 text-sm font-medium text-orange-700">Checking against: {jobTitle}</p>}
                 <label className="mt-5 block text-sm font-medium" htmlFor="jd-text">
                   …or paste any job description
                 </label>
                 <textarea id="jd-text" value={jd} onChange={(e) => setJd(e.target.value)}
                   rows={11} placeholder="Paste the job description here"
-                  className="mt-2 w-full rounded-2xl border border-slate-300 bg-white p-4 text-base" />
-                <p className="mt-2 text-xs text-slate-500">{jd.trim().length} characters</p>
+                  className="mt-2 w-full rounded-2xl border border-input bg-card p-4 text-base" />
+                <p className="mt-2 text-xs text-muted-foreground">{jd.trim().length} characters</p>
                 </>)}
               </div>
 
               <div className="lg:col-span-2">
-                {error && <p role="alert" className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+                {error && <p role="alert" className="mb-4 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
                 <button type="button" onClick={run} disabled={busy}
                   className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#F17821] px-8 py-3 font-semibold text-white hover:bg-orange-600 disabled:opacity-60">
                   {busy
                     ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Checking…</>
                     : <><Sparkles className="h-5 w-5" aria-hidden="true" /> Check my resume</>}
                 </button>
-                <span className="ml-3 text-sm text-slate-500">Unlimited — edit and re-run as often as you like.</span>
+                <span className="ml-3 text-sm text-muted-foreground">Unlimited — edit and re-run as often as you like.</span>
               </div>
 
               {result && (
-                <div className="rounded-3xl border border-slate-200 p-6 lg:col-span-2" aria-live="polite">
+                <div className="rounded-3xl border border-border bg-card p-6 lg:col-span-2" aria-live="polite">
                   <div className="flex flex-wrap items-center gap-5">
                     <div className={`grid h-24 w-24 place-items-center rounded-full text-3xl font-extrabold ${
-                      result.score >= 75 ? "bg-green-100 text-green-800"
-                      : result.score >= 55 ? "bg-orange-100 text-orange-800"
-                      : "bg-red-100 text-red-800"}`}>
+                      result.score >= 75 ? "bg-green-50 text-green-700"
+                      : result.score >= 55 ? "bg-orange-50 text-orange-700"
+                      : "bg-destructive/10 text-destructive"}`}>
                       {result.score}
                     </div>
                     <div className="min-w-0 flex-1">
                       <h2 className="text-2xl font-bold">{result.verdict || "Your result"}</h2>
-                      <p className="mt-1 text-slate-600">{result.summary}</p>
-                      <p className="mt-1 text-xs text-slate-400">
+                      <p className="mt-1 text-muted-foreground">{result.summary}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {result.source === "ai" ? "AI feedback" : "Keyword analysis"} · not stored
                       </p>
                     </div>
@@ -237,30 +237,30 @@ export default function ResumeCheck() {
                       <p className="mt-2 flex flex-wrap gap-1.5">
                         {result.matched_keywords.length
                           ? result.matched_keywords.map((k) => (
-                            <span key={k} className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-800">{k}</span>))
-                          : <span className="text-sm text-slate-500">None yet.</span>}
+                            <span key={k} className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">{k}</span>))
+                          : <span className="text-sm text-muted-foreground">None yet.</span>}
                       </p>
                       <h3 className="mt-5 font-bold">Keywords missing from your resume</h3>
                       <p className="mt-2 flex flex-wrap gap-1.5">
                         {result.missing_keywords.length
                           ? result.missing_keywords.map((k) => (
-                            <span key={k} className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-800">{k}</span>))
-                          : <span className="text-sm text-slate-500">None — great coverage.</span>}
+                            <span key={k} className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive">{k}</span>))
+                          : <span className="text-sm text-muted-foreground">None — great coverage.</span>}
                       </p>
                     </div>
                     <div>
                       {!!result.strengths.length && <>
                         <h3 className="font-bold">Your strengths</h3>
-                        <ul className="mt-2 space-y-1.5 text-sm text-slate-700">
+                        <ul className="mt-2 space-y-1.5 text-sm text-ink-2">
                           {result.strengths.map((s) => (
-                            <li key={s} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" aria-hidden="true" />{s}</li>))}
+                            <li key={s} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-700" aria-hidden="true" />{s}</li>))}
                         </ul>
                       </>}
                       {!!result.gaps.length && <>
                         <h3 className="mt-5 font-bold">Where you can improve</h3>
-                        <ul className="mt-2 space-y-1.5 text-sm text-slate-700">
+                        <ul className="mt-2 space-y-1.5 text-sm text-ink-2">
                           {result.gaps.map((s) => (
-                            <li key={s} className="flex gap-2"><XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />{s}</li>))}
+                            <li key={s} className="flex gap-2"><XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />{s}</li>))}
                         </ul>
                       </>}
                     </div>
@@ -268,7 +268,7 @@ export default function ResumeCheck() {
 
                   {!!result.fixes.length && <>
                     <h3 className="mt-6 font-bold">Fix these first</h3>
-                    <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+                    <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-ink-2">
                       {result.fixes.map((s) => <li key={s}>{s}</li>)}
                     </ol>
                   </>}
@@ -277,10 +277,10 @@ export default function ResumeCheck() {
                     <h3 className="mt-6 font-bold">Rewritten bullets</h3>
                     <div className="mt-3 space-y-3">
                       {result.bullet_rewrites.map((b, i) => (
-                        <div key={i} className="rounded-2xl bg-slate-50 p-4 text-sm">
-                          {b.before && <p className="text-slate-500 line-through">{b.before}</p>}
-                          <p className="mt-1 font-medium text-slate-900">{b.after}</p>
-                          {b.why && <p className="mt-1 text-slate-500">{b.why}</p>}
+                        <div key={i} className="rounded-2xl bg-muted/60 p-4 text-sm">
+                          {b.before && <p className="text-muted-foreground line-through">{b.before}</p>}
+                          <p className="mt-1 font-medium text-ink">{b.after}</p>
+                          {b.why && <p className="mt-1 text-muted-foreground">{b.why}</p>}
                         </div>
                       ))}
                     </div>

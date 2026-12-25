@@ -5,6 +5,7 @@ import { ChevronRight, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ClerkProfileMenu, LegacyProfileMenu } from "@/components/ProfileMenu";
 import { useAuthProviders } from "@/lib/auth-config";
+import { ThemeMenu } from "@/components/ThemeMenu";
 
 const NAV = [
   { to: "/", label: "Jobs", end: true },
@@ -91,6 +92,7 @@ export function Header() {
           <Button asChild className="hidden h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold sm:inline-flex sm:px-[18px] sm:text-[15px]">
             <Link to="/submit">Post job / List company</Link>
           </Button>
+          <ThemeMenu />
           {clerk ? <ClerkProfileMenu /> : <LegacyProfileMenu />}
           <button ref={menuBtn} type="button" aria-expanded={open}
             aria-haspopup="true" aria-controls="mobile-nav-menu"

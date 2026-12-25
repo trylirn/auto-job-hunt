@@ -68,10 +68,10 @@ export function ResumeCheckCta({ jobSlug, locked, freeForAll, jobTitle, company,
 
   return (
     <section aria-label="Check my resume against this job"
-      className="rounded-[10px] border border-orange-200 bg-orange-50/60 p-4 sm:px-5 sm:py-4">
+      className="rounded-[10px] border border-accent/40 bg-orange-50/60 p-4 sm:px-5 sm:py-4">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span className="shrink-0 rounded-xl bg-white p-2 text-[#F17821] shadow-sm">
+          <span className="shrink-0 rounded-xl bg-card p-2 text-[#F17821] shadow-sm">
             <FileSearch className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -82,7 +82,7 @@ export function ResumeCheckCta({ jobSlug, locked, freeForAll, jobTitle, company,
                 : "Unlimited AI resume checks for members, right here: match score, what looks good and what to improve."}
             </p>
             {locked && (
-              <p aria-hidden="true" className="mt-2 select-none text-xs text-slate-500 blur-[3px]">
+              <p aria-hidden="true" className="mt-2 select-none text-xs text-muted-foreground blur-[3px]">
                 Match score: 82/100 · Good: stakeholder management, CRM… ·
                 Improve: quantify your onboarding results…
               </p>
@@ -121,21 +121,21 @@ export function ResumeCheckCta({ jobSlug, locked, freeForAll, jobTitle, company,
       </div>
 
       {!locked && (error || result) && (
-        <div className="mt-4 rounded-lg bg-white p-4">
-          {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
+        <div className="mt-4 rounded-lg bg-card p-4">
+          {error && <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
           {result && (
-            <div className="mt-4 border-t border-slate-100 pt-4" aria-live="polite">
+            <div className="mt-4 border-t border-border pt-4" aria-live="polite">
               <div className="flex items-center gap-3">
                 <div className={`grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-extrabold ${
-                  result.score >= 75 ? "bg-green-100 text-green-800"
-                  : result.score >= 55 ? "bg-orange-100 text-orange-800"
-                  : "bg-red-100 text-red-800"}`}>
+                  result.score >= 75 ? "bg-green-50 text-green-700"
+                  : result.score >= 55 ? "bg-orange-50 text-orange-700"
+                  : "bg-destructive/10 text-destructive"}`}>
                   {result.score}
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-bold text-ink">{result.verdict || "Your result"}</h3>
-                  <p className="text-sm text-slate-600">{result.summary}</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-sm text-muted-foreground">{result.summary}</p>
+                  <p className="text-xs text-muted-foreground">
                     {result.source === "ai" ? "AI feedback" : "Keyword analysis"} · not stored
                   </p>
                 </div>
@@ -143,38 +143,38 @@ export function ResumeCheckCta({ jobSlug, locked, freeForAll, jobTitle, company,
 
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
-                  <h4 className="flex items-center gap-1.5 text-sm font-bold text-green-800">
+                  <h4 className="flex items-center gap-1.5 text-sm font-bold text-green-700">
                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> What looks good for you
                   </h4>
                   {!!result.strengths.length && (
-                    <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-slate-700">
+                    <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-ink-2">
                       {result.strengths.slice(0, 3).map((s) => <li key={s}>{s}</li>)}
                     </ul>
                   )}
                   {!!result.matched_keywords.length && (
                     <p className="mt-2 flex flex-wrap gap-1.5">
                       {result.matched_keywords.slice(0, 8).map((k) => (
-                        <span key={k} className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-800">{k}</span>
+                        <span key={k} className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">{k}</span>
                       ))}
                     </p>
                   )}
                   {!result.strengths.length && !result.matched_keywords.length && (
-                    <p className="mt-1.5 text-sm text-slate-500">You have no clear matched strengths yet.</p>
+                    <p className="mt-1.5 text-sm text-muted-foreground">You have no clear matched strengths yet.</p>
                   )}
                 </div>
                 <div>
-                  <h4 className="flex items-center gap-1.5 text-sm font-bold text-orange-800">
+                  <h4 className="flex items-center gap-1.5 text-sm font-bold text-orange-700">
                     <TrendingUp className="h-4 w-4" aria-hidden="true" /> Where you can improve
                   </h4>
                   {!!(result.gaps.length || result.fixes.length) && (
-                    <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-slate-700">
+                    <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-ink-2">
                       {[...result.gaps, ...result.fixes].slice(0, 3).map((s) => <li key={s}>{s}</li>)}
                     </ul>
                   )}
                   {!!result.missing_keywords.length && (
                     <p className="mt-2 flex flex-wrap gap-1.5">
                       {result.missing_keywords.slice(0, 8).map((k) => (
-                        <span key={k} className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-800">{k}</span>
+                        <span key={k} className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive">{k}</span>
                       ))}
                     </p>
                   )}

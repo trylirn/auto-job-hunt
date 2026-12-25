@@ -108,7 +108,7 @@ function Section({ step, title, hint, children }: {
   return (
     <fieldset className="border-t border-border pt-6 first:border-t-0 first:pt-0">
       <legend className="float-left mb-4 flex w-full items-baseline gap-2.5">
-        <span className="flex h-6 w-6 shrink-0 translate-y-0.5 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">
+        <span className="flex h-6 w-6 shrink-0 translate-y-0.5 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
           {step}
         </span>
         <span className="text-base font-bold text-ink">{title}</span>
@@ -308,7 +308,7 @@ const Submit = () => {
               “{published.title}” is now published with its eligibility label, and
               candidates apply through your own link. Share it anywhere:
             </p>
-            <p className="mt-3 break-all rounded-lg bg-white px-3 py-2.5 font-mono text-sm text-primary">
+            <p className="mt-3 break-all rounded-lg bg-card px-3 py-2.5 font-mono text-sm text-primary">
               https://eplicant.com/job/{published.slug}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
@@ -322,7 +322,7 @@ const Submit = () => {
           <div className="mt-8 grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,640px)_1fr]">
             <form onSubmit={onSubmit} noValidate className="min-w-0 space-y-8 rounded-[10px] border border-border bg-card p-4 sm:p-5 md:p-6">
               {(Object.keys(errors).length > 0 || serverError) && (
-                <div id="form-errors" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-destructive" role="alert">
+                <div id="form-errors" className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">
                   <p className="font-semibold">Please fix the following:</p>
                   <ul className="mt-1.5 list-disc space-y-1 pl-5">
                     {serverError && <li>{serverError}</li>}
@@ -428,7 +428,7 @@ const Submit = () => {
 
               <Section step={3} title="How should people apply?">
                 <div className="sm:col-span-2">
-                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5" role="radiogroup" aria-label="How should people apply?">
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1.5" role="radiogroup" aria-label="How should people apply?">
                     {([
                       ["url", Link2, "Application link"],
                       ["email", Mail, "By email"],
@@ -436,7 +436,7 @@ const Submit = () => {
                       <button key={value} type="button" role="radio" aria-checked={form.apply_method === value}
                         onClick={() => update("apply_method", value)}
                         className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 font-semibold transition ${form.apply_method === value
-                          ? "bg-white text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}>
+                          ? "bg-card text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}>
                         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> {text}
                       </button>
                     ))}
@@ -576,7 +576,7 @@ const Submit = () => {
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-[1.0625rem] leading-snug text-ink">
                         {form.title.trim() || "Your job title"}
-                        <span className="ml-2 inline-block rounded-full border border-accent bg-white px-2 py-px align-middle text-[11px] font-bold uppercase tracking-wide text-orange-700">
+                        <span className="ml-2 inline-block rounded-full border border-accent bg-card px-2 py-px align-middle text-[11px] font-bold uppercase tracking-wide text-orange-700">
                           Featured
                         </span>
                       </p>
@@ -611,7 +611,7 @@ const Submit = () => {
                 <ul className="mt-3 space-y-2 text-sm">
                   {checklist.map(([text, done]) => (
                     <li key={text} className={`flex items-center gap-2 ${done ? "text-ink" : "text-muted-foreground"}`}>
-                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${done ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-400"}`}>
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${done ? "bg-green-50 text-green-700" : "bg-muted text-muted-foreground"}`}>
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                       {text}

@@ -61,14 +61,14 @@ export function NewsletterSignup({ variant = "panel", id = "newsletter" }:
         <Input id={inputId} type="email" inputMode="email" required autoComplete="email"
           placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
           aria-invalid={status === "error"}
-          className="h-12 w-full min-w-0 flex-1 rounded-lg border border-input bg-white text-base text-ink placeholder:text-muted-foreground focus-visible:ring-accent" />
+          className="h-12 w-full min-w-0 flex-1 rounded-lg border border-input bg-card text-base text-ink placeholder:text-muted-foreground focus-visible:ring-accent" />
         <Button type="submit" disabled={status === "loading"}
           className="h-12 w-full shrink-0 rounded-lg bg-accent px-6 sm:w-auto text-[15px] font-bold text-accent-foreground hover:bg-[#E06A14]">
           {status === "loading" ? "Joining…" : "Subscribe"}
         </Button>
       </form>
       {status === "error" && (
-        <p className={`mt-2 text-sm ${variant === "panel" ? "text-orange-200" : "text-red-700"}`} role="alert">
+        <p className={`mt-2 text-sm ${variant === "panel" ? "text-orange-200" : "text-destructive"}`} role="alert">
           That didn't go through — check the email address and try again.
         </p>
       )}

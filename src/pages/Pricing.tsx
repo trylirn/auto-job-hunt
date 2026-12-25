@@ -147,34 +147,34 @@ const Pricing = () => {
   return (
     <Layout>
       <Seo {...meta} />
-      <section className="bg-white text-slate-900">
+      <section className="bg-background text-foreground">
         <div className="container py-14 md:py-20">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-[#F17821]">Pricing</p>
           <h1 className="mt-4 max-w-3xl font-sans font-extrabold tracking-tight text-[clamp(2rem,4vw,3.2rem)] leading-[1.05]">
             Unlock apply links and unlimited AI resume checks — founder & HR contacts rolling out in batches
           </h1>
-          <p className="mt-5 max-w-xl text-lg text-slate-600">
+          <p className="mt-5 max-w-xl text-lg text-muted-foreground">
             Browse and search Eplicant free. Membership opens the direct application link on every listing and includes unlimited AI resume checks against any job description. Founder & HR contacts are available for some companies now and coming soon for more, rolling out in batches — coverage is not complete yet, so please do not buy expecting contacts for every company.
           </p>
           {paidReturn && me?.member && (
-            <p className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status">
+            <p className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-700" role="status">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
               Payment confirmed — you're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""}. Apply links, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and unlimited resume checks are unlocked.
             </p>
           )}
           {confirming && (
-            <p className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange-800" role="status">
+            <p className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange-700" role="status">
               <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden="true" />
               Confirming your payment with Gumroad — this page updates automatically once your membership activates. Keep this tab open.
             </p>
           )}
           {timedOut && !me?.member && (
-            <p className="mt-5 max-w-xl rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange-800" role="status">
+            <p className="mt-5 max-w-xl rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange-700" role="status">
               Still confirming. If you paid with a different email than your Eplicant account, sign in with that email — membership is granted to the checkout email. Otherwise refresh this page in a minute.
             </p>
           )}
           {me?.member && !paidReturn && (
-            <p className="mt-5 inline-block rounded-full bg-orange-50 px-4 py-2 text-sm text-orange-800">
+            <p className="mt-5 inline-block rounded-full bg-orange-50 px-4 py-2 text-sm text-orange-700">
               {me.owner_access
                 ? "Owner access — permanent full access, no subscription needed. Checkout below still works for testing payments."
                 : <>You're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — apply links, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and <Link className="font-semibold underline" to="/resume-check">unlimited AI resume checks</Link> are unlocked.</>}
@@ -185,28 +185,28 @@ const Pricing = () => {
             {MEMBER_BENEFITS.map((b) => {
               const Icon = BENEFIT_ICONS[b.key];
               return (
-                <article key={b.key} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                <article key={b.key} className="rounded-3xl border border-border bg-card p-6 shadow-sm">
                   <span className="inline-flex rounded-2xl bg-orange-50 p-3 text-[#F17821]"><Icon className="h-6 w-6" aria-hidden="true" /></span>
                   <h3 className="mt-4 font-bold">{b.title}</h3>
-                  <p className="mt-2 text-sm text-slate-600">{b.detail}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{b.detail}</p>
                   <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-orange-700"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> {b.key === "founder-contacts" ? "Members only · coming soon for more companies" : "Members only"}</p>
                 </article>
               );
             })}
           </div>
-          <div className="mt-8 max-w-5xl overflow-x-auto rounded-3xl border border-slate-200">
+          <div className="mt-8 max-w-5xl overflow-x-auto rounded-3xl border border-border bg-card">
             <table className="w-full text-left text-sm">
-              <thead><tr className="bg-slate-50"><th className="p-4 font-semibold">Feature</th><th className="p-4 font-semibold">Free</th><th className="p-4 font-semibold">Member</th></tr></thead>
+              <thead><tr className="bg-muted/60"><th className="p-4 font-semibold">Feature</th><th className="p-4 font-semibold">Free</th><th className="p-4 font-semibold">Member</th></tr></thead>
               <tbody>
                 {FREE_FEATURES.map((f) => (
-                  <tr key={f} className="border-t border-slate-100"><td className="p-4">{f}</td>
-                    <td className="p-4"><Check className="h-4 w-4 text-green-600" aria-label="Included free" /></td>
-                    <td className="p-4"><Check className="h-4 w-4 text-green-600" aria-label="Included for members" /></td></tr>
+                  <tr key={f} className="border-t border-border"><td className="p-4">{f}</td>
+                    <td className="p-4"><Check className="h-4 w-4 text-green-700" aria-label="Included free" /></td>
+                    <td className="p-4"><Check className="h-4 w-4 text-green-700" aria-label="Included for members" /></td></tr>
                 ))}
                 {MEMBER_BENEFITS.map((b) => (
-                  <tr key={b.key} className="border-t border-slate-100"><td className="p-4 font-medium">{b.title}</td>
-                    <td className="p-4"><X className="h-4 w-4 text-slate-400" aria-label="Locked on free" /></td>
-                    <td className="p-4"><Check className="h-4 w-4 text-green-600" aria-label="Unlocked for members" /></td></tr>
+                  <tr key={b.key} className="border-t border-border"><td className="p-4 font-medium">{b.title}</td>
+                    <td className="p-4"><X className="h-4 w-4 text-muted-foreground" aria-label="Locked on free" /></td>
+                    <td className="p-4"><Check className="h-4 w-4 text-green-700" aria-label="Unlocked for members" /></td></tr>
                 ))}
               </tbody>
             </table>
@@ -216,15 +216,15 @@ const Pricing = () => {
               const enabled = !!data?.plans?.[p.key]?.checkout_url && (p.key === "pass" || !!data?.enabled);
               return (
                 <article key={p.key}
-                  className={`flex flex-col rounded-3xl border bg-slate-50 shadow-sm p-7 ${p.featured ? "border-[#F17821]" : "border-slate-200"}`}>
+                  className={`flex flex-col rounded-3xl border bg-muted/60 shadow-sm p-7 ${p.featured ? "border-[#F17821]" : "border-border"}`}>
                   <div className="flex items-center justify-between">
                     <h2 className="text-base font-medium">{p.label}</h2>
-                    {p.featured && <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800">Popular</span>}
+                    {p.featured && <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700">Popular</span>}
                   </div>
                   <p className="mt-6"><span className="text-5xl font-extrabold">{p.price}</span>
-                    <span className="ml-2 text-slate-600">{p.per}</span></p>
-                  <p className="mt-4 text-slate-600">{p.blurb}</p>
-                  <ul className="mt-4 flex-1 space-y-2 text-sm text-slate-700">
+                    <span className="ml-2 text-muted-foreground">{p.per}</span></p>
+                  <p className="mt-4 text-muted-foreground">{p.blurb}</p>
+                  <ul className="mt-4 flex-1 space-y-2 text-sm text-ink-2">
                     {MEMBER_BENEFITS.map((b) => (
                       <li key={b.key} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#F17821]" aria-hidden="true" />{b.title}</li>
                     ))}
@@ -233,29 +233,29 @@ const Pricing = () => {
                     me ? (
                       <a href={checkoutUrl(p.key) || "/login"}
                         onClick={() => startCheckout(p.key)}
-                        className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-slate-300 hover:border-slate-500"}`}>
+                        className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-input hover:border-primary/60"}`}>
                         {p.cta}
                       </a>
                     ) : (
                       <Link to="/login"
-                        className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-slate-300 hover:border-slate-500"}`}>
+                        className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-input hover:border-primary/60"}`}>
                         {p.cta}
                       </Link>
                     )
                   ) : (
-                    <span className="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-dashed border-slate-300 bg-slate-100 px-6 py-3 font-semibold text-slate-500 cursor-not-allowed" aria-disabled="true">
+                    <span className="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-dashed border-input bg-muted px-6 py-3 font-semibold text-muted-foreground cursor-not-allowed" aria-disabled="true">
                       Checkout not open yet
                     </span>
                   )}
-                  <p className="mt-4 text-sm text-slate-500">{p.note || "Billed in USD via Gumroad. Cancel any time."}</p>
+                  <p className="mt-4 text-sm text-muted-foreground">{p.note || "Billed in USD via Gumroad. Cancel any time."}</p>
                 </article>
               );
             })}
           </div>
-          <div className="mt-12 max-w-5xl rounded-3xl border border-slate-200 p-6">
+          <div className="mt-12 max-w-5xl rounded-3xl border border-border bg-card p-6">
             <h2 className="text-xl font-extrabold tracking-tight">Not sure Eplicant is the right board?</h2>
-            <p className="mt-2 text-slate-600">Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks.</p>
-            <p className="mt-2 text-slate-600">Some boards let you apply free, and we say so plainly in our comparisons:</p>
+            <p className="mt-2 text-muted-foreground">Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks.</p>
+            <p className="mt-2 text-muted-foreground">Some boards let you apply free, and we say so plainly in our comparisons:</p>
             <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
               <li><Link className="inline-flex min-h-11 items-center font-medium text-[#F17821] hover:underline" to="/answers">Is Eplicant legit? Eligibility answers</Link></li>
               <li><Link className="inline-flex min-h-11 items-center font-medium text-[#F17821] hover:underline" to="/alternatives">Alternatives compared</Link></li>
@@ -265,7 +265,7 @@ const Pricing = () => {
               <li><Link className="inline-flex min-h-11 items-center font-medium text-[#F17821] hover:underline" to="/vs/wellfound">vs Wellfound</Link></li>
             </ul>
           </div>
-          <p className="mt-8 text-sm text-slate-500">
+          <p className="mt-8 text-sm text-muted-foreground">
             {!me
               ? <>Use the same email at checkout and on Eplicant — <Link className="underline" to="/login">sign in or create an account</Link> first so your membership unlocks instantly.</>
               : "Checkout opens here via Gumroad in USD. Your membership activates on this account as soon as payment confirms, and this page brings you back automatically."}

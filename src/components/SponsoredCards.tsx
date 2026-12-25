@@ -48,7 +48,7 @@ export const SponsoredCards = () => {
                   {l.tagline || (l.kind === "hiring" ? "Hiring remotely" : "Product for remote teams")}
                 </span>
               </span>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-800">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">
                 {l.kind === "hiring" ? "Apply" : "Visit"} <ArrowUpRight className="h-3.5 w-3.5" />
               </span>
             </a>

@@ -58,14 +58,14 @@ export function CompanyListingForm() {
               <span className="block truncate font-bold text-ink">{form.name || "Your company or product"}</span>
               <span className="block truncate text-sm text-ink-2">{form.tagline || "The tool your team needs"}</span>
             </span>
-            <span className="shrink-0 rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800">
+            <span className="shrink-0 rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700">
               Visit ↗
             </span>
           </div>
         </div>
         <div><label className={label} htmlFor="sp-email">Your email (receipt only)</label>
           <input id="sp-email" required type="email" value={form.email} onChange={set("email")} className={input} placeholder="you@acme.com" /></div>
-        {error && <p className="text-sm font-medium text-red-700" role="alert">{error}</p>}
+        {error && <p className="text-sm font-medium text-destructive" role="alert">{error}</p>}
         <button type="submit" disabled={busy || !enabled}
           className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-[#F17821] px-6 text-base font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60">
           {busy ? "Opening Gumroad checkout…" : enabled ? "Checkout · $49 for 30 days" : "Checkout not open yet"}

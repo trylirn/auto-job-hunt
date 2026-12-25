@@ -32,7 +32,7 @@ function PersonList({ people, compact, kind }: { people: Founder[]; compact: boo
                 <Mail className="h-4 w-4" aria-hidden="true" />
                 <span className="select-none blur-[3px]" aria-hidden="true">name@company.com</span>
               </span>
-              <Lock className="h-4 w-4 text-[#B34A08]" aria-hidden="true" />
+              <Lock className="h-4 w-4 text-orange-700" aria-hidden="true" />
             </span>
           ) : (
             <span className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
@@ -43,7 +43,7 @@ function PersonList({ people, compact, kind }: { people: Founder[]; compact: boo
                 ? <a href={f.linkedin_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:underline"><Linkedin className="h-4 w-4" aria-hidden="true" />LinkedIn profile</a>
                 : <span className="text-muted-foreground">LinkedIn not listed yet</span>}
               {f.email && f.email_label && (
-                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${f.email_label === "likely" ? "bg-amber-100 text-amber-900" : "bg-muted"}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${f.email_label === "likely" ? "bg-amber-50 text-amber-700" : "bg-muted"}`}>
                   {f.email_label === "likely" ? "Likely — not confirmed" : f.email_label === "verified" ? "Verified" : "Published"}
                 </span>
               )}
@@ -121,7 +121,7 @@ export function FoundersContacts({ company, name, compact = false }: {
           </p>
         </div>
         {company === undefined ? null : locked
-          ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B35]/15 px-3 py-1 text-xs font-bold text-[#B34A08]"><Lock className="h-3.5 w-3.5" aria-hidden="true" />Members only</span>
+          ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B35]/15 px-3 py-1 text-xs font-bold text-orange-700"><Lock className="h-3.5 w-3.5" aria-hidden="true" />Members only</span>
           : <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{freeForAll ? "Free on this job" : "Unlocked"}</span>}
       </div>
 

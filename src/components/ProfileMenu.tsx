@@ -84,7 +84,7 @@ function Menu({ name, email, avatar, member, onManage, onSignOut }: {
               </Link>
             </div>
             <div className="mt-1.5 border-t border-border/70 pt-1.5">
-              <button type="button" role="menuitem" className={cn(item, "text-red-700 hover:bg-red-50")}
+              <button type="button" role="menuitem" className={cn(item, "text-destructive hover:bg-destructive/10")}
                 onClick={() => { setOpen(false); onSignOut(); }}>
                 <LogOut className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                 Sign out
