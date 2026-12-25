@@ -93,7 +93,7 @@ if(isMain){
   const UA={'User-Agent':'EplicantBot/1.0 (+https://eplicant.com/companies)'};
   const get=async(u,t=6000)=>{try{const r=await fetch(u,{headers:UA,redirect:'follow',signal:AbortSignal.timeout(t)});return r.ok?{url:r.url,text:(await r.text()).slice(0,900000)}:null;}catch{return null;}};
   const companies=[]; const seen=new Set();
-  for(let o=0;;o+=1000){ const r=await get(`https://eplicant.com/api/companies?limit=1000&offset=${o}`);
+  for(let o=0;;o+=1000){ const r=await get(`https://eplicant.com/api/companies?limit=1000&offset=${o}`,90000); // directory pages build 10k+ rows server-side, >6s
     const page=r?JSON.parse(r.text).companies??[]:[]; const fresh=page.filter(c=>!seen.has(c.slug)&&seen.add(c.slug));
     companies.push(...fresh); if(page.length<1000||!fresh.length) break; }
   const bySlug=new Map(companies.map(c=>[c.slug,c]));

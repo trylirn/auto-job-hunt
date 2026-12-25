@@ -141,7 +141,7 @@
   },
   "gitlab": {
    "company": "GitLab",
-   "website_url": "https://about.gitlab.com/",
+   "website_url": "https://gitlab.com/",
    "linkedin_url": "https://www.linkedin.com/company/gitlab-com",
    "careers_url": "https://about.gitlab.com/jobs/",
    "office_address": "268 Bush Street #350, San Francisco, US",
@@ -345,9 +345,9 @@
      "name": "Melanie Rosenwasser",
      "title": "Chief People and Enterprise Technology Officer",
      "linkedin_url": "https://www.linkedin.com/in/melanierosenwasser",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "melanie.rosenwasser@dropbox.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -448,7 +448,7 @@
      "source": "likely: firstname pattern (small company/founder, not confirmed)"
     },
     {
-     "name": "Alexis Lê-Quôc",
+     "name": "Alexis L\u00ea-Qu\u00f4c",
      "title": "Founder",
      "linkedin_url": null,
      "email": "alexis@datadog.com",
@@ -562,7 +562,7 @@
    "country": null,
    "founders": [
     {
-     "name": "Benoît Dageville",
+     "name": "Beno\u00eet Dageville",
      "title": "Founder",
      "linkedin_url": "https://www.linkedin.com/in/benoit-dageville-3011845",
      "source": "likely: firstname pattern (small company/founder, not confirmed)",
@@ -1923,9 +1923,9 @@
      "name": "Mark Matthews",
      "title": "Director, Human Resources",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "mark.matthews@vetsez.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -2166,7 +2166,7 @@
    "founders": [],
    "hiring_managers": [
     {
-     "name": "Renée Holland",
+     "name": "Ren\u00e9e Holland",
      "title": "VP, People",
      "source": "company website (https://www.contentstack.com/about); likely: firstname.lastname pattern for mid-size company (not confirmed)",
      "linkedin_url": null,
@@ -2696,9 +2696,9 @@
      "name": "Sara Hutchinson",
      "title": "Head of Global Talent Acquisition",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "sara@fastly.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -2817,10 +2817,10 @@
     {
      "name": "Claire Carley",
      "title": "Senior Vice President, People",
-     "source": "company website (https://www.showpad.com/about-us)",
+     "source": "company website (https://www.showpad.com/about-us); likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "claire@showpad.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -3431,10 +3431,10 @@
     {
      "name": "Alana Brandes",
      "title": "Chief People Officer",
-     "source": "company website (https://guild.com/about)",
+     "source": "company website (https://guild.com/about); likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "alana@guild.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -3621,9 +3621,9 @@
      "name": "Teresa Tabo",
      "title": "Chief People & Diversity Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "teresa@hootsuite.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -3721,9 +3721,9 @@
      "name": "Olive Turon",
      "title": "Head of People & Culture",
      "linkedin_url": "https://www.linkedin.com/in/olive-turon",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "olive@testgorilla.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -3775,7 +3775,7 @@
    "founders": [],
    "hiring_managers": [
     {
-     "name": "Cécile Davis",
+     "name": "C\u00e9cile Davis",
      "title": "VP, People",
      "source": "company website (https://www.tigerdata.com/about); likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
@@ -3812,10 +3812,10 @@
     {
      "name": "Liam Mahoney",
      "title": "VP, People",
-     "source": "company website (https://home.swipesimple.com/about)",
+     "source": "company website (https://home.swipesimple.com/about); likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "liam@cardflight.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -3892,9 +3892,9 @@
      "name": "Nick Avery",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "nick@carta.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -3923,9 +3923,9 @@
      "name": "Asher Primrose",
      "title": "VP, Human Resources",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "asher@continued.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -4103,9 +4103,9 @@
      "name": "Danielle Tabin Rotem",
      "title": "VP HR",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "danielle@guidde.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -4125,9 +4125,9 @@
      "name": "Korin Cerasuolo Webb",
      "title": "Talent Acquisition Manager",
      "linkedin_url": "https://www.linkedin.com/in/korincerasuolo",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "korin@frontify.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -4181,9 +4181,9 @@
      "name": "Megan DePorter",
      "title": "Vice President, People & Talent Management",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "megan@healthjoy.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -4224,10 +4224,10 @@
     {
      "name": "Carmel Galvin",
      "title": "Chief people officer",
-     "source": "company website (https://www.klaviyo.com/about)",
+     "source": "company website (https://www.klaviyo.com/about); likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "carmel@klaviyo.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -4299,9 +4299,9 @@
      "name": "Lisa Williams",
      "title": "SVP, Human Resources",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "lisa@lendingtree.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -4404,9 +4404,9 @@
      "name": "Trish LaPaglia",
      "title": "VP of Employee Experience",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "trish@pendo.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -4435,9 +4435,9 @@
      "name": "Natalie Disraeli",
      "title": "Head of Talent",
      "linkedin_url": "https://www.linkedin.com/in/nataliedisraeli",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "natalie@persona.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -4606,9 +4606,9 @@
      "name": "Christina Andrade",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "christina@thirdandgrove.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -4620,7 +4620,7 @@
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
-   "city": "São Paulo",
+   "city": "S\u00e3o Paulo",
    "country": null,
    "founders": [
     {
@@ -4745,7 +4745,7 @@
    "enriched_at": "2026-12-18T12:22:53.947Z"
   },
   "tomoshibi-inc": {
-   "company": "株式会社ともしび (Tomoshibi Inc.)",
+   "company": "\u682a\u5f0f\u4f1a\u793e\u3068\u3082\u3057\u3073 (Tomoshibi Inc.)",
    "website_url": null,
    "linkedin_url": null,
    "careers_url": null,
@@ -4809,9 +4809,9 @@
      "name": "Anouk van Daalen",
      "title": "Chief Human Resources Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "anouk@plat4mation.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -4950,7 +4950,7 @@
    "enriched_at": "2026-12-20T20:48:39.582Z"
   },
   "lifted-an-upwork-company": {
-   "company": "Lifted, an Upwork Company™",
+   "company": "Lifted, an Upwork Company\u2122",
    "website_url": "https://liftedanupworkcompany.com/",
    "linkedin_url": null,
    "careers_url": null,
@@ -4989,18 +4989,18 @@
    "website_url": "https://softwaremind.com/",
    "linkedin_url": "https://www.linkedin.com/company/software-mind",
    "careers_url": "https://softwaremind.com/careers/",
-   "office_address": "Aleja Jana Pawła II 43B, Kraków",
-   "city": "Kraków",
+   "office_address": "Aleja Jana Paw\u0142a II 43B, Krak\u00f3w",
+   "city": "Krak\u00f3w",
    "country": null,
    "founders": [],
    "hiring_managers": [
     {
      "name": "Magdalena Firek",
      "title": "Chief People Officer",
-     "source": "company website (https://softwaremind.com/who-we-are/our-company/)",
+     "source": "company website (https://softwaremind.com/who-we-are/our-company/); likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null
+     "email": "magdalena@softwaremind.com",
+     "email_label": "likely"
     }
    ],
    "source": "wikidata+company website",
@@ -5203,9 +5203,9 @@
      "name": "Demetris D. Crum",
      "title": "Executive Vice President and Chief Human Resources Officer",
      "linkedin_url": "https://www.linkedin.com/in/demetris-crum",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "demetris@abbvie.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -5305,7 +5305,7 @@
    "country": null,
    "founders": [
     {
-     "name": "Esteban Castaño",
+     "name": "Esteban Casta\u00f1o",
      "title": "Co-founder and CEO",
      "linkedin_url": "https://www.linkedin.com/in/ecastano",
      "email": "esteban@trm-labs.com",
@@ -6478,8 +6478,8 @@
    "website_url": "https://atleanworld.com/",
    "linkedin_url": "https://www.linkedin.com/company/atleanworld",
    "careers_url": "https://atleanworld.com/open-jobs/",
-   "office_address": "Avenida de França, 140, Vila Nova de Famalicão, PT",
-   "city": "Vila Nova de Famalicão",
+   "office_address": "Avenida de Fran\u00e7a, 140, Vila Nova de Famalic\u00e3o, PT",
+   "city": "Vila Nova de Famalic\u00e3o",
    "country": "PT",
    "founders": [],
    "hiring_managers": [
@@ -6576,7 +6576,7 @@
    "country": null,
    "founders": [
     {
-     "name": "João Moura",
+     "name": "Jo\u00e3o Moura",
      "title": "Founder & CEO",
      "linkedin_url": null,
      "email": "joao@crewai.com",
@@ -6967,9 +6967,9 @@
    "founders": [],
    "hiring_managers": [
     {
-     "name": "Louis-Maxime Nègre",
+     "name": "Louis-Maxime N\u00e8gre",
      "title": "Human Resources Director",
-     "source": "HR-first research 2026-12-24: Official Sopra Steria release 11 Mar 2025 quotes Louis-Maxime Nègre as Human Resources Director; no published email/exact LinkedIn found.; likely: firstname.lastname pattern for mid-size company (not confirmed)",
+     "source": "HR-first research 2026-12-24: Official Sopra Steria release 11 Mar 2025 quotes Louis-Maxime N\u00e8gre as Human Resources Director; no published email/exact LinkedIn found.; likely: firstname.lastname pattern for mid-size company (not confirmed)",
      "linkedin_url": null,
      "email": "louismaxime.negre@soprasteria.com",
      "email_label": "likely"
@@ -7659,7 +7659,7 @@
      "email_label": "likely"
     },
     {
-     "name": "Timothée Lacroix",
+     "name": "Timoth\u00e9e Lacroix",
      "title": "Founder",
      "source": "likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
@@ -8698,7 +8698,7 @@
    "website_url": "https://natuvion.com/",
    "linkedin_url": "https://www.linkedin.com/company/natuvion-gmbh",
    "careers_url": null,
-   "office_address": "Altrottstraße 31, Walldorf, DE",
+   "office_address": "Altrottstra\u00dfe 31, Walldorf, DE",
    "city": "Walldorf",
    "country": "DE",
    "founders": [],
@@ -8831,7 +8831,7 @@
   },
   "sand-cherry-associates": {
    "company": "Sand Cherry Associates",
-   "website_url": "https://sand-cherry-associates-.com/",
+   "website_url": null,
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -9973,8 +9973,8 @@
    "website_url": "https://netguru.com/",
    "linkedin_url": "https://www.linkedin.com/company/netguru",
    "careers_url": "https://www.netguru.com/join-netguru",
-   "office_address": "Nowe Garbary Office Center, Małe Garbary 9, Poznań, PL",
-   "city": "Poznań",
+   "office_address": "Nowe Garbary Office Center, Ma\u0142e Garbary 9, Pozna\u0144, PL",
+   "city": "Pozna\u0144",
    "country": "PL",
    "founders": [],
    "hiring_managers": [
@@ -12068,7 +12068,7 @@
    ],
    "hiring_managers": [
     {
-     "name": "Sofija Čelutkienė",
+     "name": "Sofija \u010celutkien\u0117",
      "title": "Chief People Officer",
      "linkedin_url": "https://www.linkedin.com/in/sofijacelutkiene",
      "email": "sofija@hostinger.com",
@@ -12387,9 +12387,9 @@
      "name": "Carolyn Kopprasch",
      "title": "Head of Talent",
      "linkedin_url": "https://www.linkedin.com/in/carolynkopprasch",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "carolyn@buffer.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "LinkedIn-first public research (2026-12-23)",
@@ -12406,7 +12406,7 @@
    "founders": [],
    "hiring_managers": [
     {
-     "name": "Dajana Berisavljević Đakonović",
+     "name": "Dajana Berisavljevi\u0107 \u0110akonovi\u0107",
      "title": "Head of People",
      "linkedin_url": null,
      "email": null,
@@ -12431,9 +12431,9 @@
      "name": "Marina Farthouat",
      "title": "Chief People Officer and Chief of Staff",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "marina.farthouat@oyster.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "LinkedIn-first public research (2026-12-23)",
@@ -12475,9 +12475,9 @@
      "name": "Tracy St.Dic",
      "title": "Global Head of Talent",
      "linkedin_url": "https://www.linkedin.com/in/tracy-stdic",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "tracy@zapier.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "LinkedIn-first public research (2026-12-23)",
@@ -12563,9 +12563,9 @@
      "name": "Kelly Russell",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "kelly@cloudflare.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "LinkedIn-first public research (2026-12-23)",
@@ -12582,12 +12582,12 @@
    "founders": [],
    "hiring_managers": [
     {
-     "name": "Fallon O’Connor",
+     "name": "Fallon O\u2019Connor",
      "title": "Head of Communications and People",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "fallon.connor@airbnb.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "LinkedIn-first public research (2026-12-23)",
@@ -12778,7 +12778,7 @@
   },
   "twoconnect": {
    "company": "Twoconnect",
-   "website_url": "https://twoconnect-careers.com/",
+   "website_url": null,
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -12987,9 +12987,9 @@
      "name": "Elin Filipp",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "company website (https://www.puzzel.com/about)"
+     "email": "elin@puzzel.com",
+     "email_label": "likely",
+     "source": "company website (https://www.puzzel.com/about); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -13018,7 +13018,7 @@
    "enriched_at": "2026-12-24T10:35:47.782Z"
   },
   "st-ubli": {
-   "company": "Stäubli",
+   "company": "St\u00e4ubli",
    "website_url": "https://staubligroup.com/",
    "linkedin_url": null,
    "careers_url": null,
@@ -13806,9 +13806,9 @@
      "name": "Lina Jun",
      "title": "General Counsel & Head of People",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "company website (https://www.aboon.com/about-us)"
+     "email": "lina@aboon.com",
+     "email_label": "likely",
+     "source": "company website (https://www.aboon.com/about-us); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -13828,9 +13828,9 @@
      "name": "Amanda Page",
      "title": "Global Head of People",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "company website (https://adamsmithinternational.com/who-we-are/leadership/)"
+     "email": "amanda@adamsmithinternational.com",
+     "email_label": "likely",
+     "source": "company website (https://adamsmithinternational.com/who-we-are/leadership/); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -13876,9 +13876,9 @@
      "name": "Shaked Toledo",
      "title": "People Lead",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "company website (https://www.apheris.com/careers)"
+     "email": "shaked@apheris.com",
+     "email_label": "likely",
+     "source": "company website (https://www.apheris.com/careers); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -14293,8 +14293,8 @@
    "enriched_at": "2026-12-24T16:14:24.083Z"
   },
   "lifted-an-upwork-companytm": {
-   "company": "Lifted, an Upwork Company™",
-   "website_url": "https://liftedanupworkcompany.com/",
+   "company": "Lifted, an Upwork Company\u2122",
+   "website_url": null,
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -15081,7 +15081,1510 @@
    "hiring_managers": [],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-24T16:42:46.738Z"
+  },
+  "natera": {
+   "company": "Natera",
+   "website_url": "http://www.natera.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": "San Carlos",
+   "country": null,
+   "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Jason Miller",
+     "title": "Head of People Intelligence & AI",
+     "linkedin_url": "https://www.linkedin.com/in/jason4linked",
+     "source": "LinkedIn public search",
+     "email": null,
+     "email_label": null
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:22:00.664Z"
+  },
+  "prolific-academic-ltd": {
+   "company": "Prolific Academic Ltd",
+   "website_url": "https://prolificacademicltd.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:17:09.719Z"
+  },
+  "speechify": {
+   "company": "Speechify",
+   "website_url": "https://speechify.com/",
+   "linkedin_url": "https://www.linkedin.com/company/speechifyinc",
+   "careers_url": "https://speechify.com/careers/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:17:21.209Z"
+  },
+  "binance": {
+   "company": "Binance",
+   "website_url": "https://binance.com/",
+   "linkedin_url": null,
+   "careers_url": "https://www.binance.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": "United Arab Emirates",
+   "founders": [
+    {
+     "name": "Changpeng Zhao",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/cpzhao",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "changpeng@binance.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Yi He",
+     "title": "Founder",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "linkedin_url": null,
+     "email": "yi@binance.com",
+     "email_label": "likely"
+    }
+   ],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:17:29.108Z"
+  },
+  "oosmanagementcorp": {
+   "company": "Oosmanagementcorp",
+   "website_url": "https://oosmanagementcorp.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:17:33.347Z"
+  },
+  "meridial": {
+   "company": "Meridial",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:17:52.121Z"
+  },
+  "revolution-medicines": {
+   "company": "Revolution Medicines",
+   "website_url": "https://revolutionmedicines.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:17:52.487Z"
+  },
+  "nebius": {
+   "company": "Nebius",
+   "website_url": "https://nebius.com/",
+   "linkedin_url": "https://www.linkedin.com/company/nebius",
+   "careers_url": "https://nebius.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:18:01.718Z"
+  },
+  "helsing": {
+   "company": "Helsing",
+   "website_url": "https://helsing.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:18:17.698Z"
+  },
+  "purestorage": {
+   "company": "Purestorage",
+   "website_url": "https://purestorage.com/",
+   "linkedin_url": "https://www.linkedin.com/company/everpure-data",
+   "careers_url": "https://www.everpuredata.com/company/careers.html",
+   "office_address": "2555 Augustine Drive, Santa Clara,  ",
+   "city": "Santa Clara",
+   "country": " ",
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:18:40.521Z"
+  },
+  "motive": {
+   "company": "Motive",
+   "website_url": "https://gomotive.com/",
+   "linkedin_url": "https://www.linkedin.com/company/motive-inc",
+   "careers_url": "https://gomotive.com/company/careers/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Shulamite White",
+     "title": "Chief Legal Officer and Head of People",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "company website (https://gomotive.com/company/leadership/)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:18:43.571Z"
+  },
+  "justmarkets": {
+   "company": "Justmarkets",
+   "website_url": "https://justmarkets.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:18:47.147Z"
+  },
+  "olsson": {
+   "company": "Olsson",
+   "website_url": "https://olsson.com/",
+   "linkedin_url": "https://www.linkedin.com/company/olsson",
+   "careers_url": "https://www.olsson.com/current-openings?jobs_experience_equal=Entry-Level+or+Upcoming+Graduate",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Melissa Newton",
+     "title": "Chief People Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "company website (https://www.olsson.com/leadership)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:19:08.966Z"
+  },
+  "canonical": {
+   "company": "Canonical",
+   "website_url": "https://canonical.com/",
+   "linkedin_url": "https://www.linkedin.com/company/canonical",
+   "careers_url": "https://canonical.com/navigation#careers-navigation",
+   "office_address": null,
+   "city": "London",
+   "country": null,
+   "founders": [
+    {
+     "name": "Mark Shuttleworth",
+     "title": "Founder",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "linkedin_url": null,
+     "email": "mark@canonical.com",
+     "email_label": "likely"
+    }
+   ],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:19:15.719Z"
+  },
+  "chainguard": {
+   "company": "Chainguard",
+   "website_url": "https://chainguard.com/",
+   "linkedin_url": "https://www.linkedin.com/company/chain-guard-industrial-lubricants",
+   "careers_url": "https://www.chainguard.com/cms/careers-at-chain-guard",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:19:16.572Z"
+  },
+  "onemedical": {
+   "company": "Onemedical",
+   "website_url": "https://onemedical.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:19:37.984Z"
+  },
+  "engine": {
+   "company": "Engine",
+   "website_url": "https://engine.com/",
+   "linkedin_url": "https://www.linkedin.com/company/engine",
+   "careers_url": "https://engine.com/careers",
+   "office_address": "1601 Wewatta St STE 250, Denver, US",
+   "city": "Denver",
+   "country": "US",
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:19:44.546Z"
+  },
+  "sourcefit": {
+   "company": "Sourcefit",
+   "website_url": "https://sourcefit.com/",
+   "linkedin_url": "https://www.linkedin.com/company/sourcefit",
+   "careers_url": null,
+   "office_address": null,
+   "city": "Quezon City",
+   "country": "Philippines",
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:20:02.974Z"
+  },
+  "letuelezioni": {
+   "company": "LeTueLezioni",
+   "website_url": "https://letuelezioni.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:20:12.582Z"
+  },
+  "alpaca": {
+   "company": "Alpaca",
+   "website_url": "https://alpaca.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:20:25.878Z"
+  },
+  "powerdigitalmarketing": {
+   "company": "Powerdigitalmarketing",
+   "website_url": "https://powerdigitalmarketing.com/",
+   "linkedin_url": "https://www.linkedin.com/company/powerdigitalmarketing",
+   "careers_url": "https://powerdigitalmarketing.com/company/careers/",
+   "office_address": "9605 Scranton Rd, Suite 700, San Diego, US",
+   "city": "San Diego",
+   "country": "US",
+   "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Julie Zubak",
+     "title": "Chief People Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "company website (https://powerdigitalmarketing.com/company/)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:20:33.446Z"
+  },
+  "prosperhealth": {
+   "company": "Prosperhealth",
+   "website_url": "https://prosperhealth.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:21:15.504Z"
+  },
+  "anthropic": {
+   "company": "Anthropic",
+   "website_url": "https://www.anthropic.com/",
+   "linkedin_url": "https://www.linkedin.com/company/anthropicresearch",
+   "careers_url": "https://www.anthropic.com/careers",
+   "office_address": null,
+   "city": "San Francisco",
+   "country": null,
+   "founders": [
+    {
+     "name": "Dario Amodei",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/dario-amodei-3934934",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "dario@anthropic.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Daniela Amodei",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/daniela-amodei-790bb22a",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "daniela@anthropic.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Chris Olah",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/christopher-olah-b574414a",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "chris@anthropic.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Jared Kaplan",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/jared-kaplan-645843213",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "jared@anthropic.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Jack Clark",
+     "title": "Founder",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "linkedin_url": null,
+     "email": "jack@anthropic.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Tom B. Brown",
+     "title": "Founder",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "linkedin_url": null,
+     "email": "tom@anthropic.com",
+     "email_label": "likely"
+    }
+   ],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:21:38.087Z"
+  },
+  "stackadapt": {
+   "company": "Stackadapt",
+   "website_url": "https://stackadapt.com/",
+   "linkedin_url": "https://linkedin.com/company/stackadapt",
+   "careers_url": "https://www.stackadapt.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:21:43.301Z"
+  },
+  "marshall-dennehey": {
+   "company": "Marshall Dennehey",
+   "website_url": "https://marshall-dennehey.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:21:58.541Z"
+  },
+  "dept": {
+   "company": "DEPT\u00ae",
+   "website_url": "https://dept.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:21:59.050Z"
+  },
+  "praxisprecisionmedicines": {
+   "company": "Praxisprecisionmedicines",
+   "website_url": "https://praxisprecisionmedicines.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:22:03.444Z"
+  },
+  "talkspacepsychiatry": {
+   "company": "Talkspacepsychiatry",
+   "website_url": "https://talkspacepsychiatry.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:22:23.753Z"
+  },
+  "findtutors": {
+   "company": "FindTutors",
+   "website_url": "https://tutoringjobs.com/",
+   "linkedin_url": null,
+   "careers_url": "https://tutoringjobs.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:22:24.917Z"
+  },
+  "openloophealth": {
+   "company": "Openloophealth",
+   "website_url": "https://openloophealth.com/",
+   "linkedin_url": "https://www.linkedin.com/company/openloophealth",
+   "careers_url": "https://openloophealth.com/careers",
+   "office_address": "317 6th Ave, Suite 400, Des Moines, US",
+   "city": "Des Moines",
+   "country": "US",
+   "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Scott Lee",
+     "title": "Chief People Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "company website (https://openloophealth.com/team)"
+    },
+    {
+     "name": "Erin Krueger",
+     "title": "VP, People Operations",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "company website (https://openloophealth.com/team)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:22:45.252Z"
+  },
+  "monzo": {
+   "company": "Monzo",
+   "website_url": "https://monzo.com/",
+   "linkedin_url": "https://www.linkedin.com/company/monzo-bank",
+   "careers_url": "https://monzo.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [
+    {
+     "name": "Tom Blomfield",
+     "title": "Founder",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "linkedin_url": null,
+     "email": "tom@monzo.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Jason Bates",
+     "title": "Founder",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "linkedin_url": null,
+     "email": "jason@monzo.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Paul Rippon",
+     "title": "Founder",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "linkedin_url": null,
+     "email": "paul@monzo.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Gary Dolman",
+     "title": "Founder",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "linkedin_url": null,
+     "email": "gary@monzo.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Jonas Huckestein",
+     "title": "Founder",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "linkedin_url": null,
+     "email": "jonas@monzo.com",
+     "email_label": "likely"
+    }
+   ],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:23:12.376Z"
+  },
+  "upstart": {
+   "company": "Upstart",
+   "website_url": "http://www.upstart.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": "San Mateo",
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:23:16.902Z"
+  },
+  "sentinelone": {
+   "company": "SentinelOne",
+   "website_url": "https://sentinellabs.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:23:21.464Z"
+  },
+  "oscar-health": {
+   "company": "Oscar Health",
+   "website_url": "https://oscar.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:23:26.819Z"
+  },
+  "talentmanagementsolution": {
+   "company": "Talentmanagementsolution",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:23:27.356Z"
+  },
+  "inallmedia-llc": {
+   "company": "Inallmedia Llc",
+   "website_url": "https://inallmedia-llc.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:23:43.406Z"
+  },
+  "comfrt": {
+   "company": "Comfrt",
+   "website_url": "https://comfrt.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:23:45.511Z"
+  },
+  "oklo": {
+   "company": "Oklo",
+   "website_url": "https://oklo.com/",
+   "linkedin_url": "https://www.linkedin.com/company/oklo",
+   "careers_url": "https://oklo.com/about/careers",
+   "office_address": null,
+   "city": "Sunnyvale",
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:23:58.449Z"
+  },
+  "tailscale": {
+   "company": "Tailscale",
+   "website_url": "https://tailscale.com/",
+   "linkedin_url": "https://www.linkedin.com/company/tailscale",
+   "careers_url": "https://tailscale.com/careers",
+   "office_address": null,
+   "city": "Toronto",
+   "country": null,
+   "founders": [
+    {
+     "name": "Brad Fitzpatrick",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/bradfitz",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "brad@tailscale.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "Avery Pennarun",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/apenwarr",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "avery@tailscale.com",
+     "email_label": "likely"
+    },
+    {
+     "name": "David Carney",
+     "title": "Founder",
+     "linkedin_url": "https://www.linkedin.com/in/dfcarney",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "email": "david@tailscale.com",
+     "email_label": "likely"
+    }
+   ],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:24:02.739Z"
+  },
+  "tether-operations-limited": {
+   "company": "Tether Operations Limited",
+   "website_url": "https://tether.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:24:22.100Z"
+  },
+  "meron-financial-agency": {
+   "company": "Meron Financial Agency",
+   "website_url": "https://meron-financial-agency.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:26:03.417Z"
+  },
+  "betterhelp": {
+   "company": "Betterhelp",
+   "website_url": "https://betterhelpcom.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:26:03.947Z"
+  },
+  "cloudbeds": {
+   "company": "Cloudbeds",
+   "website_url": "https://www.cloudbeds.com/",
+   "linkedin_url": "https://www.linkedin.com/company/cloudbeds",
+   "careers_url": "https://www.cloudbeds.com/careers/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:26:08.384Z"
+  },
+  "pfm": {
+   "company": "Pfm",
+   "website_url": "https://pfm.com/",
+   "linkedin_url": "https://www.linkedin.com/company/public-financial-management",
+   "careers_url": "https://pfm.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:26:25.728Z"
+  },
+  "topdog-law": {
+   "company": "TopDog Law",
+   "website_url": "https://topdoglaw.com/",
+   "linkedin_url": "https://www.linkedin.com/company/topdoglaw",
+   "careers_url": "https://topdoglaw.com/careers",
+   "office_address": "5627 Germantown Ave Suite 420, Philadelphia, US",
+   "city": "Philadelphia",
+   "country": "US",
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:26:36.965Z"
+  },
+  "keepersecurity": {
+   "company": "Keepersecurity",
+   "website_url": "https://keepersecurity.com/",
+   "linkedin_url": "https://www.linkedin.com/company/keeper-security-inc-",
+   "careers_url": "https://www.keepersecurity.com/jobs.html",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:26:53.940Z"
+  },
+  "pingidentity": {
+   "company": "Pingidentity",
+   "website_url": "https://pingidentity.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:27:09.068Z"
+  },
+  "molina-talent-acquisition": {
+   "company": "Molina Talent Acquisition",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:27:12.992Z"
+  },
+  "ethos-life": {
+   "company": "Ethos Life",
+   "website_url": "https://ethoslife.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:27:33.853Z"
+  },
+  "formic": {
+   "company": "Formic",
+   "website_url": "https://formic.com/",
+   "linkedin_url": "https://www.linkedin.com/company/formic-ltd",
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:27:54.046Z"
+  },
+  "ensono": {
+   "company": "Ensono",
+   "website_url": "https://ensono.com/",
+   "linkedin_url": "https://www.linkedin.com/company/ensono",
+   "careers_url": "https://www.ensono.com/company/careers/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:28:06.882Z"
+  },
+  "lilly": {
+   "company": "Lilly",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:28:12.625Z"
+  },
+  "clover-health": {
+   "company": "Clover Health",
+   "website_url": "http://www.cloverhealth.com/",
+   "linkedin_url": "https://www.linkedin.com/company/4836709",
+   "careers_url": null,
+   "office_address": null,
+   "city": "Franklin",
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:28:19.790Z"
+  },
+  "fortive-careers": {
+   "company": "Fortive Careers",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:28:33.852Z"
+  },
+  "precision-aq": {
+   "company": "Precision AQ",
+   "website_url": "https://precisionaq.com/",
+   "linkedin_url": "https://www.linkedin.com/company/precision-aq",
+   "careers_url": "https://careers.precisiongroupcompanies.com/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:28:50.089Z"
+  },
+  "ddcdine": {
+   "company": "Ddcdine",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:29:07.874Z"
+  },
+  "saic": {
+   "company": "SAIC",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:29:07.879Z"
+  },
+  "veeamsoftware": {
+   "company": "Veeamsoftware",
+   "website_url": "https://veeamsoftware.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:29:21.229Z"
+  },
+  "axon": {
+   "company": "Axon",
+   "website_url": "https://global.axon.com/",
+   "linkedin_url": "https://www.linkedin.com/company/axon-protect-life",
+   "careers_url": "https://www.axon.com/careers",
+   "office_address": null,
+   "city": "Scottsdale",
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:29:22.551Z"
+  },
+  "takeda": {
+   "company": "Takeda",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:29:42.901Z"
+  },
+  "harriscomputer": {
+   "company": "Harriscomputer",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:30:20.157Z"
+  },
+  "capitalone": {
+   "company": "Capitalone",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:30:21.273Z"
+  },
+  "teladoc": {
+   "company": "Teladoc",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:30:21.750Z"
+  },
+  "voyagertechnologiesinc": {
+   "company": "Voyagertechnologiesinc",
+   "website_url": "https://voyagertechnologiesinc.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:30:44.694Z"
+  },
+  "cw": {
+   "company": "Cw",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:30:46.930Z"
+  },
+  "argano": {
+   "company": "Argano",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:31:03.702Z"
+  },
+  "midihealth": {
+   "company": "Midihealth",
+   "website_url": "https://midihealth.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:31:09.422Z"
+  },
+  "interdependence": {
+   "company": "Interdependence",
+   "website_url": "https://interdependence.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:31:13.784Z"
+  },
+  "neuraflash": {
+   "company": "Neuraflash",
+   "website_url": "https://neuraflash.com/",
+   "linkedin_url": "https://www.linkedin.com/company/neuraflash",
+   "careers_url": "https://neuraflash.com/join-our-team/careers/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:31:25.359Z"
+  },
+  "rackner": {
+   "company": "Rackner",
+   "website_url": "https://rackner.com/",
+   "linkedin_url": "https://www.linkedin.com/company/rackner-solutions",
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:31:30.142Z"
+  },
+  "anyone-ai": {
+   "company": "Anyone Ai",
+   "website_url": "https://anyone-ai.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:31:38.576Z"
+  },
+  "corpay": {
+   "company": "Corpay",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:31:43.178Z"
+  },
+  "salesforce": {
+   "company": "Salesforce",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:31:53.096Z"
+  },
+  "satellite-office": {
+   "company": "Satellite Office",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:32:08.455Z"
+  },
+  "american-logistics-authority": {
+   "company": "American Logistics Authority",
+   "website_url": "https://american-logistics-authority.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:32:17.030Z"
+  },
+  "okx": {
+   "company": "Okx",
+   "website_url": "https://okx.com/",
+   "linkedin_url": "https://www.linkedin.com/company/okxofficial",
+   "careers_url": null,
+   "office_address": null,
+   "city": "Hong Kong",
+   "country": null,
+   "founders": [
+    {
+     "name": "Star Xu",
+     "title": "Founder",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "linkedin_url": null,
+     "email": "star@okx.com",
+     "email_label": "likely"
+    }
+   ],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:32:23.828Z"
+  },
+  "pulse": {
+   "company": "Pulse",
+   "website_url": "https://pulse.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:32:33.471Z"
+  },
+  "tenstorrent": {
+   "company": "Tenstorrent",
+   "website_url": "https://tenstorrent.com/",
+   "linkedin_url": "https://www.linkedin.com/company/tenstorrent-inc.",
+   "careers_url": null,
+   "office_address": null,
+   "city": "North York",
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:32:49.480Z"
+  },
+  "merceradvisors": {
+   "company": "Merceradvisors",
+   "website_url": "https://merceradvisors.com/",
+   "linkedin_url": "https://www.linkedin.com/company/mercer-advisors",
+   "careers_url": "https://www.merceradvisors.com/solutions/business-work/switching-jobs/",
+   "office_address": "1200 17th St, Suite 500, Denver, US",
+   "city": "Denver",
+   "country": "US",
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:33:09.082Z"
+  },
+  "talkiatry": {
+   "company": "Talkiatry",
+   "website_url": "http://talkiatry.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:33:19.001Z"
+  },
+  "vclusterlabs": {
+   "company": "Vclusterlabs",
+   "website_url": "https://vclusterlabs.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:14.491Z"
+  },
+  "thequalitygroupgmbh1": {
+   "company": "Thequalitygroupgmbh1",
+   "website_url": "https://thequalitygroupgmbh.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:14.917Z"
+  },
+  "thequalitygroupgmbh2": {
+   "company": "Thequalitygroupgmbh2",
+   "website_url": "https://thequalitygroupgmbh.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:21.789Z"
+  },
+  "conduent": {
+   "company": "Conduent",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:21.989Z"
+  },
+  "sezzle": {
+   "company": "Sezzle",
+   "website_url": "http://www.sezzle.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": "Minneapolis",
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:26.401Z"
+  },
+  "yipitdata": {
+   "company": "Yipitdata",
+   "website_url": "https://yipitdata.com/",
+   "linkedin_url": "https://www.linkedin.com/company/yipitdata",
+   "careers_url": "https://www.yipitdata.com/careers",
+   "office_address": "19 W 44th Street, 16th Floor, New York, US",
+   "city": "New York",
+   "country": "US",
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:28.787Z"
+  },
+  "arrow": {
+   "company": "Arrow",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:34.216Z"
+  },
+  "helpware-inc": {
+   "company": "Helpware Inc",
+   "website_url": "https://helpware-inc.com/",
+   "linkedin_url": "https://www.linkedin.com/company/helpware",
+   "careers_url": "https://helpware.com/cx/careers",
+   "office_address": "110 W Vine St, Lexington, US",
+   "city": "Lexington",
+   "country": "US",
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:38.181Z"
+  },
+  "edmentum": {
+   "company": "Edmentum",
+   "website_url": "https://edmentum.com/",
+   "linkedin_url": "https://www.linkedin.com/company/edmentum",
+   "careers_url": "https://www.edmentum.com/about/careers/",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:40.031Z"
+  },
+  "signalfire": {
+   "company": "Signalfire",
+   "website_url": "https://signalfire.com/",
+   "linkedin_url": "https://www.linkedin.com/company/signalfire",
+   "careers_url": "https://jobs.signalfire.com/jobs",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:42.499Z"
+  },
+  "crawford-job-listings-global": {
+   "company": "Crawford Job Listings - Global",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:43.586Z"
+  },
+  "fanatics-betting-and-gaming": {
+   "company": "Fanatics Betting & Gaming",
+   "website_url": "https://fanaticsfbg.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:48.335Z"
+  },
+  "mdlz": {
+   "company": "Mdlz",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:48.608Z"
+  },
+  "beyondtrust": {
+   "company": "BeyondTrust",
+   "website_url": "http://beyondtrust.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": "Phoenix",
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:52.323Z"
+  },
+  "newrelic": {
+   "company": "Newrelic",
+   "website_url": "https://newrelic.com/",
+   "linkedin_url": "https://www.linkedin.com/company/new-relic-inc-",
+   "careers_url": "https://newrelic.careers/en_US/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:38:54.146Z"
+  },
+  "coopercompanies": {
+   "company": "CooperCompanies",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:39:01.722Z"
+  },
+  "emerson-career-site": {
+   "company": "Emerson Career Site",
+   "website_url": null,
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:39:09.139Z"
+  },
+  "reserv": {
+   "company": "Reserv",
+   "website_url": "https://reserv.com/",
+   "linkedin_url": "https://www.linkedin.com/company/reserv-ai",
+   "careers_url": "https://www.reserv.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:39:09.212Z"
+  },
+  "cohere-health": {
+   "company": "Cohere Health",
+   "website_url": "https://coherehealth.com/",
+   "linkedin_url": "https://www.linkedin.com/company/coherehealth",
+   "careers_url": "https://www.coherehealth.com/careers",
+   "office_address": "PO Box 1290, Portsmouth, US",
+   "city": "Portsmouth",
+   "country": "US",
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:39:09.676Z"
+  },
+  "torq": {
+   "company": "Torq",
+   "website_url": "https://torq.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2026-12-25T16:39:48.098Z"
   }
  },
- "generatedAt": "2026-12-24T16:46:13.823Z"
+ "generatedAt": "2026-12-25T16:40:52.026Z"
 }

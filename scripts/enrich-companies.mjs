@@ -21,17 +21,21 @@ const only = (onlyIdx > -1 ? process.argv[onlyIdx+1]||'' : '').split(',').filter
 const slugify = s => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const UA = { 'User-Agent': 'EplicantBot/1.0 (+https://eplicant.com/companies)' };
 const get = async (u, t = 8000) => { try { const r = await fetch(u, { headers: UA, redirect: 'follow', signal: AbortSignal.timeout(t) }); return r.ok ? { url: r.url, text: (await r.text()).slice(0, 900000) } : null; } catch { return null; } };
-const jget = async u => { const r = await get(u); try { return r ? JSON.parse(r.text) : null; } catch { return null; } };
+const jget = async (u, t) => { const r = await get(u, t); try { return r ? JSON.parse(r.text) : null; } catch { return null; } };
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } };
 
 // Fetch every company page (API defaults to top 1000; board has more).
 const companies = [];
 const seenSlugs = new Set();
 for (let pageOffset = 0; ; pageOffset += 1000) {
-  const page = (await jget(`https://eplicant.com/api/companies?limit=1000&offset=${pageOffset}`))?.companies ?? [];
+  // Directory pages build the full 10k+ company list server-side and can
+  // take >8s; give them room. With --only, stop paging once every target
+  // slug is found (batch is jobs-desc, so targets sit in early pages).
+  const page = (await jget(`https://eplicant.com/api/companies?limit=1000&offset=${pageOffset}`, 90000))?.companies ?? [];
   const fresh = page.filter(c => !seenSlugs.has(c.slug) && seenSlugs.add(c.slug));
   companies.push(...fresh);
   if (page.length < 1000 || !fresh.length) break;
+  if (only.length && only.every(s => seenSlugs.has(s))) break;
 }
 if (!companies.length) { console.error('No companies from API'); process.exit(1); }
 const seedPath = new URL('../functions/_shared/company-enrichment.json', import.meta.url);
