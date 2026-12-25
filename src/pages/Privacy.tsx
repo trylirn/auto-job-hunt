@@ -102,8 +102,13 @@ const Privacy = () => (
         </li>
         <li>
           <strong>Usage and analytics data</strong> — pages viewed, searches and filters used,
-          and links clicked, measured in aggregate through Google Analytics (GA4) and, where
-          enabled, PostHog.
+          links and buttons clicked, and other interactions with the site, measured through
+          Google Analytics (GA4), Plausible Analytics and PostHog product analytics
+          (including autocaptured interactions). PostHog session replay may also record how
+          a visit unfolds — such as page content shown, scrolling, clicks and navigation —
+          so we can see where the site is confusing or broken and improve it. PostHog events
+          and recordings are tied to a randomly generated anonymous identifier; we do not
+          create a PostHog person profile for visitors who are not identified to PostHog.
         </li>
         <li>
           <strong>Cookies and similar technologies</strong> — see section 10.
@@ -128,9 +133,10 @@ const Privacy = () => (
           or remove it on request.</li>
         <li>To respond to messages, listing reports, and correction or removal requests.</li>
         <li>To detect, prevent and address abuse, fraud, scraping and technical issues.</li>
-        <li>To understand, in aggregate, how the Service is used so we can improve it.</li>
-        <li>To measure and improve the Service with analytics cookies that are on by
-          default, as described in section 10.</li>
+        <li>To understand how the Service is used so we can improve it, including through
+          PostHog product analytics and session replay.</li>
+        <li>To measure and improve the Service with analytics cookies and similar storage
+          that are on by default, as described in section 10.</li>
         <li>To promote Eplicant itself, for example by posting job listings (not member or
           subscriber personal data) to our own social channels. Marketing posts never include
           your account, payment or newsletter data.</li>
@@ -143,7 +149,8 @@ const Privacy = () => (
         <strong>consent</strong> (newsletter subscriptions and optional details an employer
         chooses to share, which you may withdraw at any time); our{" "}
         <strong>legitimate interests</strong> in operating, securing and improving the Service,
-        including aggregate analytics measurement with cookies that are on by default, and in
+        including analytics measurement and session replay with cookies and similar storage
+        that are on by default, and in
         publishing accurate business-contact information for job seekers, balanced
         against the rights of the people concerned; and{" "}
         <strong>compliance with legal obligations</strong> where required.
@@ -181,7 +188,9 @@ const Privacy = () => (
         <li><strong>DeepSeek</strong> — AI processing of resume text and job descriptions for
           resume checks you request (see section 5).</li>
         <li><strong>Google Analytics (GA4)</strong> — aggregate traffic measurement. <strong>Plausible Analytics</strong> — privacy-focused, cookieless aggregate page-view counting; it does not collect personal data or track you across websites.{" "}
-          <strong>PostHog</strong> may also be used for product analytics where enabled.</li>
+          <strong>PostHog</strong> — product analytics (page views and autocaptured
+          interactions) and session replay, as described in sections 2 and 10. PostHog data
+          is processed on PostHog's US cloud infrastructure.</li>
         <li><strong>Business-contact research providers</strong> — used to research and verify
           founder and HR contact details from public and company sources.</li>
         <li><strong>Social scheduling tools</strong> (such as Buffer) — used only to publish
@@ -213,8 +222,9 @@ const Privacy = () => (
         period afterwards. Contact messages are retained as needed to handle your request.
         Founder and HR contact details are kept while they remain accurate and relevant, and
         are corrected or removed on a valid request. Resume-check content is not stored (see
-        section 5). Server logs are typically retained for up to 90 days. Analytics data is
-        retained according to the analytics provider's settings, in aggregate form.
+        section 5). Server logs are typically retained for up to 90 days. Analytics data,
+        including PostHog events and session replay recordings, is retained according to
+        each analytics provider's settings.
       </p>
 
       <H2>9. Your Rights</H2>
@@ -241,11 +251,15 @@ const Privacy = () => (
       <p>
         We use cookies and similar technologies that are necessary for the site to function
         (for example sign-in sessions through Clerk and security features through Cloudflare).
-        Analytics cookies from Google Analytics (GA4) — and PostHog where enabled — are on by
-        default when you visit Eplicant, without a consent banner, and measure traffic and
-        usage in aggregate. Plausible Analytics also counts page views in aggregate without
-        cookies. You can block or delete cookies, including analytics cookies, in your
-        browser settings, though sign-in and other features may then not work as expected.
+        Analytics cookies and similar storage (such as local storage) from Google Analytics
+        (GA4) and PostHog are on by default when you visit Eplicant,
+        without a consent banner. They measure traffic and usage, and PostHog also uses them for product
+        analytics and session replay: a recording of how a visit unfolds, including page
+        content shown, scrolling, clicks and navigation, tied to a randomly generated
+        anonymous identifier rather than a named person profile. Plausible Analytics also
+        counts page views in aggregate without cookies. You can block or delete cookies and
+        site storage, including analytics cookies, in your browser settings, though sign-in
+        and other features may then not work as expected.
       </p>
       <p>
         Third-party ads are not currently shown on Eplicant, and we do not currently use

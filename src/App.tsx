@@ -32,7 +32,6 @@ import ResumeCheck from "./pages/ResumeCheck";
 import AdminEnrich from "./pages/AdminEnrich";
 import { AlternativesPage, AnswersPage, VsPage } from "./pages/Compare";
 
-import { PostHogPageview } from "./components/PostHogPageview";
 import { GaPageview } from "./components/GaPageview";
 
 import { AuthProvider } from "@/lib/auth-config";
@@ -58,7 +57,6 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
         <AuthProvider>
-          <PostHogPageview />
           <GaPageview />
           <Routes>
             <Route path="/" element={<Index />} />

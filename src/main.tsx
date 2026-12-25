@@ -7,8 +7,9 @@ if ('serviceWorker' in navigator) {
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
-import { initPostHog } from "./lib/posthog";
 
-initPostHog();
+// PostHog is loaded by the official HTML snippet in index.html (pageviews,
+// autocapture and session replay on PostHog defaults). Do not also init the
+// posthog-js package here: that would double-count pageviews.
 
 createRoot(document.getElementById("root")!).render(<App />);
