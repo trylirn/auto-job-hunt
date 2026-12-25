@@ -382,11 +382,10 @@ export function jobPostingJsonLd(
     if (Number.isFinite(deadlineMs) && deadlineMs > now && deadlineMs > Date.parse(datePosted)) {
       validThrough = new Date(deadlineMs).toISOString();
     }
-  } else {
-    const d = new Date(datePosted);
-    d.setDate(d.getDate() + 30);
-    if (d.getTime() > now) validThrough = d.toISOString();
   }
+  // No stated deadline (and not closed): validThrough is omitted. A
+  // datePosted+30d guess would be a fabricated expiry date in structured
+  // data — machines would cite a deadline the employer never set.
 
   const host = safeHostname(job.apply_url);
 

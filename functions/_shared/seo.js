@@ -92,7 +92,7 @@ export function faqJsonLd(entries) {
   };
 }
 
-export function articleJsonLd({ headline, description, path, image, datePublished, author }) {
+export function articleJsonLd({ headline, description, path, image, datePublished, dateModified, author }) {
   const out = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -108,6 +108,7 @@ export function articleJsonLd({ headline, description, path, image, datePublishe
     mainEntityOfPage: absoluteUrl(path),
   };
   if (datePublished) out.datePublished = datePublished;
+  if (dateModified) out.dateModified = dateModified;
   return out;
 }
 
@@ -301,11 +302,10 @@ export function jobPostingJsonLd(job, opts = {}) {
     if (Number.isFinite(deadlineMs) && deadlineMs > now && deadlineMs > Date.parse(datePosted)) {
       validThrough = new Date(deadlineMs).toISOString();
     }
-  } else {
-    const d = new Date(datePosted);
-    d.setDate(d.getDate() + 30);
-    if (d.getTime() > now) validThrough = d.toISOString();
   }
+  // No stated deadline (and not closed): validThrough is omitted. A
+  // datePosted+30d guess would be a fabricated expiry date in structured
+  // data — machines would cite a deadline the employer never set.
 
   const host = safeHostname(job.apply_url);
   const jsonLd = {

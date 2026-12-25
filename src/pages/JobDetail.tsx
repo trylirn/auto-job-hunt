@@ -214,6 +214,44 @@ const JobDetail = () => {
     ) }] : []),
   ];
 
+  // Key takeaways: same evidence list the SSR job page renders for
+  // crawlers/AI — what is known and what is not, no pricing.
+  const day = (v: string | null | undefined) =>
+    v && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null;
+  const postedDay = day(job.posted_at);
+  const checkedDay = day(job.updated_at);
+  const takeaways: { label: string; value: React.ReactNode }[] = [
+    { label: "Status", value: closed
+      ? `Closed — not accepting applications${closedAt ? ` (closed ${String(closedAt).slice(0, 10)})` : ""}. This page is kept for reference only; do not apply to this role.`
+      : "Live listing on Eplicant at last check." },
+    { label: "Company", value: job.company },
+    { label: "Eligibility (who can apply)", value: eligibility.kind === "unstated"
+      ? "Remote · eligibility not stated by the employer. Do not assume this role is open worldwide; confirm on the employer's application page."
+      : `${eligibility.label} — as stated by the employer. Confirm on the employer's application page before applying.` },
+    { label: "Job type", value: job.job_type || job.employment_type || "Not stated by employer" },
+    { label: "Salary", value: shownSalary
+      ? `${shownSalary} (stated by employer)`
+      : "Not stated by employer — no salary figure is published for this role." },
+    { label: "Posted", value: postedDay
+      ? <time dateTime={postedDay}>{postedDay}</time>
+      : "Date not stated in the employer's listing." },
+    { label: "Last checked by Eplicant", value: checkedDay
+      ? <time dateTime={checkedDay}>{checkedDay}</time>
+      : "No check date recorded for this listing; Eplicant rechecks employer feeds and removes roles that disappear." },
+    ...(closed ? [] : [{ label: "Apply before", value: job.apply_before_date
+      ? `${String(job.apply_before_date).slice(0, 10)} (deadline stated by employer)`
+      : "No deadline stated by employer." }]),
+    { label: "How to apply", value: closed
+      ? "Applications are closed — there is no apply link for this role. See the similar live jobs on this page instead."
+      : job.members_only
+        ? "Apply directly with the employer — Eplicant does not collect your application. Members unlock the direct apply link to the employer's hiring system."
+        : job.free_for_all
+          ? "Apply directly with the employer via the apply link on this page — Eplicant does not collect your application. This job is featured by the employer, so the apply link is free for everyone."
+          : applyUrl
+            ? "Apply directly with the employer via the apply link on this page — Eplicant does not collect your application."
+            : "No application link was provided for this role." },
+  ];
+
   return (
     <Layout>
       <Seo title={jobTitleTag(job)} description={jobMetaDescription(job)}
@@ -342,6 +380,15 @@ const JobDetail = () => {
             </div>
           </div>
         </header>
+
+        <section className="mt-6 rounded-xl border border-border bg-card p-5" aria-label="Key takeaways">
+          <h2 className="text-base font-semibold text-ink">Key takeaways</h2>
+          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-2">
+            {takeaways.map((t) => (
+              <li key={t.label}><strong className="text-ink">{t.label}:</strong> {t.value}</li>
+            ))}
+          </ul>
+        </section>
 
         <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,720px)_320px] lg:justify-between">
           <div className="min-w-0">

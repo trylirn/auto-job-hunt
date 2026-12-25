@@ -4,12 +4,24 @@ export interface GuideSection {
   list?: string[];
 }
 
+export interface GuideFaq {
+  question: string;
+  answer: string;
+}
+
 export interface Guide {
   slug: string;
   title: string;
   metaTitle: string;
   metaDescription: string;
   intro: string;
+  /** Short direct-answer summary rendered at the top of the guide. */
+  takeaways: string[];
+  /** Visible FAQ section; also emitted as FAQPage schema. Keep answers
+   *  honest and free of pricing amounts (AEO rule, 2026-12-23). */
+  faqs: GuideFaq[];
+  /** ISO date (YYYY-MM-DD) the guide content was last reviewed. */
+  updated: string;
   sections: GuideSection[];
   related: { label: string; to: string }[];
 }
@@ -23,6 +35,41 @@ export const GUIDES: Guide[] = [
       "A practical guide to finding real remote jobs: where to look, how to check an employer, and the warning signs of remote job scams.",
     intro:
       "Remote work is popular, and that makes it a target. For every real remote role there are fake listings built to collect personal data or money. This guide explains where genuine remote jobs come from, how to check an employer in a few minutes, and the signs that a listing is not what it claims to be.",
+    takeaways: [
+      "Real employers post on their own careers page, usually through an applicant tracking system such as Greenhouse, Lever, Ashby or Breezy. Find the same role there before you apply.",
+      "Check the employer first: its own website, staff on LinkedIn, and a recruiter email address on the company domain, not a free email account.",
+      "Never pay to start a job. Requests for training, equipment or background-check fees, or a cheque to buy equipment, are classic scam signs.",
+      "A location restriction on a remote listing is usually a good sign, not a bad one: real employers must run payroll and follow employment law where you live.",
+      "Keep ID documents and bank details back until you have a signed offer from a company you have checked.",
+    ],
+    faqs: [
+      {
+        question: "How can I tell if a remote job listing is legitimate?",
+        answer:
+          "Find the same role on the company's own website, ideally on a careers page linked from its homepage and powered by a known applicant tracking system. Then check that the company has real staff profiles, that any recruiter email comes from the company domain, and that the listing names a team, duties and a location or eligibility rule. A listing you cannot trace back to the employer should be treated as unverified.",
+      },
+      {
+        question: "Should I ever pay for training or equipment before starting a remote job?",
+        answer:
+          "No. A legitimate employer does not ask a new hire to pay for training, software, equipment or a background check before starting, and never sends a cheque for equipment with instructions to return part of the money. Those requests are among the most common remote job scam patterns. Stop replying and report the listing where you found it.",
+      },
+      {
+        question: "Why do remote jobs say \"Remote – United States\" or name specific countries?",
+        answer:
+          "Because remote does not mean hireable from anywhere. Companies must run payroll, withhold taxes and follow employment law in the country where you live, so many roles are open only to named countries, regions or time zones. If you live outside the named area, applying is usually wasted effort unless the listing says the company hires through an employer of record in your country.",
+      },
+      {
+        question: "What personal information is safe to share when applying?",
+        answer:
+          "An application normally needs your CV, a cover letter and contact details. Keep national ID documents, bank details and tax numbers back until you have a signed written offer from a company you have verified. If a supposed recruiter asks for those before an offer exists, or contacts you about a role you never applied to, treat it as a scam until proven otherwise.",
+      },
+      {
+        question: "What should I do if I think I have found a remote job scam?",
+        answer:
+          "Stop replying, do not send money or documents, and report the listing to the site where you found it. If you have already shared bank details, contact your bank straight away. Keeping a simple tracker of where you applied, with dates and links, makes suspicious messages much easier to spot.",
+      },
+    ],
+    updated: "2026-12-25",
     sections: [
       {
         heading: "Start where real employers post",
@@ -95,6 +142,47 @@ export const GUIDES: Guide[] = [
       "How to prepare for a remote job interview: video setup, the questions remote employers ask, take-home tasks and following up.",
     intro:
       "A remote interview tests two things at once: whether you can do the job, and whether you can do it without someone looking over your shoulder. Remote employers watch how you communicate, how you plan your time and how you handle the tools you will use every day. This guide covers how to prepare for each stage.",
+    takeaways: [
+      "A remote interview tests the job and the way you work: communication, planning and tool fluency are being judged alongside your experience.",
+      "Test the meeting link, camera, microphone and connection the day before, and keep a phone hotspot as a backup.",
+      "Prepare a short, specific example for each remote-work question: organising your day, being blocked while teammates are offline, written updates and time-zone handovers.",
+      "Answer in situation, task, action, result form, keep answers to about two minutes, and let the interviewer ask follow-ups.",
+      "State where you live, your time zone and your overlap hours early, so eligibility never becomes a surprise at offer stage.",
+      "Follow up in writing within a day: it is a live sample of the written communication remote teams rely on.",
+    ],
+    faqs: [
+      {
+        question: "How should I prepare for a remote job interview?",
+        answer:
+          "Test everything the day before: join the meeting link early, check the camera sits at eye level with light facing you, use headphones with a microphone, silence notifications and line up a backup connection such as a phone hotspot. Then prepare short examples of your work, research the company, and have questions ready about overlap hours, onboarding and how decisions are documented.",
+      },
+      {
+        question: "What questions do remote employers ask that office employers do not?",
+        answer:
+          "Expect questions about working without supervision: how you organise your day when nobody sets your schedule, what you did when you were blocked and the right person was offline, how you keep teammates updated, how you have handled handovers across time zones, and what your home work setup looks like. A specific example beats a general claim for each one.",
+      },
+      {
+        question: "How long should my interview answers be?",
+        answer:
+          "About two minutes each is a good target on video. Structure answers as situation, task, action, result, include numbers where you can, and pause so the interviewer can ask a follow-up. Concise, well-organised answers are themselves evidence that you will write clear updates as a remote teammate.",
+      },
+      {
+        question: "How do I handle a take-home task or written exercise?",
+        answer:
+          "Read the brief twice, ask questions early if anything is unclear, and keep to the suggested time rather than gold-plating. Include a short note explaining your choices, your assumptions and what you would do with more time. Remote employers often weigh that note as heavily as the work itself, because it mirrors how you would communicate on the job.",
+      },
+      {
+        question: "When should I raise location, eligibility and time-zone overlap?",
+        answer:
+          "Early: in your application if possible, and again when scheduling. State where you live, your time zone and the hours you can overlap with the team. If the listing does not state which locations the company can hire in, asking politely protects you from completing several interview rounds for a role you cannot legally be hired into, and it signals professionalism rather than doubt.",
+      },
+      {
+        question: "What should I ask the interviewer, and how should I follow up?",
+        answer:
+          "Ask which hours the team overlaps each day, how decisions are written down, how new hires are onboarded remotely, whether equipment or a home-office budget is provided, and how performance is measured. Afterwards, send a short thank-you email within a day that mentions one thing you discussed and restates your interest: it is exactly the kind of written communication remote employers are hiring for.",
+      },
+    ],
+    updated: "2026-12-25",
     sections: [
       {
         heading: "Get the setup right before the call",
@@ -173,6 +261,41 @@ export const GUIDES: Guide[] = [
       "How to write a CV that works for remote jobs: what to highlight, how to show you work well on your own, and formatting that passes applicant tracking systems.",
     intro:
       "Remote roles attract applicants from many countries, so a CV has to stand out quickly and show that you can work well without an office around you. The basics of a good CV still apply. This guide covers what to change for remote applications.",
+    takeaways: [
+      "Put your country and time zone at the top, next to your name, target title and contact links: eligibility is the recruiter's first question.",
+      "Prove remote readiness with evidence in your experience bullets, not claims in a skills list.",
+      "Lead with results and numbers, and group the remote tools you know well in one short line.",
+      "Keep the layout single-column with standard headings so applicant tracking systems read it correctly.",
+      "Tailor the summary and bullet order for every application, and keep the CV to one or two pages.",
+    ],
+    faqs: [
+      {
+        question: "What should a CV for remote jobs include that an office CV might not?",
+        answer:
+          "Your country and time zone near the top, evidence that you can manage your own time and communicate in writing, and the remote tools you know well, such as Slack, Notion, Jira, GitHub or Google Workspace. A two- or three-line summary matched to the role helps a recruiter place you quickly among applicants from many countries.",
+      },
+      {
+        question: "How do I show I can work remotely if I have never had a remote job?",
+        answer:
+          "Use evidence from any setting: leading work across locations, writing documentation others rely on, delivering a project without close supervision, or collaborating with clients or teammates in other places. Put that evidence inside your experience bullets, where it is credible, rather than claiming \"self-motivated\" in a skills list.",
+      },
+      {
+        question: "How do I format a CV so applicant tracking systems can read it?",
+        answer:
+          "Use a single column with standard headings such as Experience, Education and Skills, keep text out of images, tables and text boxes, and send a PDF or Word file unless the listing asks for something else. Include words from the job description where they honestly describe your experience.",
+      },
+      {
+        question: "Why does my location matter on a remote CV?",
+        answer:
+          "Because a worldwide role, a regional role and a single-country role are three different competitions. Applying outside the named eligibility area usually ends in automatic rejection however strong the CV is. Stating your country, time zone and overlap hours up front removes the recruiter's biggest uncertainty before they read further.",
+      },
+      {
+        question: "How long should a remote CV be, and should I tailor it?",
+        answer:
+          "One or two pages, tailored every time. Remote listings attract many applicants, so spend about ten minutes per application adjusting your summary and reordering bullets so the most relevant experience comes first. Keeping a master CV with all your results makes that tailoring fast.",
+      },
+    ],
+    updated: "2026-12-25",
     sections: [
       {
         heading: "Put the essentials at the top",
@@ -244,6 +367,47 @@ export const GUIDES: Guide[] = [
       "How remote salaries are set, why pay differs by location, and how to use real salary ranges from live remote listings to negotiate.",
     intro:
       "Remote salaries vary more than office salaries because employers handle location differently. Two people doing the same job for the same company can be paid very differently depending on where they live. This guide explains how remote pay is set and how to use real data when you negotiate.",
+    takeaways: [
+      "Remote pay follows one of three models: location-based, a single global rate, or a small number of regional bands. Ask which one applies to you.",
+      "Published salary ranges on live listings are the best evidence of what employers actually plan to pay; compare like with like on family, level and eligibility.",
+      "Level usually moves pay more than job family: the mid-level to senior gap is typically larger than the gap between similar fields at one level.",
+      "Compare the whole offer, not base salary alone: equity, leave, health cover, pension, equipment budgets and employee-versus-contractor status all change the real value.",
+      "Negotiate with a range grounded in published data, with the bottom set at a figure you would happily accept.",
+      "Confirm the currency, pay frequency and who covers transfer fees: exchange-rate swings change real income over a year.",
+    ],
+    faqs: [
+      {
+        question: "Why do two people in the same remote role earn different salaries?",
+        answer:
+          "Because most employers adjust pay to where each person lives. Location-based pay, the most common model at large companies, ties salary to the cost of labour in your country or city. A smaller number of companies pay one global rate for a role and level wherever you live, and others use a few regional bands. The model matters as much as the headline figure.",
+      },
+      {
+        question: "Where can I find what remote jobs actually pay?",
+        answer:
+          "In the salary ranges employers publish on their own listings. Pay transparency laws in places such as California, New York, Colorado and parts of Europe require many employers to publish a range, which makes those ranges direct evidence rather than survey guesses. Aggregating published ranges from live listings by job family and level, as Eplicant's salary insights do, shows what the market is offering right now.",
+      },
+      {
+        question: "Does job level or job family affect remote pay more?",
+        answer:
+          "Level usually matters more. The gap between a mid-level and a senior role is typically larger than the gap between two similar fields at the same level. Read the job description for years of experience, scope of responsibility and whether you would lead others, then compare published ranges at that level rather than for the title alone.",
+      },
+      {
+        question: "How does eligibility change what a remote role pays?",
+        answer:
+          "A role open worldwide competes in every labour market and is often priced against a global or regional band, while a single-country role is priced against that country's market and payroll costs. A range that looks low beside a worldwide listing may be normal for your country band, and a generous-looking range may assume a high-cost location you do not live in. Compare ranges with similar eligibility, family and level.",
+      },
+      {
+        question: "What should I compare besides base salary in a remote offer?",
+        answer:
+          "Equity or bonuses and how they pay out, paid leave and public holiday rules, health cover and pension contributions, home-office and equipment budgets, and whether you are an employee, a contractor or hired through an employer of record. Contractors usually fund their own taxes and benefits, so the same headline figure is worth less than it is for an employee.",
+      },
+      {
+        question: "How do I negotiate a remote salary offer?",
+        answer:
+          "Give a range based on published data for similar roles at your level and eligibility, with the lower end at a figure you would happily accept. If the employer uses location-based pay, ask which band you fall into, how it is calculated and how it is reviewed. Also confirm the currency you will be paid in, how often, and who pays transfer fees. Evidence plus clarity negotiates better than a confident guess, and most remote employers expect the conversation.",
+      },
+    ],
+    updated: "2026-12-25",
     sections: [
       {
         heading: "The three ways companies set remote pay",
@@ -312,6 +476,41 @@ export const GUIDES: Guide[] = [
       "Practical habits for working across time zones on a remote team: overlap hours, asynchronous communication, handovers and protecting your own time.",
     intro:
       "Many remote teams are spread across several time zones. That can mean fewer meetings and long stretches of focused work, but only if the team handles it well. This guide covers habits that help you work well with colleagues who may be asleep while you work.",
+    takeaways: [
+      "Know your overlap: even two shared hours with your manager and closest teammates is enough if the rest of the work is written down.",
+      "Default to asynchronous messages that stand on their own: context, question, deadline, links and a proposed answer in one message.",
+      "End your day with a short handover note so colleagues starting theirs do not lose a day waiting.",
+      "Keep meetings for live discussion, share agendas in advance, record or note them, and rotate awkward times fairly.",
+      "Protect your own hours: clear start and finish times and notifications off outside them beat being always available.",
+    ],
+    faqs: [
+      {
+        question: "How much time-zone overlap does a remote team need?",
+        answer:
+          "Less than most people expect, if communication is written down. Even two hours of overlap with your manager and closest teammates covers quick questions and occasional calls, provided updates, decisions and handovers happen asynchronously. Put your working hours in your calendar and chat profile so people know when to expect a reply.",
+      },
+      {
+        question: "What makes a good asynchronous message?",
+        answer:
+          "One that can be acted on without a follow-up question: the context, the question and the deadline in a single message, links to the relevant document or ticket, and a proposed answer such as \"I plan to do this unless you object by Thursday.\" Threads keep the discussion together and findable later.",
+      },
+      {
+        question: "How do handovers work across time zones?",
+        answer:
+          "At the end of your day, leave a short note for colleagues starting theirs: what you finished, what is in progress, what is blocked and what you need from them. That one habit can save a distributed team a whole day of waiting, and it is one of the clearest signs of a healthy remote culture.",
+      },
+      {
+        question: "How should I judge time-zone fit before applying for a remote job?",
+        answer:
+          "Eligibility labels often encode an overlap requirement: a role open to a named region usually needs shared hours with customers or colleagues there, while a worldwide role may be genuinely asynchronous or may still expect a few shared hours. Work out what the overlap means for your actual day before applying, state your location and realistic overlap hours in your application, and ask about meeting rhythms during interviews.",
+      },
+      {
+        question: "How do I stop time-zone differences stretching my working day?",
+        answer:
+          "Agree clear start and finish times, turn notifications off outside them, use scheduled messages so you do not wake colleagues, and agree how real emergencies reach you. Revisit the arrangement when daylight-saving changes shift overlap or your closest collaborators change. Being reliable within your hours is worth more than being always available.",
+      },
+    ],
+    updated: "2026-12-25",
     sections: [
       {
         heading: "Know your overlap",

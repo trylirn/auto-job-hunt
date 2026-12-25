@@ -13,6 +13,7 @@ import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
 import { companySlug, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
+import { companyEvidenceFromRows } from '../_shared/company-evidence.js';
 const seedCompanies=()=>Object.values(enrichment.companies||{}).map(c=>({company:c.company}));
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -210,7 +211,16 @@ async function handler({request,env,params}){
    website_url:e.website_url||null,linkedin_url:e.linkedin_url||null,careers_url:e.careers_url||null,
    office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:gateFounders(founders,unlock),hiring_managers:gateContacts(hiring,unlock),member:mem.member,free_for_all:isCtx&&freeCtx}});
   if(p.startsWith('companies/')){const slug=decodeURIComponent(p.slice(10));const co=out.find(c=>c.slug===slug);
-   return co?J({company:co},200,co.free_for_all?{'X-Eplicant-No-Cache':'1'}:{}):J({error:'Company not found'},404)}
+   if(!co)return J({error:'Company not found'},404);
+   // Live-listing evidence for the company page (same computation as the
+   // SSR page): salary-stated count, eligibility breakdown, newest
+   // posting, title-matched hiring areas. Single-company only, so the
+   // 5,000-company list never pays for it. Failure -> evidence:null and
+   // React hides the numbers rather than inventing them.
+   let evidence=null;
+   try{const{results:rows}=await env.DB.prepare(`SELECT id,slug,title,location,salary,posted_at,created_at,updated_at FROM jobs WHERE ${w.join(' AND ')} AND company=?`).bind(co.company).all();
+    evidence=companyEvidenceFromRows(rows)}catch{evidence=null}
+   return J({company:{...co,evidence}},200,co.free_for_all?{'X-Eplicant-No-Cache':'1'}:{})}
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
   return J({companies:out.slice(pageOffset,pageOffset+pageLimit),total:out.length,limit:pageLimit,offset:pageOffset})}
  if(p==='categories'){const{results}=await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all();return J({categories:results})}

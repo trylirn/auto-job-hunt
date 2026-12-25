@@ -54,6 +54,9 @@ import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.j
 import { isPaidFeaturedFree } from "./_shared/membership.js";
 import { computeBenchmarks, familySalaryHtml, salaryTableHtml } from "./_shared/salary-benchmarks.js";
 import { ensureCompanies } from "./_shared/companies.js";
+import {
+  companyEvidenceFromRows, companyDateModified, companyPageJsonLd,
+} from "./_shared/company-evidence.js";
 import { PRIVACY_HTML, TERMS_HTML } from "./_shared/legal-content.js";
 const snapshotSeedCompanies=()=>(JOBS_SNAPSHOT.companies??[]).map(c=>({company:c.company,company_logo:c.company_logo}));
 
@@ -112,10 +115,10 @@ const PRIMARY_JOB_SQL = `NOT EXISTS (
 
 const JOB_COLS =
   "id,slug,title,company,company_logo,location,is_remote,job_type,employment_type," +
-  "category,salary,posted_at,created_at,apply_before_date,apply_url,url," +
+  "category,salary,posted_at,created_at,updated_at,apply_before_date,apply_url,url," +
   "clean_description,description,archived_at,closed_at,listing_type,source," +
   "is_featured,featured_until,payment_status";
-const LIST_COLS = "id,slug,title,company,location,salary,posted_at";
+const LIST_COLS = "id,slug,title,company,location,salary,posted_at,updated_at";
 const POST_COLS =
   "slug,title,seo_title,meta_description,excerpt,content_html,content_markdown," +
   "cover_image_url,author,published_at";
@@ -602,7 +605,7 @@ function comboLinksHtml(combos, heading) {
 async function getCompanyBySlug(env, slug) {
   const all = await listCompanies(env, { limit: 5000, permanent: true });
   const hit = all.find((c) => (c.slug || companySlug(c.company)) === slug);
-  return hit ? { company: hit.company, logo: hit.company_logo, total: hit.n } : null;
+  return hit ? { company: hit.company, logo: hit.company_logo, total: hit.n, latest: hit.latest || null } : null;
 }
 
 async function listCompanyJobs(env, company, page) {
@@ -619,6 +622,75 @@ async function listCompanyJobs(env, company, page) {
   const total = countRes.results?.[0]?.n ?? 0;
   return { rows: rowsRes.results ?? [], total, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
   } catch { return snapPage(snapFilter({ company }), page, PAGE_SIZE); }
+}
+
+/** All live primary listings for one company, light columns only: the
+ * evidence block counts these (salary stated, eligibility, newest,
+ * title-matched categories). Snapshot fallback mirrors listCompanyJobs. */
+async function listCompanyEvidenceRows(env, company) {
+  try {
+    const { results } = await db(env)
+      .prepare(
+        `SELECT id,slug,title,location,salary,posted_at,created_at,updated_at
+         FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL} AND company = ?`
+      )
+      .bind(company)
+      .all();
+    return results ?? [];
+  } catch { return snapFilter({ company }); }
+}
+
+/** Verified profile fields for Organization schema, when a researched
+ * profile row exists. Absent table/row -> nulls, schema stays minimal. */
+async function getCompanyProfile(env, slug) {
+  try {
+    return await db(env)
+      .prepare("SELECT website_url,linkedin_url,city,country FROM company_profiles WHERE slug = ? LIMIT 1")
+      .bind(slug)
+      .first();
+  } catch { return null; }
+}
+
+
+/**
+ * Honest evidence block for a company page, counted only from its live
+ * listings (see _shared/company-evidence.js). Explicitly no reviews or
+ * ratings: Eplicant publishes neither and must not imply otherwise.
+ * No pricing on this AEO surface.
+ */
+export function companyEvidenceHtml(name, evidence, lastSeenAt = null) {
+  const n = evidence?.live_roles ?? 0;
+  const fresh = companyDateModified(evidence, lastSeenAt);
+  const links = `<p>Before you apply: compare pay on the <a href="/tools">remote salary insights</a> page, prepare with the <a href="/guides/remote-job-interview-tips">remote job interview guide</a>, and run the checks in <a href="/guides/find-legitimate-remote-jobs">how to find a legitimate remote job</a>.</p>`;
+  const noReviews = `<p>Eplicant does not publish employee reviews or star ratings for ${esc(name)}, and none are shown or implied here. This section is counted only from ${esc(name)}'s live listings on Eplicant, so it says what the employer is hiring for right now, not what working there is like.</p>`;
+  if (!n) {
+    return `<section aria-labelledby="company-evidence">
+<h2 id="company-evidence">What we can verify about ${esc(name)} right now</h2>
+<p>${esc(name)} has no live remote roles on Eplicant right now, so there is no current salary, eligibility or category evidence to report.${fresh ? ` Its listings were last seen on Eplicant on ${timeHtml(fresh)}.` : ""} New roles will appear here when it hires again.</p>
+${noReviews}
+${links}
+</section>`;
+  }
+  const e = evidence.eligibility;
+  const pct = Math.round((evidence.salary_stated / n) * 100);
+  const newest = evidence.newest
+    ? `<li><strong>Newest posting:</strong> ${evidence.newest.slug ? `<a href="${jobPath(evidence.newest)}">${esc(evidence.newest.title)}</a>` : esc(evidence.newest.title)}, posted ${timeHtml(evidence.newest.posted_at)}.</li>`
+    : "";
+  const cats = evidence.categories.length
+    ? `<li><strong>Hiring areas</strong> (matched from role titles; a role can match more than one): ${evidence.categories.map((c) => `<a href="/remote-jobs/${c.slug}">${esc(c.name)}</a> (${c.count})`).join(", ")}.</li>`
+    : "";
+  return `<section aria-labelledby="company-evidence">
+<h2 id="company-evidence">What we can verify about ${esc(name)} right now</h2>
+<p>${esc(name)} has ${n.toLocaleString("en-US")} live fully remote role${n === 1 ? "" : "s"} on Eplicant${fresh ? `, with the latest listing activity on ${timeHtml(fresh)}` : ""}. Counted from those live listings:</p>
+<ul>
+<li><strong>Salary stated:</strong> ${evidence.salary_stated.toLocaleString("en-US")} of ${n.toLocaleString("en-US")} live roles (${pct}%) state a salary in the listing; the rest do not publish one.</li>
+<li><strong>Who can apply:</strong> ${e.worldwide.toLocaleString("en-US")} open worldwide, ${e.named_place.toLocaleString("en-US")} labelled for a named place or region, and ${e.not_stated.toLocaleString("en-US")} with eligibility not stated beyond remote. Eligibility is set per role, so check the label on the role you want.</li>
+${newest}
+${cats}
+</ul>
+${noReviews}
+${links}
+</section>`;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -753,10 +825,111 @@ function jobList(rows) {
     .map((j) => {
       const loc = jobLocationLabel(j.location);
       const shownSalary = displaySalary(j);
-      const bits = [esc(j.company), loc ? esc(loc) : "Remote", shownSalary ? esc(shownSalary) : ""].filter(Boolean);
+      const postedDay = validDay(j.posted_at);
+      const bits = [
+        esc(j.company),
+        loc ? `Remote · ${esc(loc)}` : "Remote · eligibility not stated",
+        shownSalary ? `Salary ${esc(shownSalary)} (stated by employer)` : "Salary not stated",
+        postedDay ? `Posted <time datetime="${postedDay}">${postedDay}</time>` : "",
+      ].filter(Boolean);
       return `<li><a href="${jobPath(j)}">${esc(j.title)}</a> — ${bits.join(" · ")}</li>`;
     })
     .join("\n")}</ul>`;
+}
+
+/** YYYY-MM-DD for a real, non-future date value, else null. Evidence dates
+ * are only ever shown when the underlying row actually carries them. */
+export function validDay(value, now = Date.now()) {
+  if (!value) return null;
+  const day = String(value).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const ms = Date.parse(`${day}T00:00:00Z`);
+  return Number.isFinite(ms) && ms <= now ? day : null;
+}
+const timeHtml = (day) => `<time datetime="${day}">${day}</time>`;
+
+/**
+ * "Key takeaways" evidence list for a job page (SSR mirror of the React
+ * JobDetail section). Every line states what is known AND what is not:
+ * eligibility as the employer stated it (never assumed worldwide), salary
+ * stated/not stated, posted + last-checked dates or their absence, how
+ * applying works (direct with the employer; members unlock the link), and
+ * closed honesty. No membership pricing — that lives on /pricing only.
+ */
+export function jobKeyTakeawaysHtml(job, { closed = false, closedAt = null, freeForAll = false, applyHref = "", companyHtml = null } = {}) {
+  const loc = jobLocationLabel(job.location);
+  const shownSalary = displaySalary(job);
+  const postedDay = validDay(job.posted_at);
+  const checkedDay = validDay(job.updated_at);
+  const deadlineDay = !closed ? validDay(job.apply_before_date, Number.MAX_SAFE_INTEGER) : null;
+  const closedDay = closed ? validDay(closedAt) : null;
+  const items = [
+    closed
+      ? `<li><strong>Status:</strong> Closed — not accepting applications${closedDay ? ` (closed ${timeHtml(closedDay)})` : ""}. This page is kept for reference only; do not apply to this role.</li>`
+      : `<li><strong>Status:</strong> Live listing on Eplicant at last check.</li>`,
+    `<li><strong>Company:</strong> ${companyHtml ?? esc(job.company)}</li>`,
+    `<li><strong>Eligibility (who can apply):</strong> ${loc
+      ? `Remote · ${esc(loc)} — as stated by the employer${loc === "Worldwide" ? ", with no country restriction in the listing" : ""}. Confirm on the employer's application page before applying.`
+      : "Remote · eligibility not stated by the employer. Do not assume this role is open worldwide; confirm on the employer's application page."}</li>`,
+    `<li><strong>Job type:</strong> ${job.employment_type || job.job_type ? esc(job.employment_type || job.job_type) : "Not stated by employer"}</li>`,
+    `<li><strong>Salary:</strong> ${shownSalary ? `${esc(shownSalary)} (stated by employer)` : "Not stated by employer — no salary figure is published for this role."}</li>`,
+    `<li><strong>Posted:</strong> ${postedDay ? timeHtml(postedDay) : "Date not stated in the employer's listing."}</li>`,
+    `<li><strong>Last checked by Eplicant:</strong> ${checkedDay ? timeHtml(checkedDay) : "No check date recorded for this listing; Eplicant rechecks employer feeds and removes roles that disappear."}</li>`,
+    ...(closed ? [] : [`<li><strong>Apply before:</strong> ${deadlineDay ? `${timeHtml(deadlineDay)} (deadline stated by employer)` : "No deadline stated by employer."}</li>`]),
+    closed
+      ? `<li><strong>How to apply:</strong> Applications are closed — there is no apply link for this role. See the similar live jobs on this page instead.</li>`
+      : applyHref
+        ? `<li><strong>How to apply:</strong> Apply directly with the employer via the apply link on this page — Eplicant does not collect your application. This job is featured by the employer, so the apply link is free for everyone.</li>`
+        : freeForAll
+          ? `<li><strong>How to apply:</strong> Apply directly with the employer — Eplicant does not collect your application. This job is featured by the employer, so the apply link is free for everyone.</li>`
+          : `<li><strong>How to apply:</strong> Apply directly with the employer — Eplicant does not collect your application. Members unlock the direct apply link to the employer's hiring system.</li>`,
+  ];
+  return `<section aria-label="Key takeaways"><h2>Key takeaways</h2><ul>${items.join("")}</ul></section>`;
+}
+
+/**
+ * Freshness + salary-evidence block for hub pages (country / category /
+ * combo / level / skill). Scoped honestly to the listings shown on this
+ * page: newest posted date, latest last-checked date among them, and how
+ * many state a salary — with links to those salary-stating listings as
+ * evidence plus the /tools benchmarks. No hub-wide salary claim is made
+ * from one page of rows.
+ */
+export function hubEvidenceHtml(rows, { total = null } = {}) {
+  const list = rows ?? [];
+  if (!list.length) return "";
+  const newestPosted = list.map((j) => validDay(j.posted_at)).filter(Boolean).sort().at(-1);
+  const latestChecked = list.map((j) => validDay(j.updated_at)).filter(Boolean).sort().at(-1);
+  const withSalary = list.filter((j) => displaySalary(j));
+  const evidenceLinks = withSalary.slice(0, 3)
+    .map((j) => `<a href="${jobPath(j)}">${esc(j.title)} at ${esc(j.company)} — ${esc(displaySalary(j))}</a>`)
+    .join(" · ");
+  return `<section aria-label="Freshness and salary evidence"><h2>Freshness and salary evidence</h2><ul>
+<li><strong>Listings:</strong> ${total != null ? `${Number(total).toLocaleString("en-US")} live roles match this page; ` : ""}${list.length} shown here, each labelled by who can apply from the employer's own listing.</li>
+<li><strong>Freshness:</strong> ${newestPosted ? `Newest listing shown was posted ${timeHtml(newestPosted)}.` : "No posted dates are stated for the listings shown."} ${latestChecked ? `Listings shown were last checked by Eplicant up to ${timeHtml(latestChecked)}.` : "No last-checked date is recorded for the listings shown; Eplicant rechecks employer feeds and removes roles that disappear."}</li>
+<li><strong>Salary evidence:</strong> ${withSalary.length
+    ? `${withSalary.length} of the ${list.length} listings shown state a salary: ${evidenceLinks}. The rest do not state one — no figure is estimated for them.`
+    : `None of the ${list.length} listings shown state a salary, so no pay figure is claimed for them.`} Compare stated ranges in the <a href="/tools">remote salary benchmarks</a>, computed only from live listings that publish a salary.</li>
+</ul></section>`;
+}
+
+/** CollectionPage + ItemList for a hub, matching combo/level-skill hubs. */
+export function hubJsonLd({ name, path, total, rows, page = 1 }) {
+  return [
+    {
+      "@context": "https://schema.org", "@type": "CollectionPage",
+      name, url: absoluteUrl(path),
+      isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
+    },
+    {
+      "@context": "https://schema.org", "@type": "ItemList",
+      name, numberOfItems: total,
+      itemListElement: (rows ?? []).map((j, i) => ({
+        "@type": "ListItem", position: (page - 1) * PAGE_SIZE + i + 1,
+        name: j.title, url: absoluteUrl(jobPath(j)),
+      })),
+    },
+  ];
 }
 
 export function pager(basePath, page, totalPages) {
@@ -1027,6 +1200,7 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
             { name: "Remote jobs by country", path: "/jobs/in" },
             { name: hub.name, path: hubPath },
           ]),
+          ...hubJsonLd({ name: hubCountHeading(data.total, hub), path: hubPath, total: data.total, rows: data.rows, page }),
         ],
         body: async () => {
           const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { hubSlug: hub.slug, limit: 10 });
@@ -1035,6 +1209,7 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
           return pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"], [hubPath, hub.name]])}
 <h1>${esc(hubCountHeading(data.total, hub))}</h1>
 <p>${data.total.toLocaleString("en-US")} live fully remote jobs explicitly open to ${esc(hubPeopleIn(hub))} (${monthYearLabel()}). ${esc(hub.blurb)}</p>
+${hubEvidenceHtml(data.rows, { total: data.total })}
 ${jobList(data.rows)}
 ${pager(hubPath, page, data.totalPages)}
 <h2>Remote jobs by type</h2>
@@ -1145,19 +1320,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
             { name: indexLabel, path: indexPath },
             { name: hub.name, path: hubPath },
           ]),
-          {
-            "@context": "https://schema.org", "@type": "CollectionPage",
-            name: heading, url: absoluteUrl(hubPath),
-            isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
-          },
-          {
-            "@context": "https://schema.org", "@type": "ItemList",
-            name: heading, numberOfItems: data.total,
-            itemListElement: data.rows.map((j, i) => ({
-              "@type": "ListItem", position: (page - 1) * PAGE_SIZE + i + 1,
-              name: j.title, url: absoluteUrl(jobPath(j)),
-            })),
-          },
+          ...hubJsonLd({ name: heading, path: hubPath, total: data.total, rows: data.rows, page }),
           faqJsonLd(faqs),
         ],
         body: async () => {
@@ -1173,6 +1336,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [indexPath, indexLabel], [hubPath, hub.name]])}
 <h1>${esc(heading)}</h1>
 <p>${data.total.toLocaleString("en-US")} live fully remote ${esc(hub.name)} jobs (${monthYearLabel()}). ${esc(hub.intro)}</p>
+${hubEvidenceHtml(rows, { total: data.total })}
 <p>Updated ${monthYearLabel()}. These are live, fully remote roles with ${esc(hub.name)} in the job title — matched on the employer's own title, not guessed from the description. Each listing is labelled by who can apply: worldwide, a region, named countries, or eligibility not stated. Searching is free; members unlock each apply link and apply directly with the employer.</p>
 ${jobList(rows)}
 ${pager(hubPath, page, data.totalPages)}
@@ -1242,19 +1406,7 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
             { name: cat.name, path: `/remote-jobs/${cat.slug}` },
             { name: hub.name, path: cPath },
           ]),
-          {
-            "@context": "https://schema.org", "@type": "CollectionPage",
-            name: heading, url: absoluteUrl(cPath),
-            isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
-          },
-          {
-            "@context": "https://schema.org", "@type": "ItemList",
-            name: heading, numberOfItems: data.total,
-            itemListElement: data.rows.map((j, i) => ({
-              "@type": "ListItem", position: (page - 1) * PAGE_SIZE + i + 1,
-              name: j.title, url: absoluteUrl(jobPath(j)),
-            })),
-          },
+          ...hubJsonLd({ name: heading, path: cPath, total: data.total, rows: data.rows, page }),
           faqJsonLd(faqs),
         ],
         body: async () => {
@@ -1272,6 +1424,7 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [`/remote-jobs/${cat.slug}`, cat.name], [cPath, hub.name]])}
 <h1>${esc(heading)}</h1>
 <p>${data.total.toLocaleString("en-US")} live fully remote ${esc(label.toLowerCase())} jobs explicitly open to ${esc(peopleIn)} (${monthYearLabel()}). Every listing is labelled from the employer's own words, not guessed. Searching is free; members unlock each apply link and apply directly with the employer.</p>
+${hubEvidenceHtml(rows, { total: data.total })}
 ${jobList(rows)}
 ${pager(cPath, page, data.totalPages)}
 ${companyLinksHtml(topCompanies, `Companies hiring remote ${label.toLowerCase()} roles open to ${openTo}`)}
@@ -1314,6 +1467,7 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
           { name: "Remote jobs by type", path: "/remote-jobs" },
           { name: cat.name, path: catPath },
         ]),
+        ...hubJsonLd({ name: categoryHeading(data.total, cat), path: catPath, total: data.total, rows: data.rows, page }),
         faqJsonLd(cat.faqs),
       ],
       body: async () => {
@@ -1329,6 +1483,7 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
         return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [catPath, cat.name]])}
 <h1>${esc(categoryHeading(data.total, cat))}</h1>
 <p>${data.total.toLocaleString("en-US")} live fully remote ${esc(categoryShortLabel(cat).toLowerCase())} jobs (${monthYearLabel()}), each labelled by who can apply. ${esc(cat.intro)}</p>
+${hubEvidenceHtml(rows, { total: data.total })}
 <h2>Live remote ${esc(cat.name.toLowerCase())} jobs</h2>
 ${jobList(rows)}
 ${pager(catPath, page, data.totalPages)}
@@ -1401,11 +1556,16 @@ ${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`),
     const found = await getCompanyBySlug(env, slug);
     if (!found) return notFound(path);
     const cPath = `/companies/${slug}`;
-    const data = await listCompanyJobs(env, found.company, page);
+    const [data, evidenceRows, profile] = await Promise.all([
+      listCompanyJobs(env, found.company, page),
+      listCompanyEvidenceRows(env, found.company),
+      getCompanyProfile(env, slug),
+    ]);
     if (page > data.totalPages) return notFound(path);
+    const evidence = companyEvidenceFromRows(evidenceRows);
     const meta = withPager(buildMeta({
       title: `Remote Jobs at ${found.company}`,
-      description: data.total ? `${found.company} is hiring for ${data.total} fully remote role${data.total === 1 ? "" : "s"} right now. See every live opening and where you can work from.` : `${found.company} has no live remote roles on Eplicant right now. See its profile and check back when it hires again.`,
+      description: data.total ? `${found.company} has ${data.total} live fully remote role${data.total === 1 ? "" : "s"} on Eplicant: ${evidence.salary_stated} state a salary, ${evidence.eligibility.worldwide} open worldwide. See every opening and who can apply.` : `${found.company} has no live remote roles on Eplicant right now. See what can be verified from its listings and check back when it hires again.`,
       path: cPath,
       image: found.logo || SITE_LOGO,
       noindex: data.total < HUB_MIN_JOBS,
@@ -1420,11 +1580,15 @@ ${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`),
           { name: "Companies hiring remotely", path: "/companies" },
           { name: found.company, path: cPath },
         ]),
-        {
-          "@context": "https://schema.org", "@type": "Organization",
-          name: found.company, url: absoluteUrl(cPath),
-          ...(found.logo ? { logo: found.logo } : {}),
-        },
+        // Organization enriched only with verified fields (own website,
+        // LinkedIn, city/country, logo) + WebPage dateModified from the
+        // latest live-listing activity. No ratings/reviews: none exist.
+        ...companyPageJsonLd({
+          name: found.company, path: cPath, logo: found.logo,
+          websiteUrl: profile?.website_url, linkedinUrl: profile?.linkedin_url,
+          city: profile?.city, country: profile?.country,
+          evidence, lastSeenAt: found.latest,
+        }),
         {
           "@context": "https://schema.org", "@type": "ItemList",
           name: `Remote jobs at ${found.company}`,
@@ -1439,6 +1603,7 @@ ${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`),
         pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"], [cPath, found.company]])}
 <h1>Remote jobs at ${esc(found.company)}</h1>
 <p>${data.total ? `${esc(found.company)} has ${data.total.toLocaleString("en-US")} live fully remote opening${data.total === 1 ? "" : "s"} on Eplicant.` : `${esc(found.company)} has no live remote roles on Eplicant right now. Its company page stays here; new roles will appear when it hires again.`} Searching is free; members unlock each apply link and apply directly with the employer.</p>
+${companyEvidenceHtml(found.company, evidence, found.latest)}
 ${jobList(data.rows)}
 ${pager(cPath, page, data.totalPages)}
 <h2>More remote jobs</h2>
@@ -1477,12 +1642,18 @@ ${faqHtml(FAQ_ENTRIES)}
     if (!guide) return notFound(path);
     const gPath = `/guides/${guide.slug}`;
     const meta = buildMeta({ title: guide.metaTitle, description: guide.metaDescription, path: gPath, type: "article" });
+    const updatedLabel = guide.updated
+      ? new Date(`${guide.updated}T00:00:00Z`).toLocaleDateString("en-GB", {
+          day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+        })
+      : "";
     return {
       kind: "page",
       status: 200,
       meta,
       jsonLd: [
-        articleJsonLd({ headline: guide.title, description: meta.description, path: gPath }),
+        articleJsonLd({ headline: guide.title, description: meta.description, path: gPath, dateModified: guide.updated }),
+        faqJsonLd(guide.faqs ?? []),
         breadcrumbJsonLd([
           { name: "Home", path: "/" },
           { name: "Guides", path: "/blog" },
@@ -1491,7 +1662,8 @@ ${faqHtml(FAQ_ENTRIES)}
       ],
       body: async () =>
         pageShell(`${crumbs([["/", "Home"], ["/blog", "Guides"], [gPath, guide.title]])}
-<article><h1>${esc(guide.title)}</h1><p>${esc(guide.intro)}</p>
+<article><h1>${esc(guide.title)}</h1>${guide.updated ? `<p>Updated <time datetime="${esc(guide.updated)}">${esc(updatedLabel)}</time></p>` : ""}<p>${esc(guide.intro)}</p>
+<h2>Key takeaways</h2><ul>${(guide.takeaways ?? []).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
 ${guide.sections
   .map(
     (sec) =>
@@ -1500,6 +1672,7 @@ ${guide.sections
       }`
   )
   .join("\n")}
+${faqHtml(guide.faqs ?? [])}
 </article>
 <h2>Related</h2><ul>${guide.related.map((r) => `<li><a href="${esc(r.to)}">${esc(r.label)}</a></li>`).join("")}</ul>`),
     };
@@ -1649,15 +1822,10 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
         const shownSalary = displaySalary(live);
         const rawApply = live.apply_url || live.url || "";
         const applyHref = freeForAll && /^(https?:|mailto:)/i.test(rawApply) ? rawApply : "";
-        const facts = [
-          ...(closed ? [`<li><strong>Status:</strong> Closed — not accepting applications${closedAt ? ` (closed ${esc(String(closedAt).slice(0, 10))})` : ""}</li>`] : []),
-          `<li><strong>Company:</strong> ${companyNameHtml(live.company, companyCounts.get(live.company) ?? 0)}</li>`,
-          `<li><strong>Where you can work from:</strong> ${loc ? esc(loc) : "Anywhere (remote)"}</li>`,
-          live.employment_type || live.job_type ? `<li><strong>Job type:</strong> ${esc(live.employment_type || live.job_type)}</li>` : "",
-          shownSalary ? `<li><strong>Salary:</strong> ${esc(shownSalary)}</li>` : "",
-          live.posted_at ? `<li><strong>Posted:</strong> ${esc(live.posted_at.slice(0, 10))}</li>` : "",
-          !closed && live.apply_before_date ? `<li><strong>Apply before:</strong> ${esc(live.apply_before_date.slice(0, 10))}</li>` : "",
-        ].join("");
+        const takeaways = jobKeyTakeawaysHtml(live, {
+          closed, closedAt, freeForAll, applyHref,
+          companyHtml: companyNameHtml(live.company, companyCounts.get(live.company) ?? 0),
+        });
         return pageShell(`${crumbs([
           ["/", "Home"],
           ...(cat ? [[`/remote-jobs/${cat.slug}`, cat.name]] : []),
@@ -1667,7 +1835,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
 ${closed ? `<p role="status" style="border:2px solid #b45309;background:#fffbeb;padding:12px 16px;border-radius:8px"><strong>Closed</strong> — this role is <strong>not accepting applications</strong>. It was removed from Eplicant's live job lists${closedAt ? ` on ${esc(String(closedAt).slice(0, 10))}` : ""} and this page is kept for reference only. <a href="#similar-live-jobs">See similar live remote jobs</a> or <a href="/">browse all live remote jobs</a>.</p>` : ""}
 <h1>${closed ? "Closed: " : ""}${esc(live.title)} @ ${esc(live.company)}</h1>
 <p>${closed ? `This remote ${esc(live.title)} role at ${esc(live.company)}${loc ? ` (${esc(loc)})` : ""} has closed and is not accepting applications.` : `${esc(live.company)} is hiring a remote ${esc(live.title)}${loc ? ` (${esc(loc)})` : ""}.`}</p>
-<ul>${facts}</ul>
+${takeaways}
 ${closed
   ? `<p><button type="button" disabled aria-disabled="true">Applications closed</button></p>
 <h2 id="similar-live-jobs">Similar live remote jobs</h2>
@@ -2551,7 +2719,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v13-geo-aeo-audit-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v14-company-evidence-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

@@ -7,8 +7,9 @@ import { CompanyLogo } from "@/components/CompanyLogo";
 import { JobBrowser } from "@/components/JobBrowser";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { Button } from "@/components/ui/button";
-import { useCompanies, type CompanySummary } from "@/hooks/useJobs";
+import { useCompanies, useCompany, type CompanyEvidence, type CompanySummary } from "@/hooks/useJobs";
 import { buildMeta, breadcrumbJsonLd, HUB_MIN_JOBS } from "@/lib/seo";
+import { companyPageJsonLd } from "@/lib/companySchema";
 import { slugify } from "@/lib/locationLabel";
 import { cn } from "@/lib/utils";
 import { COMPANIES_INDEX_GUIDE, COMPANY_GUIDE } from "@/data/pageContent";
@@ -144,28 +145,125 @@ export const Companies = () => {
   );
 };
 
+const day = (v?: string | null) => (v && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
+
+/**
+ * Honest evidence block counted only from the company's live listings
+ * (API evidence, same computation as SSR). No reviews/ratings exist and
+ * the block says so; no pricing on this surface.
+ */
+export function CompanyEvidenceSection({ name, evidence, lastSeenAt, liveRoles = 0 }: {
+  name: string; evidence: CompanyEvidence | null; lastSeenAt?: string | null; liveRoles?: number;
+}) {
+  const n = evidence?.live_roles ?? 0;
+  const fresh = [day(evidence?.latest_update), day(evidence?.newest?.posted_at)]
+    .filter(Boolean).sort().at(-1) ?? day(lastSeenAt);
+  const linkCls = "font-medium text-primary hover:underline";
+  return (
+    <section aria-labelledby="company-evidence" className="mt-6 rounded-xl border border-border bg-card p-6">
+      <h2 id="company-evidence" className="text-[1.375rem]">What we can verify about {name} right now</h2>
+      {evidence && n > 0 ? (
+        <>
+          <p className="mt-2 text-[15px] tabular-nums text-ink-2">
+            {name} has {n.toLocaleString()} live fully remote {n === 1 ? "role" : "roles"} on Eplicant
+            {fresh && <>, with the latest listing activity on <time dateTime={fresh}>{fresh}</time></>}.
+            Counted from those live listings:
+          </p>
+          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] tabular-nums text-ink-2">
+            <li><strong className="font-semibold text-ink">Salary stated:</strong>{" "}
+              {evidence.salary_stated.toLocaleString()} of {n.toLocaleString()} live roles
+              ({Math.round((evidence.salary_stated / n) * 100)}%) state a salary in the listing;
+              the rest do not publish one.</li>
+            <li><strong className="font-semibold text-ink">Who can apply:</strong>{" "}
+              {evidence.eligibility.worldwide.toLocaleString()} open worldwide,{" "}
+              {evidence.eligibility.named_place.toLocaleString()} labelled for a named place or region, and{" "}
+              {evidence.eligibility.not_stated.toLocaleString()} with eligibility not stated beyond remote.
+              Eligibility is set per role, so check the label on the role you want.</li>
+            {evidence.newest && (
+              <li><strong className="font-semibold text-ink">Newest posting:</strong>{" "}
+                {evidence.newest.slug
+                  ? <Link to={`/job/${evidence.newest.slug}`} className={linkCls}>{evidence.newest.title}</Link>
+                  : evidence.newest.title}
+                , posted <time dateTime={day(evidence.newest.posted_at) ?? undefined}>{day(evidence.newest.posted_at)}</time>.</li>
+            )}
+            {evidence.categories.length > 0 && (
+              <li><strong className="font-semibold text-ink">Hiring areas</strong>{" "}
+                (matched from role titles; a role can match more than one):{" "}
+                {evidence.categories.map((c, i) => (
+                  <span key={c.slug}>{i > 0 && ", "}
+                    <Link to={`/remote-jobs/${c.slug}`} className={linkCls}>{c.name}</Link> ({c.count})
+                  </span>
+                ))}.</li>
+            )}
+          </ul>
+        </>
+      ) : !evidence && liveRoles > 0 ? (
+        <p className="mt-2 text-[15px] text-ink-2">
+          {name} has {liveRoles.toLocaleString()} live {liveRoles === 1 ? "role" : "roles"} on
+          Eplicant right now, but the salary, eligibility and category counts could not be
+          loaded, so none are claimed here. The listings below are the evidence.
+        </p>
+      ) : (
+        <p className="mt-2 text-[15px] text-ink-2">
+          {name} has no live remote roles on Eplicant right now, so there is no current
+          salary, eligibility or category evidence to report.
+          {fresh && <> Its listings were last seen on Eplicant on <time dateTime={fresh}>{fresh}</time>.</>}
+          {" "}New roles will appear here when it hires again.
+        </p>
+      )}
+      <p className="mt-3 text-[15px] text-ink-2">
+        Eplicant does not publish employee reviews or star ratings for {name}, and none are
+        shown or implied here. This section is counted only from {name}'s live listings on
+        Eplicant, so it says what the employer is hiring for right now, not what working
+        there is like.
+      </p>
+      <p className="mt-3 text-[15px] text-ink-2">
+        Before you apply: compare pay on the{" "}
+        <Link to="/tools" className={linkCls}>remote salary insights</Link> page, prepare with the{" "}
+        <Link to="/guides/remote-job-interview-tips" className={linkCls}>remote job interview guide</Link>,
+        and run the checks in{" "}
+        <Link to="/guides/find-legitimate-remote-jobs" className={linkCls}>how to find a legitimate remote job</Link>.
+      </p>
+    </section>
+  );
+}
+
 export const CompanyPage = () => {
   const { slug = "" } = useParams<{ slug: string }>();
   const { data, isLoading } = useCompanies();
+  // Single-company detail carries the live-listing evidence (same
+  // computation as the SSR page); the list summary alone cannot.
+  const { data: detail } = useCompany(slug);
   const companies = data?.companies ?? [];
-  const co = companies.find((c) => slugify(c.company) === slug);
+  const listed = companies.find((c) => slugify(c.company) === slug);
+  const co = listed && detail ? { ...listed, ...detail } : listed ?? detail;
+  const evidence = detail?.evidence ?? null;
+  // Primary-copy live count from evidence when present (matches SSR);
+  // the list summary count can include duplicate copies.
+  const liveRoles = evidence?.live_roles ?? co?.jobs ?? 0;
   const name = co?.company ?? slug.replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
-  const cats = (co?.categories ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const others = companies.filter((c) => c.company !== co?.company).slice(0, 6);
   const meta = buildMeta({
     title: `Remote Jobs at ${name}`,
-    description: co?.jobs ? `${name} is hiring remotely for ${co.jobs} live role${co.jobs === 1 ? "" : "s"}. See every opening and where you can work from.` : `${name} has no live remote roles on Eplicant right now. See its profile and check back when it hires again.`,
+    description: liveRoles
+      ? evidence
+        ? `${name} has ${liveRoles} live fully remote role${liveRoles === 1 ? "" : "s"} on Eplicant: ${evidence.salary_stated} state a salary, ${evidence.eligibility.worldwide} open worldwide. See every opening and who can apply.`
+        : `${name} is hiring remotely for ${liveRoles} live role${liveRoles === 1 ? "" : "s"}. See every opening and where you can work from.`
+      : `${name} has no live remote roles on Eplicant right now. See what can be verified from its listings and check back when it hires again.`,
     path: `/companies/${slug}`,
     // Thin company hub (< HUB_MIN_JOBS roles) or unknown/gone company (the
     // middleware serves 404/410; React must not re-render it indexable).
-    noindex: isLoading || !co || co.jobs < HUB_MIN_JOBS,
+    noindex: isLoading || !co || liveRoles < HUB_MIN_JOBS,
   });
 
   return (
     <Layout>
-      <Seo {...meta} jsonLd={[breadcrumbJsonLd([
-        { name: "Home", path: "/" }, { name: "Companies", path: "/companies" }, { name, path: `/companies/${slug}` },
-      ])]} />
+      <Seo {...meta} jsonLd={[
+        breadcrumbJsonLd([
+          { name: "Home", path: "/" }, { name: "Companies", path: "/companies" }, { name, path: `/companies/${slug}` },
+        ]),
+        ...(co ? companyPageJsonLd({ ...co, evidence }, slug) : []),
+      ]} />
       <div className="container py-10 md:py-14">
         <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
           <Link to="/" className="hover:text-primary">Home</Link><span className="mx-1.5">/</span>
@@ -179,9 +277,9 @@ export const CompanyPage = () => {
             <h1 className="text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Remote jobs at {name}</h1>
             {co ? (
               <p className="mt-2 text-[15px] tabular-nums text-ink-2">
-                {co.jobs ? <>{co.jobs} open {co.jobs === 1 ? "role" : "roles"}</> : "No open roles right now"}
-                {co.worldwide > 0 && <> · {co.worldwide} worldwide</>}
-                {cats.length > 0 && <> · hiring in {cats.slice(0, 4).join(", ")}</>}
+                {liveRoles ? <>{liveRoles} open {liveRoles === 1 ? "role" : "roles"}</> : "No open roles right now"}
+                {(evidence?.eligibility.worldwide ?? co.worldwide) > 0 && <> · {evidence?.eligibility.worldwide ?? co.worldwide} worldwide</>}
+                {evidence && evidence.categories.length > 0 && <> · hiring in {evidence.categories.slice(0, 4).map((c) => c.name).join(", ")}</>}
               </p>
             ) : !isLoading ? (
               <p className="mt-2 max-w-xl text-[15px] text-muted-foreground">
@@ -192,6 +290,10 @@ export const CompanyPage = () => {
             ) : null}
           </div>
         </header>
+
+        {co && !isLoading && (
+          <CompanyEvidenceSection name={name} evidence={evidence} lastSeenAt={co.last_seen_at} liveRoles={liveRoles} />
+        )}
 
         {co && (
           <div className="mt-6"><FoundersContacts company={co} name={name} /></div>
@@ -212,7 +314,7 @@ export const CompanyPage = () => {
         {co && co.jobs > 0 && (
           <ContentSections
             sections={COMPANY_GUIDE}
-            vars={{ company: co.company, count: co.jobs.toLocaleString() }}
+            vars={{ company: co.company, count: liveRoles.toLocaleString() }}
             className="mt-12"
           />
         )}

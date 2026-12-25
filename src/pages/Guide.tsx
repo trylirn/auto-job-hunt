@@ -3,7 +3,7 @@ import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { Button } from "@/components/ui/button";
 import { GUIDES, getGuide } from "@/data/guides";
-import { absoluteUrl, breadcrumbJsonLd, buildMeta, SITE_LOGO, SITE_NAME } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, buildMeta, faqJsonLd, SITE_LOGO, SITE_NAME } from "@/lib/seo";
 import NotFound from "./NotFound";
 
 const GuidePage = () => {
@@ -14,6 +14,9 @@ const GuidePage = () => {
   const path = `/guides/${guide.slug}`;
   const meta = buildMeta({ title: guide.metaTitle, description: guide.metaDescription, path, type: "article" });
   const others = GUIDES.filter((g) => g.slug !== guide.slug);
+  const updatedLabel = new Date(`${guide.updated}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+  });
 
   return (
     <Layout>
@@ -29,7 +32,9 @@ const GuidePage = () => {
             author: { "@type": "Organization", name: SITE_NAME },
             publisher: { "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: SITE_LOGO } },
             mainEntityOfPage: absoluteUrl(path),
+            dateModified: guide.updated,
           },
+          faqJsonLd(guide.faqs),
           breadcrumbJsonLd([
             { name: "Home", path: "/" },
             { name: "Guides", path: "/blog" },
@@ -45,7 +50,17 @@ const GuidePage = () => {
         </nav>
         <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Guide</p>
         <h1 className="mt-3 font-display text-3xl leading-tight md:text-5xl">{guide.title}</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Updated <time dateTime={guide.updated}>{updatedLabel}</time>
+        </p>
         <p className="mt-5 text-lg text-muted-foreground">{guide.intro}</p>
+
+        <section aria-label="Key takeaways" className="mt-8 rounded-sm border border-rule bg-card p-6">
+          <h2 className="font-display text-xl">Key takeaways</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
+            {guide.takeaways.map((t) => <li key={t}>{t}</li>)}
+          </ul>
+        </section>
 
         <div className="prose prose-neutral mt-8 max-w-none prose-headings:font-display">
           {guide.sections.map((s) => (
@@ -56,6 +71,18 @@ const GuidePage = () => {
             </section>
           ))}
         </div>
+
+        <section className="mt-10 border-t border-rule pt-6">
+          <h2 className="font-display text-2xl">Frequently asked questions</h2>
+          <div className="mt-4 space-y-5">
+            {guide.faqs.map((f) => (
+              <div key={f.question}>
+                <h3 className="font-display text-lg leading-snug">{f.question}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{f.answer}</p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <section className="mt-10 border-t border-rule pt-6">
           <h2 className="font-display text-xl">Related reading</h2>
