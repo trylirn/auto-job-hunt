@@ -43,7 +43,8 @@ describe("AdSense readiness", () => {
     expect(TERMS_HTML).toContain("15. External Links");
     expect(TERMS_HTML).toContain("16. Disclaimer");
     expect(TERMS_HTML).not.toContain("Policybefore");
-    expect(TERMS_HTML).toContain("Policy</a> before");
+    expect(TERMS_HTML).not.toContain("Policywill");
+    expect(TERMS_HTML).toContain("Policy</a> will explain");
   });
   it("extracts a clear salary range from the description", () => {
     expect(displaySalary({ salary: null, description: "Base salary range: $113k-$159k per year." })).toBe("$113k–$159k");

@@ -2,21 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Consent defaults must be set before Google tags load. The banner in
-         src/components/ConsentBanner.tsx updates these choices. A certified
-         CMP (Google Privacy & Messaging after AdSense setup, or equivalent)
-         must replace/augment this before personalised ads serve in EEA/UK/CH. -->
+    <!-- Consent defaults must be set before Google tags load. Analytics
+         storage is granted by default and there is no consent banner.
+         Advertising storage stays denied: third-party ads are not currently
+         shown, and a certified CMP (Google Privacy & Messaging after AdSense
+         setup, or equivalent) plus consent where required must be in place
+         before personalised ads serve in EEA/UK/CH. -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      var eplicantConsent = null;
-      try { eplicantConsent = JSON.parse(localStorage.getItem('eplicant-consent-v1') || 'null'); } catch (e) {}
-      var granted = eplicantConsent && eplicantConsent.analytics ? 'granted' : 'denied';
-      var adGranted = eplicantConsent && eplicantConsent.advertising ? 'granted' : 'denied';
       gtag('consent', 'default', {
-        ad_storage: adGranted, ad_user_data: adGranted, ad_personalization: adGranted,
-        analytics_storage: granted, functionality_storage: 'granted',
-        security_storage: 'granted', wait_for_update: 500
+        ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+        analytics_storage: 'granted', functionality_storage: 'granted',
+        security_storage: 'granted'
       });
     </script>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-FJTL2TMEF2"></script>

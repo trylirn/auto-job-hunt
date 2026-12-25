@@ -12,7 +12,7 @@ const Terms = () => (
     <Header />
     <main className="container max-w-3xl py-10 prose prose-sm">
       <h1 className="font-display text-3xl font-bold mb-6">Terms of Service</h1>
-      <p className="text-muted-foreground">Last updated: 24 December 2026</p>
+      <p className="text-muted-foreground">Last updated: 25 December 2026</p>
 
       <p>
         These Terms of Service ("Terms") govern your access to and use of eplicant.com and any
@@ -194,16 +194,24 @@ const Terms = () => (
         personal use.
       </p>
 
-      <H2>14. Advertising</H2>
+      <H2>14. Advertising and Analytics</H2>
       <p>
         Featured job and company placements bought by employers are labelled as featured or
-        sponsored and do not change eligibility labels. Third-party display advertising is
-        not currently shown on Eplicant. If it is introduced, ads will be visually separate
-        from job listings, apply links and account controls; clicking an ad will never be
-        required to apply for a job or unlock content, and users must not click ads
-        artificially or encourage others to do so. Advertising cookies and consent choices
-        will be explained in our <a href="/privacy" className="text-primary">Privacy Policy</a>
-        before any such advertising goes live.
+        sponsored and do not change eligibility labels. Third-party ads are not currently shown
+        on Eplicant, and we do not currently use third-party advertising
+        cookies. Analytics cookies are on by default when you visit Eplicant, as explained
+        in our <a href="/privacy" className="text-primary">Privacy Policy</a>; you can block
+        or delete them in your browser settings.
+      </p>
+      <p>
+        If third-party advertising is introduced, ads will be visually separate from job
+        listings, apply links and account controls; clicking an ad will never be required to
+        apply for a job or unlock content, and users must not click ads artificially or
+        encourage others to do so. Before any such advertising goes live, our{" "}
+        <a href="/privacy" className="text-primary">Privacy Policy</a> will explain the
+        advertising cookies involved, and where consent is required for advertising cookies
+        or personalised ads, that consent will be obtained through a consent tool before
+        those cookies are set or personalised ads are served.
       </p>
 
       <H2>15. External Links and Third-Party Services</H2>

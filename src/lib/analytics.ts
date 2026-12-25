@@ -1,25 +1,14 @@
-export const CONSENT_KEY = "eplicant-consent-v1";
 export const GA_MEASUREMENT_ID = "G-FJTL2TMEF2";
 
 type Gtag = (...args: unknown[]) => void;
 
-export function hasAnalyticsConsent(): boolean {
-  try {
-    const saved = JSON.parse(localStorage.getItem(CONSENT_KEY) || "null");
-    return !!saved?.analytics;
-  } catch {
-    return false;
-  }
-}
-
 /**
- * Send a GA4 page_view only after analytics consent is granted.
- * The initial document load is already sent by gtag('config', ...) in
- * index.html; this covers consent granted after load and SPA route changes,
- * neither of which GA4 observes on its own.
+ * Send a GA4 page_view for an SPA route change. Analytics storage is granted
+ * by default in index.html (no consent banner), and the initial document load
+ * is already sent by gtag('config', ...) there; this covers SPA route
+ * changes, which GA4 does not observe on its own.
  */
 export function sendGaPageView(path?: string): boolean {
-  if (!hasAnalyticsConsent()) return false;
   const gtag = (window as unknown as { gtag?: Gtag }).gtag;
   if (!gtag) return false;
   gtag("event", "page_view", {
