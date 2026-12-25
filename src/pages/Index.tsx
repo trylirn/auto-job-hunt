@@ -10,7 +10,7 @@ import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { useListingStats } from "@/hooks/useListingStats";
 import { useCategoryCounts, useCompanies } from "@/hooks/useJobs";
-import { HUB_MIN_JOBS, buildMeta, faqJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import { HUB_MIN_JOBS, buildMeta, dedupeFaqs, faqJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
 import { slugify } from "@/lib/locationLabel";
 import { HOME_FAQS } from "@/data/homeFaqs";
@@ -147,7 +147,7 @@ const Index = () => {
                   <CompanyLogo company={co.company} logo={co.company_logo}
                     className="h-11 w-11 shrink-0 rounded-lg border border-border bg-white object-contain p-1" size={44} />
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold text-ink group-hover:text-primary">{co.company}</span>
+                    <span className="block break-words font-semibold text-ink group-hover:text-primary">{co.company}</span>
                     <span className="block text-[13px] tabular-nums text-muted-foreground">
                       {co.jobs} open {co.jobs === 1 ? "role" : "roles"}
                     </span>
@@ -217,7 +217,7 @@ const Index = () => {
           </p>
         )}
         <dl className="mt-6 grid gap-6 md:grid-cols-2">
-          {DIRECT_ANSWER_FAQS.map((faq) => (
+          {dedupeFaqs(DIRECT_ANSWER_FAQS).map((faq) => (
             <div key={faq.question} className="rounded-[10px] border border-border bg-card p-5">
               <dt className="font-semibold text-ink">{faq.question}</dt>
               <dd className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{faq.answer}</dd>
@@ -242,7 +242,7 @@ const Index = () => {
             </Link>
           </div>
           <Accordion type="single" collapsible defaultValue={typeof window !== "undefined" && window.innerWidth >= 768 ? HOME_FAQS[0].question : undefined} className="w-full">
-            {HOME_FAQS.map((faq) => (
+            {dedupeFaqs(HOME_FAQS).map((faq) => (
               <AccordionItem key={faq.question} value={faq.question}>
                 <AccordionTrigger className="text-left text-[1.0625rem] font-semibold text-ink">
                   {faq.question}

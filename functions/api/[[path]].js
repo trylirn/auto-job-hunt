@@ -13,7 +13,7 @@ import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
 import { companySlug, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
-import { companyEvidenceFromRows } from '../_shared/company-evidence.js';
+import { companyEvidenceFromRows, isJunkCompanyName } from '../_shared/company-evidence.js';
 const seedCompanies=()=>Object.values(enrichment.companies||{}).map(c=>({company:c.company}));
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -169,7 +169,7 @@ async function handler({request,env,params}){
   // count stay findable as the board registry scales to thousands.
   // Permanent directory: every company ever listed stays, with live job
   // counts joined on (0 when not hiring right now). Hiring first.
-  const pageLimit=p.startsWith('companies/')?5000:Math.min(5000,Math.max(1,parseInt(q.get('limit'),10)||1000));
+  const pageLimit=p.startsWith('companies/')?45000:Math.min(20000,Math.max(1,parseInt(q.get('limit'),10)||1000));
   const pageOffset=p.startsWith('companies/')?0:Math.max(0,parseInt(q.get('offset'),10)||0);
   const{results:dir}=await env.DB.prepare("SELECT slug,name company,company_logo,last_seen_at FROM companies").all();
   const{results:live}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company`).bind(...a).all();
@@ -186,6 +186,7 @@ async function handler({request,env,params}){
       categories:l?.categories||null,last_seen_at:c.last_seen_at}}),
     // Live company not yet synced (new isolate race): never hide it.
     ...[...liveBySlug.entries()].filter(([k])=>!dirSlugs.has(k)).map(([slug,l])=>({...l,slug,last_seen_at:null}))]
+   .filter(c=>!isJunkCompanyName(c.company))
    .sort((x,y)=>y.jobs-x.jobs||x.company.localeCompare(y.company));
   const mem=await membership(request,env);
   // Paid $25 featured job (?job=<slug|id> from its job page): founder/HR
@@ -218,7 +219,7 @@ async function handler({request,env,params}){
    // 5,000-company list never pays for it. Failure -> evidence:null and
    // React hides the numbers rather than inventing them.
    let evidence=null;
-   try{const{results:rows}=await env.DB.prepare(`SELECT id,slug,title,location,salary,posted_at,created_at,updated_at FROM jobs WHERE ${w.join(' AND ')} AND company=?`).bind(co.company).all();
+   try{const{results:rows}=await env.DB.prepare(`SELECT id,slug,title,location,salary,posted_at,created_at,updated_at,substr(COALESCE(NULLIF(clean_description,''),description,''),1,8000) AS description FROM jobs WHERE ${w.join(' AND ')} AND company=?`).bind(co.company).all();
     evidence=companyEvidenceFromRows(rows)}catch{evidence=null}
    return J({company:{...co,evidence}},200,co.free_for_all?{'X-Eplicant-No-Cache':'1'}:{})}
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));

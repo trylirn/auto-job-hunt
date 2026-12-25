@@ -28,7 +28,7 @@ function CompanyTile({ co }: { co: CompanySummary }) {
         <CompanyLogo company={co.company} logo={co.company_logo}
           className="h-11 w-11 shrink-0 rounded-lg border border-border bg-white object-contain p-1" size={44} />
         <span className="min-w-0">
-          <span className="block truncate font-semibold text-ink group-hover:text-primary">{co.company}</span>
+          <span className="block break-words font-semibold text-ink group-hover:text-primary">{co.company}</span>
           <span className="mt-0.5 block text-[13px] tabular-nums text-muted-foreground">
             {co.jobs ? <>{co.jobs} open {co.jobs === 1 ? "role" : "roles"}</> : "No open roles right now"}
             {co.worldwide > 0 && <> · {co.worldwide} worldwide</>}
@@ -37,7 +37,7 @@ function CompanyTile({ co }: { co: CompanySummary }) {
             <span className="mt-1 flex items-center gap-1 text-[13px] text-muted-foreground"><MapPin className="h-3.5 w-3.5" aria-hidden="true" />{[co.city, co.country].filter(Boolean).join(", ")}</span>
           )}
           {cats.length > 0 && (
-            <span className="mt-1 block truncate text-[13px] text-muted-foreground">{cats.join(" · ")}</span>
+            <span className="mt-1 block break-words text-[13px] text-muted-foreground">{cats.join(" · ")}</span>
           )}
         </span>
       </Link>
@@ -75,6 +75,7 @@ export const Companies = () => {
         </nav>
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Companies hiring remotely</h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
+          {(data?.total ?? companies.length).toLocaleString()} companies in the permanent directory.{" "}
           Companies stay listed here even when they are not hiring right now.
           Hiring companies come first, with live roles checked against the
           employer's own hiring system.
@@ -130,7 +131,7 @@ export const Companies = () => {
           ) : (
             <>
               <p className="mb-3 text-sm tabular-nums text-muted-foreground" aria-live="polite">
-                <strong className="font-semibold text-ink">{filtered.length}</strong> {filtered.length === 1 ? "company" : "companies"}
+                <strong className="font-semibold text-ink">{filtered.length.toLocaleString()}</strong> {filtered.length === 1 ? "company" : "companies"}
               </p>
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {filtered.map((co) => <CompanyTile key={co.company} co={co} />)}

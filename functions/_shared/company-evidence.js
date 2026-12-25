@@ -11,7 +11,7 @@
 
 import { REMOTE_CATEGORIES } from "./seo-data.js";
 import { isWorldwideLocation } from "./location-match.js";
-import { absoluteUrl, jobLocationLabel } from "./seo.js";
+import { absoluteUrl, displaySalary, jobEligibilityLabel } from "./seo.js";
 
 /** YYYY-MM-DD for a real, non-future date value, else null: evidence
  *  dates are only shown when a row actually carries a sane one. */
@@ -22,6 +22,16 @@ const cleanDate = (v) => {
   return Number.isFinite(ms) && ms <= Date.now() ? day : null;
 };
 const maxDate = (a, b) => (!a ? b : !b ? a : a > b ? a : b);
+
+/** ATS placeholder entities, not employers: UUIDs, generic job-post buckets. */
+export function isJunkCompanyName(name) {
+  const v = String(name ?? "").trim();
+  if (!v) return true;
+  if (/^[0-9a-f]{8}[- ][0-9a-f]{4}[- ][0-9a-f]{4}[- ][0-9a-f]{4}[- ][0-9a-f]{12}$/i.test(v)) return true;
+  if (/^(third[- ]party job posts?|job posts?|jobs?|careers?|company|unknown|confidential|stealth|n\/?a|null|undefined)$/i.test(v)) return true;
+  if (/^[0-9a-f]{24,}$/i.test(v.replace(/[- ]/g, ""))) return true;
+  return false;
+}
 
 /** Only absolute http(s) URLs are verified enough for schema/links. */
 export function verifiedUrl(v) {
@@ -59,9 +69,10 @@ export function companyEvidenceFromRows(rows) {
   const categoryCounts = new Map();
   let uncategorised = 0;
   for (const r of live) {
-    if (String(r.salary ?? "").trim()) salaryStated++;
-    if (isWorldwideLocation(r.location)) eligibility.worldwide++;
-    else if (jobLocationLabel(r.location)) eligibility.named_place++;
+    if (displaySalary(r)) salaryStated++;
+    const label = jobEligibilityLabel(r);
+    if (label === "Worldwide") eligibility.worldwide++;
+    else if (label) eligibility.named_place++;
     else eligibility.not_stated++;
     const posted = cleanDate(r.posted_at) || cleanDate(r.created_at);
     if (posted && (!newest || posted > newest.posted_at)) {

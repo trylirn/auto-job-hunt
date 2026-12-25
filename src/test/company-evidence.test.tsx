@@ -189,7 +189,7 @@ describe("SSR company page (handleRequest, bot UA)", () => {
     const { handleRequest } = await import("../../functions/_middleware.js");
     const sqlite = new DatabaseSync(":memory:");
     sqlite.exec(`
-CREATE TABLE jobs(id TEXT PRIMARY KEY,title TEXT,company TEXT,company_logo TEXT,location TEXT,salary TEXT,posted_at TEXT,created_at TEXT,updated_at TEXT,archived_at TEXT,closed_at TEXT,apply_before_date TEXT,listing_type TEXT,source TEXT,slug TEXT,last_seen_at TEXT,payment_status TEXT,is_featured INTEGER DEFAULT 0,featured_until TEXT);
+CREATE TABLE jobs(id TEXT PRIMARY KEY,title TEXT,company TEXT,company_logo TEXT,location TEXT,category TEXT,description TEXT,clean_description TEXT,salary TEXT,posted_at TEXT,created_at TEXT,updated_at TEXT,archived_at TEXT,closed_at TEXT,apply_before_date TEXT,listing_type TEXT,source TEXT,slug TEXT,last_seen_at TEXT,payment_status TEXT,is_featured INTEGER DEFAULT 0,featured_until TEXT);
 CREATE TABLE company_profiles(company TEXT PRIMARY KEY,slug TEXT UNIQUE,website_url TEXT,linkedin_url TEXT,careers_url TEXT,office_address TEXT,city TEXT,country TEXT);
 INSERT INTO company_profiles VALUES('Acme','acme','https://acme.com','https://linkedin.com/company/acme',NULL,NULL,'Austin','United States');
 INSERT INTO jobs(id,title,company,company_logo,location,salary,posted_at,created_at,updated_at,source,slug) VALUES

@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { useParams, Link, useSearchParams, Navigate } from "react-router-dom";
 import { Seo } from "@/components/Seo";
-import { HUB_MIN_JOBS, REGION_HUB_SLUGS, buildMeta, categoryShortLabel, comboPath, hubCountTitle, hubCountHeading, hubPeopleIn, isIndexableCombo, monthYearLabel } from "@/lib/seo";
+import { HUB_MIN_JOBS, REGION_HUB_SLUGS, buildMeta, categoryShortLabel, comboPath, hubCountTitle, hubCountHeading, hubPeopleIn, isIndexableCombo, countDateLabel, monthYearLabel } from "@/lib/seo";
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -137,7 +137,7 @@ export default function LocationPage() {
             {heading}
           </h1>
           <p className="mt-3 max-w-3xl text-base text-muted-foreground md:text-lg">
-            {totalCount !== undefined ? `${totalCount.toLocaleString()} live fully remote jobs explicitly open to ${hubPeopleIn(hubRef)} (${monthYearLabel()}). ` : ""}{hub.blurb}
+            {totalCount !== undefined ? `${totalCount.toLocaleString()} live fully remote jobs explicitly open to ${hubPeopleIn(hubRef)} (${monthYearLabel()}). Count last updated ${countDateLabel()}; counts can change during the day as roles open or close. ` : ""}{hub.blurb}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {hub.keywords.map((k) => (

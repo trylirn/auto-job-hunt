@@ -80,11 +80,20 @@ export function breadcrumbJsonLd(crumbs) {
   };
 }
 
+export function dedupeFaqs(entries) {
+  const seen = new Set();
+  return (entries ?? []).filter((e) => {
+    const key = String(e?.question ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (!key || seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+}
+
 export function faqJsonLd(entries) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: entries.map((e) => ({
+    mainEntity: dedupeFaqs(entries).map((e) => ({
       "@type": "Question",
       name: e.question,
       acceptedAnswer: { "@type": "Answer", text: e.answer },
@@ -99,7 +108,7 @@ export function articleJsonLd({ headline, description, path, image, datePublishe
     headline,
     description,
     image: image || SITE_LOGO,
-    author: author || { "@type": "Organization", name: SITE_NAME },
+    author: author || { "@type": "Organization", name: "Eplicant team", url: absoluteUrl("/about") },
     publisher: {
       "@type": "Organization",
       name: SITE_NAME,
@@ -229,6 +238,36 @@ export function regionCountries(location) {
   return null;
 }
 
+
+/** Explicit residence restriction stated in the description when the ATS
+ * location is vague/wrong (Plan Left: location "Remote", body "Remote in
+ * Pakistan (you must live in Pakistan)"). Conservative whitelist only. */
+export function descriptionEligibilityLabel(job) {
+  const text = stripHtml(job?.clean_description || job?.description || "").replace(/\s+/g, " ");
+  if (!text) return "";
+  const countries = [...KNOWN_COUNTRIES].sort((a, b) => b.length - a.length);
+  for (const country of countries) {
+    const c = country.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const patterns = [
+      new RegExp(`\\bremote\\s+(?:in|within)\\s+(?:the\\s+)?${c}\\b`, "i"),
+      new RegExp(`\\b(?:must|required to|need to)\\s+(?:live|reside|be based|be located)\\s+in\\s+(?:the\\s+)?${c}\\b`, "i"),
+      new RegExp(`\\b(?:candidates?|applicants?)\\s+(?:must\\s+)?(?:live|reside|be based|be located)\\s+in\\s+(?:the\\s+)?${c}\\b`, "i"),
+      new RegExp(`\\b(?:open|available)\\s+(?:only\\s+)?to\\s+(?:candidates?|applicants?|people)?\\s*(?:in|based in|living in)\\s+(?:the\\s+)?${c}\\b`, "i"),
+      new RegExp(`\\b${c}\\s+only\\b`, "i"),
+    ];
+    if (patterns.some((re) => re.test(text))) return country;
+  }
+  return "";
+}
+
+export function jobEligibilityLabel(job) {
+  const stated = jobLocationLabel(job?.location);
+  const fromDescription = descriptionEligibilityLabel(job);
+  // A named-country restriction in the body beats vague/worldwide ATS labels.
+  if (fromDescription && (!stated || stated === "Worldwide")) return fromDescription;
+  return stated || fromDescription;
+}
+
 function applicantLocationRequirements(location) {
   // Worldwide only when the employer said so. An empty/"Remote" location is
   // eligibility-not-stated, never "Anywhere".
@@ -326,8 +365,9 @@ export function jobPostingJsonLd(job, opts = {}) {
   };
 
   const officeRequired = isOfficeRequired(`${job.location ?? ""} ${plainDescription}`);
-  const isRegion = regionCountries(job.location) !== null;
-  const isGlobal = isWorldwideLocation(job.location);
+  const effectiveLocation = jobEligibilityLabel(job);
+  const isRegion = regionCountries(effectiveLocation) !== null;
+  const isGlobal = isWorldwideLocation(effectiveLocation);
   const isRemote = job.is_remote === true || job.is_remote === 1;
 
   if (job.location && !isRegion && !isGlobal && !isRemote) {
@@ -337,13 +377,13 @@ export function jobPostingJsonLd(job, opts = {}) {
     };
   }
 
-  const applicantReq = (isRemote || isGlobal || isRegion || applicantCountries(job.location).length > 0) && !officeRequired
-    ? applicantLocationRequirements(job.location ?? null) : null;
+  const applicantReq = (isRemote || isGlobal || isRegion || applicantCountries(effectiveLocation).length > 0) && !officeRequired
+    ? applicantLocationRequirements(effectiveLocation || null) : null;
   if (applicantReq) {
     jsonLd.jobLocationType = "TELECOMMUTE";
     jsonLd.applicantLocationRequirements = applicantReq;
     if (!jsonLd.jobLocation && job.location && !isGlobal) {
-      const country = regionCountries(job.location)?.[0] ?? canonicalCountry(job.location);
+      const country = regionCountries(effectiveLocation)?.[0] ?? canonicalCountry(effectiveLocation);
       if (country) jsonLd.jobLocation = {
         "@type": "Place",
         address: { "@type": "PostalAddress", addressCountry: country },
@@ -468,7 +508,7 @@ export function jobIsClosed(job) { return !!jobClosedAt(job); }
 export function jobTitleTag(job) {
   const t = String(job.title).replace(/\s+/g, " ").trim();
   const c = String(job.company).replace(/\s+/g, " ").trim();
-  const loc = shortLocation(jobLocationLabel(job.location));
+  const loc = shortLocation(jobEligibilityLabel(job));
   const candidates = [
     `${t} at ${c} (Remote${loc ? `, ${loc}` : ""}) — ${SITE_NAME}`,
     `${t} at ${c} (Remote${loc ? `, ${loc}` : ""})`,
@@ -487,7 +527,7 @@ export function jobTitleTag(job) {
 }
 
 export function jobMetaDescription(job) {
-  const loc = jobLocationLabel(job.location);
+  const loc = jobEligibilityLabel(job);
   const plain = stripHtml(job.clean_description || job.description);
   const shownSalary = displaySalary(job); const salary = shownSalary ? ` Salary: ${shownSalary.replace(/\s+/g, " ").trim()}.` : "";
   const lead = jobIsClosed(job)
@@ -514,20 +554,23 @@ export function jobDuplicateKey(job) {
 export function displaySalary(job) {
   if (job.salary?.trim()) return job.salary.trim();
   const text = stripHtml(job.clean_description || job.description);
-  const re = /([$£€])\s*(\d{2,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*k)\s*(?:-|–|—|to)\s*(?:[$£€]\s*)?(\d{2,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*k)/gi;
+  const re = /([$£€])\s*(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*k)\s*(?:-|–|—|to)\s*(?:[$£€]\s*)?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*k)/gi;
   for (const m of text.matchAll(re)) {
     const start = m.index ?? 0;
     const before = text.slice(Math.max(0, start - 320), start);
     const after = text.slice(start + m[0].length, start + m[0].length + 80);
-    const explicitSalary = /\b(base salary|salary range|salary|pay range|compensation range|annual pay|base pay)\b[^.]{0,220}$/i.test(before)
-      || /^\s*(usd|eur|gbp)?\s*(per year|annually|annual salary|base salary)\b/i.test(after);
+    const monthly = /\b(monthly|per month|\/month|a month)\b/i.test(`${before.slice(-100)} ${after}`);
+    const explicitSalary = /\b(base salary|salary range|salary|pay range|compensation range|annual pay|base pay|monthly rate|monthly salary|monthly pay|fixed monthly)\b[^.]{0,220}$/i.test(before)
+      || /^\s*(usd|eur|gbp)?\s*(per year|annually|annual salary|base salary|per month|monthly)\b/i.test(after);
     const directlyNonBase = /\b(bonus|equity|commission|ote|on[- ]target|signing(?: bonus)?|incentive pay)\b[^.]{0,60}$/i.test(before);
     if (directlyNonBase && !/\b(base salary|salary range|pay range|base pay)\b[^.]{0,80}$/i.test(before)) continue;
     if (!explicitSalary && /\b(bonus|equity|commission|ote|on[- ]target|signing)\b/i.test(`${before.slice(-140)} ${after}`)) continue;
     const vals = [m[2], m[3]].map((v) => /k/i.test(v) ? parseFloat(v) * 1000 : Number(v.replace(/,/g, "")));
-    if (vals.some((v) => v < 20000 || v > 2000000) || vals[1] < vals[0]) continue;
+    if (vals.some((v) => v < (monthly ? 300 : 20000) || v > (monthly ? 100000 : 2000000)) || vals[1] < vals[0]) continue;
     const fmt = (v) => v % 1000 === 0 ? `${v / 1000}k` : v.toLocaleString("en-US");
-    return `${m[1]}${fmt(vals[0])}–${m[1]}${fmt(vals[1])}`;
+    return monthly
+      ? `${m[1]}${vals[0].toLocaleString("en-US")}–${m[1]}${vals[1].toLocaleString("en-US")} per month`
+      : `${m[1]}${fmt(vals[0])}–${m[1]}${fmt(vals[1])}`;
   }
   return null;
 }
@@ -545,10 +588,11 @@ export function parseSalary(raw) {
     /\bAUD\b|A\$/i.test(text) ? "AUD" :
     /\$|\bUSD\b/i.test(text) ? "USD" : null;
   if (!currency) return null;
-  if (/\b(hour|hr|month|mo|week|day)\b/i.test(text)) return null;
+  if (/\b(hour|hr|week|day)\b/i.test(text)) return null;
+  const monthly = /\b(month|monthly|mo)\b/i.test(text);
   const nums = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(k)?\b/gi)]
     .map((m) => Number(m[1]) * (m[2] ? 1000 : 1))
-    .filter((n) => n >= 10000 && n <= 2000000);
+    .filter((n) => n >= (monthly ? 300 : 10000) && n <= (monthly ? 100000 : 2000000));
   if (!nums.length) return null;
   const min = Math.min(...nums);
   const max = Math.max(...nums);
@@ -558,7 +602,7 @@ export function parseSalary(raw) {
     value: {
       "@type": "QuantitativeValue",
       ...(min === max ? { value: min } : { minValue: min, maxValue: max }),
-      unitText: "YEAR",
+      unitText: monthly ? "MONTH" : "YEAR",
     },
   };
 }
@@ -601,6 +645,10 @@ export function categoryShortLabel(cat) {
 }
 
 /** "Dec 2026" (UTC, so server and client agree). */
+export function countDateLabel(date = new Date()) {
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 export function monthYearLabel(date = new Date()) {
   return date.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 }

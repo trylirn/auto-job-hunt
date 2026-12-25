@@ -43,11 +43,11 @@ import { staticPostsList, staticPost } from "./_shared/posts-fallback.js";
 import {
   SITE_URL, SITE_NAME, SITE_LOGO, HUB_MIN_JOBS, absoluteUrl, applyQueryToMeta,
   articleJsonLd, breadcrumbJsonLd, buildMeta, clampDescription, faqJsonLd,
-  displaySalary, isBot, jobClosedAt, jobIsClosed, jobIsIndexable, jobLocationLabel, jobMetaDescription, jobPath,
+  displaySalary, dedupeFaqs, isBot, jobEligibilityLabel, jobClosedAt, jobIsClosed, jobIsIndexable, jobLocationLabel, jobMetaDescription, jobPath,
   jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
   jobDuplicateKey, MIN_POST_CHARS, COMBO_MIN_JOBS, REGION_HUB_SLUGS,
   categoryShortLabel, comboHeading, comboPath, comboTitle,
-  categoryCountTitle, categoryHeading, hubCountTitle, hubCountHeading, hubPlaceName, hubPeopleIn, monthYearLabel,
+  categoryCountTitle, categoryHeading, countDateLabel, hubCountTitle, hubCountHeading, hubPlaceName, hubPeopleIn, monthYearLabel,
   LEVEL_SKILL_MIN_JOBS, levelPath, skillPath, levelSkillTitle, levelSkillHeading,
 } from "./_shared/seo.js";
 import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.js";
@@ -55,7 +55,7 @@ import { isPaidFeaturedFree } from "./_shared/membership.js";
 import { computeBenchmarks, familySalaryHtml, salaryTableHtml } from "./_shared/salary-benchmarks.js";
 import { ensureCompanies } from "./_shared/companies.js";
 import {
-  companyEvidenceFromRows, companyDateModified, companyPageJsonLd,
+  companyEvidenceFromRows, companyDateModified, companyPageJsonLd, isJunkCompanyName,
 } from "./_shared/company-evidence.js";
 import { PRIVACY_HTML, TERMS_HTML } from "./_shared/legal-content.js";
 const snapshotSeedCompanies=()=>(JOBS_SNAPSHOT.companies??[]).map(c=>({company:c.company,company_logo:c.company_logo}));
@@ -118,7 +118,8 @@ const JOB_COLS =
   "category,salary,posted_at,created_at,updated_at,apply_before_date,apply_url,url," +
   "clean_description,description,archived_at,closed_at,listing_type,source," +
   "is_featured,featured_until,payment_status";
-const LIST_COLS = "id,slug,title,company,location,salary,posted_at,updated_at";
+const LIST_COLS = "id,slug,title,company,location,category,salary,posted_at,updated_at," +
+  "substr(COALESCE(NULLIF(clean_description,''),description,''),1,8000) AS description";
 const POST_COLS =
   "slug,title,seo_title,meta_description,excerpt,content_html,content_markdown," +
   "cover_image_url,author,published_at";
@@ -323,7 +324,7 @@ async function listCompanies(env, { limit = 100, offset = 0, titleAny, location,
     )
     .bind(...(permanent ? args : [...args, limit, offset]))
     .all();
-  if (!permanent) return results ?? [];
+  if (!permanent) return (results ?? []).filter((c) => !isJunkCompanyName(c.company));
   // Permanent directory: merge live counts by slug onto every company
   // ever listed (0 jobs = not hiring right now, page stays).
   await ensureCompanies(db(env), snapshotSeedCompanies());
@@ -343,6 +344,7 @@ async function listCompanies(env, { limit = 100, offset = 0, titleAny, location,
         n: l?.n || 0, latest: l?.latest || c.last_seen_at || null }; }),
     ...[...liveBySlug.entries()].filter(([k]) => !dirSlugs.has(k))
       .map(([slug, l]) => ({ ...l, slug }))]
+    .filter((c) => !isJunkCompanyName(c.company))
     .sort((x, y) => y.n - x.n || x.company.localeCompare(y.company))
     .slice(offset, offset + limit);
   } catch { return snapCompanies({ limit, offset, titleAny }); }
@@ -371,8 +373,8 @@ async function salaryBenchmarks(env) {
 async function countCompanies(env) {
   try {
   await ensureCompanies(db(env), snapshotSeedCompanies());
-  const row = await db(env).prepare("SELECT COUNT(*) AS n FROM companies").first();
-  return row?.n ?? 0;
+  const { results } = await db(env).prepare("SELECT name FROM companies").all();
+  return (results ?? []).filter((c) => !isJunkCompanyName(c.name)).length;
   } catch { return JOBS_SNAPSHOT.counts.companies; }
 }
 
@@ -429,7 +431,7 @@ async function liveTitleLocationRows(env, { strict = false } = {}) {
   }
   countsPromise = (async () => {
     const { results } = await db(env)
-      .prepare(`SELECT title, location FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
+      .prepare(`SELECT title, location, posted_at, updated_at FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
       .all();
     const rows = results ?? [];
     countsCache = { at: Date.now(), rows, derived: new Map() };
@@ -603,7 +605,7 @@ function comboLinksHtml(combos, heading) {
  * Only a never-seen slug is null (404).
  */
 async function getCompanyBySlug(env, slug) {
-  const all = await listCompanies(env, { limit: 5000, permanent: true });
+  const all = await listCompanies(env, { limit: 45000, permanent: true });
   const hit = all.find((c) => (c.slug || companySlug(c.company)) === slug);
   return hit ? { company: hit.company, logo: hit.company_logo, total: hit.n, latest: hit.latest || null } : null;
 }
@@ -631,7 +633,8 @@ async function listCompanyEvidenceRows(env, company) {
   try {
     const { results } = await db(env)
       .prepare(
-        `SELECT id,slug,title,location,salary,posted_at,created_at,updated_at
+        `SELECT id,slug,title,location,salary,posted_at,created_at,updated_at,
+                substr(COALESCE(NULLIF(clean_description,''),description,''),1,8000) AS description
          FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL} AND company = ?`
       )
       .bind(company)
@@ -823,13 +826,15 @@ function jobList(rows) {
   });
   return `<ul>${rows
     .map((j) => {
-      const loc = jobLocationLabel(j.location);
+      const loc = jobEligibilityLabel(j);
+      const cat = categoryForTitle(j.title);
       const shownSalary = displaySalary(j);
       const postedDay = validDay(j.posted_at);
       const bits = [
         esc(j.company),
         loc ? `Remote · ${esc(loc)}` : "Remote · eligibility not stated",
         shownSalary ? `Salary ${esc(shownSalary)} (stated by employer)` : "Salary not stated",
+        cat ? `Category ${esc(cat.name)}` : "",
         postedDay ? `Posted <time datetime="${postedDay}">${postedDay}</time>` : "",
       ].filter(Boolean);
       return `<li><a href="${jobPath(j)}">${esc(j.title)}</a> — ${bits.join(" · ")}</li>`;
@@ -857,7 +862,8 @@ const timeHtml = (day) => `<time datetime="${day}">${day}</time>`;
  * closed honesty. No membership pricing — that lives on /pricing only.
  */
 export function jobKeyTakeawaysHtml(job, { closed = false, closedAt = null, freeForAll = false, applyHref = "", companyHtml = null } = {}) {
-  const loc = jobLocationLabel(job.location);
+  const loc = jobEligibilityLabel(job);
+  const cat = categoryForTitle(job.title);
   const shownSalary = displaySalary(job);
   const postedDay = validDay(job.posted_at);
   const checkedDay = validDay(job.updated_at);
@@ -871,6 +877,7 @@ export function jobKeyTakeawaysHtml(job, { closed = false, closedAt = null, free
     `<li><strong>Eligibility (who can apply):</strong> ${loc
       ? `Remote · ${esc(loc)} — as stated by the employer${loc === "Worldwide" ? ", with no country restriction in the listing" : ""}. Confirm on the employer's application page before applying.`
       : "Remote · eligibility not stated by the employer. Do not assume this role is open worldwide; confirm on the employer's application page."}</li>`,
+    `<li><strong>Category:</strong> ${cat ? `<a href="/remote-jobs/${cat.slug}">${esc(cat.name)}</a>` : "Not stated by employer"}</li>`,
     `<li><strong>Job type:</strong> ${job.employment_type || job.job_type ? esc(job.employment_type || job.job_type) : "Not stated by employer"}</li>`,
     `<li><strong>Salary:</strong> ${shownSalary ? `${esc(shownSalary)} (stated by employer)` : "Not stated by employer — no salary figure is published for this role."}</li>`,
     `<li><strong>Posted:</strong> ${postedDay ? timeHtml(postedDay) : "Date not stated in the employer's listing."}</li>`,
@@ -906,6 +913,7 @@ export function hubEvidenceHtml(rows, { total = null } = {}) {
     .join(" · ");
   return `<section aria-label="Freshness and salary evidence"><h2>Freshness and salary evidence</h2><ul>
 <li><strong>Listings:</strong> ${total != null ? `${Number(total).toLocaleString("en-US")} live roles match this page; ` : ""}${list.length} shown here, each labelled by who can apply from the employer's own listing.</li>
+<li><strong>Count last updated:</strong> <time datetime="${today()}">${countDateLabel()}</time>. Counts are recalculated from live listings and can change during the day as employers post or close roles.</li>
 <li><strong>Freshness:</strong> ${newestPosted ? `Newest listing shown was posted ${timeHtml(newestPosted)}.` : "No posted dates are stated for the listings shown."} ${latestChecked ? `Listings shown were last checked by Eplicant up to ${timeHtml(latestChecked)}.` : "No last-checked date is recorded for the listings shown; Eplicant rechecks employer feeds and removes roles that disappear."}</li>
 <li><strong>Salary evidence:</strong> ${withSalary.length
     ? `${withSalary.length} of the ${list.length} listings shown state a salary: ${evidenceLinks}. The rest do not state one — no figure is estimated for them.`
@@ -961,7 +969,8 @@ function withPager(meta, basePath, page, totalPages) {
 }
 
 function faqHtml(faqs) {
-  if (!faqs?.length) return "";
+  faqs = dedupeFaqs(faqs);
+  if (!faqs.length) return "";
   return `<h2>Frequently asked questions</h2><dl>${faqs
     .map((f) => `<dt><strong>${esc(f.question)}</strong></dt><dd>${esc(f.answer)}</dd>`)
     .join("")}</dl>`;
@@ -977,7 +986,7 @@ const compareLinksHtml = (current) =>
   `<li><a href="/answers">Is Eplicant legit? Eligibility and membership answers</a></li>` +
   `<li><a href="/pricing">Eplicant pricing</a></li></ul>`;
 const buyerFaqHtml = (faqs) =>
-  `<h2>Questions, answered directly</h2><dl>${faqs
+  `<h2>Questions, answered directly</h2><dl>${dedupeFaqs(faqs)
     .map((f) => `<dt><strong>${esc(f.question)}</strong></dt><dd>${esc(f.answer)}</dd>`).join("")}</dl>`;
 
 /** Fill {key} placeholders in shared page copy (src/data/pageContent.ts). */
@@ -1515,7 +1524,7 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
       // openings desc, so qualifying hubs are a prefix; fetch once, filter,
       // paginate in JS. Humans get the full searchable list from React.
       const indexableCompanies = bot
-        ? (await listCompanies(env, { limit: 5000, permanent: true })).filter((c) => c.n >= HUB_MIN_JOBS)
+        ? (await listCompanies(env, { limit: 45000, permanent: true })).filter((c) => c.n >= HUB_MIN_JOBS)
         : [];
       const totalPages = Math.max(1, Math.ceil((bot ? indexableCompanies.length : total) / 100));
       if (page > totalPages) return notFound(path);
@@ -1662,7 +1671,7 @@ ${faqHtml(FAQ_ENTRIES)}
       ],
       body: async () =>
         pageShell(`${crumbs([["/", "Home"], ["/blog", "Guides"], [gPath, guide.title]])}
-<article><h1>${esc(guide.title)}</h1>${guide.updated ? `<p>Updated <time datetime="${esc(guide.updated)}">${esc(updatedLabel)}</time></p>` : ""}<p>${esc(guide.intro)}</p>
+<article><h1>${esc(guide.title)}</h1><p>By <a href="/about">Eplicant team</a>${guide.updated ? ` · Updated <time datetime="${esc(guide.updated)}">${esc(updatedLabel)}</time>` : ""}</p><p>${esc(guide.intro)}</p><nav aria-label="Start here"><a href="/">Browse live remote jobs</a> · <a href="/jobs/in">Jobs by country you can work from</a> · <a href="/companies">Companies hiring remotely</a>${guide.related.slice(0,2).map((r)=>` · <a href="${esc(r.to)}">${esc(r.label)}</a>`).join("")}</nav>
 <h2>Key takeaways</h2><ul>${(guide.takeaways ?? []).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
 ${guide.sections
   .map(
@@ -1818,7 +1827,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
         ]);
         const cat = categoryForTitle(live.title);
         const hub = hubForLocation(live.location);
-        const loc = jobLocationLabel(live.location);
+        const loc = jobEligibilityLabel(live);
         const shownSalary = displaySalary(live);
         const rawApply = live.apply_url || live.url || "";
         const applyHref = freeForAll && /^(https?:|mailto:)/i.test(rawApply) ? rawApply : "";
@@ -2026,6 +2035,10 @@ ${entries.map((e) => `  <sitemap><loc>${SITE_URL}/${e.name}</loc>${validLastmod(
 `;
 }
 
+export function latestRowDay(rows) {
+  return (rows ?? []).map((r) => validLastmod(r.updated_at) || validLastmod(r.posted_at)).filter(Boolean).sort().at(-1) || undefined;
+}
+
 async function pagesEntries(env) {
   // /companies is listed only once it clears the thin threshold (its page is
   // noindex below it), so hold it out of the static list and re-add it
@@ -2036,15 +2049,16 @@ async function pagesEntries(env) {
   const extra = [];
   if (!statics.some((e) => e.loc === `${SITE_URL}/faq`)) extra.push({ loc: `${SITE_URL}/faq` });
   if ((await countCompanies(env)) >= HUB_MIN_JOBS) extra.push({ loc: `${SITE_URL}/companies` });
-  const guides = GUIDES.map((g) => ({ loc: `${SITE_URL}/guides/${g.slug}` }));
+  const guides = GUIDES.map((g) => ({ loc: `${SITE_URL}/guides/${g.slug}`, lastmod: g.updated }));
 
   // Same count the hub page uses, so a hub noindexed for being thin is never
   // listed — one pass over live locations, not one COUNT scan per hub
   // (39 full scans per sitemap fetch burned the D1 read quota).
   const hubCounts = await hubJobCounts(env, { strict: true });
+  const titleRows = await liveTitleLocationRows(env, { strict: true });
   const hubs = COUNTRY_HUBS
     .filter((h) => (hubCounts.get(h.slug) ?? 0) >= HUB_MIN_JOBS)
-    .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}` }));
+    .map((h) => ({ loc: `${SITE_URL}/jobs/in/${h.slug}`, lastmod: latestRowDay(titleRows.filter((r) => hubLocationMatches(h.locationQuery, r.location))) }));
 
   const seen = new Set();
   return [...statics, ...extra, ...guides, ...hubs].filter((e) =>
@@ -2062,22 +2076,22 @@ async function categoryEntries(env) {
       const terms = c.titleTerms.map((t) => t.toLowerCase());
       return titles.filter((t) => terms.some((term) => t.includes(term))).length >= HUB_MIN_JOBS;
     })
-    .map((c) => ({ loc: `${SITE_URL}/remote-jobs/${c.slug}` }));
+    .map((c) => ({ loc: `${SITE_URL}/remote-jobs/${c.slug}`, lastmod: latestRowDay(rows.filter((r) => c.titleTerms.some((t) => String(r.title).toLowerCase().includes(t.toLowerCase())))) }));
 }
 
 /** Exact-question combos at/above COMBO_MIN_JOBS only (matches page noindex). */
 export async function comboEntries(env) {
-  const counts = await comboCounts(env);
+  const [counts, rows] = await Promise.all([comboCounts(env), liveTitleLocationRows(env)]);
   return indexableCombos(counts, { limit: 10000 })
-    .map(({ cat, hub }) => ({ loc: `${SITE_URL}${comboPath(cat.slug, hub.slug)}` }));
+    .map(({ cat, hub }) => ({ loc: `${SITE_URL}${comboPath(cat.slug, hub.slug)}`, lastmod: latestRowDay(rows.filter((r) => hubLocationMatches(hub.locationQuery, r.location) && cat.titleTerms.some((t) => String(r.title).toLowerCase().includes(t.toLowerCase())))) }));
 }
 
 /** Company hubs at/above the thin threshold only (matches page noindex). */
 /** Level/skill hubs at/above LEVEL_SKILL_MIN_JOBS only (matches page noindex). */
 export async function levelSkillEntries(env) {
-  const counts = await levelSkillCounts(env);
+  const [counts, rows] = await Promise.all([levelSkillCounts(env), liveTitleLocationRows(env)]);
   return indexableLevelSkills(counts, { limit: 10000 })
-    .map(({ path }) => ({ loc: `${SITE_URL}${path}` }));
+    .map(({ hub, path }) => ({ loc: `${SITE_URL}${path}`, lastmod: latestRowDay(rows.filter((r) => hub.titleTerms.some((t) => String(r.title).toLowerCase().includes(t.toLowerCase())))) }));
 }
 
 async function companyEntries(env) {
@@ -2189,14 +2203,20 @@ async function sitemapResponse(env, pathname, head) {
       const latestJob = await db(env)
         .prepare(`SELECT MAX(created_at) AS latest FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
         .first().catch(() => null);
+      const [pages, categories, companies] = await Promise.all([
+        pagesEntries(env).catch(() => []),
+        Promise.all([categoryEntries(env), comboEntries(env), levelSkillEntries(env)]).then((x) => x.flat()).catch(() => []),
+        companyEntries(env).catch(() => []),
+      ]);
+      const childLastmod = (entries) => entries.map((e) => validLastmod(e.lastmod)).filter(Boolean).sort().at(-1);
       body = sitemapIndex([
-        { name: "sitemap-pages.xml" },
+        { name: "sitemap-pages.xml", lastmod: childLastmod(pages) },
         ...Array.from({ length: chunks }, (_, i) => ({
           name: i === 0 ? "sitemap-jobs.xml" : `sitemap-jobs-${i + 1}.xml`,
           lastmod: latestJob?.latest || undefined,
         })),
-        { name: "sitemap-categories.xml" },
-        { name: "sitemap-companies.xml" },
+        { name: "sitemap-categories.xml", lastmod: childLastmod(categories) },
+        { name: "sitemap-companies.xml", lastmod: childLastmod(companies) },
         { name: "sitemap-blog.xml", lastmod: blog[0]?.lastmod || undefined },
       ]);
     } else if (pathname === "/sitemap-pages.xml") {
@@ -2439,7 +2459,8 @@ export async function llmsResponse(env, head) {
     if (latest.length) {
       lines.push("", "## Latest remote jobs", "");
       for (const j of latest) {
-        const loc = jobLocationLabel(j.location);
+        const loc = jobEligibilityLabel(j);
+      const cat = categoryForTitle(j.title);
         lines.push(`- [${j.title} at ${j.company}](${SITE_URL}${jobPath(j)})${loc ? ` (${loc})` : ""}`);
       }
     }

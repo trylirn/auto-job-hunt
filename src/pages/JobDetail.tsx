@@ -15,7 +15,8 @@ import { slugify } from "@/lib/locationLabel";
 import { ShareButtons } from "@/components/ShareButtons";
 import { SimilarJobs } from "@/components/SimilarJobs";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
-import { EligibilityBadge, eligibilityOf, relativePosted, sourceLabel } from "@/components/JobRow";
+import { EligibilityBadge, eligibilityOfJob, relativePosted, sourceLabel } from "@/components/JobRow";
+import { jobCategory, jobCategoryLabel } from "@/lib/jobCategory";
 import { renderDescriptionHtml } from "@/lib/sanitize";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import type { Job } from "@/types/job";
@@ -176,7 +177,9 @@ const JobDetail = () => {
   const applyEmail = isEmailApply ? decodeURIComponent(applyUrl!.slice(7).split("?")[0]) : null;
   const shownSalary = displaySalary(job);
   const deadline = getDeadlineInfo(job.apply_before_date);
-  const eligibility = eligibilityOf(job.location);
+  const eligibility = eligibilityOfJob(job);
+  const category = jobCategory(job);
+  const categoryLabel = jobCategoryLabel(job);
   const variantLocations = [...new Set(
     (job.apply_variants ?? []).map((v) => v.location).filter(Boolean) as string[]
   )];
@@ -196,12 +199,12 @@ const JobDetail = () => {
 
   const glance: { label: string; value: React.ReactNode }[] = [
     ...(closed ? [{ label: "Status", value: `Closed${closedAt ? ` (${String(closedAt).slice(0, 10)})` : ""}` }] : []),
-    { label: "Eligibility", value: <EligibilityBadge location={job.location} /> },
+    { label: "Eligibility", value: <EligibilityBadge job={job} /> },
     ...(variantLocations.length > 1
       ? [{ label: "Hiring in", value: variantLocations.join(", ") }]
       : []),
     { label: "Employment type", value: job.job_type || "Not stated" },
-    ...(job.category ? [{ label: "Category", value: job.category }] : []),
+    ...(categoryLabel ? [{ label: "Category", value: category ? <Link to={`/remote-jobs/${category.slug}`} className="text-primary hover:underline">{categoryLabel}</Link> : categoryLabel }] : []),
     { label: "Salary", value: shownSalary
       ? <span className="tabular-nums">{shownSalary} <span className="text-muted-foreground">(stated by employer)</span></span>
       : "Not stated" },
@@ -228,6 +231,7 @@ const JobDetail = () => {
     { label: "Eligibility (who can apply)", value: eligibility.kind === "unstated"
       ? "Remote · eligibility not stated by the employer. Do not assume this role is open worldwide; confirm on the employer's application page."
       : `${eligibility.label} — as stated by the employer. Confirm on the employer's application page before applying.` },
+    { label: "Category", value: category ? <Link to={`/remote-jobs/${category.slug}`} className="font-medium text-primary hover:underline">{categoryLabel}</Link> : categoryLabel || "Not stated by employer" },
     { label: "Job type", value: job.job_type || job.employment_type || "Not stated by employer" },
     { label: "Salary", value: shownSalary
       ? `${shownSalary} (stated by employer)`
@@ -265,7 +269,7 @@ const JobDetail = () => {
           </button>
           <span aria-hidden="true">·</span>
           <Link to="/" className="inline-flex min-h-11 items-center hover:text-primary">Home</Link>
-          {job.category && (<><span className="mx-0.5">/</span><span>{job.category}</span></>)}
+          {categoryLabel && (<><span className="mx-0.5">/</span>{category ? <Link to={`/remote-jobs/${category.slug}`} className="inline-flex min-h-11 items-center hover:text-primary">{categoryLabel}</Link> : <span>{categoryLabel}</span>}</>)}
           <span className="mx-0.5">/</span>
           <Link to={`/companies/${slugify(job.company)}`} className="inline-flex min-h-11 items-center break-all hover:text-primary">{job.company}</Link>
         </nav>
@@ -313,9 +317,9 @@ const JobDetail = () => {
                 {closed && (
                   <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">Closed</span>
                 )}
-                <EligibilityBadge location={job.location} />
+                <EligibilityBadge job={job} />
                 {job.job_type && <span className="chip">{job.job_type}</span>}
-                {job.category && <span className="chip">{job.category}</span>}
+                {categoryLabel && <span className="chip">{categoryLabel}</span>}
                 {shownSalary && <span className="chip tabular-nums">{shownSalary}</span>}
                 {posted && job.posted_at && (
                   <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()}>

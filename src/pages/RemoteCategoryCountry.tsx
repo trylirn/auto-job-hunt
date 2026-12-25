@@ -9,8 +9,7 @@ import { useComboCounts, useJobs } from "@/hooks/useJobs";
 import {
   COMBO_MIN_JOBS, REGION_HUB_SLUGS, breadcrumbJsonLd, buildMeta,
   categoryShortLabel, comboHeading, comboPath, comboTitle, faqJsonLd,
-  hubPeopleIn, hubPlaceName, isIndexableCombo, monthYearLabel, absoluteUrl,
-} from "@/lib/seo";
+  hubPeopleIn, hubPlaceName, isIndexableCombo, countDateLabel, monthYearLabel, absoluteUrl, dedupeFaqs } from "@/lib/seo";
 import NotFound from "./NotFound";
 import { getSsrTotalCount } from "@/lib/ssrSeed";
 
@@ -105,8 +104,8 @@ export default function RemoteCategoryCountryPage() {
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{heading}</h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
           {seeded !== undefined
-            ? `${count.toLocaleString()} live fully remote ${label.toLowerCase()} jobs explicitly open to ${peopleIn} (${monthYearLabel()}). `
-            : `Live fully remote ${label.toLowerCase()} jobs explicitly open to ${peopleIn} (${monthYearLabel()}). `}
+            ? `${count.toLocaleString()} live fully remote ${label.toLowerCase()} jobs explicitly open to ${peopleIn} (${monthYearLabel()}). Count last updated ${countDateLabel()}; counts can change during the day as roles open or close. `
+            : `Live fully remote ${label.toLowerCase()} jobs explicitly open to ${peopleIn} (${monthYearLabel()}). Count last updated ${countDateLabel()}; counts can change during the day as roles open or close. `}
           Every listing is labelled from the employer's own words, not guessed.
           Searching is free; members unlock each apply link.
         </p>
@@ -134,7 +133,7 @@ export default function RemoteCategoryCountryPage() {
           <section className="mt-10">
             <h2 className="text-[1.375rem] text-ink">Frequently asked questions</h2>
             <div className="mt-4 space-y-5">
-              {faqs.map((f) => (
+              {dedupeFaqs(faqs).map((f) => (
                 <div key={f.question}>
                   <h3 className="font-semibold text-ink">{f.question}</h3>
                   <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{f.answer}</p>

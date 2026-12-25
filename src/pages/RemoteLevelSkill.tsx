@@ -9,8 +9,7 @@ import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
 import { useCategoryCounts, useJobs } from "@/hooks/useJobs";
 import {
   HUB_MIN_JOBS, LEVEL_SKILL_MIN_JOBS, breadcrumbJsonLd, buildMeta, faqJsonLd,
-  levelPath, skillPath, levelSkillHeading, levelSkillTitle, monthYearLabel, absoluteUrl,
-} from "@/lib/seo";
+  levelPath, skillPath, levelSkillHeading, levelSkillTitle, countDateLabel, monthYearLabel, absoluteUrl, dedupeFaqs } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
 import NotFound from "./NotFound";
 import { getSsrTotalCount } from "@/lib/ssrSeed";
@@ -189,7 +188,7 @@ export default function RemoteLevelSkillPage({ kind }: { kind: Kind }) {
           <span className="mx-1.5">/</span>{hub.name}
         </nav>
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{heading}</h1>
-        <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">{seeded !== undefined ? `${count.toLocaleString()} live fully remote ${hub.name} jobs (${monthYearLabel()}). ` : ""}{hub.intro}</p>
+        <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">{seeded !== undefined ? `${count.toLocaleString()} live fully remote ${hub.name} jobs (${monthYearLabel()}). Count last updated ${countDateLabel()}; counts can change during the day as roles open or close. ` : ""}{hub.intro}</p>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
           Updated {monthYearLabel()}. Live, fully remote roles with {hub.name} in the job
           title — matched on the employer's own title, not guessed from the description.
@@ -220,7 +219,7 @@ export default function RemoteLevelSkillPage({ kind }: { kind: Kind }) {
           <section className="mt-10">
             <h2 className="text-[1.375rem] text-ink">Frequently asked questions</h2>
             <div className="mt-4 space-y-5">
-              {faqs.map((f) => (
+              {dedupeFaqs(faqs).map((f) => (
                 <div key={f.question}>
                   <h3 className="font-semibold text-ink">{f.question}</h3>
                   <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{f.answer}</p>

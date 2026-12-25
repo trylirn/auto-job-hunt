@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
-import { buildMeta, breadcrumbJsonLd, faqJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import { buildMeta, breadcrumbJsonLd, faqJsonLd, organizationJsonLd, websiteJsonLd, dedupeFaqs } from "@/lib/seo";
 import {
   ALTERNATIVES_FAQS, BUYER_FAQS, COMPETITORS, DIRECT_ANSWER_FAQS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS,
   type BuyerFaq, type Competitor,
@@ -17,7 +17,7 @@ function FaqList({ faqs }: { faqs: BuyerFaq[] }) {
     <section className="mt-10" aria-label="Questions and answers">
       <h2 className="text-xl font-bold text-ink">Questions, answered directly</h2>
       <dl className="mt-4 space-y-6">
-        {faqs.map((f) => (
+        {dedupeFaqs(faqs).map((f) => (
           <div key={f.question}>
             <dt className="font-semibold text-ink">{f.question}</dt>
             <dd className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{f.answer}</dd>

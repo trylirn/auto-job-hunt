@@ -5,7 +5,8 @@ import type { Job } from "@/types/job";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { cn } from "@/lib/utils";
 import { isWorldwideLocation } from "@/lib/locationMatch";
-import { displaySalary } from "@/lib/seo";
+import { displaySalary, jobEligibilityLabel } from "@/lib/seo";
+import { jobCategoryLabel } from "@/lib/jobCategory";
 
 export const isWorldwide = isWorldwideLocation;
 
@@ -15,7 +16,11 @@ export type Eligibility =
   | { kind: "unstated"; label: string }
   | { kind: "onsite"; label: string };
 
-/** Eligibility is derived only from what the employer stated in `location`. */
+export function eligibilityOfJob(job: Job): Eligibility {
+  return eligibilityOf(jobEligibilityLabel(job) || job.location);
+}
+
+/** Eligibility is derived only from employer wording in location/description. */
 export function eligibilityOf(loc: string | null | undefined): Eligibility {
   const raw = (loc ?? "").trim();
   if (/hybrid|on-?site|in-?office/i.test(raw)) return { kind: "onsite", label: raw };
@@ -33,8 +38,8 @@ export function eligibilityOf(loc: string | null | undefined): Eligibility {
   return { kind: "restricted", label: `Remote · ${place}` };
 }
 
-export function EligibilityBadge({ location, className }: { location: string | null | undefined; className?: string }) {
-  const e = eligibilityOf(location);
+export function EligibilityBadge({ location, job, className }: { location?: string | null; job?: Job; className?: string }) {
+  const e = job ? eligibilityOfJob(job) : eligibilityOf(location);
   return (
     <span
       title="Eligibility is taken from the employer's own listing. Always confirm on the application page before you apply."
@@ -100,7 +105,7 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
           </h3>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted-foreground">
             <span className="break-words font-medium text-ink-2">{job.company}</span>
-            <EligibilityBadge location={job.location} />
+            <EligibilityBadge job={job} />
             {job.job_type && <span>{job.job_type}</span>}
             {shownSalary && <span className="font-medium tabular-nums text-ink-2">{shownSalary}</span>}
             {posted && job.posted_at && (
@@ -109,8 +114,8 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
               </time>
             )}
           </p>
-          {!hideCategory && job.category && (
-            <p className="mt-1 hidden text-[13px] text-muted-foreground md:block">{job.category}</p>
+          {!hideCategory && jobCategoryLabel(job) && (
+            <p className="mt-1 hidden text-[13px] text-muted-foreground md:block">{jobCategoryLabel(job)}</p>
           )}
         </div>
         <div className="hidden shrink-0 flex-col items-end gap-0.5 self-center text-right sm:flex">

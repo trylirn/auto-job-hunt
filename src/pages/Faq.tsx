@@ -6,7 +6,7 @@ import { EligibilityBadge } from "@/components/JobRow";
 import { HOME_FAQS } from "@/data/homeFaqs";
 import { FAQ_EXTRA, FAQ_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
-import { buildMeta, breadcrumbJsonLd, faqJsonLd } from "@/lib/seo";
+import { buildMeta, breadcrumbJsonLd, dedupeFaqs, faqJsonLd } from "@/lib/seo";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from "@/components/ui/accordion";
@@ -50,7 +50,7 @@ const Faq = () => {
         <ContentSections sections={FAQ_GUIDE} className="mt-8" />
 
         <Accordion type="single" collapsible defaultValue={HOME_FAQS[0].question} className="mt-6 w-full">
-          {[...HOME_FAQS, ...FAQ_EXTRA].map((faq) => (
+          {dedupeFaqs([...HOME_FAQS, ...FAQ_EXTRA]).map((faq) => (
             <AccordionItem key={faq.question} value={faq.question}>
               <AccordionTrigger className="text-left text-[1.0625rem] font-semibold text-ink">
                 {faq.question}

@@ -6,6 +6,8 @@ import type { Job } from "@/types/job";
 import { getDeadlineInfo } from "@/lib/deadline";
 import { formatLocation } from "@/lib/locationLabel";
 import { CompanyLogo } from "@/components/CompanyLogo";
+import { displaySalary, jobEligibilityLabel } from "@/lib/seo";
+import { jobCategoryLabel } from "@/lib/jobCategory";
 
 interface JobListItemProps {
   job: Job;
@@ -24,7 +26,7 @@ export function JobListItem({ job }: JobListItemProps) {
     <Link
       to={`/job/${job.slug || job.id}`}
       state={{ from: listingPath }}
-      className={`group flex items-center gap-3 rounded-lg border bg-card p-3 transition-all hover:shadow-md hover:border-primary/30 overflow-hidden ${isFeaturedActive ? "ring-1 ring-amber-400/40" : ""}`}
+      className={`group flex items-center gap-3 rounded-lg border bg-card p-3 transition-all hover:shadow-md hover:border-primary/30 ${isFeaturedActive ? "ring-1 ring-amber-400/40" : ""}`}
     >
       <CompanyLogo
         company={job.company}
@@ -33,10 +35,10 @@ export function JobListItem({ job }: JobListItemProps) {
       />
 
       <div className="min-w-0 flex-1">
-        <h3 className="font-display font-semibold text-sm leading-tight text-foreground group-hover:text-primary transition-colors truncate">
+        <h3 className="font-display font-semibold text-sm leading-tight text-foreground group-hover:text-primary transition-colors break-words">
           {job.title}
         </h3>
-        <p className="text-xs text-muted-foreground truncate">{job.company}</p>
+        <p className="break-words text-xs text-muted-foreground">{job.company}{jobCategoryLabel(job) ? ` · ${jobCategoryLabel(job)}` : ""}{displaySalary(job) ? ` · ${displaySalary(job)}` : ""}</p>
       </div>
 
       <div className="hidden sm:flex items-center gap-2 shrink-0">
@@ -63,10 +65,10 @@ export function JobListItem({ job }: JobListItemProps) {
       </div>
 
       <div className="hidden md:flex items-center gap-3 text-xs text-muted-foreground shrink-0">
-        {job.location && (
+        {(job.location || jobEligibilityLabel(job)) && (
           <span className="flex items-center gap-1">
             <MapPin className="h-3 w-3" />
-            <span className="max-w-[140px] truncate">{formatLocation(job.location)}</span>
+            <span className="break-words">Remote · {jobEligibilityLabel(job) || formatLocation(job.location) || "eligibility not stated"}</span>
           </span>
         )}
         <span className="flex items-center gap-1">

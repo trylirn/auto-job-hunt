@@ -7,19 +7,23 @@ import { formatLocation } from "@/lib/locationLabel";
 import { cn } from "@/lib/utils";
 import { stripSourceAttribution } from "@/lib/sanitize";
 import { CompanyLogo } from "@/components/CompanyLogo";
+import { displaySalary, jobEligibilityLabel } from "@/lib/seo";
+import { jobCategoryLabel } from "@/lib/jobCategory";
 
 
 /** Strip markup and residual promo boilerplate from preview text. */
 export function previewText(job: Job, length = 170): string {
-  return stripSourceAttribution(job.clean_description || job.description || "")
+  const text = stripSourceAttribution(job.clean_description || job.description || "")
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .replace(
       /(?:For more opportunities|Disclaimer:|JOIN|Follow us on|Facebook|Instagram|Twitter|LinkedIn|WhatsApp|Telegram|Source:|Posted by).*/gi,
       ""
     )
-    .trim()
-    .slice(0, length);
+    .trim();
+  if (text.length <= length) return text;
+  const cut = text.slice(0, length);
+  return `${cut.slice(0, Math.max(0, cut.lastIndexOf(" ")))}…`;
 }
 
 
@@ -37,7 +41,9 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
     ? formatDistanceToNow(new Date(job.posted_at), { addSuffix: true })
     : "Recently";
   const deadline = getDeadlineInfo(job.apply_before_date);
-  const place = formatLocation(job.location);
+  const place = jobEligibilityLabel(job) || formatLocation(job.location);
+  const category = jobCategoryLabel(job);
+  const salary = displaySalary(job);
   const to = `/job/${job.slug || job.id}`;
 
   const logo = (
@@ -58,12 +64,12 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
         >
           {logo}
           <div className="min-w-0 flex-1">
-            <h3 className="truncate font-display text-lg leading-snug group-hover:text-primary">
+            <h3 className="break-words font-display text-lg leading-snug group-hover:text-primary">
               {job.title}
             </h3>
-            <p className="truncate text-sm text-muted-foreground">
+            <p className="break-words text-sm text-muted-foreground">
               {job.company}
-              {place && <span> · {place}</span>}
+              {place && <span> · Remote · {place}</span>}{category && <span> · {category}</span>}{salary && <span> · {salary}</span>}
             </p>
           </div>
           <div className="hidden shrink-0 items-center gap-4 text-xs text-muted-foreground sm:flex">
@@ -94,10 +100,10 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
         <div className="flex items-start gap-3">
           {logo}
           <div className="min-w-0 flex-1">
-            <h3 className="line-clamp-2 font-display text-xl leading-tight group-hover:text-primary">
+            <h3 className="break-words font-display text-xl leading-tight group-hover:text-primary">
               {job.title}
             </h3>
-            <p className="mt-1 truncate text-sm text-muted-foreground">
+            <p className="mt-1 break-words text-sm text-muted-foreground">
               {job.company}
             </p>
           </div>
@@ -105,10 +111,10 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
 
         <dl className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
           {place && (
-            <div className="flex max-w-[60%] items-center gap-1">
+            <div className="flex max-w-full items-center gap-1">
               <dt className="sr-only">Location</dt>
               <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <dd className="truncate">{place}</dd>
+              <dd className="break-words">Remote · {place}</dd>
             </div>
           )}
           <div className="flex items-center gap-1">
@@ -118,7 +124,7 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
           </div>
         </dl>
 
-        {(job.is_remote || job.job_type || deadline?.urgent) && (
+        {(job.is_remote || job.job_type || category || salary || deadline?.urgent) && (
           <ul className="mt-3 flex flex-wrap gap-1.5">
             {deadline?.urgent && (
               <li className="border border-accent/40 px-2 py-0.5 text-[11px] uppercase tracking-wide text-accent">
@@ -135,6 +141,8 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
                 {job.job_type}
               </li>
             )}
+            {category && <li className="border border-rule px-2 py-0.5 text-[11px] uppercase tracking-wide text-muted-foreground">{category}</li>}
+            {salary && <li className="border border-rule px-2 py-0.5 text-[11px] tracking-wide text-muted-foreground">{salary}</li>}
           </ul>
         )}
 
