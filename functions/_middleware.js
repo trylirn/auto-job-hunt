@@ -1883,7 +1883,7 @@ ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
         try {
           const [r, companies] = await Promise.all([
             db(env).prepare(
-              `SELECT COUNT(*) AS jobs FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`).first(),
+              `SELECT COUNT(*) AS jobs FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`).first(),
             // Filtered count, not raw COUNT(*): placeholder rows are not
             // companies and must not inflate the headline number.
             countDirectoryCompanies(db(env)),
@@ -2520,13 +2520,14 @@ export async function llmsResponse(env, head) {
     // No ensureCompanies() here: its per-isolate backfill made llms.txt the
     // slowest crawler fetch on the site; the count below just reads the
     // permanent-directory table other paths maintain.
-    // Same query as /api/stats so llms.txt never disagrees with the site.
+    // Same canonical primary-copy query as /api/stats and the jobs list,
+    // so llms.txt never disagrees with the homepage hero during ingestion.
     // On DB failure the placeholder is replaced with a pointer to the live
     // pages instead of stale snapshot numbers.
     const settled = (pr, fallback) => pr.then((v) => v, () => fallback);
     const [r, companies, posts, jobRows, titleRows, companyRows] = await Promise.all([
       settled(db(env).prepare(
-        `SELECT COUNT(*) AS jobs FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`
+        `SELECT COUNT(*) AS jobs FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`
       ).first(), null),
       // Filtered permanent-directory count (placeholder rows excluded),
       // matching /companies and /api/stats; names-only, no backfill.
@@ -2838,12 +2839,16 @@ export async function onRequest(context) {
     /^\/remote-jobs\/([^/]+|[^/]+\/in\/[^/]+|(level|skill)\/[^/]+)$/.test(path);
   // Hub bodies carry live counts/dates: 5-minute TTL, not 30, so the
   // prerendered count does not lag the API/React count by half an hour.
-  const ttl = generated ? 3600 : path === "/" || path.startsWith("/job/") || prerenderPath ? 300 : 1800;
+  // llms.txt carries the live count: 5-min TTL like homepage/stats, not
+  // the 1h sitemap TTL, so counts agree during ingestion movement.
+  const ttl = path === "/llms.txt" || path === "/llm.txt" ? 300
+    : generated ? 3600
+    : path === "/" || path === "/answers" || path.startsWith("/job/") || prerenderPath ? 300 : 1800;
   const variant = generated ? "gen" : prerenderPath ? "ssr"
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v18-dark-cta-white-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v19-canonical-live-count-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

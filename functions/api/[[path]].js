@@ -228,8 +228,14 @@ async function handler({request,env,params}){
    return J({company:{...co,evidence}},200,co.free_for_all?{'X-Eplicant-No-Cache':'1'}:{})}
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
   return J({companies:out.slice(pageOffset,pageOffset+pageLimit),total:out.length,limit:pageLimit,offset:pageOffset})}
- if(p==='categories'){const{results}=await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all();return J({categories:results})}
- if(p==='stats'){await ensureCompanies(env.DB,seedCompanies());const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,MAX(updated_at) last_checked,(SELECT COUNT(DISTINCT company) FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity')) hiring_companies FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed'))").first();
+ if(p==='categories'){const{results}=await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND "+PRIMARY_SQL+" GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all();return J({categories:results})}
+ if(p==='stats'){await ensureCompanies(env.DB,seedCompanies());
+  // Canonical live count = primary copies only, same WHERE as the jobs
+  // list / SSR homepage. Raw COUNT(*) counted duplicate company+title
+  // copies (and opportunities), so during ingestion the hero could show
+  // far more "open roles" than the deduped list/llms actually list.
+  const liveWhere="archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity')";
+  const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,(SELECT MAX(updated_at) FROM jobs WHERE " + liveWhere + ") last_checked,(SELECT COUNT(DISTINCT company) FROM jobs WHERE " + liveWhere + " AND " + PRIMARY_SQL + ") hiring_companies FROM jobs WHERE " + liveWhere + " AND " + PRIMARY_SQL).first();
   // True directory count: placeholder rows (Third-Party/UUID/test/
   // MyWorkday) excluded, agreeing with /api/companies total — raw
   // COUNT(*) over companies overstated it (9,972 vs 9,645 live).

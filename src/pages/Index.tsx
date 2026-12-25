@@ -45,7 +45,7 @@ const Index = () => {
 
   const freshness: string[] = [];
   if (stats?.snapshot) freshness.push("Live counts refreshing — showing a cached sample");
-  else if (stats?.jobs) freshness.push(`${stats.jobs.toLocaleString()} live jobs`);
+  else if (stats?.jobs) freshness.push(`${stats.jobs.toLocaleString()} live fully remote jobs`);
   if (!stats?.snapshot && stats?.worldwide) freshness.push(`${stats.worldwide.toLocaleString()} worldwide`);
   if (!stats?.snapshot && stats?.companies) freshness.push(`${stats.companies.toLocaleString()} companies`);
   if (!stats?.snapshot && stats?.lastChecked) {
