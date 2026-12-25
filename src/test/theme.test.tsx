@@ -79,8 +79,27 @@ describe("dark mode", () => {
     expect(dark).toContain("--primary-button: 207 85% 42%");
     expect(dark).toContain("--primary-button-foreground: 0 0% 100%");
     const mw = readFileSync("functions/_middleware.js", "utf8");
-    expect(mw).toContain("v17-dark-mode-2026-12-25");
+    expect(mw).toContain("v18-dark-cta-white-2026-12-25");
     expect(mw).toContain('path === "/"');
+  });
+
+  it("pre-paint link colour cannot override filled primary buttons in dark", () => {
+    const html = readFileSync("index.html", "utf8");
+    // Bare `html.dark a` (specificity 0,1,2) beats the single-class
+    // text-primary-button-foreground utility: pale blue on deep blue.
+    expect(html).not.toContain("html.dark a{");
+    expect(html).toContain("html.dark a:not([class]){color:#7cc0f5}");
+    const css = readFileSync("src/index.css", "utf8");
+    expect(css).toContain(".dark .bg-primary-button");
+    expect(css).toMatch(/\.dark \.bg-primary-button,[\s\S]*?color: #fff;/);
+    // White on the dark filled-button blue (#1074c6) clears WCAG AA.
+    const lum = (hex: string) => {
+      const c = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const ratio = (lum("ffffff") + 0.05) / (lum("1074c6") + 0.05);
+    expect(ratio).toBeGreaterThan(4.5);
   });
 
   it("dark palette defines semantic tokens", () => {

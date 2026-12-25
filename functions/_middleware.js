@@ -2843,7 +2843,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v17-dark-mode-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v18-dark-cta-white-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

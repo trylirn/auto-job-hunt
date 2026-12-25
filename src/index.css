@@ -222,3 +222,14 @@
     radial-gradient(48rem 26rem at 8% 110%, hsl(205 90% 45% / 0.35), transparent 62%),
     linear-gradient(135deg, hsl(208 50% 9%), hsl(208 55% 18%));
 }
+
+/* Filled primary buttons in dark mode: force white foreground.
+   The pre-paint inline rule in index.html (html.dark a) previously
+   outranked the text-primary-button-foreground utility, leaving pale
+   blue text (#7cc0f5) on the deep-blue button (#1074c6, ~2.5:1). */
+.dark .bg-primary-button,
+.dark a.bg-primary-button:hover,
+.dark a.bg-primary-button:focus-visible,
+.dark a.bg-primary-button:visited {
+  color: #fff;
+}
