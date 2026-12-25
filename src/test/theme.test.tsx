@@ -73,6 +73,16 @@ describe("dark mode", () => {
     expect(html).toContain("html.dark{background:#0b1622");
   });
 
+  it("dark filled-button tokens are deep blue with white text; homepage cache bumped", () => {
+    const css = readFileSync("src/index.css", "utf8");
+    const dark = css.split(".dark {")[1];
+    expect(dark).toContain("--primary-button: 207 85% 42%");
+    expect(dark).toContain("--primary-button-foreground: 0 0% 100%");
+    const mw = readFileSync("functions/_middleware.js", "utf8");
+    expect(mw).toContain("v17-dark-mode-2026-12-25");
+    expect(mw).toContain('path === "/"');
+  });
+
   it("dark palette defines semantic tokens", () => {
     const css = readFileSync("src/index.css", "utf8");
     expect(css).toContain(".dark {");

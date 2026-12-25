@@ -2838,12 +2838,12 @@ export async function onRequest(context) {
     /^\/remote-jobs\/([^/]+|[^/]+\/in\/[^/]+|(level|skill)\/[^/]+)$/.test(path);
   // Hub bodies carry live counts/dates: 5-minute TTL, not 30, so the
   // prerendered count does not lag the API/React count by half an hour.
-  const ttl = generated ? 3600 : path.startsWith("/job/") || prerenderPath ? 300 : 1800;
+  const ttl = generated ? 3600 : path === "/" || path.startsWith("/job/") || prerenderPath ? 300 : 1800;
   const variant = generated ? "gen" : prerenderPath ? "ssr"
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v16-pakistan-junk-freshness-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v17-dark-mode-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

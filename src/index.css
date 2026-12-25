@@ -16,6 +16,9 @@
     --popover-foreground: 206 57% 12.5%;
     --primary: 207 78% 39%;
     --primary-foreground: 0 0% 100%;
+    --primary-button: 207 78% 39%;
+    --primary-button-hover: 207 80% 34%;
+    --primary-button-foreground: 0 0% 100%;
     --secondary: 208 73% 95%;
     --secondary-foreground: 206 57% 12.5%;
     --muted: 208 73% 95%;
@@ -57,6 +60,11 @@
     --popover-foreground: 210 40% 94%;
     --primary: 205 90% 64%;
     --primary-foreground: 208 55% 9%;
+    /* Filled buttons need a deeper blue than text-primary in dark mode:
+       pale blue + dark text read as low contrast in the header CTA. */
+    --primary-button: 207 85% 42%;
+    --primary-button-hover: 207 88% 48%;
+    --primary-button-foreground: 0 0% 100%;
     --secondary: 208 32% 18%;
     --secondary-foreground: 210 40% 94%;
     --muted: 208 30% 17%;
