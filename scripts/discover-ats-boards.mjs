@@ -51,6 +51,7 @@ const SOURCES = {
   successfactors: { patterns: ["*.jobs.hr.cloud.sap/*", "*.jobs2web.com/*"], composite: true },
   jazzhr: { patterns: ["*.applytojob.com/*"], host: true },
   paylocity: { patterns: ["recruiting.paylocity.com/recruiting/jobs/All/*"], path: 3 },
+  gem: { patterns: ["jobs.gem.com/*"], path: 0 },
 };
 const wanted = (args.sources || Object.keys(SOURCES).join(",")).split(",").map((s) => s.trim()).filter((s) => SOURCES[s]);
 
@@ -68,6 +69,7 @@ function slugFromUrl(source, rawUrl) {
     smartrecruiters: ["jobs.smartrecruiters.com", "careers.smartrecruiters.com"],
     workable: ["apply.workable.com"],
     rippling: ["ats.rippling.com"],
+    gem: ["jobs.gem.com"],
   };
   if (HOSTS[source] && !HOSTS[source].includes(u.hostname)) return null;
   if (source === "recruitee" && !u.hostname.endsWith(".recruitee.com")) return null;
@@ -141,6 +143,7 @@ const SURT_PREFIXES = {
   successfactors: ["sap,cloud,hr,jobs,", "com,jobs2web,"],
   jazzhr: ["com,applytojob,"],
   paylocity: ["com,paylocity,recruiting)/"],
+  gem: ["com,gem,jobs)/"],
 };
 const INDEXES = (args.indexes || INDEX).split(",").map((x) => x.trim()).filter(Boolean);
 const clusterCache = new Map();
@@ -382,6 +385,23 @@ const VALIDATORS = {
       let jobs = 0, name = null;
       if (m) { try { const d = JSON.parse(m[1]); jobs = d.Jobs?.length || 0; name = d.ModuleTitle || d.CompanyName || null; } catch {} }
       return { jobs, name, status: res.status };
+    } catch { return null; } finally { clearTimeout(t); }
+  },
+
+  async gem(slug) {
+    // Shared host; not-found is HTTP 200 with jobBoardExternal null.
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch("https://jobs.gem.com/api/public/graphql/batch", {
+        method: "POST", signal: ctl.signal,
+        headers: { "User-Agent": UA, "Content-Type": "application/json", Accept: "application/json", Origin: "https://jobs.gem.com", Referer: `https://jobs.gem.com/${encodeURIComponent(slug)}` },
+        body: JSON.stringify([{ operationName: "JobBoardList", variables: { boardId: slug }, query: "query JobBoardList($boardId: String!) { oatsExternalJobPostings(boardId: $boardId) { jobPostings { extId } } jobBoardExternal(vanityUrlPath: $boardId) { id teamDisplayName } }" }]),
+      });
+      if (!res.ok) return { jobs: -1, status: res.status };
+      const data = await res.json().catch(() => null);
+      const root = Array.isArray(data) ? data[0]?.data : null;
+      if (!root?.jobBoardExternal) return null;
+      return { jobs: root.oatsExternalJobPostings?.jobPostings?.length ?? 0, name: root.jobBoardExternal.teamDisplayName || null, status: res.status };
     } catch { return null; } finally { clearTimeout(t); }
   },
 

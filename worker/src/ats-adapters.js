@@ -616,7 +616,90 @@ export async function fetchPaylocityBoard(board, deps) {
   return out;
 }
 
+// Gem: public GraphQL batch endpoint on jobs.gem.com (shared host for
+// every board, so keep detail batches small). List carries structured
+// locationType; only REMOTE postings get a detail fetch (bounded 50).
+// Not-found boards return HTTP 200 with jobBoardExternal null.
+const GEM_LIST_QUERY = `query JobBoardList($boardId: String!) {
+  oatsExternalJobPostings(boardId: $boardId) { jobPostings {
+    id extId title
+    locations { id name city isoCountry isRemote extId }
+    job { id department { id name extId } locationType employmentType } } }
+  jobBoardExternal(vanityUrlPath: $boardId) { id teamDisplayName } }`;
+const GEM_DETAIL_QUERY = `query ExternalJobPosting($boardId: String!, $extId: String!) {
+  oatsExternalJobPosting(boardId: $boardId, extId: $extId) {
+    id title descriptionHtml extId firstPublishedTsSec isUnlistedExternally
+    locations { id extId name city isoCountry isRemote }
+    job { id locationType employmentType requisitionId teamDisplayName
+          department { id extId name } }
+    jobPostSectionHtml { introHtml outroHtml }
+    compensationHtml } }`;
+
+async function gemGraphql(deps, board, operations) {
+  const res = await deps.timedFetch("https://jobs.gem.com/api/public/graphql/batch", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Origin: "https://jobs.gem.com",
+      Referer: `https://jobs.gem.com/${encodeURIComponent(board.slug)}`,
+    },
+    body: JSON.stringify(operations),
+  });
+  if (!res.ok) return null;
+  try { const data = await res.json(); return Array.isArray(data) ? data : null; }
+  catch { return null; }
+}
+
+export async function fetchGemBoard(board, deps) {
+  const list = await gemGraphql(deps, board, [
+    { operationName: "JobBoardList", variables: { boardId: board.slug }, query: GEM_LIST_QUERY },
+  ]);
+  const root = list?.[0]?.data;
+  if (!root?.jobBoardExternal) return [];
+  const company = deps.strOrNull(root.jobBoardExternal.teamDisplayName) || board.name;
+  const postings = root.oatsExternalJobPostings?.jobPostings || [];
+  const remote = postings
+    .filter((p) => p?.extId && String(p.job?.locationType || "").toUpperCase() === "REMOTE")
+    .slice(0, 50);
+  const out = [];
+  for (let i = 0; i < remote.length; i += 10) {
+    const batch = remote.slice(i, i + 10);
+    const details = await gemGraphql(deps, board, batch.map((p) => ({
+      operationName: "ExternalJobPosting",
+      variables: { boardId: board.slug, extId: String(p.extId) },
+      query: GEM_DETAIL_QUERY,
+    })));
+    batch.forEach((p, idx) => {
+      const d = details?.[idx]?.data?.oatsExternalJobPosting;
+      if (!d || d.isUnlistedExternally) return;
+      const locs = (d.locations?.length ? d.locations : p.locations || [])
+        .map((l) => deps.strOrNull(l.name) || [l.city, l.isoCountry].filter(Boolean).join(", "))
+        .filter(Boolean);
+      const html = [d.jobPostSectionHtml?.introHtml, d.descriptionHtml, d.jobPostSectionHtml?.outroHtml]
+        .filter(Boolean).join("\n");
+      out.push(base(board, deps, {
+        title: String(d.title || p.title || "Untitled").trim(),
+        company: deps.strOrNull(d.job?.teamDisplayName) || company,
+        location: locs.join("; ") || "Remote",
+        job_type: deps.strOrNull(d.job?.employmentType || p.job?.employmentType),
+        description: html ? deps.htmlToText(html) : null,
+        url: `https://jobs.gem.com/${encodeURIComponent(board.slug)}/${encodeURIComponent(String(p.extId))}`,
+        external_id: `${board.slug}-${p.extId}`,
+        posted_at: d.firstPublishedTsSec ? deps.isoOrNull(new Date(d.firstPublishedTsSec * 1000).toISOString()) : null,
+        salary: d.compensationHtml ? deps.htmlToText(d.compensationHtml) || null : null,
+        tags: (d.job?.department?.name || p.job?.department?.name)
+          ? [String(d.job?.department?.name || p.job.department.name)] : null,
+        is_remote: true,
+        workplace_type: "remote",
+      }));
+    });
+  }
+  return out;
+}
+
 Object.assign(NEW_ATS_FETCHERS, {
+  gem: fetchGemBoard,
   oracle: fetchOracleBoard,
   workday: fetchWorkdayBoard,
   icims: fetchIcimsBoard,

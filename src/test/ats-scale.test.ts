@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS worker modules
 import { canonicalUrl, jobFingerprint } from "../../worker/src/board-registry.js";
 // @ts-expect-error plain JS worker modules
-import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard, fetchBambooHrBoard, fetchPinpointBoard, fetchHomerunBoard, fetchRipplingBoard, fetchOracleBoard, fetchWorkdayBoard, fetchSuccessFactorsBoard, fetchJazzHrBoard } from "../../worker/src/ats-adapters.js";
+import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard, fetchBambooHrBoard, fetchPinpointBoard, fetchHomerunBoard, fetchRipplingBoard, fetchOracleBoard, fetchWorkdayBoard, fetchSuccessFactorsBoard, fetchJazzHrBoard, fetchGemBoard } from "../../worker/src/ats-adapters.js";
 
 const deps = (responses: Record<string, { ok: boolean; json?: unknown; text?: string }>) => ({
   timedFetch: async (url: string) => {
@@ -159,5 +159,48 @@ describe("enterprise ATS adapters", () => {
       deps({ "feeds/export": { ok: true, text: xml } }));
     expect(jobs).toHaveLength(1);
     expect(jobs[0].url).toContain("applytojob.com");
+  });
+});
+
+describe("gem adapter", () => {
+  it("remote-only via locationType, detail batch, teamDisplayName", async () => {
+    const gemDeps = {
+      timedFetch: async (_url: string, init: { body?: string }) => {
+        const ops = JSON.parse(init.body || "[]");
+        const data = ops[0].operationName === "JobBoardList"
+          ? [{ data: { jobBoardExternal: { id: "b1", teamDisplayName: "Acme Inc" },
+              oatsExternalJobPostings: { jobPostings: [
+                { extId: "111", title: "Remote Engineer", locations: [{ name: "Remote - US", isRemote: true }], job: { locationType: "REMOTE", employmentType: "FULL_TIME", department: { name: "Engineering" } } },
+                { extId: "222", title: "Office Manager", locations: [{ name: "Austin", isRemote: false }], job: { locationType: "IN_OFFICE", employmentType: "FULL_TIME" } },
+                { extId: "333", title: "Hybrid Designer", locations: [], job: { locationType: "HYBRID", employmentType: "FULL_TIME" } },
+              ] } } }]
+          : ops.map(() => ({ data: { oatsExternalJobPosting: {
+              title: "Remote Engineer", extId: "111", isUnlistedExternally: false,
+              descriptionHtml: "<p>Build things remotely with the team every day.</p>",
+              firstPublishedTsSec: 1766275200,
+              locations: [{ name: "Remote - US", isRemote: true }],
+              job: { locationType: "REMOTE", employmentType: "FULL_TIME", teamDisplayName: "Acme Inc", department: { name: "Engineering" } },
+              compensationHtml: "<p>$120,000 per year</p>",
+            } } }));
+        return { ok: true, status: 200, json: async () => data, text: async () => "" };
+      },
+      htmlToText: (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+      strOrNull: (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null),
+      isoOrNull: (v: unknown) => (v ? new Date(String(v)).toISOString() : null),
+      logo: (slug: string) => `logo:${slug}`,
+    };
+    const jobs = await fetchGemBoard({ source: "gem", slug: "acme", name: "Acme" }, gemDeps);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ source: "gem", is_remote: true, workplace_type: "remote", company: "Acme Inc", external_id: "acme-111", location: "Remote - US" });
+    expect(jobs[0].url).toBe("https://jobs.gem.com/acme/111");
+    expect(jobs[0].description).toContain("Build things remotely");
+  });
+  it("unknown board (jobBoardExternal null) returns empty", async () => {
+    const jobs = await fetchGemBoard({ source: "gem", slug: "nope", name: "Nope" }, {
+      timedFetch: async () => ({ ok: true, status: 200, json: async () => [{ data: { jobBoardExternal: null, oatsExternalJobPostings: { jobPostings: [] } } }], text: async () => "" }),
+      htmlToText: (h: string) => h, strOrNull: (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null),
+      isoOrNull: () => null, logo: (slug: string) => `logo:${slug}`,
+    });
+    expect(jobs).toEqual([]);
   });
 });
