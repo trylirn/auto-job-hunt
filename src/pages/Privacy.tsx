@@ -13,7 +13,7 @@ const Privacy = () => (
   <div className="min-h-screen bg-background">
     <StaticPageSeo path="/privacy" />
     <Header />
-    <main className="container max-w-3xl py-10 prose prose-sm">
+    <main className="container max-w-3xl py-10 prose prose-sm dark:prose-invert">
       <h1 className="font-display text-3xl font-bold mb-6">Privacy Policy</h1>
       <p className="text-muted-foreground">Last updated: 25 December 2026</p>
 

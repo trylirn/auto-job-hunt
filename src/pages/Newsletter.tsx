@@ -167,7 +167,7 @@ const Newsletter = () => {
           ) : newsletter ? (
             <article className="mt-4 rounded-2xl border border-border bg-card p-6 sm:p-8">
               <h3 className="text-xl text-ink">{newsletter.title}</h3>
-              <div className="prose prose-sm mt-4 max-w-none text-ink-2 prose-a:text-primary"
+              <div className="prose prose-sm dark:prose-invert mt-4 max-w-none text-ink-2 prose-a:text-primary"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(newsletter.content) }} />
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                 <p className="text-[13px] text-muted-foreground">

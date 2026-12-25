@@ -2848,7 +2848,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v19-canonical-live-count-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v20-prose-dark-contrast-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

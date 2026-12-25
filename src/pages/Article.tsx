@@ -109,7 +109,7 @@ const ArticlePage = () => {
           <ArticleCover src={article.cover_image_url} title={article.title} className="mt-8 aspect-[16/9] rounded-[10px]" />
         )}
 
-        <div className="prose prose-neutral mt-8 max-w-none prose-headings:font-display prose-a:text-primary">
+        <div className="prose prose-neutral dark:prose-invert mt-8 max-w-none prose-headings:font-display prose-a:text-primary">
           {article.content_html ? (
             <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.content_html) }} />
           ) : (

@@ -71,7 +71,7 @@ const GuidePage = () => {
           </ul>
         </section>
 
-        <div className="prose prose-neutral mt-8 max-w-none prose-headings:font-display">
+        <div className="prose prose-neutral dark:prose-invert mt-8 max-w-none prose-headings:font-display">
           {guide.sections.map((s) => (
             <section key={s.heading}>
               <h2>{s.heading}</h2>

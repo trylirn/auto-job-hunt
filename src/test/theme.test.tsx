@@ -79,7 +79,7 @@ describe("dark mode", () => {
     expect(dark).toContain("--primary-button: 207 85% 42%");
     expect(dark).toContain("--primary-button-foreground: 0 0% 100%");
     const mw = readFileSync("functions/_middleware.js", "utf8");
-    expect(mw).toContain("v19-canonical-live-count-2026-12-25");
+    expect(mw).toContain("v20-prose-dark-contrast-2026-12-25");
     expect(mw).toContain('path === "/"');
   });
 
@@ -108,6 +108,47 @@ describe("dark mode", () => {
     expect(css).toContain("color-scheme: dark");
     for (const token of ["--background", "--card", "--popover", "--muted", "--border", "--ink", "--blue-50", "--orange-50"]) {
       expect(css.split(".dark {")[1]).toContain(token);
+    }
+  });
+
+  it("prose follows semantic tokens with WCAG AA contrast in dark and light", () => {
+    const css = readFileSync("src/index.css", "utf8");
+    // Every typography variable maps to a flipping token, so prose-neutral
+    // article/guide copy cannot stay near-black on the dark background.
+    for (const v of ["--tw-prose-body: hsl(var(--ink-2))", "--tw-prose-headings: hsl(var(--ink))",
+      "--tw-prose-bold: hsl(var(--ink))", "--tw-prose-links: hsl(var(--primary))",
+      "--tw-prose-bullets: hsl(var(--muted-foreground))", "--tw-prose-quotes: hsl(var(--ink))",
+      "--tw-prose-code: hsl(var(--ink))", "--tw-prose-invert-body: hsl(var(--ink-2))",
+      "--tw-prose-invert-headings: hsl(var(--ink))", "--tw-prose-invert-bold: hsl(var(--ink))"]) {
+      expect(css).toContain(v);
+    }
+    for (const page of ["src/pages/Article.tsx", "src/pages/Guide.tsx", "src/pages/Privacy.tsx",
+      "src/pages/Terms.tsx", "src/pages/Newsletter.tsx"]) {
+      expect(readFileSync(page, "utf8")).toContain("dark:prose-invert");
+    }
+    // Contrast of the tokens prose actually uses, parsed from the palette.
+    const hsl = (block: string, name: string) => {
+      const m = block.match(new RegExp(`--${name}: ([\\d.]+) ([\\d.]+)% ([\\d.]+)%`))!;
+      const [h, s, l] = [Number(m[1]) / 360, Number(m[2]) / 100, Number(m[3]) / 100];
+      const f = (n: number) => {
+        const k = (n + h * 12) % 12;
+        return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      };
+      return [f(0), f(8), f(4)];
+    };
+    const lum = (rgb: number[]) => rgb
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (a: number[], b: number[]) =>
+      (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    const light = css.split(":root {")[1].split("}")[0];
+    const dark = css.split(".dark {")[1].split("}")[0];
+    for (const [block, surfaces] of [[dark, ["background", "card"]], [light, ["background", "card"]]] as const) {
+      for (const fg of ["ink", "ink-2", "muted-foreground", "primary"]) {
+        for (const bg of surfaces) {
+          expect(ratio(hsl(block, fg), hsl(block, bg)), `${fg} on ${bg}`).toBeGreaterThan(4.5);
+        }
+      }
     }
   });
 });

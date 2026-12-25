@@ -10,7 +10,7 @@ const Terms = () => (
   <div className="min-h-screen bg-background">
     <StaticPageSeo path="/terms" />
     <Header />
-    <main className="container max-w-3xl py-10 prose prose-sm">
+    <main className="container max-w-3xl py-10 prose prose-sm dark:prose-invert">
       <h1 className="font-display text-3xl font-bold mb-6">Terms of Service</h1>
       <p className="text-muted-foreground">Last updated: 25 December 2026</p>
 

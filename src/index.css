@@ -233,3 +233,48 @@
 .dark a.bg-primary-button:visited {
   color: #fff;
 }
+
+/* Prose (blog/guide/legal/newsletter/job copy) must follow the semantic
+   palette, not Tailwind Typography's light-mode greys. Article/Guide used
+   prose-neutral without dark:prose-invert, so headings/strong/body stayed
+   near-black on the dark background. Mapping every --tw-prose-* variable
+   to tokens (which flip under .dark) fixes all prose surfaces at once;
+   this rule is unlayered so it outranks the layered typography defaults. */
+.prose {
+  --tw-prose-body: hsl(var(--ink-2));
+  --tw-prose-headings: hsl(var(--ink));
+  --tw-prose-lead: hsl(var(--ink-2));
+  --tw-prose-links: hsl(var(--primary));
+  --tw-prose-bold: hsl(var(--ink));
+  --tw-prose-counters: hsl(var(--muted-foreground));
+  --tw-prose-bullets: hsl(var(--muted-foreground));
+  --tw-prose-hr: hsl(var(--border));
+  --tw-prose-quotes: hsl(var(--ink));
+  --tw-prose-quote-borders: hsl(var(--border));
+  --tw-prose-captions: hsl(var(--muted-foreground));
+  --tw-prose-kbd: hsl(var(--ink));
+  --tw-prose-kbd-shadows: hsl(var(--ink) / 0.25);
+  --tw-prose-code: hsl(var(--ink));
+  --tw-prose-pre-code: hsl(var(--ink));
+  --tw-prose-pre-bg: hsl(var(--muted));
+  --tw-prose-th-borders: hsl(var(--border));
+  --tw-prose-td-borders: hsl(var(--border));
+  --tw-prose-invert-body: hsl(var(--ink-2));
+  --tw-prose-invert-headings: hsl(var(--ink));
+  --tw-prose-invert-lead: hsl(var(--ink-2));
+  --tw-prose-invert-links: hsl(var(--primary));
+  --tw-prose-invert-bold: hsl(var(--ink));
+  --tw-prose-invert-counters: hsl(var(--muted-foreground));
+  --tw-prose-invert-bullets: hsl(var(--muted-foreground));
+  --tw-prose-invert-hr: hsl(var(--border));
+  --tw-prose-invert-quotes: hsl(var(--ink));
+  --tw-prose-invert-quote-borders: hsl(var(--border));
+  --tw-prose-invert-captions: hsl(var(--muted-foreground));
+  --tw-prose-invert-kbd: hsl(var(--ink));
+  --tw-prose-invert-kbd-shadows: hsl(var(--ink) / 0.25);
+  --tw-prose-invert-code: hsl(var(--ink));
+  --tw-prose-invert-pre-code: hsl(var(--ink));
+  --tw-prose-invert-pre-bg: hsl(var(--muted));
+  --tw-prose-invert-th-borders: hsl(var(--border));
+  --tw-prose-invert-td-borders: hsl(var(--border));
+}
