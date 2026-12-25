@@ -21,6 +21,19 @@ export function isJunkCompanyName(name) {
   // Vendor host / board-slug names, never an employer display name.
   if (/myworkday(jobs)?/i.test(v) || /\bwd\d+\b[^a-z0-9]+[a-z0-9.-]*\bcom\b/i.test(v)) return true;
   const words = v.toLowerCase().replace(/[-_~.]+/g, " ").replace(/\s+/g, " ").trim();
+  const compact = words.replace(/ /g, "");
+  // Numeric-only board ids ("84674", "123 456") are not employers; real
+  // digit-led brands (3M, 7-Eleven, 23andMe) carry letters and survive.
+  if (/^[\d\s.,-]+$/.test(v)) return true;
+  // ATS internal boards: employee-referral, prospect/talent-pool and
+  // candidate-experience buckets, incl. concatenated slug names
+  // (Referralsuseonly, Ssreferrals, Rithumliboard, qualitygroup).
+  if (/(referrals?useonly|referralonly|employeereferrals?|referrals?board|referrals?portal)/.test(compact)) return true;
+  if (/^[a-z]{0,3}referrals$/.test(compact)) return true;
+  if (/^(candidate experience|candidate experience team|talent pool|future opportunities|general application|prospects?|talent community)$/.test(words)) return true;
+  if (/\b(prospects|talent pool|future opportunities|general application)$/.test(words)) return true;
+  if (/(liboard|jobboard|careersboard)$/.test(compact)) return true;
+  if (v.toLowerCase() === "qualitygroup") return true;
   if (/^(third party|3rd party)\b/.test(words)) return true;
   if (/^(test|testing|demo|sample|example|placeholder)( company| co| corp| inc| llc| account| employer| job| jobs| posting| post| posts)?$/.test(words)) return true;
   if (/^(test|demo|sample)\d+$/.test(words.replace(/ /g, ""))) return true;

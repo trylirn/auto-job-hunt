@@ -63,11 +63,26 @@ const USER_AGENT = "EplicantBot/1.0 (+https://eplicant.com)";
 // Permanent company directory: record every company seen so it stays
 // listed after its last job expires/deletes (jobs expire normally).
 function companySlug(name){return String(name??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"company"}
+function isJunkCompanyName(name){const v=String(name??"").trim();if(!v)return true;
+ if(/[0-9a-f]{8}[- ][0-9a-f]{4}[- ][0-9a-f]{4}[- ][0-9a-f]{4}[- ][0-9a-f]{12}/i.test(v))return true;
+ if(/^[0-9a-f]{24,}$/i.test(v.replace(/[-_ ]/g,"")))return true;
+ if(/myworkday(jobs)?/i.test(v)||/\bwd\d+\b[^a-z0-9]+[a-z0-9.-]*\bcom\b/i.test(v))return true;
+ if(/^[\d\s.,-]+$/.test(v))return true;
+ const words=v.toLowerCase().replace(/[-_~.]+/g," ").replace(/\s+/g," ").trim(),compact=words.replace(/ /g,"");
+ if(/(referrals?useonly|referralonly|employeereferrals?|referrals?board|referrals?portal)/.test(compact))return true;
+ if(/^[a-z]{0,3}referrals$/.test(compact))return true;
+ if(/^(candidate experience|candidate experience team|talent pool|future opportunities|general application|prospects?|talent community)$/.test(words))return true;
+ if(/\b(prospects|talent pool|future opportunities|general application)$/.test(words))return true;
+ if(/(liboard|jobboard|careersboard)$/.test(compact)||v.toLowerCase()==="qualitygroup")return true;
+ if(/^(third party|3rd party)\b/.test(words))return true;
+ if(/^(test|testing|demo|sample|example|placeholder)( company| co| corp| inc| llc| account| employer| job| jobs| posting| post| posts)?$/.test(words))return true;
+ if(/^(test|demo|sample)\d+$/.test(compact))return true;
+ return /^(job posts?|jobs?|careers?|company|unknown|confidential|stealth|n\/?a|null|undefined)$/.test(words)}
 async function rememberCompanies(db,rows,source="jobs"){
   try{
     await db.prepare(`CREATE TABLE IF NOT EXISTS companies(slug TEXT PRIMARY KEY,name TEXT NOT NULL,company_logo TEXT,first_seen_at TEXT,last_seen_at TEXT,source TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
     const bySlug=new Map();
-    for(const r of rows??[]){const name=String(r?.company??"").trim();if(!name)continue;
+    for(const r of rows??[]){const name=String(r?.company??"").trim();if(!name||isJunkCompanyName(name))continue;
       const slug=companySlug(name);if(!bySlug.has(slug))bySlug.set(slug,{slug,name,logo:r.company_logo??null,last:r.last_seen_at??null});}
     const list=[...bySlug.values()];
     for(let i=0;i<list.length;i+=100)

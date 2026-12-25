@@ -137,7 +137,7 @@ export default function LocationPage() {
             {heading}
           </h1>
           <p className="mt-3 max-w-3xl text-base text-muted-foreground md:text-lg">
-            {totalCount !== undefined ? `${totalCount.toLocaleString()} live fully remote jobs explicitly open to ${hubPeopleIn(hubRef)} (${monthYearLabel()}).${latestCountDateLabel(jobs) ? ` Count last updated ${latestCountDateLabel(jobs)} (latest check of the listings shown);` : ""} counts can change during the day as roles open or close. ` : ""}{hub.blurb}
+            {totalCount !== undefined ? `${totalCount.toLocaleString()} live fully remote jobs explicitly open to ${hubPeopleIn(hubRef)} (${monthYearLabel()}).${latestCountDateLabel(data?.countUpdatedAt ?? jobs) ? ` Count last updated ${latestCountDateLabel(data?.countUpdatedAt ?? jobs)} (latest check across all listings matching this page);` : ""} counts can change during the day as roles open or close. ` : ""}{hub.blurb}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {hub.keywords.map((k) => (

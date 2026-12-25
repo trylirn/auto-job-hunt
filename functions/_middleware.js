@@ -103,7 +103,7 @@ const LIVE_SQL =
 const NOT_EXPIRED_SQL = "(apply_before_date IS NULL OR apply_before_date >= date('now'))";
 // Primary copy only (oldest live copy of same company+title): duplicate copies
 // canonicalise to it, so hubs/similar lists must link the primary, not copies.
-const PRIMARY_JOB_SQL = `NOT EXISTS (
+const PRIMARY_JOB_SQL = `((is_featured = 1 AND featured_until > CURRENT_TIMESTAMP) OR NOT EXISTS (
   SELECT 1 FROM jobs older
   WHERE older.company = jobs.company AND older.title = jobs.title
     AND (older.archived_at IS NULL AND (older.source IS NULL OR older.source NOT IN ('himalayas', 'seed'))
@@ -111,7 +111,7 @@ const PRIMARY_JOB_SQL = `NOT EXISTS (
     AND (older.apply_before_date IS NULL OR older.apply_before_date >= date('now'))
     AND (older.created_at < jobs.created_at
          OR (older.created_at = jobs.created_at AND older.id < jobs.id))
-)`;
+))`;
 
 const JOB_COLS =
   "id,slug,title,company,company_logo,location,is_remote,job_type,employment_type," +
@@ -176,11 +176,12 @@ async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, 
     for (const t of titleAny) args.push(likePattern(t));
   }
   const whereSql = where.join(" AND ");
-  const countStmt = db(env).prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${whereSql}`).bind(...args);
+  const countStmt = db(env).prepare(`SELECT COUNT(*) AS n, MAX(updated_at) AS count_updated_at, MAX(created_at) AS count_created_at FROM jobs WHERE ${whereSql}`).bind(...args);
   if (!withRows) {
     const row = await countStmt.first();
     const total = row?.n ?? 0;
-    return { rows: [], total, totalPages: Math.max(1, Math.ceil(total / limit)) };
+    return { rows: [], total, totalPages: Math.max(1, Math.ceil(total / limit)),
+      countUpdatedAt: row?.count_updated_at || row?.count_created_at || null };
   }
   const rowsStmt = db(env)
     .prepare(
@@ -200,12 +201,15 @@ async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, 
     rows: rowsRes.results ?? [],
     total,
     totalPages: Math.max(1, Math.ceil(total / limit)),
+    countUpdatedAt: countRes.results?.[0]?.count_updated_at ||
+      countRes.results?.[0]?.count_created_at || null,
   };
   } catch {
     const rows = snapFilter({ location, titleAny });
-    if (!withRows) return { rows: [], total: rows.length, totalPages: Math.max(1, Math.ceil(rows.length / limit)) };
+    const countUpdatedAt = rows.map((r) => r.updated_at || r.created_at).filter(Boolean).sort().at(-1) || null;
+    if (!withRows) return { rows: [], total: rows.length, totalPages: Math.max(1, Math.ceil(rows.length / limit)), countUpdatedAt };
     if (!withCount) return { rows: rows.slice((page - 1) * limit, page * limit), total: Math.min(rows.length, limit), totalPages: 1 };
-    return snapPage(rows, page, limit);
+    return { ...snapPage(rows, page, limit), countUpdatedAt };
   }
 }
 
@@ -423,7 +427,7 @@ export function comboCountsFromRows(rows) {
  * successful D1 reads are cached, never the snapshot fallback. */
 let countsCache = null; // { at, rows, derived } primary-copy rows + count maps
 let countsPromise = null; // dedupe concurrent cold scans in one isolate
-const COUNTS_TTL_MS = 10 * 60 * 1000;
+const COUNTS_TTL_MS = 2 * 60 * 1000;
 async function liveTitleLocationRows(env, { strict = false } = {}) {
   if (countsCache && Date.now() - countsCache.at < COUNTS_TTL_MS) return countsCache.rows;
   if (countsPromise) {
@@ -901,19 +905,19 @@ export function jobKeyTakeawaysHtml(job, { closed = false, closedAt = null, free
  * evidence plus the /tools benchmarks. No hub-wide salary claim is made
  * from one page of rows.
  */
-export function hubEvidenceHtml(rows, { total = null } = {}) {
+export function hubEvidenceHtml(rows, { total = null, countUpdatedAt = null } = {}) {
   const list = rows ?? [];
   if (!list.length) return "";
   const newestPosted = list.map((j) => validDay(j.posted_at)).filter(Boolean).sort().at(-1);
-  const latestChecked = list.map((j) => validDay(j.updated_at)).filter(Boolean).sort().at(-1);
+  const latestChecked = validDay(countUpdatedAt) || list.map((j) => validDay(j.updated_at)).filter(Boolean).sort().at(-1);
   const withSalary = list.filter((j) => displaySalary(j));
   const evidenceLinks = withSalary.slice(0, 3)
     .map((j) => `<a href="${jobPath(j)}">${esc(j.title)} at ${esc(j.company)} — ${esc(displaySalary(j))}</a>`)
     .join(" · ");
   return `<section aria-label="Freshness and salary evidence"><h2>Freshness and salary evidence</h2><ul>
 <li><strong>Listings:</strong> ${total != null ? `${Number(total).toLocaleString("en-US")} live roles match this page; ` : ""}${list.length} shown here, each labelled by who can apply from the employer's own listing.</li>
-${latestChecked ? `<li><strong>Count last updated:</strong> <time datetime="${latestChecked}">${countDateLabel(new Date(`${latestChecked}T00:00:00Z`))}</time> (latest check of the listings shown). Counts are recalculated from live listings and can change during the day as employers post or close roles.</li>` : `<li><strong>Count:</strong> recalculated from live listings; no check date is recorded for the listings shown.</li>`}
-<li><strong>Freshness:</strong> ${newestPosted ? `Newest listing shown was posted ${timeHtml(newestPosted)}.` : "No posted dates are stated for the listings shown."} ${latestChecked ? `Listings shown were last checked by Eplicant up to ${timeHtml(latestChecked)}.` : "No last-checked date is recorded for the listings shown; Eplicant rechecks employer feeds and removes roles that disappear."}</li>
+${latestChecked ? `<li><strong>Count last updated:</strong> <time datetime="${latestChecked}">${countDateLabel(new Date(`${latestChecked}T00:00:00Z`))}</time> (latest check across all listings matching this page). Counts are recalculated from live listings and can change during the day as employers post or close roles.</li>` : `<li><strong>Count:</strong> recalculated from live listings; no check date is recorded for the listings shown.</li>`}
+<li><strong>Freshness:</strong> ${newestPosted ? `Newest listing shown was posted ${timeHtml(newestPosted)}.` : "No posted dates are stated for the listings shown."} ${latestChecked ? `Listings matching this page were last checked by Eplicant up to ${timeHtml(latestChecked)}.` : "No last-checked date is recorded for the listings shown; Eplicant rechecks employer feeds and removes roles that disappear."}</li>
 <li><strong>Salary evidence:</strong> ${withSalary.length
     ? `${withSalary.length} of the ${list.length} listings shown state a salary: ${evidenceLinks}. The rest do not state one — no figure is estimated for them.`
     : `None of the ${list.length} listings shown state a salary, so no pay figure is claimed for them.`} Compare stated ranges in the <a href="/tools">remote salary benchmarks</a>, computed only from live listings that publish a salary.</li>
@@ -1218,7 +1222,7 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
           return pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"], [hubPath, hub.name]])}
 <h1>${esc(hubCountHeading(data.total, hub))}</h1>
 <p>${data.total.toLocaleString("en-US")} live fully remote jobs explicitly open to ${esc(hubPeopleIn(hub))} (${monthYearLabel()}). ${esc(hub.blurb)}</p>
-${hubEvidenceHtml(data.rows, { total: data.total })}
+${hubEvidenceHtml(data.rows, { total: data.total, countUpdatedAt: data.countUpdatedAt })}
 ${jobList(data.rows)}
 ${pager(hubPath, page, data.totalPages)}
 <h2>Remote jobs by type</h2>
@@ -1345,7 +1349,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [indexPath, indexLabel], [hubPath, hub.name]])}
 <h1>${esc(heading)}</h1>
 <p>${data.total.toLocaleString("en-US")} live fully remote ${esc(hub.name)} jobs (${monthYearLabel()}). ${esc(hub.intro)}</p>
-${hubEvidenceHtml(rows, { total: data.total })}
+${hubEvidenceHtml(rows, { total: data.total, countUpdatedAt: data.countUpdatedAt })}
 <p>Updated ${monthYearLabel()}. These are live, fully remote roles with ${esc(hub.name)} in the job title — matched on the employer's own title, not guessed from the description. Each listing is labelled by who can apply: worldwide, a region, named countries, or eligibility not stated. Searching is free; members unlock each apply link and apply directly with the employer.</p>
 ${jobList(rows)}
 ${pager(hubPath, page, data.totalPages)}
@@ -1433,7 +1437,7 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [`/remote-jobs/${cat.slug}`, cat.name], [cPath, hub.name]])}
 <h1>${esc(heading)}</h1>
 <p>${data.total.toLocaleString("en-US")} live fully remote ${esc(label.toLowerCase())} jobs explicitly open to ${esc(peopleIn)} (${monthYearLabel()}). Every listing is labelled from the employer's own words, not guessed. Searching is free; members unlock each apply link and apply directly with the employer.</p>
-${hubEvidenceHtml(rows, { total: data.total })}
+${hubEvidenceHtml(rows, { total: data.total, countUpdatedAt: data.countUpdatedAt })}
 ${jobList(rows)}
 ${pager(cPath, page, data.totalPages)}
 ${companyLinksHtml(topCompanies, `Companies hiring remote ${label.toLowerCase()} roles open to ${openTo}`)}
@@ -1492,7 +1496,7 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
         return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [catPath, cat.name]])}
 <h1>${esc(categoryHeading(data.total, cat))}</h1>
 <p>${data.total.toLocaleString("en-US")} live fully remote ${esc(categoryShortLabel(cat).toLowerCase())} jobs (${monthYearLabel()}), each labelled by who can apply. ${esc(cat.intro)}</p>
-${hubEvidenceHtml(rows, { total: data.total })}
+${hubEvidenceHtml(rows, { total: data.total, countUpdatedAt: data.countUpdatedAt })}
 <h2>Live remote ${esc(cat.name.toLowerCase())} jobs</h2>
 ${jobList(rows)}
 ${pager(catPath, page, data.totalPages)}
@@ -2142,21 +2146,44 @@ export async function levelSkillEntries(env) {
     .map(({ hub, path }) => ({ loc: `${SITE_URL}${path}`, lastmod: latestRowDay(rows.filter((r) => hub.titleTerms.some((t) => String(r.title).toLowerCase().includes(t.toLowerCase())))) }));
 }
 
-async function companyEntries(env) {
-  // Only >= HUB_MIN_JOBS live-job companies are listed, so the permanent
-  // directory merge (ensureCompanies cold-isolate backfill writes) is
-  // unnecessary here and made this sitemap 503/timeout on cold isolates.
-  const companies = await listCompanies(env, { limit: 45000 });
+export async function companyEntries(env) {
+  // Permanent-directory sitemap: entries come from the companies table
+  // (every company ever listed, slug + last-seen preserved), joined to
+  // live primary-copy counts. Only indexable pages are listed — a
+  // company page is noindex below HUB_MIN_JOBS live roles, so zero/thin
+  // permanent pages stay out until they hire again at/above threshold.
+  // No ensureCompanies() here: a sitemap read must not run the cold
+  // backfill writes; the directory is maintained by API/worker writes,
+  // and a missing table falls back to live companies only.
+  const liveSql = `SELECT company, COUNT(*) AS n,
+            MAX(COALESCE(posted_at, created_at)) AS latest
+     FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}
+       AND TRIM(company) <> '' GROUP BY company`;
+  const [dirRes, liveRes] = await Promise.all([
+    db(env).prepare("SELECT slug,name,last_seen_at FROM companies").all().catch(() => ({ results: [] })),
+    db(env).prepare(liveSql).all(),
+  ]);
+  const liveBySlug = new Map();
+  for (const r of liveRes.results ?? []) {
+    const k = companySlug(r.company), e = liveBySlug.get(k);
+    if (!e) liveBySlug.set(k, { company: r.company, n: r.n, latest: r.latest || null });
+    else { e.n += r.n; e.latest = [e.latest, r.latest].filter(Boolean).sort().at(-1) || null; }
+  }
   const seen = new Set();
   const out = [];
-  for (const c of companies) {
-    if (c.n < HUB_MIN_JOBS) continue;
-    const slug = companySlug(c.company);
-    if (seen.has(slug)) continue; // slug collision: first (largest) wins
+  const push = (slug, name, n, lastmod) => {
+    if (!slug || seen.has(slug) || n < HUB_MIN_JOBS || isJunkCompanyName(name)) return;
     seen.add(slug);
-    out.push({ loc: `${SITE_URL}/companies/${slug}`, lastmod: c.latest });
+    out.push({ loc: `${SITE_URL}/companies/${slug}`, lastmod });
+  };
+  for (const c of dirRes.results ?? []) {
+    const live = liveBySlug.get(c.slug);
+    push(c.slug, c.name, live?.n ?? 0, live?.latest || c.last_seen_at || undefined);
+    liveBySlug.delete(c.slug);
   }
-  return out;
+  // Live company not yet in the directory (new-isolate race): never hide it.
+  for (const [slug, live] of liveBySlug) push(slug, live.company, live.n, live.latest || undefined);
+  return out.sort((a, b) => a.loc.localeCompare(b.loc));
 }
 
 const SITEMAP_CHUNK = 45000; // under the 50k-URL sitemap limit
@@ -2608,7 +2635,7 @@ export async function llmsResponse(env, head) {
 const redirect301 = (to) =>
   new Response(null, {
     status: 301,
-    headers: { location: to, "cache-control": "public, max-age=86400" },
+    headers: { location: to, "cache-control": "public, max-age=3600" },
   });
 
 /** index.html shell: env.ASSETS first, context.next() (SPA fallback) as backup. */
@@ -2806,15 +2833,17 @@ export async function onRequest(context) {
   }
   const generated = SITEMAP_PATHS.has(path) || /^\/sitemap-jobs-\d+\.xml$/.test(path) ||
     path === "/robots.txt" || path === "/llms.txt" || path === "/llm.txt";
-  const ttl = generated ? 3600 : path.startsWith("/job/") ? 300 : 1800;
   const prerenderPath =
     /^\/jobs\/in\/[^/]+$/.test(path) ||
     /^\/remote-jobs\/([^/]+|[^/]+\/in\/[^/]+|(level|skill)\/[^/]+)$/.test(path);
+  // Hub bodies carry live counts/dates: 5-minute TTL, not 30, so the
+  // prerendered count does not lag the API/React count by half an hour.
+  const ttl = generated ? 3600 : path.startsWith("/job/") || prerenderPath ? 300 : 1800;
   const variant = generated ? "gen" : prerenderPath ? "ssr"
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v15-sitemap-lastmod-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v16-pakistan-junk-freshness-2026-12-25/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

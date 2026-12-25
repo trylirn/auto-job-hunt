@@ -89,7 +89,7 @@ const RemoteCategoryPage = () => {
         </nav>
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">{totalCount !== undefined ? categoryHeading(totalCount, cat) : cat.metaTitle}</h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
-          {totalCount !== undefined ? `${totalCount.toLocaleString()} live fully remote ${categoryShortLabel(cat).toLowerCase()} jobs (${monthYearLabel()}), each labelled by who can apply.${latestCountDateLabel(jobs) ? ` Count last updated ${latestCountDateLabel(jobs)} (latest check of the listings shown);` : ""} counts can change during the day as roles open or close. ` : ""}Remote {cat.name.toLowerCase()} jobs — worldwide roles labelled in green,
+          {totalCount !== undefined ? `${totalCount.toLocaleString()} live fully remote ${categoryShortLabel(cat).toLowerCase()} jobs (${monthYearLabel()}), each labelled by who can apply.${latestCountDateLabel(listData?.countUpdatedAt ?? jobs) ? ` Count last updated ${latestCountDateLabel(listData?.countUpdatedAt ?? jobs)} (latest check across all listings matching this page);` : ""} counts can change during the day as roles open or close. ` : ""}Remote {cat.name.toLowerCase()} jobs — worldwide roles labelled in green,
           region and country restrictions labelled on every listing.
         </p>
 

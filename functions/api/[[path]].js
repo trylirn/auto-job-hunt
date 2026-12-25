@@ -20,6 +20,7 @@ const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
 const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills),apply_variants:parse(r.apply_variants)});
 const post=r=>r&&({...r,tags:parse(r.tags),citations:parse(r.citations)});
 const COLS="id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,closed_at,skills,employment_type,is_featured,featured_until,apply_variants,payment_status";
+const PRIMARY_SQL="((is_featured=1 AND featured_until>CURRENT_TIMESTAMP) OR NOT EXISTS (SELECT 1 FROM jobs older WHERE older.company=jobs.company AND older.title=jobs.title AND older.archived_at IS NULL AND (older.source IS NULL OR older.source NOT IN ('himalayas','seed')) AND (older.listing_type IS NULL OR older.listing_type<>'opportunity') AND (older.apply_before_date IS NULL OR older.apply_before_date>=date('now')) AND (older.created_at<jobs.created_at OR (older.created_at=jobs.created_at AND older.id<jobs.id))))";
 const esc=s=>String(s).replace(/[%_\\]/g,'\\$&');
 async function hash(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
 const b64=a=>btoa(String.fromCharCode(...a)); const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -104,12 +105,12 @@ function ensureVariantsColumn(env){
 async function handler({request,env,params}){
  const url=new URL(request.url),p=(params.path||[]).join('/'),q=url.searchParams,m=request.method;
  if(!env.DB)return fallback(p,m,q)||J({error:'Database not configured'},503);
- if(p==='jobs'||p.startsWith('jobs/')){await ensureVariantsColumn(env);
+ if(p==='jobs'||p.startsWith('jobs/')||p==='companies'||p.startsWith('companies/')){await ensureVariantsColumn(env);
   // Best-effort only: a D1 quota failure here must not block the
   // snapshot fallback inside handler's try/catch.
   await ensureListingSchema(env).catch(()=>{})}
  try{
- if(p==='jobs'&&m==='GET'){const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))"],a=[];
+ if(p==='jobs'&&m==='GET'){const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))",PRIMARY_SQL],a=[];
   const like=(cols,v)=>{w.push('('+cols.map(c=>`${c} LIKE ? ESCAPE '\\'`).join(' OR ')+')');cols.forEach(()=>a.push('%'+esc(v)+'%'))};
   if(q.get('search'))like(['title','company','description'],q.get('search'));
   if(q.get('titleAny')){const ts=q.get('titleAny').split('|').filter(Boolean);w.push('('+ts.map(()=>`title LIKE ? ESCAPE '\\'`).join(' OR ')+')');ts.forEach(t=>a.push('%'+esc(t)+'%'))}
@@ -128,10 +129,11 @@ async function handler({request,env,params}){
   const page=Math.max(1,+q.get('page')||1),size=Math.min(50,Math.max(1,+q.get('pageSize')||12)),sort=q.get('sortBy')==='created_at'?'created_at':q.get('sortBy')==='closing'?'apply_before_date':'posted_at';
   // countOnly=1: total without the row query; count=0: rows without the
   // COUNT(*) scan (similar-jobs). Both halve the D1 rows read per call.
-  const total=q.get('count')==='0'?null:(await env.DB.prepare(`SELECT COUNT(*) n FROM jobs WHERE ${w.join(' AND ')}`).bind(...a).first()).n;
-  if(q.get('countOnly')==='1')return J({jobs:[],totalCount:total,totalPages:Math.ceil(total/size)});
+  const agg=q.get('count')==='0'?null:await env.DB.prepare(`SELECT COUNT(*) n,MAX(updated_at) count_updated_at,MAX(created_at) count_created_at FROM jobs WHERE ${w.join(' AND ')}`).bind(...a).first();
+  const total=agg?agg.n:null,countUpdatedAt=agg?(agg.count_updated_at||agg.count_created_at||null):null;
+  if(q.get('countOnly')==='1')return J({jobs:[],totalCount:total,totalPages:Math.ceil(total/size),countUpdatedAt});
   const {results}=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all();
-  const mem=await membership(request,env);const gated=results.map(r=>gateJob(job(r),mem.member));return J({jobs:gated,member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size)},200,gated.some(j=>j.free_for_all)?{'X-Eplicant-No-Cache':'1'}:{})}
+  const mem=await membership(request,env);const gated=results.map(r=>gateJob(job(r),mem.member));return J({jobs:gated,member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size),countUpdatedAt},200,gated.some(j=>j.free_for_all)?{'X-Eplicant-No-Cache':'1'}:{})}
  if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r||r.source==='himalayas'||r.source==='seed'||r.listing_type==='opportunity')return J({error:'Job not found'},404);
   // Closed jobs stay readable for 20 days (Closed banner, noindex, no
   // apply link), then 410 until cleanup deletes the row.
@@ -151,7 +153,7 @@ async function handler({request,env,params}){
   const contacts_stored=await storeSubmissionContacts(env,id,d.company,sc.contacts);
   const checkout_url=gumroadListingCheckoutUrl(env,'job',id,d.submitter_email);
   return J({ok:true,id,slug,contacts_stored,checkout_url,authorization_url:checkout_url,price_usd:LISTINGS.job.usd,days:LISTINGS.job.days},201)}
- if(p==='companies'||p.startsWith('companies/')){const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))","(listing_type IS NULL OR listing_type<>'opportunity')"],a=[];
+ if(p==='companies'||p.startsWith('companies/')){const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))","(listing_type IS NULL OR listing_type<>'opportunity')",PRIMARY_SQL],a=[];
   const slugify=companySlug;await ensureCompanies(env.DB,seedCompanies());
   let profiles={...(enrichment.companies||{})};for(const c of Object.values(profiles))if(c.company)profiles[companySlug(c.company)]??=c;
   try{const{results:pr}=await env.DB.prepare("SELECT * FROM company_profiles").all();

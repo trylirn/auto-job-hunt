@@ -24,6 +24,7 @@ const REGION_MATCHERS: Record<string, RegExp[]> = {
 };
 
 const US_RE = /\bunited states\b|\busa\b|\bu\.s\.a?\.?(?=[\s,;)\]]|$)|\bus\b/i;
+const PAKISTAN_RE = /\bpakistan\b|\bkarachi\b|\blahore\b|\bislamabad\b|\brawalpindi\b|\bfaisalabad\b|\bpeshawar\b|\bquetta\b|\bmultan\b/i;
 const UK_RE = /\bunited kingdom\b|\buk\b|\bu\.k\.(?=[\s,;)\]]|$)|\bengland\b|\bscotland\b|\bwales\b/i;
 
 /**
@@ -40,6 +41,7 @@ export function hubLocationMatches(
   const q = String(locationQuery ?? "").trim().toLowerCase();
   if (q === "global" || q === "worldwide") return isWorldwideLocation(loc);
   if (q === "united states") return US_RE.test(loc);
+  if (q === "pakistan") return PAKISTAN_RE.test(loc);
   if (q === "united kingdom") return UK_RE.test(loc) || /uk&i/i.test(loc);
   if (REGION_MATCHERS[q]) return REGION_MATCHERS[q].some((re) => re.test(loc));
   return loc.toLowerCase().includes(q);

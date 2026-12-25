@@ -68,7 +68,7 @@ const COUNTRIES: CountryDef[] = [
   { name: "Ethiopia", aliases: ["ethiopia", "addis"] },
   { name: "South Africa", aliases: ["south africa", "cape town", "johannesburg"] },
   { name: "India", aliases: ["india", "bangalore", "bengaluru", "mumbai", "delhi", "hyderabad", "pune", "chennai"] },
-  { name: "Pakistan", aliases: ["pakistan", "karachi", "lahore"] },
+  { name: "Pakistan", aliases: ["pakistan", "karachi", "lahore", "islamabad", "rawalpindi", "faisalabad", "peshawar", "quetta", "multan"] },
   { name: "Bangladesh", aliases: ["bangladesh", "dhaka"] },
   { name: "Sri Lanka", aliases: ["sri lanka", "colombo"] },
   { name: "Nepal", aliases: ["nepal", "kathmandu"] },

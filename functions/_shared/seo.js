@@ -651,7 +651,8 @@ export function countDateLabel(date = new Date()) {
 
 /** Mirror of src/lib/seo.ts latestCountDateLabel. */
 export function latestCountDateLabel(rows) {
-  const day = (rows ?? [])
+  const list = typeof rows === "string" ? [{ updated_at: rows }] : (rows ?? []);
+  const day = list
     .map((r) => String(r.updated_at ?? "").slice(0, 10))
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Date.parse(`${d}T00:00:00Z`) <= Date.now())
     .sort().at(-1);

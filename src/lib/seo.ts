@@ -811,9 +811,10 @@ export function countDateLabel(date = new Date()) {
  * updated_at), or null when no check date is known. Never today(): a
  * hub served from cache/snapshot must not claim a fresh count date. */
 export function latestCountDateLabel(
-  rows: { updated_at?: string | null }[] | undefined | null,
+  rows: { updated_at?: string | null }[] | string | undefined | null,
 ): string | null {
-  const day = (rows ?? [])
+  const list = typeof rows === "string" ? [{ updated_at: rows }] : (rows ?? []);
+  const day = list
     .map((r) => String(r.updated_at ?? "").slice(0, 10))
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Date.parse(`${d}T00:00:00Z`) <= Date.now())
     .sort().at(-1);
