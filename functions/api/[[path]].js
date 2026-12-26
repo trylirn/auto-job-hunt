@@ -223,7 +223,7 @@ async function handler({request,env,params}){
    // full-directory list never pays for it. Failure -> evidence:null and
    // React hides the numbers rather than inventing them.
    let evidence=null;
-   try{const{results:rows}=await env.DB.prepare(`SELECT id,slug,title,location,salary,posted_at,created_at,updated_at,substr(COALESCE(NULLIF(clean_description,''),description,''),1,8000) AS description FROM jobs WHERE ${w.join(' AND ')} AND company=?`).bind(co.company).all();
+   try{const{results:rows}=await env.DB.prepare(`SELECT id,slug,title,location,salary,posted_at,created_at,updated_at FROM jobs WHERE ${w.join(' AND ')} AND company=?`).bind(co.company).all();
     evidence=companyEvidenceFromRows(rows)}catch{evidence=null}
    return J({company:{...co,evidence}},200,co.free_for_all?{'X-Eplicant-No-Cache':'1'}:{})}
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));

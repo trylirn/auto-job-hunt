@@ -225,6 +225,33 @@ describe("ChatGPT read fixes", () => {
     expect(html).toContain("Product Manager");
   });
 
+  it("trailing-punctuation and literal pattern URLs redirect instead of 404", async () => {
+    for (const [path, location] of [
+      ["/answers.", "/answers"], ["/contact.", "/contact"],
+      ["/job/{slug}", "/"], ["/companies/{company-slug}", "/companies"],
+      ["/remote-jobs/{category}/in/{country}", "/remote-jobs"],
+      ["/remote-jobs/level/{level}", "/remote-jobs"],
+      ["/jobs/in/{country}", "/jobs/in"],
+    ]) {
+      const res = await handleRequest(mockContext(path, "ChatGPT-User/1.0"));
+      expect(res.status).toBe(301);
+      expect(res.headers.get("location")).toBe(location);
+    }
+  });
+
+  it("company page resolves by direct slug lookup, unknown slug 404s", async () => {
+    const res = await handleRequest(mockContext("/companies/acme", "ChatGPT-User/1.0"));
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("Remote jobs at Acme");
+    const missing = await handleRequest(mockContext("/companies/no-such-co", "ChatGPT-User/1.0"));
+    expect(missing.status).toBe(404);
+  });
+
+  it("crawler HTML spells out every email, not only hello@", () => {
+    expect(avoidEmailProtection("<p>Apply: jobs@acme.example or hello@eplicant.com</p>"))
+      .toBe("<p>Apply: jobs [at] acme.example or hello [at] eplicant.com</p>");
+  });
+
   it("unknown closed-looking job slugs stay 410", async () => {
     const res = await handleRequest(mockContext("/job/closed-role-abcd1234", "ChatGPT-User/1.0"));
     expect(res.status).toBe(410);
