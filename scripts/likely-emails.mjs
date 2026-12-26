@@ -54,10 +54,13 @@ export function decideLikely({name, kind, domain, jobs=0, patternInfo}){
   return null; // large-company HR (>=50 live jobs) or unknown size: known pattern required
 }
 export const registrable = (host='') => { const p=host.replace(/^www\./,'').split('.'); return p.length>2?p.slice(-2).join('.'):host.replace(/^www\./,''); };
+// ATS/career-site pseudo-domains are never a work-email domain: a likely
+// address @myworkdayjobs.com or @oraclecloud.com would be plainly wrong.
+export const isAtsDomain = (d='') => /(myworkdayjobs|oraclecloud|greenhouse\.io|lever\.co|ashbyhq|smartrecruiters|workable|externalcareersite|fa\.ocs)/i.test(d);
 export function domainOf(company, seedCo){
   const fromLogo=(company?.company_logo||'').match(/[?&]domain=([^&]+)/)?.[1];
-  if(fromLogo) return registrable(decodeURIComponent(fromLogo));
-  for(const u of [company?.website_url, seedCo?.website_url]){ try{ return registrable(new URL(u).hostname); }catch{} }
+  if(fromLogo){ const d=registrable(decodeURIComponent(fromLogo).split('~')[0]); if(!isAtsDomain(d)) return d; }
+  for(const u of [seedCo?.website_url, company?.website_url]){ try{ const d=registrable(new URL(u).hostname); if(!isAtsDomain(d)) return d; }catch{} }
   return null;
 }
 // --- SMTP verification (opt-in, low volume, no mail sent) ---
@@ -93,8 +96,15 @@ if(isMain){
   const UA={'User-Agent':'EplicantBot/1.0 (+https://eplicant.com/companies)'};
   const get=async(u,t=6000)=>{try{const r=await fetch(u,{headers:UA,redirect:'follow',signal:AbortSignal.timeout(t)});return r.ok?{url:r.url,text:(await r.text()).slice(0,900000)}:null;}catch{return null;}};
   const companies=[]; const seen=new Set();
-  for(let o=0;;o+=1000){ const r=await get(`https://eplicant.com/api/companies?limit=1000&offset=${o}`,90000); // directory pages build 10k+ rows server-side, >6s
-    const page=r?JSON.parse(r.text).companies??[]:[]; const fresh=page.filter(c=>!seen.has(c.slug)&&seen.add(c.slug));
+  for(let o=0;;o+=1000){ let page=[];
+    // API intermittently serves the Dec-16 snapshot fallback (no slugs,
+    // jobs=0 for seed companies -> no likely emails). Retry snapshot pages.
+    for(let attempt=0;attempt<4;attempt++){ const r=await get(`https://eplicant.com/api/companies?limit=1000&offset=${o}`,90000);
+      const j=r?JSON.parse(r.text):{}; page=j.companies??[];
+      if(!j.snapshot && page.every(c=>c.slug)) break;
+      console.log(`offset ${o}: snapshot fallback, retry ${attempt+1}`); page=[];
+      await new Promise(res=>setTimeout(res,5000)); }
+    const fresh=page.filter(c=>!seen.has(c.slug)&&seen.add(c.slug));
     companies.push(...fresh); if(page.length<1000||!fresh.length) break; }
   const bySlug=new Map(companies.map(c=>[c.slug,c]));
   const seedPath=new URL('../functions/_shared/company-enrichment.json',import.meta.url);
