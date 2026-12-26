@@ -2892,7 +2892,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v24-chatgpt-4xx-2026-12-26/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v25-contact-email-2026-12-26/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);
