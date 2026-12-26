@@ -242,8 +242,34 @@ export function regionCountries(location) {
 /** Explicit residence restriction stated in the description when the ATS
  * location is vague/wrong (Plan Left: location "Remote", body "Remote in
  * Pakistan (you must live in Pakistan)"). Conservative whitelist only. */
+/** Region/list/title residence restrictions (2026-12-26 worldwide audit).
+ * Mirror of worker/src/worldwide-audit.js explicitRestriction/titleRestriction
+ * — keep patterns in sync. Returns place label or "". */
+function restrictionLabel(job, text) {
+  const title = String(job?.title ?? "");
+  const tm = title.match(/\((LATAM|EMEA|APAC|MENA|North America|Latin America|South America|Europe|Africa|Asia|US|USA|UK)\)\s*$/i)
+    || title.match(/[-–—]\s*(LATAM|EMEA|APAC|MENA|Asia|Europe|Africa|North America|Latin America)\s*$/i);
+  if (tm) return { LATAM: "Latin America", US: "United States", USA: "United States", UK: "United Kingdom" }[tm[1].toUpperCase()] || tm[1];
+  const locList = text.match(/\bLocation(?: and hours)?\s*:\s*([^.]{3,120})\./i);
+  if (locList && !/worldwide|anywhere|global/i.test(locList[1])
+      && /\b(?:EMEA|APAC|AMER|Sri Lanka|Singapore|Middle East|Eastern Europe|Asia|Latin America|Europe|Africa|United States|United Kingdom)\b/i.test(locList[1])) {
+    return locList[1].trim()
+      .replace(/^This role will be based remotely in\s+/i, "")
+      .replace(/^Must physically reside in\s+/i, "")
+      .replace(/\s+regions?$/i, "").replace(/^the\s+/i, "");
+  }
+  const tz = text.match(/welcome candidates anywhere between (UTC[+-][\d:]+(?:\s*\([^)]+\))? and UTC[+-][\d:]+(?:\s*\([^)]+\))?)/i);
+  if (tz) return tz[1];
+  const ideally = text.match(/ideally based in [^,]+, but we are open to strong candidates elsewhere in (?:the\s+)?([A-Za-z ]+?)\./i);
+  if (ideally) return ideally[1].trim();
+  const bullet = text.match(/(?:^|[•\-]\s*)Based in (?:the\s+)?(United States|United Kingdom|EMEA|APAC|LATAM|North America|Latin America|Europe|Africa|Asia)(?:\s+timezones?)?\b/);
+  if (bullet) return bullet[1] === "LATAM" ? "Latin America" : bullet[1];
+  return "";
+}
 export function descriptionEligibilityLabel(job) {
   const text = stripHtml(job?.clean_description || job?.description || "").replace(/\s+/g, " ");
+  const restricted = restrictionLabel(job, text);
+  if (restricted) return restricted;
   if (!text) return "";
   const countries = [...KNOWN_COUNTRIES].sort((a, b) => b.length - a.length);
   for (const country of countries) {

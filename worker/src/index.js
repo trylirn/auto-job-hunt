@@ -39,6 +39,7 @@ import {
   canonicalUrl, sha256Hex, jobFingerprint,
 } from "./board-registry.js";
 import { collapseJobs, capJobs, collapseExisting, capExisting } from "./collapse.js";
+import { classifyWorldwide, isWorldwideLocation } from "./worldwide-audit.js";
 import {
   CLOSED_RETENTION_DAYS, ensureClosedColumn, backfillClosedAt,
   markRemovedBoardJobsClosed, deleteClosedJobs,
@@ -824,7 +825,24 @@ async function fetchSlice(env, sliceIndex) {
         if (isOfficeRequired(j)) return false;
         return hasRemoteEvidence(j);
       })
-      .map((j) => ({ ...j, is_remote: true, listing_type: "job", board_id: board.id }));
+      .map((j) => {
+        // Routine worldwide-label check (2026-12-26 audit): a worldwide
+        // ATS location is downgraded when the posting text/title clearly
+        // restricts residence. Markup-only contradictions never downgrade
+        // here; scripts/audit-worldwide-jobs.mjs flags those for re-read.
+        if (isWorldwideLocation(j.location)) {
+          const c = classifyWorldwide({
+            location: j.location, title: j.title,
+            description: j.clean_description || j.description,
+            markupCountries: null,
+          });
+          if (c.verdict === "downgrade") {
+            console.log(`Worldwide downgrade ${board.id} "${j.title}": ${j.location} -> ${c.correctedLocation} (${c.reason})`);
+            j = { ...j, location: c.correctedLocation };
+          }
+        }
+        return { ...j, is_remote: true, listing_type: "job", board_id: board.id };
+      });
 
     // Collapse per-country duplicates into one listing carrying all
     // eligibility labels + direct apply links, then cap staffing /
