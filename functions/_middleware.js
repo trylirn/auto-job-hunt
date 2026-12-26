@@ -2220,75 +2220,56 @@ export async function companyEntries(env) {
 }
 
 const SITEMAP_CHUNK = 45000; // under the 50k-URL sitemap limit
-// Primary copy only: a duplicate (same company + title) canonicalises to the
-// oldest live copy, so listing the copy would put a non-canonical URL in the
-// sitemap. Doing this in SQL (not per-chunk in JS) also keeps chunk counts
-// and boundaries free of duplicates.
-const JOB_SITEMAP_WHERE =
-  `${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
-   AND length(CASE WHEN clean_description IS NOT NULL AND clean_description <> ''
-                   THEN clean_description ELSE COALESCE(description, '') END) >= 1200
-   AND NOT EXISTS (
-     SELECT 1 FROM jobs older
-     WHERE older.company = jobs.company AND older.title = jobs.title
-       AND (older.archived_at IS NULL AND (older.source IS NULL OR older.source NOT IN ('himalayas', 'seed'))
-            AND (older.listing_type IS NULL OR older.listing_type <> 'opportunity'))
-       AND (older.apply_before_date IS NULL OR older.apply_before_date >= date('now'))
-       AND (older.created_at < jobs.created_at
-            OR (older.created_at = jobs.created_at AND older.id < jobs.id))
-   )`;
 
 async function jobSitemapChunks(env) {
-  // Cheap upper bound first: the exact WHERE (length + primary-copy
-  // NOT EXISTS self-join) is the most expensive query in the sitemap and
-  // ran on every index/jobs fetch. If all live unexpired jobs fit in one
-  // chunk, the filtered subset certainly does.
+  // Upper bound only (live unexpired rows): the exact primary-copy count
+  // needed a NOT EXISTS self-join + full-description length scan that
+  // failed in D1 and 503ed sitemap-jobs.xml (2026-12-26). A trailing
+  // chunk may hold fewer entries after JS dedupe; that is valid XML.
   const live = await db(env)
     .prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
     .first();
-  if ((live?.n ?? 0) <= SITEMAP_CHUNK) return 1;
-  const row = await db(env)
-    .prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${JOB_SITEMAP_WHERE}`)
-    .first();
-  return Math.max(1, Math.ceil((row?.n ?? 0) / SITEMAP_CHUNK));
+  return Math.max(1, Math.ceil((live?.n ?? 0) / SITEMAP_CHUNK));
 }
 
-async function jobEntries(env, chunk = 1) {
-  // Live, unexpired, primary copy only (SQL above), then the exact per-page
-  // indexability check in JS: raw HTML length >= 1200 is not the same as
-  // 1200 plain-text chars, and office-required roles are noindexed per page,
-  // so neither belongs in the sitemap. A description prefix is enough to
-  // decide both. 2,500 chars in 4,000-row batches: the single 37k-row
-  // substr(4000) query failed in D1 and sitemap-jobs.xml served 503
-  // (2026-12-26). A markup-heavy description whose first 2,500 chars
-  // strip to under 1,200 plain chars is simply left out of the sitemap;
-  // its page stays indexable and internally linked.
-  // Batched: one 37k-row substr(4000) response made D1 fail and the whole
-  // sitemap-jobs.xml 503 (2026-12-26, ChatGPT-User unsuccessful requests).
-  // 4,000-row pages keep each D1 response small; order is stable.
+export async function jobEntries(env, chunk = 1) {
+  // One light scan in created-asc order, deduped in JS to the primary
+  // copy (oldest live copy of company+title; an active paid-featured copy
+  // also counts as primary, matching PRIMARY_JOB_SQL). The previous SQL
+  // form (length(description) >= 1200 + NOT EXISTS self-join, substr(4000)
+  // over ~37k rows, rescanned per batch) failed in D1 and the whole
+  // sitemap-jobs.xml served 503 (2026-12-26 ChatGPT-User 4xx/5xx report).
+  // Indexability is decided in JS from a 2,500-char description prefix:
+  // a markup-heavy description whose prefix strips to under 1,200 plain
+  // chars is left out of the sitemap; its page stays indexable/linked.
   const BATCH = 4000;
-  const results = [];
+  const seen = new Set();
+  const out = [];
   for (let offset = (chunk - 1) * SITEMAP_CHUNK;
        offset < chunk * SITEMAP_CHUNK; offset += BATCH) {
-    const page = await db(env)
+    const { results } = await db(env)
       .prepare(
         `SELECT id, slug, title, company, location, posted_at, created_at,
+                is_featured, featured_until,
                 substr(CASE WHEN clean_description IS NOT NULL AND clean_description <> ''
                             THEN clean_description ELSE COALESCE(description, '') END,
                        1, 2500) AS clean_description
          FROM jobs
-         WHERE ${JOB_SITEMAP_WHERE}
-         ORDER BY COALESCE(posted_at, created_at) DESC, id ASC LIMIT ? OFFSET ?`
+         WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
+         ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
       )
       .bind(Math.min(BATCH, chunk * SITEMAP_CHUNK - offset), offset)
       .all();
-    results.push(...(page.results ?? []));
-    if ((page.results ?? []).length < BATCH) break;
-  }
-  const out = [];
-  for (const j of results) {
-    if (!jobIsIndexable(j)) continue;
-    out.push({ loc: `${SITE_URL}${jobPath(j)}`, lastmod: j.posted_at || j.created_at });
+    for (const j of results ?? []) {
+      const key = jobDuplicateKey(j);
+      const featured = j.is_featured === 1 && j.featured_until &&
+        Date.parse(j.featured_until) > Date.now();
+      if (seen.has(key) && !featured) continue;
+      seen.add(key);
+      if (!jobIsIndexable(j)) continue;
+      out.push({ loc: `${SITE_URL}${jobPath(j)}`, lastmod: j.posted_at || j.created_at });
+    }
+    if ((results ?? []).length < BATCH) break;
   }
   return out;
 }

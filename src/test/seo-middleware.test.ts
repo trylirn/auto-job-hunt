@@ -1,4 +1,4 @@
-import { sitemapIndex, robotsResponse, llmsCategoryCountryLines, isGone, isClosedWithinRetention, CLOSED_RETENTION_DAYS, pageShell, pager, companyLinksHtml, companyNameHtml } from "../../functions/_middleware.js";
+import { sitemapIndex, robotsResponse, llmsCategoryCountryLines, isGone, isClosedWithinRetention, CLOSED_RETENTION_DAYS, pageShell, pager, companyLinksHtml, companyNameHtml, jobEntries } from "../../functions/_middleware.js";
 import { readFileSync } from "node:fs";
 import { HUB_MIN_JOBS, COMBO_MIN_JOBS, LEVEL_SKILL_MIN_JOBS } from "../../functions/_shared/seo.js";
 import { describe, expect, it } from "vitest";
@@ -12,6 +12,24 @@ describe("sitemap index", () => {
     expect(xml).toContain("<sitemapindex");
     expect(xml).toContain("<loc>https://eplicant.com/sitemap-pages.xml</loc><lastmod>2026-12-16</lastmod>");
     expect(xml).toContain("<lastmod>2026-12-16</lastmod>");
+  });
+});
+
+describe("jobs sitemap entries", () => {
+  it("dedupes to the oldest primary copy without a SQL self-join", async () => {
+    const desc = "x".repeat(1500);
+    const rows = [
+      { id: "1", slug: "pm-acme-11111111", title: "PM", company: "Acme", location: "Canada", posted_at: "2026-12-20", created_at: "2026-12-20", clean_description: desc },
+      { id: "2", slug: "pm-acme-22222222", title: "PM", company: "Acme", location: "Canada", posted_at: "2026-12-21", created_at: "2026-12-21", clean_description: desc },
+      { id: "3", slug: "thin-acme-33333333", title: "Thin", company: "Acme", location: "Canada", posted_at: "2026-12-21", created_at: "2026-12-21", clean_description: "short" },
+    ];
+    const env = { DB: { prepare: (sql: string) => {
+      expect(sql).not.toContain("NOT EXISTS");
+      expect(sql).not.toContain("length(");
+      return { bind: () => ({ all: async () => ({ results: rows }) }) };
+    } } };
+    const entries = await jobEntries(env as never, 1);
+    expect(entries.map((e) => e.loc)).toEqual(["https://eplicant.com/job/pm-acme-11111111"]);
   });
 });
 
