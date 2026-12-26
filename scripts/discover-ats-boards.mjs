@@ -52,6 +52,7 @@ const SOURCES = {
   jazzhr: { patterns: ["*.applytojob.com/*"], host: true },
   paylocity: { patterns: ["recruiting.paylocity.com/recruiting/jobs/All/*"], path: 3 },
   gem: { patterns: ["jobs.gem.com/*"], path: 0 },
+  adpmyjobs: { patterns: ["myjobs.adp.com/*"], path: 0 },
 };
 const wanted = (args.sources || Object.keys(SOURCES).join(",")).split(",").map((s) => s.trim()).filter((s) => SOURCES[s]);
 
@@ -70,6 +71,7 @@ function slugFromUrl(source, rawUrl) {
     workable: ["apply.workable.com"],
     rippling: ["ats.rippling.com"],
     gem: ["jobs.gem.com"],
+    adpmyjobs: ["myjobs.adp.com"],
   };
   if (HOSTS[source] && !HOSTS[source].includes(u.hostname)) return null;
   if (source === "recruitee" && !u.hostname.endsWith(".recruitee.com")) return null;
@@ -106,6 +108,10 @@ function slugFromUrl(source, rawUrl) {
     if (u.hostname !== "recruiting.paylocity.com") return null;
     const m = u.pathname.match(/\/jobs\/All\/([0-9a-f-]{36})/i);
     return m ? m[1].toLowerCase() : null;
+  }
+  if (source === "adpmyjobs") {
+    const parts = u.pathname.split("/").filter(Boolean);
+    if (!["cx", "auth"].includes(parts[1] || "")) return null;
   }
   let slug = null;
   if (cfg.host) slug = u.hostname.split(".")[0];
@@ -144,6 +150,7 @@ const SURT_PREFIXES = {
   jazzhr: ["com,applytojob,"],
   paylocity: ["com,paylocity,recruiting)/"],
   gem: ["com,gem,jobs)/"],
+  adpmyjobs: ["com,adp,myjobs)/"],
 };
 const INDEXES = (args.indexes || INDEX).split(",").map((x) => x.trim()).filter(Boolean);
 const clusterCache = new Map();
@@ -405,6 +412,11 @@ const VALIDATORS = {
     } catch { return null; } finally { clearTimeout(t); }
   },
 
+  async adpmyjobs(slug) {
+    const { status, data } = await fetchJson(`https://myjobs.adp.com/public/staffing/v1/career-site/${encodeURIComponent(slug)}`);
+    if (!data?.active || data?.settings?.careerSiteType !== "External") return data ? null : { jobs: -1, status };
+    return { jobs: 1, name: data.clientName || null, status };
+  },
 };
 
 function prettify(slug, source = "") {

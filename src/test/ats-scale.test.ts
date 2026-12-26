@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS worker modules
 import { canonicalUrl, jobFingerprint } from "../../worker/src/board-registry.js";
 // @ts-expect-error plain JS worker modules
-import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard, fetchBambooHrBoard, fetchPinpointBoard, fetchHomerunBoard, fetchRipplingBoard, fetchOracleBoard, fetchWorkdayBoard, fetchSuccessFactorsBoard, fetchJazzHrBoard, fetchGemBoard } from "../../worker/src/ats-adapters.js";
+import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard, fetchBambooHrBoard, fetchPinpointBoard, fetchHomerunBoard, fetchRipplingBoard, fetchOracleBoard, fetchWorkdayBoard, fetchSuccessFactorsBoard, fetchJazzHrBoard, fetchGemBoard, fetchAdpMyJobsBoard } from "../../worker/src/ats-adapters.js";
 
 const deps = (responses: Record<string, { ok: boolean; json?: unknown; text?: string }>) => ({
   timedFetch: async (url: string) => {
@@ -201,6 +201,27 @@ describe("gem adapter", () => {
       htmlToText: (h: string) => h, strOrNull: (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null),
       isoOrNull: () => null, logo: (slug: string) => `logo:${slug}`,
     });
+    expect(jobs).toEqual([]);
+  });
+});
+
+describe("adp myjobs adapter", () => {
+  it("clientName, $search prefilter rechecked for explicit remote", async () => {
+    const jobs = await fetchAdpMyJobsBoard({ source: "adpmyjobs", slug: "acme", name: "Acme" }, deps({
+      "career-site/acme": { ok: true, json: { active: true, clientName: "Acme Inc", orgoid: "org1", settings: { careerSiteType: "External" } } },
+      "job-requisitions": { ok: true, json: { count: 2, jobRequisitions: [
+        { reqId: "123", jobTitle: "Remote Support Specialist", postingDate: "2026-12-20T00:00:00Z", jobDescription: "<p>Work from home helping customers every day.</p>", requisitionLocations: [{ nameCode: { longName: "Remote - US" } }] },
+        { reqId: "124", jobTitle: "Store Manager", postingDate: "2026-12-20T00:00:00Z", jobDescription: "<p>Lead our store team in person.</p>", requisitionLocations: [{ address: { cityName: "Austin", countrySubdivisionLevel1: { codeValue: "TX" } } }] },
+      ] } },
+    }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ source: "adpmyjobs", is_remote: true, company: "Acme Inc", external_id: "adpmyjobs-123", location: "Remote - US" });
+    expect(jobs[0].url).toBe("https://myjobs.adp.com/acme/cx/job-details?reqId=123");
+  });
+  it("inactive/internal site returns empty", async () => {
+    const jobs = await fetchAdpMyJobsBoard({ source: "adpmyjobs", slug: "acme", name: "Acme" }, deps({
+      "career-site/acme": { ok: true, json: { active: true, clientName: "Acme", orgoid: "o", settings: { careerSiteType: "Internal" } } },
+    }));
     expect(jobs).toEqual([]);
   });
 });

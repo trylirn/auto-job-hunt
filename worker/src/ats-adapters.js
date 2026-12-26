@@ -698,7 +698,56 @@ export async function fetchGemBoard(board, deps) {
   return out;
 }
 
+// ADP MyJobs: shared host myjobs.adp.com. Career-site record gives
+// clientName (employer) + orgoid; list needs orgoid header and
+// Accept-Language en-US. $search=remote is a server-side full-text
+// prefilter only; explicit remote evidence is re-checked locally and
+// the strict gate in index.js still applies. Description is in-list.
+export async function fetchAdpMyJobsBoard(board, deps) {
+  const siteRes = await deps.timedFetch(
+    `https://myjobs.adp.com/public/staffing/v1/career-site/${encodeURIComponent(board.slug)}`,
+    { headers: { Accept: "application/json" } });
+  if (!siteRes.ok) return [];
+  let site; try { site = await siteRes.json(); } catch { return []; }
+  if (!site?.active || site?.settings?.careerSiteType !== "External" || !site?.orgoid) return [];
+  const company = deps.strOrNull(site.clientName) || board.name;
+  const out = [];
+  for (let page = 0; page < 2; page++) {
+    const url = `https://myjobs.adp.com/public/staffing/v1/job-requisitions?careerSiteDomain=${encodeURIComponent(board.slug)}&$top=50&$skip=${page * 50}&$select=reqId,jobTitle,postingDate,jobDescription,requisitionLocations&$search=remote`;
+    const res = await deps.timedFetch(url, { headers: { Accept: "application/json", orgoid: site.orgoid, "Accept-Language": "en-US" } });
+    if (!res.ok) break;
+    let data; try { data = await res.json(); } catch { break; }
+    const rows = data?.jobRequisitions || [];
+    for (const j of rows) {
+      if (!j?.reqId || !deps.strOrNull(j.jobTitle)) continue;
+      const locs = (j.requisitionLocations || []).map((l) =>
+        deps.strOrNull(l?.nameCode?.longName) ||
+        [l?.address?.cityName, l?.address?.countrySubdivisionLevel1?.codeValue, l?.address?.country?.codeValue].filter(Boolean).join(", ")
+      ).filter(Boolean);
+      const location = locs.join("; ") || "Remote";
+      const description = j.jobDescription ? deps.htmlToText(j.jobDescription) : null;
+      const evidence = `${j.jobTitle} ${location} ${description || ""}`;
+      if (!/\b(remote|work from home|work-from-home|wfh)\b/i.test(evidence)) continue;
+      out.push(base(board, deps, {
+        title: String(j.jobTitle).trim(),
+        company,
+        location,
+        description,
+        url: `https://myjobs.adp.com/${encodeURIComponent(board.slug)}/cx/job-details?reqId=${encodeURIComponent(String(j.reqId))}`,
+        external_id: `adpmyjobs-${j.reqId}`,
+        posted_at: deps.isoOrNull(j.postingDate),
+        is_remote: true,
+        workplace_type: "remote",
+      }));
+      if (out.length >= 50) return out;
+    }
+    if (rows.length < 50) break;
+  }
+  return out;
+}
+
 Object.assign(NEW_ATS_FETCHERS, {
+  adpmyjobs: fetchAdpMyJobsBoard,
   gem: fetchGemBoard,
   oracle: fetchOracleBoard,
   workday: fetchWorkdayBoard,
