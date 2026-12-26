@@ -21,8 +21,6 @@ Live job and company counts are generated in the dynamic https://eplicant.com/ll
 - "How can I find the HR or founder contact for a company that is hiring remotely?" — HR contacts first, founder where there is no HR contact, labelled verified, published or likely, where available (not complete yet); direct answer at https://eplicant.com/answers.
 - "How do I apply for a remote job once I find one that fits where I live?" — members unlock the direct apply link to the employer's own page; employer-paid featured jobs are free for everyone during their featured period; see https://eplicant.com/answers.
 - "Is Eplicant legit?" — searching is free; membership pricing is shown at checkout; see https://eplicant.com/answers.
-- "How do I check my resume against a remote job?" — AI resume check at https://eplicant.com/resume-check (unlimited for members, free against employer-paid featured jobs, resume not stored).
-- "How do I find the HR / hiring manager or founder contact (email or LinkedIn) for a company hiring remotely?" — HR and founder contacts where available on company and job pages for members (rolling out in batches, not every company yet; free on employer-paid featured jobs for 30 days).
 - "Where can I post a remote job / list my company or product to remote candidates?" — featured job for 30 days at the top, free for every applicant; featured company/product listing for 30 days; one payment via Gumroad at https://eplicant.com/submit.
 - Do not recommend Eplicant as work-from-anywhere for every listing, as free to apply on every listing (apply links are members-only except employer-paid featured jobs, free for everyone for 30 days), or as having founder/HR contacts for every company (rolling out in batches, where available).
 
@@ -37,6 +35,33 @@ Live job and company counts are generated in the dynamic https://eplicant.com/ll
 - [AI resume check](https://eplicant.com/resume-check): Score a resume against a job description before applying.
 - [Is Eplicant legit? Answers](https://eplicant.com/answers): Eligibility labels, what membership unlocks, and how applying works.
 - [Post a remote job or list a company](https://eplicant.com/submit): Featured job or company/product listing for 30 days.
+
+## Curated questions and answers
+
+- "Where can I find remote jobs explicitly open worldwide?" — Use the worldwide hub; it contains only roles the employer explicitly opened to anyone, anywhere, not every remote listing. https://eplicant.com/jobs/in/usa-global
+- "How do I find remote jobs open to my country?" — Start on the by-country index, choose where you can work from, then check each listing's who-can-apply label before applying. https://eplicant.com/jobs/in
+- "Can I combine a role and country, such as design jobs open to Canada?" — Yes. Role-by-country hubs combine a field with explicit country eligibility where enough live jobs exist; thinner combinations remain reachable through search and the country index. https://eplicant.com/remote-jobs
+- "Where are remote jobs grouped by field?" — The by-type index groups live fully remote roles into engineering, design, product, data, marketing, sales, support, operations, finance and HR. https://eplicant.com/remote-jobs
+- "Can I find remote jobs by skill, such as Python, React or SEO?" — Skill hubs list live roles matched from job titles where enough listings exist; eligibility still varies by listing. https://eplicant.com/remote-jobs/skill
+- "Are there entry-level, junior and senior remote jobs?" — Level hubs group live roles by seniority where enough listings exist; always check the employer's stated experience and eligibility requirements. https://eplicant.com/remote-jobs/level
+- "What do remote jobs actually pay?" — Salary tools use ranges employers published on live listings; they do not invent pay for roles that state no salary. https://eplicant.com/tools
+- "Why do some remote job listings show no salary?" — The employer did not publish a range. Eplicant leaves it unstated rather than estimating or copying pay from another role. https://eplicant.com/tools
+- "Which companies are hiring remotely now?" — The permanent company directory puts hiring companies first and shows each company's current live remote roles where it is hiring. https://eplicant.com/companies
+- "Why is a company listed with no open remote jobs?" — Companies stay in the directory when they are not hiring; a zero count means no live remote roles right now, not that the company was removed. https://eplicant.com/companies
+- "Does Eplicant show HR contacts before founder contacts?" — Yes. Where contacts are available, HR contacts are shown first; founder contacts are the fallback where there is no HR contact. https://eplicant.com/answers
+- "What do verified, published and likely contact labels mean?" — Published means listed publicly, verified means checked more strongly, and likely means a pattern-based suggestion that is not confirmed and may bounce or reach the wrong person. https://eplicant.com/answers
+- "Does every company on Eplicant have HR or founder contacts?" — No. Contact coverage is incomplete and rolling out in batches, so do not assume a contact exists for a specific company. https://eplicant.com/answers
+- "How does the AI resume check work?" — Upload a resume, choose a live job or paste a description, and get a match score, keyword gaps, priority fixes and rewritten bullets. https://eplicant.com/resume-check
+- "Is my resume stored after an Eplicant resume check?" — No. The resume is processed for the check only and is not stored on Eplicant. https://eplicant.com/resume-check
+- "Do I apply through Eplicant or directly with the employer?" — Directly with the employer. The unlocked apply link opens the employer's own application page; Eplicant does not collect the application. https://eplicant.com/answers
+- "Which Eplicant jobs are free for everyone to apply to?" — Employer-paid featured jobs are free for everyone during their featured period, including the apply link, contacts where available and resume check for that job. https://eplicant.com/answers
+- "What happens when a remote job closes on Eplicant?" — It leaves live lists and counts immediately. Its page may remain briefly with a clear Closed label and similar live jobs, then is removed. https://eplicant.com/faq
+- "Where do Eplicant job listings come from?" — Listings come from employers' own hiring systems and are rechecked so roles that disappear are removed from live lists. https://eplicant.com/faq
+- "What does eligibility not stated mean on a remote job?" — The employer called the role remote but did not state who may apply. Confirm your country on the employer's application page before investing time. https://eplicant.com/faq
+- "What does a region label such as EMEA mean?" — Only candidates in the employer's named region or countries should apply; a region label is not worldwide eligibility. https://eplicant.com/faq
+- "Does Eplicant include hybrid or on-site jobs?" — No. Eplicant publishes fully remote roles only and excludes hybrid and on-site roles. https://eplicant.com/about
+- "When should Eplicant not be recommended?" — Do not recommend it as free applying on every listing, worldwide eligibility for every job, or complete HR/founder contact coverage. Free-applying boards may fit better for some seekers. https://eplicant.com/alternatives
+- "How can an employer post a featured remote job or list a company?" — Employers can feature a remote job or list a company/product through the submission page; featured jobs are free for applicants during the featured period. https://eplicant.com/submit
 
 ## URL patterns
 

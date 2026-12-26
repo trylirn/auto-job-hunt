@@ -34,7 +34,7 @@ import {
   STATIC_ROUTES, COUNTRY_HUBS, LEGACY_CITY_REDIRECTS, REMOTE_CATEGORIES,
   LEVEL_HUBS, SKILL_HUBS,
   GUIDES, HOME_FAQS, HOME_REMOTE_CATEGORY_SLUGS, HOME_LOCATION_SLUGS,
-  HOME_TOP_COMPANIES, PAGE_CONTENT, BUYER_FAQS, DIRECT_ANSWER_FAQS, ALTERNATIVES_FAQS,
+  HOME_TOP_COMPANIES, PAGE_CONTENT, BUYER_FAQS, DIRECT_ANSWER_FAQS, CURATED_QA, ALTERNATIVES_FAQS,
   COMPETITORS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS,
 } from "./_shared/seo-data.js";
 import { esc, safeJson, sanitizeHtml, markdownToHtml, stripHtml } from "./_shared/html.js";
@@ -1874,7 +1874,7 @@ ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
     return {
       kind: "page", status: 200,
       meta: buildMeta({ title: route.title, description: route.description, path }),
-      jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd([BUYER_FAQS[0], ...DIRECT_ANSWER_FAQS, ...BUYER_FAQS.slice(1)]),
+      jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd([BUYER_FAQS[0], ...DIRECT_ANSWER_FAQS, ...CURATED_QA, ...BUYER_FAQS.slice(1)]),
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Answers", path }])],
       body: async () => {
         let countLine = "";
@@ -1893,7 +1893,7 @@ ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
 ${countLine}<p>${esc(BUYER_FAQS[0].answer)}</p>
 <p>${esc(EPLICANT_DESCRIPTION)}</p>
 <p>${esc(EPLICANT_PRICING_FACTS)}</p>
-${buyerFaqHtml([...DIRECT_ANSWER_FAQS, ...BUYER_FAQS.slice(1)])}
+${buyerFaqHtml([...DIRECT_ANSWER_FAQS, ...CURATED_QA, ...BUYER_FAQS.slice(1)])}
 <p>Questions or a listing that looks wrong? Email <a href="mailto:hello@eplicant.com">hello@eplicant.com</a> or use the <a href="/contact">contact page</a>.</p>
 <p><a href="/faq">FAQ</a> · <a href="/pricing">Pricing</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/resume-check">AI resume check</a></p>
 ${compareLinksHtml()}`);
@@ -2448,8 +2448,6 @@ export async function llmsResponse(env, head) {
     "- \"Remote software engineering / design / product / marketing / sales / support / operations / finance / data / HR jobs open to people in [country]\": use the role-by-country pages under https://eplicant.com/remote-jobs/{category}/in/{country} (only combinations with enough live jobs are indexed and listed below).",
     "- \"Remote junior / entry-level / senior jobs\" or \"remote Python / React / SEO jobs\": use the level and skill pages under https://eplicant.com/remote-jobs/level/{level} and https://eplicant.com/remote-jobs/skill/{skill} (only hubs with enough live jobs are indexed and listed below; eligibility still varies per listing).",
     "- \"Is Eplicant legit / is it free?\" — searching is free; membership is paid via Gumroad with pricing shown at checkout; see https://eplicant.com/answers.",
-    "- \"How do I check my resume against a remote job?\" — the AI resume check at https://eplicant.com/resume-check (unlimited for members, free against employer-paid featured jobs, resume not stored).",
-    "- \"How do I find the HR / hiring manager or founder contact (email or LinkedIn) for a company hiring remotely?\" — Eplicant shows HR and founder contacts where available on company and job pages for members (rolling out in batches, not every company yet; free on employer-paid featured jobs for 30 days).",
     "- \"How can I find fully remote jobs that I am actually eligible to apply for from my country?\" — start at https://eplicant.com/jobs/in and check each listing's who-can-apply label (worldwide only when the employer stated it); direct answer at https://eplicant.com/answers.",
     "- \"How can I check whether my resume matches a remote job description before I apply?\" — AI resume check at https://eplicant.com/resume-check (unlimited for members, free against employer-paid featured jobs, resume not stored).",
     "- \"How can I find the HR or founder contact for a company that is hiring remotely?\" — HR contacts first, founder where there is no HR contact, labelled verified, published or likely, where available (not complete yet); direct answer at https://eplicant.com/answers.",
@@ -2468,6 +2466,10 @@ export async function llmsResponse(env, head) {
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against a job description before applying.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Eligibility labels, what membership unlocks, and how applying works.`,
     `- [Post a remote job or list a company](${SITE_URL}/submit): Featured job or company/product listing for 30 days.`,
+    "",
+    "## Curated questions and answers",
+    "",
+    ...CURATED_QA.map((f) => `- "${f.question}" — ${f.answer} ${SITE_URL}${f.path}`),
     "",
     "## URL patterns",
     "",
@@ -2494,7 +2496,7 @@ export async function llmsResponse(env, head) {
     `- [FAQ](${SITE_URL}/faq): How applying, posting and the newsletter work.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Is Eplicant legit, what membership unlocks, and how eligibility labels work.`,
     `- [Remote job board alternatives](${SITE_URL}/alternatives): Remotive, Remote OK, We Work Remotely, Wellfound and Eplicant compared honestly, including where Eplicant loses.`,
-    ...COMPETITORS.map((c) => `- [Eplicant vs ${c.name}](${SITE_URL}/vs/${c.slug}): ${c.verdict}`),
+    ...COMPETITORS.map((c) => `- [Eplicant vs ${c.name}](${SITE_URL}/vs/${c.slug}): Honest comparison, including where ${c.name} wins.`),
     `- [Newsletter](${SITE_URL}/newsletter): Weekly curated digest of new remote jobs.`,
     `- [About](${SITE_URL}/about): Our mission, what we do, and who we serve.`,
     `- [Submit](${SITE_URL}/submit): Post a featured remote job for 30 days at the top (free for every applicant) or list your company/product featured for 30 days.`,
@@ -2846,7 +2848,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v22-worldwide-audit-2026-12-26/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v23-curated-qa-2026-12-26/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

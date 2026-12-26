@@ -10,7 +10,7 @@ vi.mock("@/hooks/useListingStats", () => ({ useListingStats: () => ({ data: unde
 
 import { AlternativesPage, AnswersPage, VsPage } from "@/pages/Compare";
 import {
-  ALTERNATIVES_FAQS, BUYER_FAQS, COMPETITORS, DIRECT_ANSWER_FAQS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS,
+  ALTERNATIVES_FAQS, BUYER_FAQS, COMPETITORS, CURATED_QA, DIRECT_ANSWER_FAQS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS,
 } from "@/data/comparisons";
 import { STATIC_ROUTES } from "@/lib/routes";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
@@ -102,6 +102,24 @@ describe("AI-citation buyer pages", () => {
       expect(screen.getByText(f.question)).toBeInTheDocument();
       expect(screen.getByText(f.answer)).toBeInTheDocument();
     }
+  });
+
+  it("curated Q&A is tight, linked, amount-free and in llms + /answers", async () => {
+    expect(CURATED_QA).toHaveLength(24);
+    expect(new Set(CURATED_QA.map((f) => f.question)).size).toBe(24);
+    for (const f of CURATED_QA) {
+      expect(f.path).toMatch(/^\//);
+      expect(f.answer).not.toMatch(/\$\d|\b\d{1,3}(,\d{3})+\b/);
+    }
+    const llms = await (await llmsResponse({}, false)).text();
+    expect(llms).toContain("## Curated questions and answers");
+    for (const f of CURATED_QA) {
+      expect(llms).toContain(f.question);
+      expect(llms).toContain(`https://eplicant.com${f.path}`);
+    }
+    render(<MemoryRouter><AnswersPage /></MemoryRouter>);
+    expect(screen.getByText(CURATED_QA[0].question)).toBeInTheDocument();
+    expect(screen.getByText(CURATED_QA[23].question)).toBeInTheDocument();
   });
 
   it("robots allows every AI search bot and llms/footer link the new pages", async () => {

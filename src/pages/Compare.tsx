@@ -3,7 +3,7 @@ import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { buildMeta, breadcrumbJsonLd, faqJsonLd, organizationJsonLd, websiteJsonLd, dedupeFaqs } from "@/lib/seo";
 import {
-  ALTERNATIVES_FAQS, BUYER_FAQS, COMPETITORS, DIRECT_ANSWER_FAQS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS,
+  ALTERNATIVES_FAQS, BUYER_FAQS, COMPETITORS, CURATED_QA, DIRECT_ANSWER_FAQS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS,
   type BuyerFaq, type Competitor,
 } from "@/data/comparisons";
 import NotFound from "./NotFound";
@@ -190,7 +190,7 @@ export function AnswersPage() {
       <Seo {...meta} jsonLd={[
         organizationJsonLd, websiteJsonLd,
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Answers", path: "/answers" }]),
-        faqJsonLd([BUYER_FAQS[0], ...DIRECT_ANSWER_FAQS, ...BUYER_FAQS.slice(1)]),
+        faqJsonLd([BUYER_FAQS[0], ...DIRECT_ANSWER_FAQS, ...CURATED_QA, ...BUYER_FAQS.slice(1)]),
       ]} />
       <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Is Eplicant legit? Eligibility, contacts and membership answers</h1>
       {stats && !stats.snapshot && stats.jobs > 0 && (
@@ -201,7 +201,7 @@ export function AnswersPage() {
       <p className="mt-4 text-[17px] leading-relaxed text-ink">{BUYER_FAQS[0].answer}</p>
       <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">{EPLICANT_DESCRIPTION}</p>
       <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{EPLICANT_PRICING_FACTS}</p>
-      <FaqList faqs={[...DIRECT_ANSWER_FAQS, ...BUYER_FAQS.slice(1)]} />
+      <FaqList faqs={[...DIRECT_ANSWER_FAQS, ...CURATED_QA, ...BUYER_FAQS.slice(1)]} />
       <p className="mt-8 text-[15px] text-muted-foreground">
         More detail: <Link className="font-medium text-primary hover:underline" to="/faq">FAQ</Link> ·{" "}
         <Link className="font-medium text-primary hover:underline" to="/pricing">Pricing</Link> ·{" "}
