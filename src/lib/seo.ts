@@ -103,6 +103,13 @@ export const organizationJsonLd = {
   name: SITE_NAME,
   url: SITE_URL,
   logo: SITE_LOGO,
+  email: "trylirn@gmail.com",
+  contactPoint: {
+    "@type": "ContactPoint",
+    email: "trylirn@gmail.com",
+    contactType: "customer support",
+    url: `${SITE_URL}/contact`,
+  },
   description:
     "Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.",
 };

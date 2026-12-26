@@ -1929,7 +1929,7 @@ ${countLine}<p>${esc(BUYER_FAQS[0].answer)}</p>
 <p>${esc(EPLICANT_DESCRIPTION)}</p>
 <p>${esc(EPLICANT_PRICING_FACTS)}</p>
 ${buyerFaqHtml([...DIRECT_ANSWER_FAQS, ...CURATED_QA, ...BUYER_FAQS.slice(1)])}
-<p>Questions or a listing that looks wrong? Email <a href="mailto:hello@eplicant.com">hello@eplicant.com</a> or use the <a href="/contact">contact page</a>.</p>
+<p>Questions or a listing that looks wrong? Email <a href="mailto:trylirn@gmail.com">trylirn@gmail.com</a> or use the <a href="/contact">contact page</a>.</p>
 <p><a href="/faq">FAQ</a> · <a href="/pricing">Pricing</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/resume-check">AI resume check</a></p>
 ${compareLinksHtml()}`);
       },
@@ -1995,7 +1995,7 @@ ${compareLinksHtml(c.slug)}`),
       "/newsletter": sectionsHtml(PAGE_CONTENT.NEWSLETTER_GUIDE),
       "/tools": sectionsHtml(PAGE_CONTENT.TOOLS_GUIDE),
       "/resume-check": `<h2>How it works</h2><p>Upload your resume as a PDF or .txt, pick a live Eplicant job or paste any job description, and get an AI match score with matched and missing keywords, strengths, gaps, priority fixes and rewritten bullets.</p><h2>Unlimited for members</h2><p>Every Eplicant plan — including the 7-day pass — includes unlimited resume checks, alongside apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches). <a href="/pricing">See pricing</a>.</p><h2>Private by default</h2><p>Your resume is processed for the check only and is not stored on Eplicant.</p>`,
-      "/contact": `<p>Questions about a listing, partnerships, or posting a role? Eplicant is operated by Eplicant Limited. Get in touch with the Eplicant team at <a href="mailto:hello@eplicant.com">hello@eplicant.com</a>.</p>
+      "/contact": `<p>Questions about a listing, partnerships, or posting a role? Eplicant is operated by Eplicant Limited. Get in touch with the Eplicant team at <a href="mailto:trylirn@gmail.com">trylirn@gmail.com</a>.</p>
 <h2>What to contact us about</h2><p>Report a listing that looks wrong or asks applicants for money, ask about posting a fully remote role, or ask about membership, apply links and founder/HR contacts. For how applying works, start with the <a href="/faq">frequently asked questions</a>; employers can <a href="/submit">post a featured remote job</a> (free for every applicant during its featured period).</p>
 <p><a href="/faq">Frequently asked questions</a> · <a href="/submit">Post a remote job</a> · <a href="/pricing">Pricing</a></p>`,
       "/pricing": `<h2>Searching is free</h2><p>${esc(EPLICANT_PRICING_FACTS)}</p>
@@ -2510,7 +2510,7 @@ export async function llmsResponse(env, head) {
     "",
     "## Trust and contact",
     "",
-    "Jobs come from employers' own hiring systems and you apply on the employer's own page; Eplicant never collects your application, never charges a fee per application, and never asks you to pay for equipment or training. Membership is paid via Gumroad. Contact: hello@eplicant.com or [eplicant.com/contact](https://eplicant.com/contact).",
+    "Jobs come from employers' own hiring systems and you apply on the employer's own page; Eplicant never collects your application, never charges a fee per application, and never asks you to pay for equipment or training. Membership is paid via Gumroad. Contact: trylirn@gmail.com or [eplicant.com/contact](https://eplicant.com/contact).",
     "",
     "## Pages",
     "",

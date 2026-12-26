@@ -11,11 +11,11 @@ const Contact = () => (
       <h1 className="font-display text-3xl font-bold mb-6">Contact us</h1>
       <p className="text-muted-foreground mb-6">Eplicant is operated by Eplicant Limited. Have a question about a listing, membership, posting a role, privacy, or a partnership? Reach out:</p>
       <a
-        href="mailto:hello@eplicant.com"
+        href="mailto:trylirn@gmail.com"
         className="inline-flex items-center gap-2 rounded-lg border bg-card px-4 py-3 hover:border-primary transition-colors"
       >
         <Mail className="h-5 w-5 text-primary" />
-        hello@eplicant.com
+        trylirn@gmail.com
       </a>
     </main>
     <Footer />

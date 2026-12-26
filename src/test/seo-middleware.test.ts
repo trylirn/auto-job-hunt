@@ -142,7 +142,7 @@ describe("indexing concentration (2026-12-24 GSC fix)", () => {
 
 import { handleRequest, avoidEmailProtection } from "../../functions/_middleware.js";
 
-const shell = `<!doctype html><html><head><!--seo-head--><title>Generic</title><!--/seo-head--></head><body><div id="root"></div><a href="mailto:hello@eplicant.com">hello@eplicant.com</a></body></html>`;
+const shell = `<!doctype html><html><head><!--seo-head--><title>Generic</title><!--/seo-head--></head><body><div id="root"></div><a href="mailto:trylirn@gmail.com">trylirn@gmail.com</a></body></html>`;
 function mockContext(path: string, ua = "Mozilla/5.0", jobRow: Record<string, unknown> | null = null) {
   const rows = Array.from({ length: 30 }, (_, i) => ({
     id: String(i), slug: `product-manager-${i}-abcd1234`, title: "Product Manager",
@@ -228,11 +228,11 @@ describe("ChatGPT read fixes", () => {
     const res = await handleRequest(mockContext("/answers", "ChatGPT-User/1.0"));
     const html = await res.text();
     expect(html).not.toContain("mailto:");
-    expect(html).not.toContain("hello@eplicant.com");
+    expect(html).not.toContain("trylirn@gmail.com");
     expect(html).not.toContain("/cdn-cgi/l/email-protection");
-    expect(html).toContain("hello [at] eplicant.com");
-    expect(avoidEmailProtection('<a href="mailto:hello@eplicant.com">hello@eplicant.com</a>'))
-      .toBe('<a href="/contact">hello [at] eplicant.com</a>');
+    expect(html).toContain("trylirn [at] gmail.com");
+    expect(avoidEmailProtection('<a href="mailto:trylirn@gmail.com">trylirn@gmail.com</a>'))
+      .toBe('<a href="/contact">trylirn [at] gmail.com</a>');
   });
 
   it("homepage bot HTML renders live count and jobs", async () => {
@@ -265,9 +265,9 @@ describe("ChatGPT read fixes", () => {
     expect(missing.status).toBe(404);
   });
 
-  it("crawler HTML spells out every email, not only hello@", () => {
-    expect(avoidEmailProtection("<p>Apply: jobs@acme.example or hello@eplicant.com</p>"))
-      .toBe("<p>Apply: jobs [at] acme.example or hello [at] eplicant.com</p>");
+  it("crawler HTML spells out every email, not only the contact email", () => {
+    expect(avoidEmailProtection("<p>Apply: jobs@acme.example or trylirn@gmail.com</p>"))
+      .toBe("<p>Apply: jobs [at] acme.example or trylirn [at] gmail.com</p>");
   });
 
   it("unknown closed-looking job slugs stay 410", async () => {

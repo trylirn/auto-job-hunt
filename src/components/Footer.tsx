@@ -60,6 +60,9 @@ export function Footer() {
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#8FA9BE]">
               Listings refresh regularly from employers' own hiring systems.
             </p>
+            <p className="mt-3 text-sm">
+              <a href="mailto:trylirn@gmail.com" className="transition-colors hover:text-white">trylirn@gmail.com</a>
+            </p>
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 sm:gap-8">
             {COLS.map((col) => (

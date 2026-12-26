@@ -72,7 +72,7 @@ describe("HR contacts panel (HR first, founder fallback)", () => {
       email: "hana@acme.com", email_label: "likely", linkedin_url: null }] });
     expect(screen.getAllByText(/Likely — not confirmed/).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/may bounce or reach the wrong person/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /hello@eplicant\.com/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /trylirn@gmail\.com/ })).toBeInTheDocument();
   });
 
   it("member with missing founder data is told honestly, panel still prominent", () => {

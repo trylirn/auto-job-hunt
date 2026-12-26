@@ -81,7 +81,7 @@ function ApplyButton({ applyUrl, isEmailApply, onApply, className, locked }: {
 }
 
 function SafetyPanel({ job }: { job: Job }) {
-  const report = `mailto:hello@eplicant.com?subject=${encodeURIComponent(`Report listing: ${job.title} at ${job.company}`)}&body=${encodeURIComponent(`Listing: https://eplicant.com/job/${job.slug || job.id}\n\nWhat looks wrong:\n`)}`;
+  const report = `mailto:trylirn@gmail.com?subject=${encodeURIComponent(`Report listing: ${job.title} at ${job.company}`)}&body=${encodeURIComponent(`Listing: https://eplicant.com/job/${job.slug || job.id}\n\nWhat looks wrong:\n`)}`;
   return (
     <section className="rounded-[10px] border border-border bg-orange-50/70 p-5" aria-label="Stay safe">
       <h2 className="flex items-center gap-2 text-base font-semibold text-ink">

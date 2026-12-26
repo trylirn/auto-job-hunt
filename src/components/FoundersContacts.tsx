@@ -172,7 +172,7 @@ export function FoundersContacts({ company, name, compact = false }: {
         <strong>Likely — not confirmed</strong> = worked out from the company's email pattern; it has not been
         confirmed, so it may bounce or reach the wrong person. If your details appear here and you want them
         corrected or removed, email{" "}
-        <a href="mailto:hello@eplicant.com?subject=Contact%20correction%20or%20removal" className="font-medium text-primary hover:underline">hello@eplicant.com</a>.
+        <a href="mailto:trylirn@gmail.com?subject=Contact%20correction%20or%20removal" className="font-medium text-primary hover:underline">trylirn@gmail.com</a>.
       </p>
     </section>
   );

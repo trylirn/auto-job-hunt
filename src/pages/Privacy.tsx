@@ -31,7 +31,7 @@ const Privacy = () => (
         Eplicant is operated by Eplicant Limited and is a fully remote job board at
         eplicant.com, with a related weekly email newsletter. For privacy questions, correction or removal requests, or to exercise your
         rights, email{" "}
-        <a href="mailto:hello@eplicant.com" className="text-primary">hello@eplicant.com</a> or
+        <a href="mailto:trylirn@gmail.com" className="text-primary">trylirn@gmail.com</a> or
         use the <a href="/contact" className="text-primary">contact page</a>.
       </p>
 
@@ -90,7 +90,7 @@ const Privacy = () => (
         or company sources, from the employer, or from business-contact research providers.
         Coverage is incomplete and rolling out in batches. If your details appear and you want
         them corrected or removed, email{" "}
-        <a href="mailto:hello@eplicant.com" className="text-primary">hello@eplicant.com</a>{" "}
+        <a href="mailto:trylirn@gmail.com" className="text-primary">trylirn@gmail.com</a>{" "}
         and we will act on verified requests.
       </p>
       <H3>Information collected automatically</H3>
@@ -238,7 +238,7 @@ const Privacy = () => (
       </p>
       <p>
         To exercise any right, email{" "}
-        <a href="mailto:hello@eplicant.com" className="text-primary">hello@eplicant.com</a>.
+        <a href="mailto:trylirn@gmail.com" className="text-primary">trylirn@gmail.com</a>.
         We may need to verify your identity or your connection to the data before acting, and
         we will respond within the timeframe required by applicable law. You can unsubscribe
         from the newsletter at any time using the link in every email, and manage or cancel a
@@ -279,7 +279,7 @@ const Privacy = () => (
       <p>
         Eplicant is not directed to children under 16, and we do not knowingly collect personal
         data from them. If you believe a child has provided us with personal data, contact us
-        at <a href="mailto:hello@eplicant.com" className="text-primary">hello@eplicant.com</a>{" "}
+        at <a href="mailto:trylirn@gmail.com" className="text-primary">trylirn@gmail.com</a>{" "}
         and we will delete it.
       </p>
 
@@ -303,7 +303,7 @@ const Privacy = () => (
       <p>
         For privacy questions, requests, or concerns — including correction or removal of a
         founder or HR contact detail — email{" "}
-        <a href="mailto:hello@eplicant.com" className="text-primary">hello@eplicant.com</a> or
+        <a href="mailto:trylirn@gmail.com" className="text-primary">trylirn@gmail.com</a> or
         use the <a href="/contact" className="text-primary">contact page</a>.
       </p>
     </main>

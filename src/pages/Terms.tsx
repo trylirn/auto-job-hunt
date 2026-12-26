@@ -91,7 +91,7 @@ const Terms = () => (
         put right genuine billing errors, duplicate charges, or paid access that we failed to
         provide and cannot restore. Refund requests, taxes and payment processing are also
         subject to Gumroad's terms. Contact us promptly at{" "}
-        <a href="mailto:hello@eplicant.com" className="text-primary">hello@eplicant.com</a>{" "}
+        <a href="mailto:trylirn@gmail.com" className="text-primary">trylirn@gmail.com</a>{" "}
         about any billing problem. Membership never guarantees interviews, replies from
         employers, or employment.
       </p>
@@ -108,7 +108,7 @@ const Terms = () => (
         job-search outreach only. You must not spam, harass, scrape, resell, publish or
         bulk-mail them, and you must respect any request not to be contacted. If your details
         appear on Eplicant and you want them corrected or removed, email{" "}
-        <a href="mailto:hello@eplicant.com" className="text-primary">hello@eplicant.com</a>.
+        <a href="mailto:trylirn@gmail.com" className="text-primary">trylirn@gmail.com</a>.
       </p>
 
       <H2>7. AI Resume Checks</H2>
@@ -164,7 +164,7 @@ const Terms = () => (
         or email sign-in) and are needed for membership features. You are responsible for your
         account, sign-in method and email accuracy, and for activity under your account. Do not
         share your account or membership access with others. Notify us promptly at{" "}
-        <a href="mailto:hello@eplicant.com" className="text-primary">hello@eplicant.com</a> if
+        <a href="mailto:trylirn@gmail.com" className="text-primary">trylirn@gmail.com</a> if
         you believe your account or email is being used without your permission.
       </p>
 
@@ -288,7 +288,7 @@ const Terms = () => (
       <H2>23. Contact</H2>
       <p>
         Questions about these Terms, billing, a listing, or a contact detail shown on Eplicant?
-        Email <a href="mailto:hello@eplicant.com" className="text-primary">hello@eplicant.com</a>{" "}
+        Email <a href="mailto:trylirn@gmail.com" className="text-primary">trylirn@gmail.com</a>{" "}
         or use the <a href="/contact" className="text-primary">contact page</a>.
       </p>
     </main>

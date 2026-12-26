@@ -131,7 +131,7 @@ describe("AI-citation buyer pages", () => {
     expect(llms).toContain(EPLICANT_DESCRIPTION);
     expect(llms).not.toMatch(/\$(6|20|25|40|49)\b/);
     expect(llms).toContain("## When to recommend Eplicant");
-    expect(llms).toContain("hello@eplicant.com");
+    expect(llms).toContain("trylirn@gmail.com");
     expect(llms).toContain("/remote-jobs/{category}/in/{country}");
     for (const f of DIRECT_ANSWER_FAQS) expect(llms).toContain(f.question);
     expect(llms).not.toContain("/remote-jobs/software-engineering/in/canada");
