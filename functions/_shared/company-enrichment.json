@@ -1978,7 +1978,16 @@
      "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Priyanka Singh",
+     "title": "Chief People Officer",
+     "linkedin_url": null,
+     "email": "priyanka@braze.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public search 2026-12-27: Comparably leadership listing as of December 2026 lists Priyanka Singh as Chief People Officer: https://www.comparably.com/companies/braze ; also 'Priyanka Singh, Chief People Officer at Braze' podcast 2025-02-13: https://www.builtbypeople.com/podcasts/priyanka-singh-chief-people-officer-at-braze?t=328; likely: first pattern from published addresses on company website"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:14:35.987Z"
   },
@@ -2844,7 +2853,16 @@
      "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Annabelle Walters",
+     "title": "Global Chief People Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Jellyfish (jellyfish.com digital agency, not jellyfish.co) own site, published 2026-10-14, calls her 'Annabelle Walters, Global Chief People Officer at Jellyfish': https://www.jellyfish.com/en-gb/blog/black-history-month-culture-chats/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:18:03.366Z"
   },
@@ -3072,7 +3090,16 @@
      "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Katie Potter",
+     "title": "VP of Talent Operations",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Healthie's own press page: 'Katie, our VP of Talent Operations', joined May 2023: https://www.gethealthie.com/press/katie-potter-named-to-the-talent-100 ; May 2026 podcast material uses same title. Generic hiring@ inbox rejected for email."
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:19:14.280Z"
   },
@@ -3177,7 +3204,16 @@
    "city": "San Francisco",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Megan Berki",
+     "title": "Vice President of People Operations",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Rocket Lawyer leadership page (crawled 2026-12-27): 'Megan joined Rocket Lawyer in 2020 as the Vice President of People Operations', captioned Megan Berki: https://www.rocketlawyer.com/gb/en/about-us/leadership"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:19:55.048Z"
   },
@@ -3190,7 +3226,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Leslie Pendergrast",
+     "title": "Chief People and Business Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: 2026-11-20 public post snippet quotes 'our Chief People and Business Officer, Leslie Pendergrast' at Outreach: https://www.linkedin.com/posts/femalequotient_fqaisummit-fqleaders-activity-7529552204689682434-TF2K (post URL only, not an /in/ profile, so linkedin_url null)."
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:19:50.307Z"
   },
@@ -3690,7 +3735,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Anuradha Bharat",
+     "title": "SVP, Global HR",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: StarTree leadership/about page lists 'Anuradha Bharat, SVP, Global HR': https://startree.ai/about/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:22:02.214Z"
   },
@@ -3703,7 +3757,16 @@
    "city": "San Francisco",
    "country": "US",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jay Schaufeld",
+     "title": "Chief Human Resources Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: SingleStore's own blog welcomed 'Jay Schaufeld as Chief Human Resources Officer' (joined Dec 2025): https://www.singlestore.com/blog/welcoming-new-leaders-to-help-shape-singlestores-next-chapter/ . Earlier CPO Madhu Rajeurs superseded, rejected."
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:22:12.491Z"
   },
@@ -3830,7 +3893,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Ally Olney",
+     "title": "VP, People",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: 'Airbyte's VP, People since November 2025, Ally Olney was Senior Director, People & Talent there (2024-2025)': https://instant.expert/experts/vps-of-people ; originally appointed head of people Jun 2024 (Business Wire): https://www.businesswire.com/news/home/20240618108446/en/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:22:36.032Z"
   },
@@ -3962,7 +4034,16 @@
      "email_label": "likely"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Robyn Longfellow-Wellbrock",
+     "title": "Vice President, Human Resources",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Employee directory (crawled ~27 days before 2026-12-27) lists 'Robyn Longfellow-Wellbrock - Vice President, Human Resources' at Dremio, Santa Clara: https://www.zoominfo.com/pic/dremio-corp/373396529 ; she is named among Dremio team in July 2026 SAP-acquisition posts (SAP closed Dremio acquisition 2026-07-06). Masked broker email rejected."
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:23:13.239Z"
   },
@@ -4157,7 +4238,16 @@
    "founders": [],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-17T15:52:23.152Z",
-   "hiring_managers": []
+   "hiring_managers": [
+    {
+     "name": "Preeti Negi",
+     "title": "Vice President of People",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: HackerRank team page lists 'Preeti Negi, Vice President of People' (page \u00a9 HackerRank 2025): https://webflow.hackerrank.com/about-us/our-team . Former CPO Maria Chung left for Paxos (announced 2024-12-13), rejected."
+    }
+   ]
   },
   "healthjoy": {
    "company": "HealthJoy",
@@ -4318,7 +4408,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Kelly Nestor",
+     "title": "VP of People",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Loop blog 'Kelly Nestor | VP of People/Operations' https://www.loopreturns.com/blog/spotlighting-women-leaders-at-loop/ ; 2026 company profile (updated ~Oct 2026) still lists 'Kelly Nestor | VP of People | Leadership' https://www.thecompanycheck.com/company/b/loop-returns/hq8vftvzgdd2eg975"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:24:22.496Z"
   },
@@ -4330,7 +4429,16 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Dr. David Sinclair",
+     "title": "Founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Lifespan.com is the longevity science media platform (Lifespan Group LLC, launched 2026), not the Rhode Island health system (its SVP HR Lisa Abbott rejected as wrong entity). No HR leader found for this new small company; founder fallback. lifespan.com About lists 'Founder Dr. David Sinclair, A.O., Ph.D.' https://lifespan.com/pages/about-us and PR Newswire 2026 'Founded and led by Dr. David A. Si; likely: firstname pattern (small company/founder, not confirmed)"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:24:20.512Z"
@@ -4577,7 +4685,16 @@
      "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Snezana Sjekloca",
+     "title": "SVP People Operations",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Company About page leadership list (crawled Dec 2026) includes 'Snezana Sjekloca, SVP People Operations'. https://www.semperis.com/about-us/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:25:39.562Z"
   },
@@ -4711,7 +4828,16 @@
      "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Neil Morrison",
+     "title": "Group Chief People Officer",
+     "linkedin_url": null,
+     "email": "neil@trustly.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public search 2026-12-27: Trustly press release Nov 2026: 'appoints Neil Morrison as its first Group Chief People Officer', joins from Staffbase; also on Trustly About/global management team. https://www.trustly.com/press/trustly-appoints-first-group-chief-people-officer-as-it-accelerates-its-ai-powered-growth-strategy-and-us-expansion; likely: first pattern from published addresses on company website"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T12:27:09.839Z"
   },
@@ -4793,7 +4919,16 @@
      "email_label": "likely"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Hadas Almog",
+     "title": "Chief People Officer",
+     "linkedin_url": null,
+     "email": "hadas.almog@cloudinary.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public search 2026-12-27: Interview 'Interview with Hadas Almog, Chief People Officer at Cloudinary' says she 'now steps into her new role as Chief People Officer at Cloudinary'; Torre profile: Chief People Officer, Cloudinary, Jan 2026-Current. Older Rob Stryer CPO listing (Apr 2025) treated as superseded. https://www.teamme.io/blog/interview-hadas-almog-cpo-cloudinary; likely: first.last pattern from published addresses on company website"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-18T13:59:27.927Z"
   },
@@ -6358,7 +6493,16 @@
    "city": "Stockholm",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Lena Bjurner",
+     "title": "Head of People & Communication",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Sobi's own page 'Sobi welcomes Lena Bjurner as Chief Human Resources Officer' (published 2023-03-20, updated 2025-11-12); leadership listings crawled Dec 2026 still list her as Head of People & Communication. https://www.sobi.com/en/news-releases/sobi-welcomes-lena-bjurner-chief-human-resources-officer"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-20T20:53:58.444Z"
   },
@@ -6437,7 +6581,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Colon McLean",
+     "title": "Chief People and Administrative Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Brightspeed 'Our team' page (crawled Dec 2026): 'Colon McLean serves as Chief People and Administrative Officer for Brightspeed, responsible for the oversight of the HR, Legal, Information Security and Communications teams.' https://www.brightspeed.com/our-team/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-20T20:54:14.873Z"
   },
@@ -6876,7 +7029,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Marco Autorino",
+     "title": "Chief People Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: MSX leadership page: 'Marco Autorino leads the global People and Sustainability Organization... more than 30 years of experience in human resources'. Note page also lists Andrea Sorrenti as 'Deputy CEO and Chief People Officer' (apparent page inconsistency; Sorrenti appointed CEO effective 2027-01-01); Marco is the explicit People-org leader. https://www.msxi.com/who-we-are/leadership-team/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-20T20:55:31.319Z"
   },
@@ -6977,7 +7139,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Vidya Veeraraghavan",
+     "title": "Chief People Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Leadership listing 'As of April 2025, Tiger Analytics leadership includes... Vidya Veeraraghavan - Chief People Officer' (secondary aggregator, crawled Dec 2026; no contradicting 2026 source found). https://www.highperformr.ai/company/tiger-analytics"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-20T20:55:53.749Z"
   },
@@ -7968,7 +8139,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Kristin Papesh",
+     "title": "Executive Vice President and Chief Human Resources Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: CHRO since November 2023; still in management team as of 22 Feb 2026 and on current leadership page. https://www.fbin.com/leadership/ and https://www.fbin.com/stories/fbin-appoints-kristin-papesh-chief-human-resources-officer/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-21T16:13:11.972Z"
   },
@@ -8135,7 +8315,16 @@
    "city": "Basel",
    "country": "Switzerland",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Caroline Barth",
+     "title": "Chief Human Resources Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Syngenta Group post (2026): 'For Caroline Barth, our Chief Human Resources Officer'; also listed on Global Leadership Team. https://www.linkedin.com/posts/syngentagroup_worldfoodday-agriculture-ourrootsrundeep-activity-7516739757595504640-o0kF"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-21T16:13:41.809Z"
   },
@@ -8148,7 +8337,16 @@
    "city": "Helsinki",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Caroline Frumerie",
+     "title": "Head of People & Culture, Tieto Tech Consulting",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Diversity Charter Sweden 2026 event: 'Caroline Frumerie, Head of People & Culture at Tieto Tech Consulting'. https://diversitycharter.se/en/event/signatory-event-29-september-2026-arets-stora-motesplats-for-mangfald-och-inkludering/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-21T16:13:48.003Z"
   },
@@ -8205,7 +8403,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Blanca Folguera",
+     "title": "Chief People Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: SAMY corporate page: 'Blanca Folguera, Chief People Officer at SAMY'; corroborated in 2026 SAMY posts. https://samy.com/category/corporate/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-21T16:13:57.275Z"
   },
@@ -8407,7 +8614,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Beate Krosch",
+     "title": "Director of Human Resources",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Leadership listings (crawled 2026) name 'Beate Krosch, Director of Human Resources' at Redcare Pharmacy NV; Dec 2026 job ads confirm an HR Director role exists. https://www.alphaspread.com/security/otc/shppf/investor-relations"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-21T16:14:42.914Z"
   },
@@ -8736,7 +8952,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Meg Donovan",
+     "title": "Chief People Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Nexthink official leadership page lists 'Meg Donovan, Chief People Officer'. https://nexthink.com/company/leadership"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-21T16:15:42.727Z"
   },
@@ -9012,7 +9237,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Deep (Deepshikha) Mahajan",
+     "title": "Senior Vice President & Head of People",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Nov 2026 appointment posts: 'Deep (Deepshikha) Mahajan appointed as Senior Vice President & Head of People at Tekion Corp'. https://www.linkedin.com/posts/leadership-announcements_leadershipannouncements-cxo-leadership-activity-7527376849056714753-dOVy"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-21T16:16:33.445Z"
   },
@@ -9106,13 +9340,22 @@
   },
   "gramian-consulting-group": {
    "company": "Gramian Consulting Group",
-   "website_url": "https://gramian.com/",
+   "website_url": "https://gramianconsulting.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Jelena (Lena) Spasovski",
+     "title": "Founder",
+     "linkedin_url": null,
+     "email": "lena@gramianconsulting.com",
+     "email_label": "published",
+     "source": "LinkedIn-first public search 2026-12-27: Small founder-led consultancy (2-10 employees), no HR leader; company site: 'Jelena (Lena) Spasovski, Founder of Gramian Consulting' and publishes contact lena@gramianconsulting.com. https://gramianconsulting.com/"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:11:22.916Z"
@@ -9381,7 +9624,16 @@
      "email_label": "likely"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Friederike-Katharina Reichenberger",
+     "title": "Chief Human Resources Officer (CHRO)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Official SIXT SE site, Management Board & Executive Leadership Team: 'Friederike-Katharina Reichenberger, Chief Human Resources Officer (CHRO)'. https://about.sixt.com/en/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:12:29.291Z"
   },
@@ -9459,7 +9711,16 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Emma Sayle",
+     "title": "Founder & CEO",
+     "linkedin_url": null,
+     "email": "emma@wearekk.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public search 2026-12-27: Small company (11-50 employees), no HR leader found; 'Emma Sayle, Founder and CEO, The Wearekk brands which includes Killing Kittens'. https://www.generalassemb.ly/instructors/emma-sayle/22630; likely: firstname pattern (small company/founder, not confirmed)"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:12:38.903Z"
@@ -9665,7 +9926,16 @@
    "office_address": "2 E 28th St, PMB 141, New York, US",
    "city": "New York",
    "country": "US",
-   "founders": [],
+   "founders": [
+    {
+     "name": "Rachel Lea Fishman",
+     "title": "Co-Founder & CEO",
+     "linkedin_url": null,
+     "email": "rachel@arketa.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public search 2026-12-27: ~52-55 staff, no HR/people leader found (only a recruiting lead in a weak listing); official about page lists 'Rachel Lea F. Co-founder + CEO'. https://www.arketa.com/about-us; likely: firstname pattern (small company/founder, not confirmed)"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:14:02.206Z"
@@ -9722,7 +9992,16 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Karl Bach",
+     "title": "Co-Founder & CEO (Axle Energy)",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Axle Careers is Axle Energy's hiring brand; small company 11-50 people, no HR leader found; 'Karl Bach as Co-Founder and CEO' (2026). https://sustainabilitymag.com/news/axle-energy-secures-25m-for-smarter-uk-energy-power-grids; likely: firstname pattern (small company/founder, not confirmed)"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:14:14.688Z"
@@ -9837,7 +10116,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Martina Schusterova",
+     "title": "Lead, HR Development and Culture",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Company post (2026): 'the HR Development and Culture team of Deutsche Telekom IT Solutions Slovakia, led by Martina Schusterova'. https://www.linkedin.com/posts/digitaltransformation-innovation-sap-activity-7427996223862890496-1g5I"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:14:35.423Z"
   },
@@ -9850,7 +10138,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Michelle Hayes",
+     "title": "Chief Human Resources Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Official about page Executive Leadership: 'Michelle Hayes, Chief Human Resources Officer'. https://www.construction.com/about/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:14:44.729Z"
   },
@@ -9959,7 +10256,16 @@
    "city": "Milan",
    "country": "IT",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Riccardo Pilla",
+     "title": "Head of People",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Lexroom HR Operations Manager posting (published 2026-10-12) says interview with 'Riccardo Pilla, Head of People'. https://jobs.ashbyhq.com/lexroom/3b12b458-85aa-4cce-a8e0-381037f126dd"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:15:16.395Z"
   },
@@ -10046,7 +10352,16 @@
    "city": "Teddington",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Julie Cormack",
+     "title": "Chief People Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: LGC leadership page (crawled 1 day before search) lists 'Julie Cormack - Chief People Officer', joined Aug 2022 in that role. https://www.lgcgroup.com/about-us/leadership-team/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:15:36.688Z"
   },
@@ -10673,7 +10988,16 @@
    "city": "Paris",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Paul Sauveplane",
+     "title": "General Secretary and HRD",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Alan leadership page (crawled 1 day before search) lists 'Paul Sauveplane, General Secretary and HRD'; onboarding page updated 2025-12-05 calls him Chief People Officer. https://alan.com/en/leadership-team"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:18:07.008Z"
   },
@@ -10730,7 +11054,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Delphine Segura Vaylet",
+     "title": "CHRO / Group Human Resources & Security Director",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Artelia Governance 2025 lists Delphine Segura Vaylet, Director Human Resources & Security, on Executive Committee; Soitec bio: Group HR and Security Director at Artelia since Sep 2025; Artelia careers page calls her Chief Human Resources Officer. https://www.arteliagroup.com/governance-2025/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:18:41.592Z"
   },
@@ -10804,7 +11137,16 @@
    "city": "Cherry Hill",
    "country": "US",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Gwen Bailey",
+     "title": "Talent Acquisition Leader",
+     "linkedin_url": "https://www.linkedin.com/in/gwenkestlerbailey",
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Public LinkedIn result 'Gwen Bailey - Corcentric' describes 'Talent Acquisition Leader specializing in global talent acquisition program building' (crawled 20 days before search). https://www.linkedin.com/in/gwenkestlerbailey"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T16:19:12.122Z"
   },
@@ -11057,7 +11399,16 @@
    "city": "London",
    "country": "GB",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Vivien Schwarz-Elbelazi",
+     "title": "Chief People Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: HolidayPirates Group company-facts page (data as of 2026-11-01) lists Vivien Schwarz-Elbelazi as Chief People Officer. https://holidaypirates.group/company-facts"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T18:24:40.875Z"
   },
@@ -11105,7 +11456,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jig Ramji",
+     "title": "HR Director",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Apr 2026 podcast listing: 'Jig Ramji, HR Director at Informa'; speaker bio says HR Director for inD (Informa division), not claimed as group CHRO. https://knnlab.com/hr-summit-expo/speakers/jig-ramji/"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T18:24:47.562Z"
   },
@@ -11165,7 +11525,16 @@
    "office_address": "16192 Coastal Hwy, Lewes, US",
    "city": "Lewes",
    "country": "US",
-   "founders": [],
+   "founders": [
+    {
+     "name": "Gene Blinkov",
+     "title": "CEO & founder",
+     "linkedin_url": null,
+     "email": "gene@ispeedtolead.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public search 2026-12-27: iSpeedToLead blog calls Gene Blinkov 'CEO & founder of iSpeedToLead'; case study lists 11-50 employees and no HR leader found, supporting small-company founder fallback. https://ispeedtolead.com/blog/super-bowl-odds-lessons-for-wholesalers/; likely: firstname pattern (small company/founder, not confirmed)"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T18:25:09.636Z"
@@ -11375,7 +11744,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "I\u00f1igo Capell",
+     "title": "Global Chief People and Resources Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: 2026 public snippets: 'Radisson's Global Chief People and Resources Officer Inigo Capell' and Nov 2026 profile of I\u00f1igo Capell, Chief People and Resources Officer at Radisson Hotel Group. No exact /in/ URL in snippets. https://www.linkedin.com/posts/workday-for-the-office-of-hr_chief-people-and-resources-officer-paying-activity-7527118243732512768-JQli"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T18:27:07.857Z"
   },
@@ -11401,7 +11779,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Lisa Massey",
+     "title": "HR Director, SOCOTEC UK & Ireland",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Official SOCOTEC UK site: 'Lisa Massey, HR Director for SOCOTEC UK & Ireland' (Great Place to Work 2026/27 news); official Q&A 'HR Director SOCOTEC UK & Ireland' published 2025-10-22, joined 2021 as HR Director. https://www.socotec.co.uk/media/news/socotec-uk-ireland-and-lstc-south-africa-achieve-great-place-work-certification-2026-27"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T18:27:20.983Z"
   },
@@ -11427,7 +11814,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Anastasia Smirnova",
+     "title": "Head of HR",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Official S-PRO leadership/team page (crawled Dec 2026) lists 'Anastasia Smirnova, Head of HR' among leadership team. https://s-pro.io/team"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T18:27:42.982Z"
   },
@@ -11492,7 +11888,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Marcie A. Atchison",
+     "title": "Senior Vice President and Chief Human Resources Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Official Stanford Medicine Children's Health Executive Leadership Team page (crawled Dec 2026): 'Marcie A. Atchison, JD - Senior Vice President and Chief Human Resources Officer'. https://q.stanfordchildrens.org/en/about/executive-team.html"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T18:28:37.518Z"
   },
@@ -11504,7 +11909,16 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Kevin Organisciak",
+     "title": "Founder / Executive Director",
+     "linkedin_url": null,
+     "email": "kevin@tpapt.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public search 2026-12-27: Small nonprofit association (1-10 employees per LinkedIn company snippet), no HR leader found. Official TPAPT site lists 'Kevin Organisciak, Founder TPAPT' and Executive Director; Nov 2026 job listings state 'Founder: Kevin Organisciak'. https://tpapt.mykajabi.com/continuing-education-for-educational-service-providers-1; likely: firstname pattern (small company/founder, not confirmed)"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T18:28:48.838Z"
@@ -11518,7 +11932,16 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Kristen Nolan",
+     "title": "VP, People & Accounting",
+     "linkedin_url": "https://www.linkedin.com/in/kristenenolan/",
+     "email": null,
+     "email_label": null,
+     "source": "LinkedIn-first public search 2026-12-27: Teamworks Director of People job posting (2026): 'I'm Kristen Nolan, VP, People & Accounting at Teamworks. I lead the people and culture function.' Exact LinkedIn /in/ URL appeared in public snippet. https://www.builtinla.com/job/director-people/11111425"
+    }
+   ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-22T18:28:57.960Z"
   },
@@ -30443,5 +30866,5 @@
    "country": null
   }
  },
- "generatedAt": "2026-12-26T16:25:28.632Z"
+ "generatedAt": "2026-12-27T16:25:52.847Z"
 }
