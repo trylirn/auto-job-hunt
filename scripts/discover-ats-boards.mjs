@@ -53,6 +53,7 @@ const SOURCES = {
   paylocity: { patterns: ["recruiting.paylocity.com/recruiting/jobs/All/*"], path: 3 },
   gem: { patterns: ["jobs.gem.com/*"], path: 0 },
   adpmyjobs: { patterns: ["myjobs.adp.com/*"], path: 0 },
+  comeet: { patterns: ["www.comeet.com/jobs/*", "www.comeet.co/jobs/*"], composite: true },
 };
 const wanted = (args.sources || Object.keys(SOURCES).join(",")).split(",").map((s) => s.trim()).filter((s) => SOURCES[s]);
 
@@ -109,6 +110,14 @@ function slugFromUrl(source, rawUrl) {
     const m = u.pathname.match(/\/jobs\/All\/([0-9a-f-]{36})/i);
     return m ? m[1].toLowerCase() : null;
   }
+  if (source === "comeet") {
+    if (!/^www\.comeet\.(com|co)$/.test(u.hostname)) return null;
+    const m = u.pathname.match(/^\/jobs\/([^/?#]+)\/([A-Fa-f0-9]+\.[A-Fa-f0-9]+)(?:\/|$)/);
+    if (!m) return null;
+    let slug; try { slug = decodeURIComponent(m[1]).toLowerCase(); } catch { return null; }
+    if (!SLUG_RE.test(slug) || RESERVED.has(slug)) return null;
+    return `${slug}~${m[2].toUpperCase()}`;
+  }
   if (source === "adpmyjobs") {
     const parts = u.pathname.split("/").filter(Boolean);
     if (!["cx", "auth"].includes(parts[1] || "")) return null;
@@ -151,6 +160,7 @@ const SURT_PREFIXES = {
   paylocity: ["com,paylocity,recruiting)/"],
   gem: ["com,gem,jobs)/"],
   adpmyjobs: ["com,adp,myjobs)/"],
+  comeet: ["com,comeet,www)/jobs/", "co,comeet,www)/jobs/"],
 };
 const INDEXES = (args.indexes || INDEX).split(",").map((x) => x.trim()).filter(Boolean);
 const clusterCache = new Map();
@@ -417,6 +427,22 @@ const VALIDATORS = {
     if (!data?.active || data?.settings?.careerSiteType !== "External") return data ? null : { jobs: -1, status };
     return { jobs: 1, name: data.clientName || null, status };
   },
+  async comeet(slug) {
+    const [name, uid] = slug.split("~");
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch(`https://www.comeet.com/jobs/${encodeURIComponent(name)}/${encodeURIComponent(uid)}`,
+        { headers: { "User-Agent": UA }, signal: ctl.signal });
+      if (!res.ok) return { jobs: -1, status: res.status };
+      const text = await res.text();
+      // Dead boards serve a generic 200 page without COMPANY_DATA.
+      const cm = text.match(/COMPANY_DATA\s*=\s*(\{[\s\S]*?\});/);
+      if (!cm) return null;
+      let company = null; try { company = JSON.parse(cm[1]).name || null; } catch {}
+      const jobs = (text.match(/"uid"\s*:/g) || []).length;
+      return { jobs: Math.max(jobs, 0), name: company, status: res.status };
+    } catch { return null; } finally { clearTimeout(t); }
+  },
 };
 
 function prettify(slug, source = "") {
@@ -426,7 +452,7 @@ function prettify(slug, source = "") {
   if (source === "workday") s = slug.split("~")[0].split(".")[0];
   else if (source === "icims") s = slug.replace(/\.icims\.com$/, "").replace(/^(careers|jobs|career)-/, "");
   else if (source === "successfactors") s = slug.replace(/\.(jobs2web\.com|jobs\.hr\.cloud\.sap)$/, "").replace(/^(careers|jobs)-/, "");
-  else if (source === "oracle") s = slug.split("~")[0].split(".")[0];
+  else if (source === "oracle" || source === "comeet") s = slug.split("~")[0].split(".")[0];
   return s.replace(/[-_.~]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
 }
 

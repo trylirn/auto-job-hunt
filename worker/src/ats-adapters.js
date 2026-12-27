@@ -746,8 +746,80 @@ export async function fetchAdpMyJobsBoard(board, deps) {
   return out;
 }
 
+// Comeet (Spark Hire Recruit): shared host www.comeet.com, composite
+// slug "slug~companyUid". One GET of the board page carries embedded
+// COMPANY_DATA + COMPANY_POSITIONS_DATA (full descriptions, no token).
+// Trap: dead/wrong boards return HTTP 200 generic page with no
+// COMPANY_DATA assignment; absence = invalid board, return [].
+// Only workplace_type Remote publishes; Hybrid/On-site vetoed here and
+// by the strict gate. Multi-location rows share a base uid (suffix
+// after "-"); group them, merge locations, one job out. Date is only
+// time_updated (edit stamp), so posted_at stays null.
+function extractAssignedJson(html, name) {
+  const m = new RegExp(name + "\\s*=\\s*").exec(String(html || ""));
+  if (!m) return null;
+  let i = m.index + m[0].length;
+  const open = html[i];
+  if (open !== "{" && open !== "[") return null;
+  const close = open === "{" ? "}" : "]";
+  let depth = 0, inStr = false, esc = false;
+  for (let j = i; j < html.length; j++) {
+    const c = html[j];
+    if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === open) depth++;
+    else if (c === close && --depth === 0) {
+      try { return JSON.parse(html.slice(i, j + 1)); } catch { return null; }
+    }
+  }
+  return null;
+}
+export async function fetchComeetBoard(board, deps) {
+  const [slug, uid] = String(board.slug).split("~");
+  if (!slug || !uid) return [];
+  const { text } = await getText(deps,
+    `https://www.comeet.com/jobs/${encodeURIComponent(slug)}/${encodeURIComponent(uid)}`);
+  if (!text) return [];
+  const companyData = extractAssignedJson(text, "COMPANY_DATA");
+  if (!companyData) return [];
+  const positions = extractAssignedJson(text, "COMPANY_POSITIONS_DATA");
+  if (!Array.isArray(positions)) return [];
+  const company = deps.strOrNull(companyData.name) || board.name;
+  const byBase = new Map();
+  for (const j of positions) {
+    if (!j?.uid || !deps.strOrNull(j.name)) continue;
+    if (String(j.workplace_type || "").toLowerCase() !== "remote") continue;
+    const baseUid = String(j.uid).split("-")[0];
+    const loc = j.location || {};
+    const locText = [loc.city, loc.state, loc.country].filter(Boolean).join(", ")
+      || deps.strOrNull(loc.name) || "Remote";
+    const prev = byBase.get(baseUid);
+    if (prev) { if (!prev.locations.includes(locText)) prev.locations.push(locText); continue; }
+    const sections = [...(j.custom_fields?.details || j.details || [])]
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      .map((d) => d?.value).filter(Boolean);
+    byBase.set(baseUid, { j, baseUid, locations: [locText], sections });
+    if (byBase.size >= 50) break;
+  }
+  return [...byBase.values()].map(({ j, baseUid, locations, sections }) => base(board, deps, {
+    title: String(j.name).trim(),
+    company,
+    location: locations.join("; "),
+    job_type: deps.strOrNull(j.employment_type) === "None" ? null : deps.strOrNull(j.employment_type),
+    description: sections.length ? deps.htmlToText(sections.join("\n")) : null,
+    url: deps.strOrNull(j.url_comeet_hosted_page) || deps.strOrNull(j.url_active_page)
+      || `https://www.comeet.com/jobs/${encodeURIComponent(slug)}/${encodeURIComponent(uid)}`,
+    external_id: `${slug}-${baseUid}`,
+    posted_at: null,
+    tags: deps.strOrNull(j.department) ? [String(j.department)] : null,
+    is_remote: true,
+    workplace_type: "remote",
+  }));
+}
+
 Object.assign(NEW_ATS_FETCHERS, {
   adpmyjobs: fetchAdpMyJobsBoard,
+  comeet: fetchComeetBoard,
   gem: fetchGemBoard,
   oracle: fetchOracleBoard,
   workday: fetchWorkdayBoard,

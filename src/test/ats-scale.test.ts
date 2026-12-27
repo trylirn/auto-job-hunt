@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS worker modules
 import { canonicalUrl, jobFingerprint } from "../../worker/src/board-registry.js";
 // @ts-expect-error plain JS worker modules
-import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard, fetchBambooHrBoard, fetchPinpointBoard, fetchHomerunBoard, fetchRipplingBoard, fetchOracleBoard, fetchWorkdayBoard, fetchSuccessFactorsBoard, fetchJazzHrBoard, fetchGemBoard, fetchAdpMyJobsBoard } from "../../worker/src/ats-adapters.js";
+import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard, fetchBambooHrBoard, fetchPinpointBoard, fetchHomerunBoard, fetchRipplingBoard, fetchOracleBoard, fetchWorkdayBoard, fetchSuccessFactorsBoard, fetchJazzHrBoard, fetchGemBoard, fetchAdpMyJobsBoard, fetchComeetBoard } from "../../worker/src/ats-adapters.js";
 
 const deps = (responses: Record<string, { ok: boolean; json?: unknown; text?: string }>) => ({
   timedFetch: async (url: string) => {
@@ -221,6 +221,38 @@ describe("adp myjobs adapter", () => {
   it("inactive/internal site returns empty", async () => {
     const jobs = await fetchAdpMyJobsBoard({ source: "adpmyjobs", slug: "acme", name: "Acme" }, deps({
       "career-site/acme": { ok: true, json: { active: true, clientName: "Acme", orgoid: "o", settings: { careerSiteType: "Internal" } } },
+    }));
+    expect(jobs).toEqual([]);
+  });
+});
+
+describe("comeet adapter", () => {
+  it("embedded JSON, remote only, multi-location uid grouping", async () => {
+    const positions = [
+      { uid: "7D.766", name: "Remote Engineer", workplace_type: "Remote", employment_type: "Full-time",
+        location: { city: "Austin", state: "TX", country: "US", name: "Remote" },
+        custom_fields: { details: [{ name: "About", value: "<p>Build remotely with the team every day.</p>", order: 1 }] },
+        url_comeet_hosted_page: "https://www.comeet.com/jobs/acme/08.008/remote-engineer/7D.766", department: "Engineering" },
+      { uid: "7D.766-80.50D", name: "Remote Engineer", workplace_type: "Remote",
+        location: { city: "Denver", state: "CO", country: "US" }, custom_fields: { details: [] } },
+      { uid: "AA.111", name: "Hybrid Designer", workplace_type: "Hybrid",
+        location: { city: "NYC", country: "US" }, custom_fields: { details: [{ value: "<p>Hybrid</p>", order: 1 }] } },
+    ];
+    const html = `<script>var x; COMPANY_DATA = {"name":"Acme Inc","company_uid":"08.008"};
+      COMPANY_POSITIONS_DATA = ${JSON.stringify(positions)};</script>`;
+    const jobs = await fetchComeetBoard({ source: "comeet", slug: "acme~08.008", name: "Acme" }, deps({
+      "comeet.com/jobs/acme": { ok: true, text: html },
+    }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ source: "comeet", is_remote: true, workplace_type: "remote",
+      company: "Acme Inc", external_id: "acme-7D.766", posted_at: null });
+    expect(jobs[0].location).toContain("Austin");
+    expect(jobs[0].location).toContain("Denver");
+    expect(jobs[0].description).toContain("Build remotely");
+  });
+  it("generic dead-board page (no COMPANY_DATA) returns empty", async () => {
+    const jobs = await fetchComeetBoard({ source: "comeet", slug: "dead~08.008", name: "Dead" }, deps({
+      "comeet.com/jobs/dead": { ok: true, text: "<html>An error occured, no open positions {{company.name}}</html>" },
     }));
     expect(jobs).toEqual([]);
   });
