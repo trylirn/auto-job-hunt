@@ -40,16 +40,16 @@ export default function AdminEnrich() {
       setRunning(false);
     }
   };
-  const runTreg = async () => {
+  const runTreg = async (tregLimit = 10) => {
     if (running) return;
     setRunning(true);
-    setResult("Running Treg Free test: 10 HR + 10 founder companies (free :free endpoints, $0)…");
+    setResult(`Running Treg Free test: ${tregLimit} HR + ${tregLimit} founder companies (free :free endpoints, $0)…`);
     try {
       const agg: any = {};
       for (const role of ["hr", "founder"]) {
         agg[role] = await api("/api/admin/enrich-treg", {
           method: "POST",
-          body: JSON.stringify({ role, limit: 10 }),
+          body: JSON.stringify({ role, limit: tregLimit, reset_attempts: tregLimit === 5 }),
         });
         setResult(JSON.stringify(agg, null, 1));
       }
@@ -68,8 +68,11 @@ export default function AdminEnrich() {
         {running ? "Running…" : "Run 30 email lookups"}
       </button>
       <p style={{ marginTop: 24 }}>Treg Free (existing key, $0): 30 calls/day per People endpoint shared across HR and founder, 900/month each. Test batch = 10 HR + 10 founder companies.</p>
-      <button onClick={runTreg} disabled={running} style={{ padding: "10px 18px", fontSize: 16 }}>
+      <button onClick={() => runTreg(10)} disabled={running} style={{ padding: "10px 18px", fontSize: 16 }}>
         {running ? "Running…" : "Run Treg Free test (10 HR + 10 founder)"}
+      </button>
+      <button onClick={() => runTreg(5)} disabled={running} style={{ padding: "10px 18px", fontSize: 16, marginLeft: 12 }}>
+        {running ? "Running…" : "Retest Treg Free fix (5 HR + 5 founder, resets failed attempts)"}
       </button>
       {result && <pre style={{ whiteSpace: "pre-wrap", marginTop: 16 }}>{result}</pre>}
     </main>
