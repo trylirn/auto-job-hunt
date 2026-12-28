@@ -30,12 +30,15 @@ describe("enrich-treg", () => {
     const out = await tregHrEnrich({ TREG_API_KEY: "k" },
       [{ company: "Stripe", domain: "stripe.com" }], TREG_TOTAL_CAP_USD, fetchFn);
     expect(out.results[0].people[0].found.email).toBe("jane@stripe.com");
-    expect(out.spent_usd).toBe(0); expect(out.calls).toEqual({search:1,email:1});
+    expect(out.spent_usd).toBe(0); expect(out.calls).toEqual({search:1,email:1,verify:0});
     const searchBody = JSON.parse(fetchFn.mock.calls[0][1].body);
     expect(searchBody).toMatchObject({ company_domain: "stripe.com", title: "Human Resources" });
-    expect(fetchFn.mock.calls[0][1].headers["X-Treg-Route-Max-Cost"]).toBe("0"); expect(String(fetchFn.mock.calls[0][0])).toContain(":free");
-    expect(fetchFn.mock.calls[1][1].headers["X-Treg-Route-Max-Cost"]).toBe("0"); expect(String(fetchFn.mock.calls[1][0])).toContain("email.find:free");
-    expect(fetchFn.mock.calls[1][1].headers["X-Treg-Route-Verify"]).toBe("true");
+    expect(fetchFn.mock.calls[0][1].headers["X-Treg-Route-Max-Cost"]).toBeUndefined(); expect(String(fetchFn.mock.calls[0][0])).toContain(":free");
+    const emailCall0 = fetchFn.mock.calls.find((c: any) => String(c[0]).includes("email.find:free"));
+    expect(emailCall0[1].headers["X-Treg-Route-Max-Cost"]).toBeUndefined();
+    expect(emailCall0[1].headers["X-Treg-Route-Verify"]).toBeUndefined();
+    const emailCall = fetchFn.mock.calls.find((c: any) => String(c[0]).includes("email.find:free"));
+    expect(JSON.parse(emailCall[1].body)).toEqual({ linkedin_url: "https://www.linkedin.com/in/jane" });
     expect(fetchFn.mock.calls[0][1].headers["X-Treg-Token"]).toBe("k");
   });
   it("aborts if a :free call reports any charge", async () => {
@@ -93,5 +96,30 @@ describe("treg progress regression", () => {
     const out = await tregHrEnrich({ TREG_API_KEY: "k" },
       [{ company: "Stripe", domain: "stripe.com" }, { company: "Ramp", domain: "ramp.com" }], 0.9, fetchFn);
     expect(out.results[1].error).toBe("not_attempted_rate_limited");
+  });
+});
+
+describe("treg free 422 regression", () => {
+  it("known HR without LinkedIn sends full_name+domain only; unverified hit checked via verify:free", async () => {
+    const fetchFn = vi.fn(async (url: string) => ({ ok: true, headers: { get: () => null },
+      json: async () => String(url).includes("email.verify")
+        ? { output: { valid: true, status: "valid", score: 90 } }
+        : { output: { email: "jane@stripe.com", verified: false } } }));
+    const out = await tregHrEnrich({ TREG_API_KEY: "k" },
+      [{ company: "Stripe", domain: "stripe.com", known_hr: { name: "Jane Doe" } }], 0, fetchFn);
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toEqual({ full_name: "Jane Doe", domain: "stripe.com" });
+    expect(String(fetchFn.mock.calls[1][0])).toContain("email.verify:free");
+    expect(out.calls).toEqual({ search: 0, email: 1, verify: 1 });
+    expect(out.results[0].people[0].found.email_label).toBe("verified");
+  });
+  it("catch_all verify verdict is not stored as verified", async () => {
+    const fetchFn = vi.fn(async (url: string) => ({ ok: true, headers: { get: () => null },
+      json: async () => String(url).includes("email.verify")
+        ? { output: { valid: false, status: "catch_all" } }
+        : { output: { email: "jane@stripe.com", verified: false } } }));
+    const out = await tregHrEnrich({ TREG_API_KEY: "k" },
+      [{ company: "Stripe", domain: "stripe.com", known_hr: { name: "Jane Doe", linkedin_url: "https://ca.linkedin.com/in/jane" } }], 0, fetchFn);
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toEqual({ linkedin_url: "https://www.linkedin.com/in/jane" });
+    expect(out.results[0].people[0].found).toBeNull();
   });
 });

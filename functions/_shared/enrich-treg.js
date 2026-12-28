@@ -7,7 +7,12 @@
 // email.find are each capped at 900/month shared across both roles.
 // Flow per company: treg.people.search:free -> verify candidate
 // (role title + corroborating signal; LinkedIn is never scraped)
-// -> treg.people.email.find:free. Only verified work-domain emails
+// -> treg.people.email.find:free (single identity variant only:
+// linkedin_url alone, else full_name+domain; NO X-Treg-Route-Verify
+// or Max-Cost:0 headers on :free calls — that paid-era combo 422'd
+// all 20 test calls 2026-12-28). Unverified hits are checked with
+// the separate treg.people.email.verify:free endpoint (own 30/day).
+// Only verified work-domain emails
 // are stored as verified (gated to members at read time); a verified
 // candidate with no verified email is still stored as name/title/
 // LinkedIn. TREG_API_KEY lives only as a Cloudflare Pages secret.
@@ -112,6 +117,26 @@ export async function verifyOnCompanySite(p, co, fetchFn = fetch) {
   return null;
 }
 
+/** Work-domain email candidate from email.find, verified or not. */
+export function parseEmailCandidate(body, domain) {
+  const o = body?.output || body?.data || body || {};
+  const email = String(o.email || o.work_email || '').trim().toLowerCase();
+  if (!email.endsWith('@' + domain)) return null;
+  const verified = o.verified === true || o.email_verified === true ||
+    o.verification_status === 'verified' || o.status === 'verified';
+  return { email, verified };
+}
+/** email.verify:free verdict: valid only; catch_all/invalid rejected. */
+export function parseEmailVerify(body) {
+  const o = body?.output || body?.data || body || {};
+  const status = String(o.status || '').toLowerCase();
+  return o.valid === true || status === 'valid' || status === 'verified';
+}
+/** Normalised LinkedIn /in/ URL or null (seed may carry ca./au. hosts). */
+export function cleanLinkedinUrl(u) {
+  const m = String(u || '').trim().match(/^https:[/][/](?:www[.]|[a-z]{2}[.])?linkedin[.]com[/]in[/]([^/?#\s]+)/i);
+  return m ? `https://www.linkedin.com/in/${m[1]}` : null;
+}
 /** Verified work-domain email only; anything else is dropped. */
 export function parseVerifiedEmail(body, domain) {
   const o = body?.output || body?.data || body || {};
@@ -136,14 +161,16 @@ async function tregCall(env, id, data, maxCost, fetchFn, extraHeaders = {}) {
     method: 'POST',
     ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(30000) } : {}),
     headers: { 'X-Treg-Token': env.TREG_API_KEY, 'Content-Type': 'application/json',
-      'X-Treg-Route-Max-Cost': String(maxCost), ...extraHeaders },
+      ...(id.endsWith(':free') ? {} : { 'X-Treg-Route-Max-Cost': String(maxCost) }), ...extraHeaders },
     body: JSON.stringify(data),
   });
   const body = await res.json().catch(() => null);
   const cost = costUsd(res, body);
   if (cost > 0) { const err = new Error(`Treg ${id} charged $${cost} on a :free call — aborting, no paid calls authorised`); err.status = 402; err.cost = cost; throw err; }
   if (!res.ok) {
-    const err = new Error(`Treg ${id} HTTP ${res.status}: ${String(body?.error || body?.message || '').slice(0, 160)}`);
+    const detail = typeof body?.error === 'string' ? body.error
+      : (body?.error?.message || body?.error?.code || body?.message || body?.detail || (body ? JSON.stringify(body) : ''));
+    const err = new Error(`Treg ${id} HTTP ${res.status}: ${String(detail).slice(0, 160)}`);
     err.status = res.status; err.cost = cost;
     throw err;
   }
@@ -158,7 +185,7 @@ async function tregCall(env, id, data, maxCost, fetchFn, extraHeaders = {}) {
 export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch, role = 'hr') {
   if (!env.TREG_API_KEY) throw new Error('TREG_API_KEY not set');
   let remaining = 1; // free calls only; budgetUsd kept for caller compat
-  const calls = { search: 0, email: 0 };
+  const calls = { search: 0, email: 0, verify: 0 };
   let spent = 0;
   const results = [];
   const cap = (max) => Math.min(max, Math.max(0, remaining));
@@ -196,12 +223,21 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch, r
       for (const p of people) {
         try {
           calls.email++;
+          const li = cleanLinkedinUrl(p.linkedin_url);
           const r = await tregCall(env, 'treg.people.email.find:free',
-            { full_name: p.name, domain: co.domain, ...(p.linkedin_url ? { linkedin_url: p.linkedin_url } : {}) }, 0, fetchFn,
-            { 'X-Treg-Route-Verify': 'true' });
+            li ? { linkedin_url: li } : { full_name: p.name, domain: co.domain }, 0, fetchFn, {});
           spent += r.cost; remaining -= r.cost;
-          const hit = parseVerifiedEmail(r.body, co.domain);
-          found.push({ ...p, found: hit, error: hit ? null : 'no_verified_email' });
+          const cand = parseEmailCandidate(r.body, co.domain);
+          let hit = cand?.verified
+            ? { email: cand.email, email_label: 'verified', source: 'Treg Free (email.find:free verified)' } : null;
+          if (cand && !hit) {
+            calls.verify++;
+            const v = await tregCall(env, 'treg.people.email.verify:free', { email: cand.email }, 0, fetchFn, {});
+            spent += v.cost; remaining -= v.cost;
+            if (parseEmailVerify(v.body))
+              hit = { email: cand.email, email_label: 'verified', source: 'Treg Free (email.find:free + email.verify:free)' };
+          }
+          found.push({ ...p, linkedin_url: li || p.linkedin_url || null, found: hit, error: hit ? null : 'no_verified_email' });
         } catch (e) {
           spent += e.cost || 0; remaining -= e.cost || 0;
           found.push({ ...p, found: null, error: String(e.message || e).slice(0, 160) });
