@@ -8,7 +8,7 @@ import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode }
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
 import { validateInput, aiCheck, heuristicCheck, stripHtml } from '../_shared/resume-check.js';
 import { cleanTargets, seedTargets, findpeopleEmails, MAX_DAILY_EMAIL_CALLS } from '../_shared/enrich-emails.js';
-import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, TREG_TOTAL_CAP_USD, TREG_MAX_COMPANIES_PER_RUN, tregProjectedUsd } from '../_shared/enrich-treg.js';
+import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, TREG_MAX_COMPANIES_PER_RUN, TREG_FREE_DAILY_PER_ENDPOINT } from '../_shared/enrich-treg.js';
 import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
@@ -422,47 +422,53 @@ async function handler({request,env,params}){
    likely:out.results.filter(r=>r.found?.email_label==='likely').length,
    results:out.results.map(r=>({company:r.company,name:r.name,role:r.role||'founder',found:!!r.found,email_label:r.found?.email_label||null,error:r.error||null}))},
    200,{'Cache-Control':'no-store'})}
- // Owner-only HR-first enrichment via Treg, alongside Monid. Lifetime
- // spend cap $0.96 of the $1 signup credit, ledgered in D1; companies
- // attempted once only. Verified work emails only, stored gated.
+ // Owner-only HR + founder enrichment via Treg Free (:free endpoints,
+ // $0, existing key; 30 calls/day per People endpoint shared across
+ // roles, 350/day total, 50/hour — treg.to/free verified 2026-12-28).
+ // Daily per-endpoint ledger in D1; attempts per company+role once.
+ // Verified candidates stored (name/title/LinkedIn, email only when
+ // verified), gated to members at read time.
  if(p==='admin/enrich-treg'&&m==='POST'){const mem=await membership(request,env);
   if(!mem.user)return J({error:'Sign in required'},401,{'Cache-Control':'no-store'});
   if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
   if(!env.TREG_API_KEY)return J({error:'TREG_API_KEY not set'},503,{'Cache-Control':'no-store'});
   const body=await request.json().catch(()=>({}));
-  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS treg_spend(id INTEGER PRIMARY KEY CHECK(id=1),total_micro INTEGER NOT NULL DEFAULT 0)`).run();
-  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS treg_company_attempts(company TEXT PRIMARY KEY,day TEXT NOT NULL)`).run();
+  const role=body.role==='founder'?'founder':'hr';
+  const tbl=role==='founder'?'company_founders':'company_hiring_managers';
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS treg_free_calls(day TEXT NOT NULL,endpoint TEXT NOT NULL,calls INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,endpoint))`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS treg_attempts_v2(company TEXT NOT NULL,role TEXT NOT NULL,day TEXT NOT NULL,PRIMARY KEY(company,role))`).run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_profiles(company TEXT PRIMARY KEY,slug TEXT UNIQUE NOT NULL,website_url TEXT,linkedin_url TEXT,careers_url TEXT,office_address TEXT,city TEXT,country TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_hiring_managers(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`).run();
-  const spentMicro=(await env.DB.prepare("SELECT total_micro FROM treg_spend WHERE id=1").first())?.total_micro||0;
-  const budget=TREG_TOTAL_CAP_USD-spentMicro/1e6;
-  if(budget<0.002)return J({ok:true,spent_total_usd:spentMicro/1e6,cap_usd:TREG_TOTAL_CAP_USD,stored:0,results:[],note:'Treg $0.96 free-credit cap reached'},200,{'Cache-Control':'no-store'});
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_founders(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`).run();
+  const day=new Date().toISOString().slice(0,10);
+  const used={search:0,email:0};
+  for(const r of (await env.DB.prepare("SELECT endpoint,calls FROM treg_free_calls WHERE day=?").bind(day).all()).results||[])used[r.endpoint]=r.calls;
+  const allowance=Math.max(0,TREG_FREE_DAILY_PER_ENDPOINT-Math.max(used.search,used.email));
+  if(!allowance)return J({ok:true,role,used_today:used,cap_per_endpoint:TREG_FREE_DAILY_PER_ENDPOINT,stored:0,results:[],note:'Treg Free daily People endpoint cap reached (30/day each), resets 00:00 UTC'},200,{'Cache-Control':'no-store'});
   let companies=cleanTregCompanies(body);
   if(!companies.length){
    const done=new Set();
-   for(const r of (await env.DB.prepare("SELECT company FROM treg_company_attempts").all()).results||[])done.add(r.company.toLowerCase());
-   for(const r of (await env.DB.prepare("SELECT company FROM company_hiring_managers WHERE email IS NOT NULL").all()).results||[])done.add(r.company.toLowerCase());
-   companies=tregSeedCompanies(enrichment.companies,done);}
-  const limit=Math.max(1,Math.min(TREG_MAX_COMPANIES_PER_RUN,Number(body.limit)||5));
+   for(const r of (await env.DB.prepare("SELECT company FROM treg_attempts_v2 WHERE role=?").bind(role).all()).results||[])done.add(r.company.toLowerCase());
+   for(const r of (await env.DB.prepare(`SELECT company FROM ${tbl} WHERE email IS NOT NULL AND email_label='verified'`).all()).results||[])done.add(r.company.toLowerCase());
+   companies=tregSeedCompanies(enrichment.companies,done,role);}
+  const limit=Math.max(1,Math.min(TREG_MAX_COMPANIES_PER_RUN,allowance,Number(body.limit)||10));
   const batch=companies.slice(0,limit);
-  if(!batch.length)return J({ok:true,spent_total_usd:spentMicro/1e6,cap_usd:TREG_TOTAL_CAP_USD,stored:0,results:[],note:'No companies left for Treg HR enrichment'},200,{'Cache-Control':'no-store'});
-  const day=new Date().toISOString().slice(0,10);
-  const out=await tregHrEnrich(env,batch,budget);
-  if(out.spent_usd>0)await env.DB.prepare("INSERT INTO treg_spend(id,total_micro) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET total_micro=total_micro+excluded.total_micro").bind(Math.round(out.spent_usd*1e6)).run();
-  let stored=0;
+  if(!batch.length)return J({ok:true,role,used_today:used,stored:0,results:[],note:'No seed companies left for Treg '+role+' enrichment'},200,{'Cache-Control':'no-store'});
+  const out=await tregHrEnrich(env,batch,0,fetch,role);
+  for(const ep of ['search','email'])if(out.calls?.[ep])await env.DB.prepare("INSERT INTO treg_free_calls(day,endpoint,calls) VALUES(?,?,?) ON CONFLICT(day,endpoint) DO UPDATE SET calls=calls+excluded.calls").bind(day,ep,out.calls[ep]).run();
+  let stored=0,storedVerified=0;
   for(const r of out.results){
-   if(r.error!=='budget_exhausted'&&!String(r.error||'').startsWith('not_attempted'))
-    await env.DB.prepare("INSERT OR IGNORE INTO treg_company_attempts(company,day) VALUES(?,?)").bind(r.company,day).run();
-   for(const p of r.people||[]){
-    if(!p.found)continue;
+   if(!String(r.error||'').startsWith('not_attempted'))
+    await env.DB.prepare("INSERT OR IGNORE INTO treg_attempts_v2(company,role,day) VALUES(?,?,?)").bind(r.company,role,day).run();
+   for(const person of r.people||[]){
+    if(person.error==='unverified_candidate_skipped')continue;
     const slug=r.slug||r.company.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-    await env.DB.prepare("INSERT INTO company_profiles(company,slug,website_url,source) VALUES(?,?,?,?) ON CONFLICT(company) DO UPDATE SET updated_at=CURRENT_TIMESTAMP").bind(r.company,slug,'https://'+r.domain,'Treg HR enrichment').run();
-    await env.DB.prepare(`INSERT INTO company_hiring_managers(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
-     ON CONFLICT(company,name) DO UPDATE SET email=excluded.email,email_label=excluded.email_label,source=excluded.source,title=COALESCE(excluded.title,company_hiring_managers.title),linkedin_url=COALESCE(excluded.linkedin_url,company_hiring_managers.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
-     .bind(crypto.randomUUID(),r.company,p.name,p.title||'Human Resources',p.linkedin_url,p.found.email,p.found.email_label,p.found.source).run();stored++}}
-  return J({ok:true,projected_usd:tregProjectedUsd(batch.length,batch.filter(c=>c.known_hr).length),processed:out.results.filter(r=>r.error!=='budget_exhausted'&&!String(r.error||'').startsWith('not_attempted')).length,companies_remaining:Math.max(0,companies.length-out.results.filter(r=>r.error!=='budget_exhausted'&&!String(r.error||'').startsWith('not_attempted')).length),note:out.results.some(r=>String(r.error||'').startsWith('not_attempted'))?'Treg rate/payment limited — stopped, retry later':null,projected_all_remaining_usd:tregProjectedUsd(companies.length,companies.filter(c=>c.known_hr).length),spent_usd:out.spent_usd,spent_total_usd:(spentMicro+Math.round(out.spent_usd*1e6))/1e6,cap_usd:TREG_TOTAL_CAP_USD,stored,
-   verified:out.results.reduce((n,r)=>n+(r.people||[]).filter(p=>p.found).length,0),
-   results:out.results.map(r=>({company:r.company,error:r.error||null,people:(r.people||[]).map(p=>({name:p.name,title:p.title,found:!!p.found,error:p.error||null}))}))},
+    await env.DB.prepare("INSERT INTO company_profiles(company,slug,website_url,source) VALUES(?,?,?,?) ON CONFLICT(company) DO UPDATE SET updated_at=CURRENT_TIMESTAMP").bind(r.company,slug,'https://'+r.domain,'Treg Free enrichment').run();
+    await env.DB.prepare(`INSERT INTO ${tbl}(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
+     ON CONFLICT(company,name) DO UPDATE SET email=COALESCE(excluded.email,${tbl}.email),email_label=COALESCE(excluded.email_label,${tbl}.email_label),source=excluded.source,title=COALESCE(excluded.title,${tbl}.title),linkedin_url=COALESCE(excluded.linkedin_url,${tbl}.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
+     .bind(crypto.randomUUID(),r.company,person.name,person.title||(role==='founder'?'Founder':'Human Resources'),person.linkedin_url,person.found?.email||null,person.found?.email_label||null,person.found?.source||'Treg Free (people.search:free)').run();stored++;if(person.found)storedVerified++}}
+  return J({ok:true,role,free:true,spent_usd:out.spent_usd,calls:out.calls,used_today:{search:used.search+(out.calls?.search||0),email:used.email+(out.calls?.email||0)},cap_per_endpoint:TREG_FREE_DAILY_PER_ENDPOINT,processed:out.results.filter(r=>!String(r.error||'').startsWith('not_attempted')).length,companies_remaining:Math.max(0,companies.length-out.results.filter(r=>!String(r.error||'').startsWith('not_attempted')).length),note:out.results.some(r=>String(r.error||'').startsWith('not_attempted'))?'Treg Free limit hit — stopped, retry after reset':null,stored,verified:storedVerified,
+   results:out.results.map(r=>({company:r.company,error:r.error||null,people:(r.people||[]).map(person=>({name:person.name,title:person.title,linkedin:!!person.linkedin_url,found:!!person.found,email_label:person.found?.email_label||null,error:person.error||null}))}))},
    200,{'Cache-Control':'no-store'})}
  // Unlimited resume checks (members + owner), plus free for everyone
  // against a paid $25 featured job during its 30 featured days.

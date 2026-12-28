@@ -40,6 +40,25 @@ export default function AdminEnrich() {
       setRunning(false);
     }
   };
+  const runTreg = async () => {
+    if (running) return;
+    setRunning(true);
+    setResult("Running Treg Free test: 10 HR + 10 founder companies (free :free endpoints, $0)…");
+    try {
+      const agg: any = {};
+      for (const role of ["hr", "founder"]) {
+        agg[role] = await api("/api/admin/enrich-treg", {
+          method: "POST",
+          body: JSON.stringify({ role, limit: 10 }),
+        });
+        setResult(JSON.stringify(agg, null, 1));
+      }
+    } catch (e: any) {
+      setResult(`Error: ${e?.message || e}`);
+    } finally {
+      setRunning(false);
+    }
+  };
   return (
     <main style={{ maxWidth: 720, margin: "40px auto", padding: 16 }}>
       <Helmet><title>Admin — email enrichment</title><meta name="robots" content="noindex,nofollow" /></Helmet>
@@ -47,6 +66,10 @@ export default function AdminEnrich() {
       <p>Runs one Monid/findpeople batch of up to 30 lookups (daily free cap enforced server-side).</p>
       <button onClick={run} disabled={running} style={{ padding: "10px 18px", fontSize: 16 }}>
         {running ? "Running…" : "Run 30 email lookups"}
+      </button>
+      <p style={{ marginTop: 24 }}>Treg Free (existing key, $0): 30 calls/day per People endpoint shared across HR and founder, 900/month each. Test batch = 10 HR + 10 founder companies.</p>
+      <button onClick={runTreg} disabled={running} style={{ padding: "10px 18px", fontSize: 16 }}>
+        {running ? "Running…" : "Run Treg Free test (10 HR + 10 founder)"}
       </button>
       {result && <pre style={{ whiteSpace: "pre-wrap", marginTop: 16 }}>{result}</pre>}
     </main>

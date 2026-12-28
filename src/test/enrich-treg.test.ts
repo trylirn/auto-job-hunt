@@ -22,33 +22,44 @@ describe("enrich-treg", () => {
   it("HR search then verified email.find, per-call cap header, spend tracked", async () => {
     const fetchFn = vi.fn(async (url: string, init?: any) => ({
       ok: true,
-      headers: { get: (h: string) => h === "x-treg-cost-micro" ? "1825" : null },
-      json: async () => String(url).endsWith("treg.people.search")
+      headers: { get: () => null },
+      json: async () => String(url).endsWith("treg.people.search:free")
         ? { output: [{ full_name: "Jane Doe", title: "HR Director", linkedin_url: "https://www.linkedin.com/in/jane" }] }
         : { output: { email: "jane@stripe.com", verified: true } },
     }));
     const out = await tregHrEnrich({ TREG_API_KEY: "k" },
       [{ company: "Stripe", domain: "stripe.com" }], TREG_TOTAL_CAP_USD, fetchFn);
     expect(out.results[0].people[0].found.email).toBe("jane@stripe.com");
-    expect(out.spent_usd).toBeCloseTo(0.00365);
+    expect(out.spent_usd).toBe(0); expect(out.calls).toEqual({search:1,email:1});
     const searchBody = JSON.parse(fetchFn.mock.calls[0][1].body);
     expect(searchBody).toMatchObject({ company_domain: "stripe.com", title: "Human Resources" });
-    expect(fetchFn.mock.calls[0][1].headers["X-Treg-Route-Max-Cost"]).toBe("0.0015");
-    expect(fetchFn.mock.calls[1][1].headers["X-Treg-Route-Max-Cost"]).toBe("0.0025");
+    expect(fetchFn.mock.calls[0][1].headers["X-Treg-Route-Max-Cost"]).toBe("0"); expect(String(fetchFn.mock.calls[0][0])).toContain(":free");
+    expect(fetchFn.mock.calls[1][1].headers["X-Treg-Route-Max-Cost"]).toBe("0"); expect(String(fetchFn.mock.calls[1][0])).toContain("email.find:free");
     expect(fetchFn.mock.calls[1][1].headers["X-Treg-Route-Verify"]).toBe("true");
     expect(fetchFn.mock.calls[0][1].headers["X-Treg-Token"]).toBe("k");
   });
-  it("never spends past the budget passed in", async () => {
+  it("aborts if a :free call reports any charge", async () => {
     const fetchFn = vi.fn(async () => ({
       ok: true,
       headers: { get: () => "5000" },
       json: async () => ({ output: [{ full_name: "Jane Doe", title: "HR Director", linkedin_url: "https://www.linkedin.com/in/jane" }] }),
     }));
     const out = await tregHrEnrich({ TREG_API_KEY: "k" },
-      [{ company: "Stripe", domain: "stripe.com" }, { company: "Ramp", domain: "ramp.com" }], 0.006, fetchFn);
-    // first search $0.005 leaves $0.001: email cap shrinks, second company skipped
-    expect(Number(fetchFn.mock.calls[1][1].headers["X-Treg-Route-Max-Cost"])).toBeLessThanOrEqual(0.001);
-    expect(out.results[1].error).toBe("budget_exhausted");
+      [{ company: "Stripe", domain: "stripe.com" }, { company: "Ramp", domain: "ramp.com" }], 0, fetchFn);
+    expect(out.results[0].error).toContain("charged");
+    expect(out.results[1].error).toBe("not_attempted_rate_limited");
+  });
+  it("founder mode searches Founder title and verifies founder candidate", async () => {
+    const fetchFn = vi.fn(async (url: string) => ({
+      ok: true, headers: { get: () => null },
+      json: async () => String(url).includes("search")
+        ? { output: [{ full_name: "Jane Doe", title: "Co-founder", linkedin_url: "https://www.linkedin.com/in/jane" }] }
+        : { output: { email: "jane@stripe.com", verified: true } },
+    }));
+    const out = await tregHrEnrich({ TREG_API_KEY: "k" },
+      [{ company: "Stripe", domain: "stripe.com" }], 0, fetchFn, "founder");
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toMatchObject({ title: "Founder" });
+    expect(out.results[0].people[0].found.email).toBe("jane@stripe.com");
   });
 });
 
@@ -58,7 +69,7 @@ describe("treg projection", () => {
     expect(tregProjectedUsd(580, 47)).toBeLessThan(0.78);
   });
   it("known seed HR name skips paid search", async () => {
-    const fetchFn = vi.fn(async () => ({ ok: true, headers: { get: () => "990" },
+    const fetchFn = vi.fn(async () => ({ ok: true, headers: { get: () => null },
       json: async () => ({ output: { email: "jane@stripe.com", verified: true } }) }));
     const out = await tregHrEnrich({ TREG_API_KEY: "k" },
       [{ company: "Stripe", domain: "stripe.com", known_hr: { name: "Jane Doe" } }], 0.9, fetchFn);
@@ -74,7 +85,7 @@ describe("treg progress regression", () => {
     const out = await tregHrEnrich({ TREG_API_KEY: "k" },
       [{ company: "Stripe", domain: "stripe.com" }, { company: "Ramp", domain: "ramp.com" }], 0.9, fetchFn);
     expect(out.results).toHaveLength(2);
-    expect(out.results.map((r: any) => r.error)).toEqual(["no_hr_people_found", "no_hr_people_found"]);
+    expect(out.results.map((r: any) => r.error)).toEqual(["no_people_found", "no_people_found"]);
   });
   it("429 marks the rest not_attempted so they are retried later, not burned", async () => {
     const fetchFn = vi.fn(async () => ({ ok: false, status: 429, headers: { get: () => null },
