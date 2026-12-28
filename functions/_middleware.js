@@ -34,7 +34,8 @@ import {
   STATIC_ROUTES, COUNTRY_HUBS, LEGACY_CITY_REDIRECTS, REMOTE_CATEGORIES,
   LEVEL_HUBS, SKILL_HUBS,
   GUIDES, HOME_FAQS, HOME_REMOTE_CATEGORY_SLUGS, HOME_LOCATION_SLUGS,
-  HOME_TOP_COMPANIES, PAGE_CONTENT, BUYER_FAQS, DIRECT_ANSWER_FAQS, CURATED_QA, ALTERNATIVES_FAQS,
+  HOME_TOP_COMPANIES, PRIORITY_HUB_SLUGS, PRIORITY_COMBOS, ENTRY_LEVEL_PATH,
+  PAGE_CONTENT, BUYER_FAQS, DIRECT_ANSWER_FAQS, CURATED_QA, ALTERNATIVES_FAQS,
   COMPETITORS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS,
 } from "./_shared/seo-data.js";
 import { esc, safeJson, sanitizeHtml, markdownToHtml, stripHtml } from "./_shared/html.js";
@@ -611,11 +612,106 @@ async function companyJobCounts(env) {
   }
 }
 
+const priorityComboAnchor = (catSlug, hubSlug) =>
+  PRIORITY_COMBOS.find((c) => c.category === catSlug && c.hub === hubSlug)?.anchor;
+
 function comboLinksHtml(combos, heading) {
   if (!combos.length) return "";
   return `<h2>${esc(heading)}</h2>
-<ul>${combos.map(({ cat, hub, n }) =>
-    `<li><a href="${comboPath(cat.slug, hub.slug)}">${esc(comboHeading(n, cat, hub))}</a></li>`).join("")}</ul>`;
+<ul>${combos.map(({ cat, hub, n }) => {
+    const curated = priorityComboAnchor(cat.slug, hub.slug);
+    const anchor = curated ? `${curated} (${n.toLocaleString("en-US")} live)` : comboHeading(n, cat, hub);
+    return `<li><a href="${comboPath(cat.slug, hub.slug)}">${esc(anchor)}</a></li>`;
+  }).join("")}</ul>`;
+}
+
+/** Indexable combos with the curated priority combos first (in audit
+ * order), then the biggest remaining ones. Keeps every hub page's combo
+ * links pointed at the money hubs instead of only the largest US combos,
+ * and caps the list so it stays curated rather than link spam. */
+export function curatedCombos(counts, { catSlug, hubSlug, limit = 12, exclude } = {}) {
+  const priority = PRIORITY_COMBOS
+    .filter((c) => (!catSlug || c.category === catSlug) && (!hubSlug || c.hub === hubSlug))
+    .map((c) => ({ cat: categoryBySlug.get(c.category), hub: hubBySlug.get(c.hub), n: counts.get(`${c.category}|${c.hub}`) ?? 0 }))
+    .filter((c) => c.cat && c.hub && c.n >= COMBO_MIN_JOBS);
+  const seen = new Set(priority.map((c) => `${c.cat.slug}|${c.hub.slug}`));
+  const rest = indexableCombos(counts, { catSlug, hubSlug, limit: limit + seen.size })
+    .filter((c) => !seen.has(`${c.cat.slug}|${c.hub.slug}`));
+  return [...priority, ...rest]
+    .filter((c) => !exclude || `${c.cat.slug}|${c.hub.slug}` !== exclude)
+    .slice(0, limit);
+}
+
+/* ------------------------------------- contextual money-hub links
+ * Hub-and-spoke block beyond the bot footer: the priority country hubs,
+ * entry-level, /companies and the top role x worldwide combos, with
+ * varied natural anchors (rotated by page seed so the same target is not
+ * linked with identical anchor text from every page type). Every target
+ * is gated at its indexability threshold; counts maps are the same
+ * cached scans the sitemap uses. "Worldwide" always means listings the
+ * employer explicitly labelled worldwide, never the whole board. */
+const anchorVariant = (seed, variants) => {
+  let h = 0;
+  for (const ch of String(seed ?? "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return variants[h % variants.length];
+};
+
+export function moneyHubLinks({
+  hubCounts, comboMap, levelSkillMap, seed = "",
+  excludeHub, excludeCombo, excludeEntry = false, excludeCompanies = false, comboHubSlug, maxCombos = 4, includeCombos = true,
+} = {}) {
+  const links = [];
+  for (const slug of PRIORITY_HUB_SLUGS) {
+    if (slug === excludeHub) continue;
+    const hub = hubBySlug.get(slug);
+    if (!hub || (hubCounts && (hubCounts.get(slug) ?? 0) < HUB_MIN_JOBS)) continue;
+    const anchor = slug === "usa-global"
+      ? anchorVariant(seed, [
+          "Remote jobs open worldwide",
+          "Worldwide remote jobs, labelled by the employer",
+          "Remote jobs explicitly open to anyone, anywhere",
+        ])
+      : anchorVariant(seed, [
+          `Remote jobs in ${hubPlaceName(hub)}`,
+          `Remote jobs open to people in ${hubPlaceName(hub)}`,
+          `Fully remote jobs you can do from ${hubPlaceName(hub)}`,
+        ]);
+    links.push({ href: `/jobs/in/${slug}`, anchor });
+  }
+  if (!excludeEntry && (!levelSkillMap || (levelSkillMap.get("level:entry-level") ?? 0) >= LEVEL_SKILL_MIN_JOBS)) {
+    links.push({
+      href: ENTRY_LEVEL_PATH,
+      anchor: anchorVariant(seed, [
+        "Entry-level remote jobs",
+        "Remote jobs for entry-level candidates",
+        "Entry-level fully remote jobs hiring now",
+      ]),
+    });
+  }
+  if (!excludeCompanies) links.push({
+    href: "/companies",
+    anchor: anchorVariant(seed, [
+      "Companies hiring remotely",
+      "Remote companies hiring now",
+      "Companies with live remote openings",
+    ]),
+  });
+  if (includeCombos && comboMap && maxCombos > 0) {
+    const combos = PRIORITY_COMBOS
+      .filter((c) => !comboHubSlug || c.hub === comboHubSlug || c.hub === "usa-global")
+      .filter((c) => `${c.category}|${c.hub}` !== excludeCombo)
+      .filter((c) => (comboMap.get(`${c.category}|${c.hub}`) ?? 0) >= COMBO_MIN_JOBS)
+      .slice(0, maxCombos);
+    for (const c of combos) links.push({ href: comboPath(c.category, c.hub), anchor: c.anchor });
+  }
+  return links;
+}
+
+export function moneyHubLinksHtml(opts = {}, heading = "Remote jobs by who can apply") {
+  const links = moneyHubLinks(opts);
+  if (!links.length) return "";
+  return `<h2>${esc(heading)}</h2>
+<ul>${links.map((l) => `<li><a href="${l.href}">${esc(l.anchor)}</a></li>`).join("")}</ul>`;
 }
 
 /**
@@ -732,7 +828,7 @@ ${links}
     ? `<li><strong>Newest posting:</strong> ${evidence.newest.slug ? `<a href="${jobPath(evidence.newest)}">${esc(evidence.newest.title)}</a>` : esc(evidence.newest.title)}, posted ${timeHtml(evidence.newest.posted_at)}.</li>`
     : "";
   const cats = evidence.categories.length
-    ? `<li><strong>Hiring areas</strong> (matched from role titles; a role can match more than one): ${evidence.categories.map((c) => `<a href="/remote-jobs/${c.slug}">${esc(c.name)}</a> (${c.count})`).join(", ")}.</li>`
+    ? `<li><strong>Hiring areas</strong> (matched from role titles; a role can match more than one): ${evidence.categories.map((c) => `<a href="/remote-jobs/${c.slug}">remote ${esc(c.name.toLowerCase())} jobs</a> (${c.count})`).join(", ")}.</li>`
     : "";
   return `<section aria-labelledby="company-evidence">
 <h2 id="company-evidence">What we can verify about ${esc(name)} right now</h2>
@@ -1196,10 +1292,11 @@ async function resolve(env, url, bot) {
         // links only to hubs at HUB_MIN_JOBS+ live jobs.
         const gatedCategories = homeCategories.filter((c) => (categoryMap.get(c.slug) ?? 0) >= HUB_MIN_JOBS);
         const gatedHubs = homeHubs.filter((h) => (hubMap.get(h.slug) ?? 0) >= HUB_MIN_JOBS);
-        const combos = indexableCombos(comboMap, { limit: 12 });
-        const levelSkills = indexableLevelSkills(levelSkillMap, { limit: 18 });
+        const combos = curatedCombos(comboMap, { limit: 12 });
+        const levelSkills = indexableLevelSkills(levelSkillMap, { limit: 12 });
         return pageShell(`<h1>${data?.total ? `${data.total.toLocaleString("en-US")} remote jobs` : "Remote jobs"} labelled by who can apply</h1>
 <p>${data ? `${data.total.toLocaleString("en-US")} live fully remote jobs are listed on Eplicant right now, ` : "Live fully remote jobs are listed on Eplicant, "}collected from employers' own hiring systems and labelled by who can apply: worldwide, a named region, or a named country. No guesswork, no stale posts.</p>
+${moneyHubLinksHtml({ hubCounts: hubMap, comboMap, levelSkillMap, seed: "home", maxCombos: 4 }, "Start where you can actually apply")}
 <h2>Latest remote jobs</h2>
 ${jobList(data?.rows ?? [])}
 ${pager("/", page, data?.totalPages ?? 1)}
@@ -1208,7 +1305,7 @@ ${pager("/", page, data?.totalPages ?? 1)}
 <h2>Remote jobs by country</h2>
 <ul>${gatedHubs.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a></li>`).join("")}</ul>
 <h2>Top companies hiring remotely</h2>
-<ul>${HOME_TOP_COMPANIES.map((name) => `<li><a href="${liveCompanyNames.has(name) ? companyPath(name) : "/companies"}">${esc(name)}</a></li>`).join("")}</ul>
+<ul>${HOME_TOP_COMPANIES.map((name) => `<li><a href="${liveCompanyNames.has(name) ? companyPath(name) : "/companies"}">Remote jobs at ${esc(name)}</a></li>`).join("")}</ul>
 <p><a href="/companies">All companies hiring remotely</a> · <a href="/faq">Frequently asked questions</a></p>
 <h2>Comparing remote job boards?</h2>
 <p>Honest comparisons, including where the other board wins: <a href="/alternatives">remote job board alternatives</a> · <a href="/vs/remotive">Eplicant vs Remotive</a> · <a href="/vs/remoteok">Eplicant vs Remote OK</a> · <a href="/vs/we-work-remotely">Eplicant vs We Work Remotely</a> · <a href="/vs/wellfound">Eplicant vs Wellfound</a> · <a href="/answers">Is Eplicant legit?</a></p>
@@ -1233,10 +1330,22 @@ ${faqHtml(HOME_FAQS)}`);
         jsonLd: [breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Remote jobs by country", path: "/jobs/in" }])],
         body: async () => {
           const counts = await hubJobCounts(env);
-          const hubs = COUNTRY_HUBS.filter((h) => (counts.get(h.slug) ?? 0) >= HUB_MIN_JOBS);
+          const [comboMap, levelSkillMap] = await Promise.all([
+            comboCounts(env).catch(() => new Map()),
+            levelSkillCounts(env).catch(() => new Map()),
+          ]);
+          // Priority money hubs first, then the rest in catalogue order.
+          const hubs = COUNTRY_HUBS
+            .filter((h) => (counts.get(h.slug) ?? 0) >= HUB_MIN_JOBS)
+            .sort((a, b) => {
+              const pa = PRIORITY_HUB_SLUGS.indexOf(a.slug);
+              const pb = PRIORITY_HUB_SLUGS.indexOf(b.slug);
+              return (pa === -1 ? 99 : pa) - (pb === -1 ? 99 : pb);
+            });
           return pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"]])}
 <h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>
 <ul>${hubs.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a> (${counts.get(h.slug).toLocaleString("en-US")})</li>`).join("")}</ul>
+${moneyHubLinksHtml({ hubCounts: counts, comboMap, levelSkillMap, seed: "jobs-in", maxCombos: 4 }, "Most-asked-for remote job hubs")}
 ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
         },
       };
@@ -1269,21 +1378,33 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
           ...hubJsonLd({ name: hubCountHeading(data.total, hub), path: hubPath, total: data.total, rows: data.rows, page }),
         ],
         body: async () => {
-          const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { hubSlug: hub.slug, limit: 10 });
-          const hubCounts = await hubJobCounts(env).catch(() => new Map());
-          const otherHubs = COUNTRY_HUBS.filter((h) => h.slug !== hub.slug && (hubCounts.get(h.slug) ?? 0) >= HUB_MIN_JOBS).slice(0, 20);
+          const comboMap = await comboCounts(env).catch(() => new Map());
+          const combos = curatedCombos(comboMap, { hubSlug: hub.slug, limit: 10 });
+          const [hubCounts, levelSkillMap] = await Promise.all([
+            hubJobCounts(env).catch(() => new Map()),
+            levelSkillCounts(env).catch(() => new Map()),
+          ]);
+          // Priority peer hubs first with keyword anchors, capped curated.
+          const otherHubs = COUNTRY_HUBS
+            .filter((h) => h.slug !== hub.slug && (hubCounts.get(h.slug) ?? 0) >= HUB_MIN_JOBS)
+            .sort((a, b) => {
+              const pa = PRIORITY_HUB_SLUGS.indexOf(a.slug);
+              const pb = PRIORITY_HUB_SLUGS.indexOf(b.slug);
+              return (pa === -1 ? 99 : pa) - (pb === -1 ? 99 : pb);
+            })
+            .slice(0, 12);
           return pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Remote jobs by country"], [hubPath, hub.name]])}
 <h1>${esc(hubCountHeading(data.total, hub))}</h1>
 <p>${data.total.toLocaleString("en-US")} live fully remote jobs explicitly open to ${esc(hubPeopleIn(hub))} (${monthYearLabel()}). ${esc(hub.blurb)}</p>
 ${hubEvidenceHtml(data.rows, { total: data.total, countUpdatedAt: data.countUpdatedAt })}
 ${jobList(data.rows)}
 ${pager(hubPath, page, data.totalPages)}
+${comboLinksHtml(combos, `Remote jobs by type, open to ${hubPeopleIn(hub)}`)}
 <h2>Remote jobs by type</h2>
 <ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a></li>`).join("")}</ul>
-<p><a href="/companies">Companies hiring remotely</a></p>
+${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap, seed: `country:${hub.slug}`, excludeHub: hub.slug, comboHubSlug: hub.slug, maxCombos: 3 }, hub.slug === "usa-global" ? "Remote jobs by country, too" : "Also open to you")}
 <h2>Other locations</h2>
-<ul>${otherHubs.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.name)}</a></li>`).join("")}</ul>
-${comboLinksHtml(combos, `Remote jobs by type, open to ${hubPeopleIn(hub)}`)}
+<ul>${otherHubs.map((h) => `<li><a href="/jobs/in/${h.slug}">${h.slug === "usa-global" ? "Remote jobs open worldwide" : `Remote jobs in ${esc(hubPlaceName(h))}`}</a></li>`).join("")}</ul>
 ${sectionsHtml(PAGE_CONTENT.COUNTRY_GUIDE, { name: hub.name, count: data.total.toLocaleString("en-US") })}`);
         },
       };
@@ -1302,11 +1423,16 @@ ${sectionsHtml(PAGE_CONTENT.COUNTRY_GUIDE, { name: hub.name, count: data.total.t
         jsonLd: [breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Remote jobs by type", path: "/remote-jobs" }])],
         body: async () => {
           const counts = await levelSkillCounts(env).catch(() => new Map());
+          const [hubCounts, comboMap] = await Promise.all([
+            hubJobCounts(env).catch(() => new Map()),
+            comboCounts(env).catch(() => new Map()),
+          ]);
           const levels = indexableLevelSkills(counts, { kind: "level", limit: 3 });
           const skills = indexableLevelSkills(counts, { kind: "skill", limit: 12 });
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"]])}
 <h1>Remote jobs by type</h1><p>Pick a field to see live remote roles, typical pay and advice on getting hired.</p>
 <ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a> — ${esc(c.metaDescription)}</li>`).join("")}</ul>
+${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap: counts, seed: "remote-jobs", maxCombos: 4 }, "Remote jobs by who can apply")}
 ${levelSkillLinksHtml(levels, "Remote jobs by level")}
 ${levelSkillLinksHtml(skills, "Remote jobs by skill")}
 <p><a href="/remote-jobs/level">All levels</a> · <a href="/remote-jobs/skill">All skills</a> · <a href="/jobs/in">Remote jobs by country</a></p>
@@ -1395,8 +1521,12 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
             : (await listJobs(env, { page, titleAny: hub.titleTerms, withRows: true })).rows;
           const topCompanies = await listCompanies(env, { limit: 12, titleAny: hub.titleTerms }).catch(() => []);
           const counts = await levelSkillCounts(env).catch(() => new Map());
-          const siblings = indexableLevelSkills(counts, { kind, excludeSlug: hub.slug, limit: 20 });
-          const otherKind = indexableLevelSkills(counts, { kind: kind === "level" ? "skill" : "level", limit: 10 });
+          const [hubCounts, comboMap] = await Promise.all([
+            hubJobCounts(env).catch(() => new Map()),
+            comboCounts(env).catch(() => new Map()),
+          ]);
+          const siblings = indexableLevelSkills(counts, { kind, excludeSlug: hub.slug, limit: 10 });
+          const otherKind = indexableLevelSkills(counts, { kind: kind === "level" ? "skill" : "level", limit: 8 });
           const pay = familySalaryHtml((await salaryBenchmarks(env)).benchmarks, hub.family,
             `What remote ${hub.family.toLowerCase()} roles pay`);
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [indexPath, indexLabel], [hubPath, hub.name]])}
@@ -1416,6 +1546,7 @@ ${pay ? `${pay}
 ${faqHtml(faqs)}
 ${levelSkillLinksHtml(siblings, kind === "level" ? "Remote jobs at other levels" : "Remote jobs by other skills")}
 ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skill" : "Remote jobs by level")}
+${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap: counts, seed: `${kind}:${hub.slug}`, excludeEntry: hub.slug === "entry-level", maxCombos: 3 }, "Narrow by who can apply")}
 <h2>Remote jobs by type</h2>
 <ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a></li>`).join("")}</ul>
 <p><a href="${indexPath}">${esc(indexLabel)}</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/companies">Companies hiring remotely</a> · <a href="/">All remote jobs</a></p>`);
@@ -1481,10 +1612,9 @@ ${levelSkillLinksHtml(otherKind, kind === "level" ? "Popular remote jobs by skil
             : (await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: true })).rows;
           const topCompanies = await listCompanies(env, { limit: 12, titleAny: cat.titleTerms, location: hub.locationQuery }).catch(() => []);
           const counts = await comboCounts(env).catch(() => new Map());
-          const siblings = indexableCombos(counts, { catSlug: cat.slug, limit: 20 })
-            .filter((c) => c.hub.slug !== hub.slug);
-          const samePlace = indexableCombos(counts, { hubSlug: hub.slug, limit: 10 })
-            .filter((c) => c.cat.slug !== cat.slug);
+          const levelSkillMap = await levelSkillCounts(env).catch(() => new Map());
+          const siblings = curatedCombos(counts, { catSlug: cat.slug, limit: 10, exclude: `${cat.slug}|${hub.slug}` });
+          const samePlace = curatedCombos(counts, { hubSlug: hub.slug, limit: 8, exclude: `${cat.slug}|${hub.slug}` });
           const pay = familySalaryHtml((await salaryBenchmarks(env)).benchmarks, cat.family,
             `What remote ${label.toLowerCase()} roles pay`);
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [`/remote-jobs/${cat.slug}`, cat.name], [cPath, hub.name]])}
@@ -1503,7 +1633,7 @@ ${pay ? `${pay}
 ${faqHtml(faqs)}
 ${comboLinksHtml(siblings, `Remote ${label.toLowerCase()} jobs in other countries`)}
 ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
-<p><a href="/remote-jobs/${cat.slug}">All remote ${esc(label.toLowerCase())} jobs</a> · <a href="/jobs/in/${hub.slug}">All remote jobs open to ${esc(peopleIn)}</a>${hub.slug !== "usa-global" && (counts.get(`${cat.slug}|usa-global`) ?? 0) >= COMBO_MIN_JOBS ? ` · <a href="${comboPath(cat.slug, "usa-global")}">Remote ${esc(label.toLowerCase())} jobs open worldwide</a>` : ""} · <a href="/companies">Companies hiring remotely</a></p>`);
+<p><a href="/remote-jobs/${cat.slug}">All remote ${esc(label.toLowerCase())} jobs</a> · <a href="/jobs/in/${hub.slug}">All remote jobs open to ${esc(peopleIn)}</a>${hub.slug !== "usa-global" && (counts.get(`${cat.slug}|usa-global`) ?? 0) >= COMBO_MIN_JOBS ? ` · <a href="${comboPath(cat.slug, "usa-global")}">Remote ${esc(label.toLowerCase())} jobs open worldwide</a>` : ""}${(levelSkillMap.get("level:entry-level") ?? 0) >= LEVEL_SKILL_MIN_JOBS ? ` · <a href="${ENTRY_LEVEL_PATH}">Entry-level remote jobs</a>` : ""} · <a href="/companies">Companies hiring remotely</a></p>`);
         },
       };
     }
@@ -1541,14 +1671,29 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
           ? data.rows
           : (await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true })).rows;
         const topCompanies = await listCompanies(env, { limit: 12, titleAny: cat.titleTerms }).catch(() => []);
-        const combos = indexableCombos(await comboCounts(env).catch(() => new Map()), { catSlug: cat.slug, limit: 20 });
-        const levelSkills = indexableLevelSkills(await levelSkillCounts(env).catch(() => new Map()), { limit: 20 });
+        const comboMap = await comboCounts(env).catch(() => new Map());
+        const combos = curatedCombos(comboMap, { catSlug: cat.slug, limit: 12 });
+        const levelSkillMap = await levelSkillCounts(env).catch(() => new Map());
+        const levelSkills = indexableLevelSkills(levelSkillMap, { limit: 12 });
         const hubCounts = await hubJobCounts(env).catch(() => new Map());
+        const catLabel = categoryShortLabel(cat).toLowerCase();
+        const narrowLinks = [
+          (comboMap.get(`${cat.slug}|usa-global`) ?? 0) >= COMBO_MIN_JOBS
+            ? `<a href="${comboPath(cat.slug, "usa-global")}">remote ${esc(catLabel)} jobs open worldwide</a>` : "",
+          (comboMap.get(`${cat.slug}|nigeria`) ?? 0) >= COMBO_MIN_JOBS
+            ? `<a href="${comboPath(cat.slug, "nigeria")}">remote ${esc(catLabel)} jobs in Nigeria</a>` : "",
+          (hubCounts.get("nigeria") ?? 0) >= HUB_MIN_JOBS
+            ? `<a href="/jobs/in/nigeria">remote jobs in Nigeria</a>` : "",
+          (levelSkillMap.get("level:entry-level") ?? 0) >= LEVEL_SKILL_MIN_JOBS
+            ? `<a href="${ENTRY_LEVEL_PATH}">entry-level remote jobs</a>` : "",
+          `<a href="/companies">companies hiring remotely</a>`,
+        ].filter(Boolean);
         const pay = familySalaryHtml((await salaryBenchmarks(env)).benchmarks, cat.family,
           `What remote ${cat.name.toLowerCase()} roles pay`);
         return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [catPath, cat.name]])}
 <h1>${esc(categoryHeading(data.total, cat))}</h1>
 <p>${data.total.toLocaleString("en-US")} live fully remote ${esc(categoryShortLabel(cat).toLowerCase())} jobs (${monthYearLabel()}), each labelled by who can apply. ${esc(cat.intro)}</p>
+<p>Narrow it down: ${narrowLinks.join(" · ")}.</p>
 ${hubEvidenceHtml(rows, { total: data.total, countUpdatedAt: data.countUpdatedAt })}
 <h2>Live remote ${esc(cat.name.toLowerCase())} jobs</h2>
 ${jobList(rows)}
@@ -1607,17 +1752,24 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
             isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
           },
         ],
-        body: async () =>
-          pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"]])}
+        body: async () => {
+          const [hubCounts, comboMap, levelSkillMap] = await Promise.all([
+            hubJobCounts(env).catch(() => new Map()),
+            comboCounts(env).catch(() => new Map()),
+            levelSkillCounts(env).catch(() => new Map()),
+          ]);
+          return pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"]])}
 <h1>${total.toLocaleString("en-US")} companies hiring remotely</h1>
 <p>${total.toLocaleString("en-US")} companies in the permanent directory. Pick a company to see its current remote roles, or check back when it hires again.</p>
-${companies.length ? `<ul>${companies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> — ${c.n} open role${c.n === 1 ? "" : "s"}</li>`).join("\n")}</ul>` : "<p>No live roles right now — new remote jobs are added every day.</p>"}
+${companies.length ? `<h2>Companies with the most live remote openings</h2>
+<ul>${companies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> — ${c.n} open role${c.n === 1 ? "" : "s"}</li>`).join("\n")}</ul>` : "<p>No live roles right now — new remote jobs are added every day.</p>"}
 ${pager("/companies", page, totalPages)}
+${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap, seed: "companies", excludeCompanies: true, maxCombos: 4 }, "Hiring, by who can apply")}
 <h2>Remote jobs by type</h2>
 <ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a></li>`).join("")}</ul>
-<h2>Remote jobs by country</h2>
 <p><a href="/jobs/in">Browse remote jobs by the country you can work from</a></p>
-${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`),
+${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`);
+        },
       };
     }
     if (parts.length !== 2) return notFound(path);
@@ -1669,17 +1821,44 @@ ${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`),
           })),
         },
       ],
-      body: async () =>
-        pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"], [cPath, found.company]])}
+      body: async () => {
+        const [hubCounts, comboMap, levelSkillMap] = await Promise.all([
+          hubJobCounts(env).catch(() => new Map()),
+          comboCounts(env).catch(() => new Map()),
+          levelSkillCounts(env).catch(() => new Map()),
+        ]);
+        // This company's own category x eligibility spokes, counted from
+        // its live listings; only combos that are themselves indexable
+        // (COMBO_MIN_JOBS+ board-wide) get a link.
+        const own = new Map();
+        for (const r of evidenceRows) {
+          const cat = categoryForTitle(r.title);
+          const hub = hubForLocation(r.location);
+          if (!cat || !hub || REGION_HUB_SLUGS.has(hub.slug)) continue;
+          const k = `${cat.slug}|${hub.slug}`;
+          own.set(k, (own.get(k) ?? 0) + 1);
+        }
+        const ownCombos = [...own.entries()]
+          .map(([k, ownN]) => {
+            const [c, h] = k.split("|");
+            return { cat: categoryBySlug.get(c), hub: hubBySlug.get(h), n: comboMap.get(k) ?? 0, ownN };
+          })
+          .filter((c) => c.cat && c.hub && c.n >= COMBO_MIN_JOBS)
+          .sort((a, b) => b.ownN - a.ownN || b.n - a.n)
+          .slice(0, 6);
+        return pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"], [cPath, found.company]])}
 <h1>Remote jobs at ${esc(found.company)}</h1>
 <p>${data.total ? `${esc(found.company)} has ${data.total.toLocaleString("en-US")} live fully remote opening${data.total === 1 ? "" : "s"} on Eplicant.` : `${esc(found.company)} has no live remote roles on Eplicant right now. Its company page stays here; new roles will appear when it hires again.`} Searching is free; members unlock each apply link and apply directly with the employer.</p>
 ${companyEvidenceHtml(found.company, evidence, found.latest)}
 ${jobList(data.rows)}
 ${pager(cPath, page, data.totalPages)}
-<h2>More remote jobs</h2>
+${ownCombos.length ? comboLinksHtml(ownCombos, `More roles like ${found.company}'s, by who can apply`) : ""}
+${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap, seed: `company:${slug}`, maxCombos: 3 }, "More remote jobs, by who can apply")}
+<h2>Remote jobs by type</h2>
 <ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a></li>`).join("")}</ul>
 <p><a href="/companies">All companies hiring remotely</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/">All remote jobs</a></p>
-${sectionsHtml(PAGE_CONTENT.COMPANY_GUIDE, { company: found.company, count: data.total.toLocaleString("en-US") })}`),
+${sectionsHtml(PAGE_CONTENT.COMPANY_GUIDE, { company: found.company, count: data.total.toLocaleString("en-US") })}`);
+      },
     };
   }
 
@@ -1730,8 +1909,13 @@ ${faqHtml(FAQ_ENTRIES)}
           { name: guide.title, path: gPath },
         ]),
       ],
-      body: async () =>
-        pageShell(`${crumbs([["/", "Home"], ["/blog", "Guides"], [gPath, guide.title]])}
+      body: async () => {
+        const [hubCounts, comboMap, levelSkillMap] = await Promise.all([
+          hubJobCounts(env).catch(() => new Map()),
+          comboCounts(env).catch(() => new Map()),
+          levelSkillCounts(env).catch(() => new Map()),
+        ]);
+        return pageShell(`${crumbs([["/", "Home"], ["/blog", "Guides"], [gPath, guide.title]])}
 <article><h1>${esc(guide.title)}</h1><p>By <a href="/about">Eplicant team</a>${guide.updated ? ` · Updated <time datetime="${esc(guide.updated)}">${esc(updatedLabel)}</time>` : ""}</p><p>${esc(guide.intro)}</p><nav aria-label="Start here"><a href="/">Browse live remote jobs</a> · <a href="/jobs/in">Jobs by country you can work from</a> · <a href="/companies">Companies hiring remotely</a>${guide.related.slice(0,2).map((r)=>` · <a href="${esc(r.to)}">${esc(r.label)}</a>`).join("")}</nav>
 <h2>Key takeaways</h2><ul>${(guide.takeaways ?? []).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
 ${guide.sections
@@ -1744,7 +1928,9 @@ ${guide.sections
   .join("\n")}
 ${faqHtml(guide.faqs ?? [])}
 </article>
-<h2>Related</h2><ul>${guide.related.map((r) => `<li><a href="${esc(r.to)}">${esc(r.label)}</a></li>`).join("")}</ul>`),
+${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap, seed: `guide:${guide.slug}`, maxCombos: 4 }, "Put it into practice: live remote jobs")}
+<h2>Related</h2><ul>${guide.related.map((r) => `<li><a href="${esc(r.to)}">${esc(r.label)}</a></li>`).join("")}</ul>`);
+      },
     };
   }
 
@@ -1759,9 +1945,15 @@ ${faqHtml(guide.faqs ?? [])}
         jsonLd: [breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Career advice", path: "/blog" }])],
         body: async () => {
           const posts = await listPosts(env);
+          const [hubCounts, comboMap, levelSkillMap] = await Promise.all([
+            hubJobCounts(env).catch(() => new Map()),
+            comboCounts(env).catch(() => new Map()),
+            levelSkillCounts(env).catch(() => new Map()),
+          ]);
           return pageShell(`<h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>
 <ul>${posts.map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a>${p.excerpt ? ` — ${esc(p.excerpt)}` : ""}</li>`).join("\n")}</ul>
 <h2>Guides</h2><ul>${GUIDES.map((g) => `<li><a href="/guides/${g.slug}">${esc(g.title)}</a></li>`).join("")}</ul>
+${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap, seed: "blog", maxCombos: 4 }, "Live remote jobs, by who can apply")}
 ${sectionsHtml(PAGE_CONTENT.BLOG_INDEX_GUIDE)}`);
         },
       };
@@ -1809,12 +2001,18 @@ ${sectionsHtml(PAGE_CONTENT.BLOG_INDEX_GUIDE)}`);
       body: async () => {
         const related = (await listPosts(env, 6).catch(() => []))
           .filter((p) => p.slug !== post.slug).slice(0, 5);
+        const [hubCounts, comboMap, levelSkillMap] = await Promise.all([
+          hubJobCounts(env).catch(() => new Map()),
+          comboCounts(env).catch(() => new Map()),
+          levelSkillCounts(env).catch(() => new Map()),
+        ]);
         return pageShell(`${crumbs([["/", "Home"], ["/blog", "Career advice"], [pPath, post.title]])}
 <article><h1>${esc(post.title)}</h1>
 <p>By ${esc(post.author || "Editorial Team")}${post.published_at ? ` · ${esc(post.published_at.slice(0, 10))}` : ""}</p>
 ${post.content_html ? sanitizeHtml(post.content_html) : markdownToHtml(post.content_markdown)}
 </article>
 ${sectionsHtml(PAGE_CONTENT.ARTICLE_GUIDE)}
+${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap, seed: `blog:${post.slug}`, maxCombos: 4 }, "Live remote jobs, by who can apply")}
 ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></li>`).join("")}</ul>` : ""}
 <p><a href="/blog">All career advice</a> · <a href="/">Browse remote jobs</a> · <a href="/remote-jobs">Jobs by type</a></p>`);
       },
@@ -1885,9 +2083,10 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
       ],
       body: async () => {
         const similar = await getSimilarJobs(env, live);
-        const [hubCounts, companyCounts] = await Promise.all([
+        const [hubCounts, companyCounts, comboMap] = await Promise.all([
           hubJobCounts(env).catch(() => new Map()),
           companyJobCounts(env).catch(() => new Map()),
+          comboCounts(env).catch(() => new Map()),
         ]);
         const cat = categoryForTitle(live.title);
         const hub = hubForLocation(live.location);
@@ -1923,7 +2122,7 @@ ${descriptionHtml}
 </article>
 ${closed ? "" : sectionsHtml(PAGE_CONTENT.JOB_GUIDE, { title: live.title, company: live.company, location: loc || "eligibility not stated" })}
 ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
-<p>${(companyCounts.get(live.company) ?? 0) >= HUB_MIN_JOBS ? `<a href="${companyPath(live.company)}">More remote jobs at ${esc(live.company)}</a> · ` : ""}${cat ? `<a href="/remote-jobs/${cat.slug}">More remote ${esc(cat.name.toLowerCase())} jobs</a> · ` : ""}${hub && (hubCounts.get(hub.slug) ?? 0) >= HUB_MIN_JOBS ? `<a href="/jobs/in/${hub.slug}">${esc(hub.heading)}</a> · ` : ""}<a href="/">All remote jobs</a></p>`);
+<p>${(companyCounts.get(live.company) ?? 0) >= HUB_MIN_JOBS ? `<a href="${companyPath(live.company)}">More remote jobs at ${esc(live.company)}</a> · ` : ""}${cat ? `<a href="/remote-jobs/${cat.slug}">More remote ${esc(cat.name.toLowerCase())} jobs</a> · ` : ""}${hub && (hubCounts.get(hub.slug) ?? 0) >= HUB_MIN_JOBS ? `<a href="/jobs/in/${hub.slug}">${esc(hub.heading)}</a> · ` : ""}${cat && hub && !REGION_HUB_SLUGS.has(hub.slug) && (comboMap.get(`${cat.slug}|${hub.slug}`) ?? 0) >= COMBO_MIN_JOBS ? `<a href="${comboPath(cat.slug, hub.slug)}">${esc(priorityComboAnchor(cat.slug, hub.slug) ?? `Remote ${categoryShortLabel(cat).toLowerCase()} jobs open to ${hubPeopleIn(hub)}`)}</a> · ` : ""}<a href="/">All remote jobs</a></p>`);
       },
     };
   }
@@ -2937,7 +3136,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v27-seo-growth-2026-12-28/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v28-internal-links-2026-12-28/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

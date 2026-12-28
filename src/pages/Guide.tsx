@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { GUIDES, getGuide } from "@/data/guides";
 import { absoluteUrl, breadcrumbJsonLd, buildMeta, dedupeFaqs, faqJsonLd, SITE_LOGO, SITE_NAME } from "@/lib/seo";
 import NotFound from "./NotFound";
+import { MoneyHubLinks } from "@/components/MoneyHubLinks";
 
 const GuidePage = () => {
   const { slug = "" } = useParams<{ slug: string }>();
@@ -92,6 +93,8 @@ const GuidePage = () => {
             ))}
           </div>
         </section>
+
+        <MoneyHubLinks heading="Put it into practice: live remote jobs" className="mt-10 border-t border-rule pt-6" />
 
         <section className="mt-10 border-t border-rule pt-6">
           <h2 className="font-display text-xl">Related reading</h2>

@@ -5,11 +5,13 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
   { title: "Browse", links: [
     { to: "/", label: "Jobs" },
     { to: "/remote-jobs", label: "Categories" },
-    { to: "/companies", label: "Companies" },
-    { to: "/jobs/in", label: "Jobs by country" },
-    { to: "/jobs/in/united-states", label: "United States" },
-    { to: "/jobs/in/united-kingdom", label: "United Kingdom" },
-    { to: "/jobs/in/usa-global", label: "Worldwide remote jobs" },
+    { to: "/companies", label: "Companies hiring remotely" },
+    { to: "/jobs/in", label: "Remote jobs by country" },
+    { to: "/jobs/in/usa-global", label: "Remote jobs open worldwide" },
+    { to: "/jobs/in/nigeria", label: "Remote jobs in Nigeria" },
+    { to: "/remote-jobs/level/entry-level", label: "Entry-level remote jobs" },
+    { to: "/jobs/in/united-states", label: "Remote jobs in the United States" },
+    { to: "/jobs/in/united-kingdom", label: "Remote jobs in the United Kingdom" },
   ]},
   { title: "Job seekers", links: [
     { to: "/newsletter", label: "Newsletter" },

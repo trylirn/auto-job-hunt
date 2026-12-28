@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { COMPANIES_INDEX_GUIDE, COMPANY_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
 import { FoundersContacts } from "@/components/FoundersContacts";
+import { MoneyHubLinks } from "@/components/MoneyHubLinks";
 
 function CompanyTile({ co }: { co: CompanySummary }) {
   const cats = (co.categories ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 3);
@@ -148,6 +149,7 @@ export const Companies = () => {
           )}
         </div>
 
+        <MoneyHubLinks heading="Hiring, by who can apply" excludeCompanies className="mt-12" />
         <ContentSections sections={COMPANIES_INDEX_GUIDE} className="mt-12" />
       </div>
     </Layout>
@@ -200,7 +202,7 @@ export function CompanyEvidenceSection({ name, evidence, lastSeenAt, liveRoles =
                 (matched from role titles; a role can match more than one):{" "}
                 {evidence.categories.map((c, i) => (
                   <span key={c.slug}>{i > 0 && ", "}
-                    <Link to={`/remote-jobs/${c.slug}`} className={linkCls}>{c.name}</Link> ({c.count})
+                    <Link to={`/remote-jobs/${c.slug}`} className={linkCls}>remote {c.name.toLowerCase()} jobs</Link> ({c.count})
                   </span>
                 ))}.</li>
             )}
@@ -251,7 +253,7 @@ export const CompanyPage = () => {
   // the list summary count can include duplicate copies.
   const liveRoles = evidence?.live_roles ?? co?.jobs ?? 0;
   const name = co?.company ?? slug.replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
-  const others = companies.filter((c) => c.company !== co?.company).slice(0, 6);
+  const others = companies.filter((c) => c.company !== co?.company && c.jobs >= HUB_MIN_JOBS).slice(0, 9);
   const meta = buildMeta({
     title: `Remote Jobs at ${name}`,
     description: liveRoles
@@ -327,6 +329,8 @@ export const CompanyPage = () => {
             className="mt-12"
           />
         )}
+
+        <MoneyHubLinks heading="More remote jobs, by who can apply" className="mt-12" />
 
         {others.length > 0 && (
           <section className="mt-12" aria-labelledby="other-companies">

@@ -4,10 +4,20 @@ export const HOME_REMOTE_CATEGORY_SLUGS = [
   "design",
   "marketing",
   "customer-support",
+  "data",
   "operations",
 ] as const;
 
+// Priority money hubs first (worldwide + underserved countries from the
+// 2026-12-28 SEO audit), then the large established hubs. Renderers gate
+// each link at HUB_MIN_JOBS live jobs.
 export const HOME_LOCATION_SLUGS = [
+  "usa-global",
+  "nigeria",
+  "kenya",
+  "south-africa",
+  "philippines",
+  "pakistan",
   "united-states",
   "united-kingdom",
   "canada",

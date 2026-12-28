@@ -10,6 +10,7 @@ import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { BLOG_INDEX_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
 import { GUIDES } from "@/data/guides";
+import { MoneyHubLinks } from "@/components/MoneyHubLinks";
 
 export function formatDate(d: string | null) {
   if (!d) return "";
@@ -214,6 +215,7 @@ const Blog = () => {
           </ul>
         </section>
 
+        <MoneyHubLinks heading="Live remote jobs, by who can apply" className="mt-12" />
         <ContentSections sections={BLOG_INDEX_GUIDE} className="mt-12" />
         <div className="mt-12"><NewsletterSignup id="blog-newsletter" /></div>
       </div>

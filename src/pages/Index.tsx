@@ -20,6 +20,7 @@ import { ContentSections } from "@/components/ContentSections";
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
 import { HOME_LOCATION_SLUGS, HOME_REMOTE_CATEGORY_SLUGS, HOME_TOP_COMPANIES } from "@/data/homeInternalLinks";
 import { COUNTRY_HUBS } from "@/data/countryHubs";
+import { MoneyHubLinks } from "@/components/MoneyHubLinks";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from "@/components/ui/accordion";
@@ -278,6 +279,10 @@ const Index = () => {
         </ul>
       </section>
 
+      <div className="container py-8">
+        <MoneyHubLinks heading="Start where you can actually apply" />
+      </div>
+
       {/* Browse links (homeInternalLinks — shared with SEO renderer) */}
       <nav aria-label="Browse remote jobs" className="border-t border-border">
         <div className="container grid gap-8 py-10 text-[13px] sm:grid-cols-3">
@@ -300,7 +305,7 @@ const Index = () => {
                 const hub = COUNTRY_HUBS.find((h) => h.slug === slug);
                 return hub ? (
                   <li key={slug}><Link to={`/jobs/in/${slug}`} className="flex min-h-11 items-center text-muted-foreground hover:text-primary">
-                    Remote jobs in {hub.name}</Link></li>
+                    {slug === "usa-global" ? "Remote jobs open worldwide" : `Remote jobs in ${hub.name}`}</Link></li>
                 ) : null;
               })}
             </ul>

@@ -12,6 +12,7 @@ import { ArticleCover, formatDate } from "@/pages/Blog";
 import { absoluteUrl, breadcrumbJsonLd, buildMeta, clampDescription, stripHtml, MIN_POST_CHARS, SITE_LOGO, SITE_NAME } from "@/lib/seo";
 import { ARTICLE_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
+import { MoneyHubLinks } from "@/components/MoneyHubLinks";
 
 const ArticlePage = () => {
   const { slug = "" } = useParams<{ slug: string }>();
@@ -176,6 +177,7 @@ const ArticlePage = () => {
             </div>
           </section>
         )}
+        <MoneyHubLinks heading="Live remote jobs, by who can apply" className="mt-10" />
         <div className="mt-10"><NewsletterSignup id="article-newsletter" /></div>
       </article>
 

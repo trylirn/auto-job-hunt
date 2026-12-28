@@ -19,7 +19,7 @@ import { getSsrTotalCount } from "@/lib/ssrSeed";
  * Mirrors the middleware prerender: same title/H1/count, noindex below
  * COMBO_MIN_JOBS so thin combinations never become doorway pages.
  */
-const TOP_HUB_SLUGS = ["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya"];
+const TOP_HUB_SLUGS = ["usa-global", "nigeria", "kenya", "south-africa", "philippines", "pakistan", "united-states", "united-kingdom", "canada", "germany", "india"];
 
 export default function RemoteCategoryCountryPage() {
   const { category = "", country = "" } = useParams<{ category: string; country: string }>();

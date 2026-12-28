@@ -14,6 +14,8 @@ import { Briefcase, MapPin } from "lucide-react";
 import { COUNTRY_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
 import { getSsrTotalCount } from "@/lib/ssrSeed";
+import { MoneyHubLinks } from "@/components/MoneyHubLinks";
+import { PRIORITY_HUB_SLUGS } from "@/data/internalLinks";
 
 const SITE = "https://eplicant.com";
 
@@ -107,7 +109,12 @@ export default function LocationPage() {
   // nothing rather than thin noindex hubs.
   const otherHubs = COUNTRY_HUBS
     .filter((h) => h.slug !== hub.slug && (comboData?.hubs[h.slug] ?? 0) >= HUB_MIN_JOBS)
-    .slice(0, 20);
+    .sort((a, b) => {
+      const pa = (PRIORITY_HUB_SLUGS as readonly string[]).indexOf(a.slug);
+      const pb = (PRIORITY_HUB_SLUGS as readonly string[]).indexOf(b.slug);
+      return (pa === -1 ? 99 : pa) - (pb === -1 ? 99 : pb);
+    })
+    .slice(0, 12);
   const comboCats = REMOTE_CATEGORIES.filter((c) =>
     isIndexableCombo(comboData?.counts, c.slug, hub.slug));
 
@@ -244,7 +251,7 @@ export default function LocationPage() {
                   to={`/jobs/in/${h.slug}`}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-background px-3.5 text-sm hover:border-primary/40 hover:text-foreground"
                 >
-                  <MapPin className="h-3 w-3" /> Remote jobs from {h.name}
+                  <MapPin className="h-3 w-3" /> {h.slug === "usa-global" ? "Remote jobs open worldwide" : `Remote jobs in ${h.name}`}
                 </Link>
               </li>
             ))}
@@ -254,6 +261,12 @@ export default function LocationPage() {
               Browse all countries →
             </Link>
           </div>
+        </div>
+      </section>
+
+      <section className="border-t bg-card">
+        <div className="container py-8 md:py-12">
+          <MoneyHubLinks heading={hub.slug === "usa-global" ? "Remote jobs by country, too" : "Also open to you"} excludeHub={hub.slug} maxCombos={3} />
         </div>
       </section>
 
