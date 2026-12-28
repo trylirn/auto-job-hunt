@@ -8,7 +8,7 @@ import { JobBrowser } from "@/components/JobBrowser";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { Button } from "@/components/ui/button";
 import { useCompanies, useCompany, type CompanyEvidence, type CompanySummary } from "@/hooks/useJobs";
-import { buildMeta, breadcrumbJsonLd, HUB_MIN_JOBS } from "@/lib/seo";
+import { buildMeta, breadcrumbJsonLd, HUB_MIN_JOBS, monthYearLabel } from "@/lib/seo";
 import { companyPageJsonLd } from "@/lib/companySchema";
 import { slugify } from "@/lib/locationLabel";
 import { cn } from "@/lib/utils";
@@ -59,11 +59,14 @@ export const Companies = () => {
     (!letter || c.company.trim().toUpperCase().startsWith(letter))
   );
   const meta = buildMeta({
-    title: "Companies Hiring Remotely",
+    title: data?.total ? `${data.total.toLocaleString("en-US")} Companies Hiring Remotely \u2014 ${monthYearLabel()}` : "Companies Hiring Remotely",
     description: "The permanent directory of companies that have hired remotely on Eplicant: hiring companies first, how many roles each has open right now, and which are open worldwide. Companies stay listed when they are not hiring. Search free.",
     path: "/companies",
-    // Thin until HUB_MIN_JOBS companies have live roles (middleware/sitemap agree).
-    noindex: isLoading || companies.length < HUB_MIN_JOBS,
+    // Indexable directory hub. Never noindex while loading: Google's
+    // rendered DOM captured the loading-state noindex and excluded
+    // /companies (2026-12-28 GSC audit). Middleware gates on the
+    // permanent-directory total, which is far above HUB_MIN_JOBS.
+    noindex: !isLoading && data != null && (data.total ?? companies.length) < HUB_MIN_JOBS,
   });
 
   return (

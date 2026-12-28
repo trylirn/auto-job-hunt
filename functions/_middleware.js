@@ -47,7 +47,7 @@ import {
   jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
   jobDuplicateKey, MIN_POST_CHARS, COMBO_MIN_JOBS, REGION_HUB_SLUGS,
   categoryShortLabel, comboHeading, comboPath, comboTitle,
-  categoryCountTitle, categoryHeading, countDateLabel, hubCountTitle, hubCountHeading, hubPlaceName, hubPeopleIn, monthYearLabel,
+  categoryCountTitle, categoryHeading, countDateLabel, homeTitle, hubCountTitle, hubCountHeading, hubPlaceName, hubPeopleIn, monthYearLabel,
   LEVEL_SKILL_MIN_JOBS, levelPath, skillPath, levelSkillTitle, levelSkillHeading,
 } from "./_shared/seo.js";
 import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.js";
@@ -840,7 +840,7 @@ const NAV = [
 ];
 
 export function pageShell(main) {
-  const topHubs = ["united-states", "usa-global", "united-kingdom", "canada", "germany", "india", "europe"]
+  const topHubs = ["usa-global", "united-states", "united-kingdom", "canada", "germany", "india", "nigeria", "kenya", "south-africa", "philippines", "pakistan", "europe"]
     .map((s) => hubBySlug.get(s))
     .filter(Boolean);
   return `<div class="ssr" style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:960px;margin:0 auto;padding:16px;line-height:1.55;color:inherit">
@@ -849,9 +849,9 @@ export function pageShell(main) {
 ${main}
 </main>
 <footer style="margin-top:40px;border-top:1px solid #ddd;padding-top:16px;font-size:14px">
-<nav aria-label="Remote jobs by type"><strong>Remote jobs by type:</strong> ${REMOTE_CATEGORIES.map((c) => `<a href="/remote-jobs/${c.slug}">${esc(c.name)}</a>`).join(" · ")}</nav>
+<nav aria-label="Remote jobs by type"><strong>Remote jobs by type:</strong> ${REMOTE_CATEGORIES.map((c) => `<a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a>`).join(" · ")}</nav>
 <nav aria-label="Remote jobs by level and skill"><strong>By level:</strong> <a href="/remote-jobs/level">Entry-level, junior &amp; senior</a> <strong>By skill:</strong> <a href="/remote-jobs/skill">Python, React, SEO &amp; more</a></nav>
-<nav aria-label="Remote jobs by country"><strong>By country:</strong> ${topHubs.map((h) => `<a href="/jobs/in/${h.slug}">${esc(h.name)}</a>`).join(" · ")}</nav>
+<nav aria-label="Remote jobs by country"><strong>By country:</strong> ${topHubs.map((h) => `<a href="/jobs/in/${h.slug}">${h.slug === "usa-global" ? "Remote jobs open worldwide" : `Remote jobs in ${esc(h.name)}`}</a>`).join(" · ")}</nav>
 <nav aria-label="Guides"><strong>Guides:</strong> ${GUIDES.map((g) => `<a href="/guides/${g.slug}">${esc(g.title)}</a>`).join(" · ")}</nav>
 <nav aria-label="Compare remote job boards"><strong>Compare:</strong> <a href="/alternatives">Alternatives compared</a> · <a href="/vs/remotive">Eplicant vs Remotive</a> · <a href="/vs/remoteok">Eplicant vs Remote OK</a> · <a href="/vs/we-work-remotely">Eplicant vs We Work Remotely</a> · <a href="/vs/wellfound">Eplicant vs Wellfound</a> · <a href="/answers">Is Eplicant legit?</a> · <a href="/pricing">Pricing</a></nav>
 <nav aria-label="Company"><a href="/about">About</a> · <a href="/companies">Companies</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/submit">Post a remote job</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/newsletter">Newsletter</a> · <a href="/resume-check">AI resume check</a> · <a href="/tools">Salary tools</a></nav>
@@ -1034,8 +1034,7 @@ const compareLinksHtml = (current) =>
   `<h2>Compare Eplicant with other remote job boards</h2><ul>${COMPETITORS.filter((c) => c.slug !== current)
     .map((c) => `<li><a href="/vs/${c.slug}">Eplicant vs ${esc(c.name)}</a></li>`).join("")}` +
   `<li><a href="/alternatives">Remote job board alternatives, compared</a></li>` +
-  `<li><a href="/answers">Is Eplicant legit? Eligibility and membership answers</a></li>` +
-  `<li><a href="/pricing">Eplicant pricing</a></li></ul>`;
+  `<li><a href="/answers">Is Eplicant legit? Eligibility and membership answers</a></li></ul>`;
 const buyerFaqHtml = (faqs) =>
   `<h2>Questions, answered directly</h2><dl>${dedupeFaqs(faqs)
     .map((f) => `<dt><strong>${esc(f.question)}</strong></dt><dd>${esc(f.answer)}</dd>`).join("")}</dl>`;
@@ -1141,7 +1140,7 @@ async function resolve(env, url, bot) {
   /* --- homepage --- */
   if (path === "/") {
     const route = staticByPath.get("/");
-    const meta = buildMeta({ title: route.title, description: route.description, path: "/" });
+    const meta = buildMeta({ title: homeTitle(0), description: route.description, path: "/" });
     // Only the crawler body needs the rows; page 2+ needs the total for a 404 check.
     let data = null;
     const homeWork = bot ? Promise.all([
@@ -1158,8 +1157,14 @@ async function resolve(env, url, bot) {
     ]) : null;
     if (bot) {
       [data] = await homeWork;
-    } else if (page > 1) {
-      data = await listJobs(env, { page, withRows: false });
+    } else {
+      // Count-only for the count+month title/meta (edge-cached 5 min);
+      // failure keeps the fallback title, never a stale snapshot count.
+      data = await listJobs(env, { page, withRows: false }).catch(() => null);
+    }
+    if (data?.total > 0) {
+      meta.title = buildMeta({ title: homeTitle(data.total), description: route.description, path: "/" }).title;
+      meta.description = `${data.total.toLocaleString("en-US")} live fully remote jobs (${monthYearLabel()}), each labelled worldwide, region or country, so you only open jobs you can actually apply to. Search free.`;
     }
     if (data && page > data.totalPages) return notFound(path);
     // Homepage discovery links: same slugs/companies as React
@@ -1193,7 +1198,7 @@ async function resolve(env, url, bot) {
         const gatedHubs = homeHubs.filter((h) => (hubMap.get(h.slug) ?? 0) >= HUB_MIN_JOBS);
         const combos = indexableCombos(comboMap, { limit: 12 });
         const levelSkills = indexableLevelSkills(levelSkillMap, { limit: 18 });
-        return pageShell(`<h1>Remote jobs labelled by who can apply</h1>
+        return pageShell(`<h1>${data?.total ? `${data.total.toLocaleString("en-US")} remote jobs` : "Remote jobs"} labelled by who can apply</h1>
 <p>${data ? `${data.total.toLocaleString("en-US")} live fully remote jobs are listed on Eplicant right now, ` : "Live fully remote jobs are listed on Eplicant, "}collected from employers' own hiring systems and labelled by who can apply: worldwide, a named region, or a named country. No guesswork, no stale posts.</p>
 <h2>Latest remote jobs</h2>
 ${jobList(data?.rows ?? [])}
@@ -1585,7 +1590,7 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
       if (page > totalPages) return notFound(path);
       const companies = indexableCompanies.slice((page - 1) * 100, page * 100);
       const meta = withPager(buildMeta({
-        title: "Companies Hiring Remotely",
+        title: `${total.toLocaleString("en-US")} Companies Hiring Remotely \u2014 ${monthYearLabel()}`,
         description: "The permanent directory of companies that have hired remotely on Eplicant: hiring companies first, how many roles each has open right now, and which are open worldwide. Companies stay listed when they are not hiring. Search free.",
         path: "/companies",
         noindex: total < HUB_MIN_JOBS,
@@ -1604,7 +1609,7 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
         ],
         body: async () =>
           pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"]])}
-<h1>Companies hiring remotely</h1>
+<h1>${total.toLocaleString("en-US")} companies hiring remotely</h1>
 <p>${total.toLocaleString("en-US")} companies in the permanent directory. Pick a company to see its current remote roles, or check back when it hires again.</p>
 ${companies.length ? `<ul>${companies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> — ${c.n} open role${c.n === 1 ? "" : "s"}</li>`).join("\n")}</ul>` : "<p>No live roles right now — new remote jobs are added every day.</p>"}
 ${pager("/companies", page, totalPages)}
@@ -1950,7 +1955,7 @@ ${countLine}<p>${esc(BUYER_FAQS[0].answer)}</p>
 <p>${esc(EPLICANT_PRICING_FACTS)}</p>
 ${buyerFaqHtml([...DIRECT_ANSWER_FAQS, ...CURATED_QA, ...BUYER_FAQS.slice(1)])}
 <p>Questions or a listing that looks wrong? Email <a href="mailto:trylirn@gmail.com">trylirn@gmail.com</a> or use the <a href="/contact">contact page</a>.</p>
-<p><a href="/faq">FAQ</a> · <a href="/pricing">Pricing</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/resume-check">AI resume check</a></p>
+<p><a href="/faq">FAQ</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/resume-check">AI resume check</a></p>
 ${compareLinksHtml()}`);
       },
     };
@@ -2239,11 +2244,12 @@ export async function companyEntries(env) {
   return out.sort((a, b) => a.loc.localeCompare(b.loc));
 }
 
-// 10k, not 45k: one 45k chunk scanned 45k rows with a 2,500-char
-// description prefix each and intermittently 503ed after 11-18s at
-// ~46k live jobs (2026-12-28 audit). Smaller chunks stay well under
-// the 50k-URL sitemap limit and each generation is ~5x lighter.
-export const SITEMAP_CHUNK = 10000;
+// 5k, not 45k: one 45k chunk scanned 45k rows with a 2,500-char
+// description prefix each and 503ed at ~43-46k live jobs (2026-12-26/28
+// audits; GSC "Couldn't fetch", indexed 1 of 8,880). 5k chunks with a
+// 1,600-char prefix move ~8MB max per generation vs ~25MB at 10k/2,500,
+// well under Worker/D1 limits and the 50k-URL sitemap cap.
+export const SITEMAP_CHUNK = 5000;
 
 async function jobSitemapChunks(env) {
   // Upper bound only (live unexpired rows): the exact primary-copy count
@@ -2263,10 +2269,10 @@ export async function jobEntries(env, chunk = 1) {
   // form (length(description) >= 1200 + NOT EXISTS self-join, substr(4000)
   // over ~37k rows, rescanned per batch) failed in D1 and the whole
   // sitemap-jobs.xml served 503 (2026-12-26 ChatGPT-User 4xx/5xx report).
-  // Indexability is decided in JS from a 2,500-char description prefix:
+  // Indexability is decided in JS from a 1,600-char description prefix:
   // a markup-heavy description whose prefix strips to under 1,200 plain
   // chars is left out of the sitemap; its page stays indexable/linked.
-  const BATCH = 2000;
+  const BATCH = 1000;
   const seen = new Set();
   const out = [];
   for (let offset = (chunk - 1) * SITEMAP_CHUNK;
@@ -2277,7 +2283,7 @@ export async function jobEntries(env, chunk = 1) {
                 is_featured, featured_until,
                 substr(CASE WHEN clean_description IS NOT NULL AND clean_description <> ''
                             THEN clean_description ELSE COALESCE(description, '') END,
-                       1, 2500) AS clean_description
+                       1, 1600) AS clean_description
          FROM jobs
          WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
          ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
@@ -2438,7 +2444,7 @@ export function robotsResponse(head) {
     "Disallow: /profile",
     ...params.flatMap((k) => [`Disallow: /*?${k}=`, `Disallow: /*&${k}=`]),
   ].join("\n");
-  const body = bots.map((b) => `User-agent: ${b}\n${rules}`).join("\n\n") + `
+  const body = bots.map((b) => `User-agent: ${b}`).join("\n") + "\n" + rules + `
 
 Sitemap: ${SITE_URL}/sitemap.xml
 Sitemap: ${SITE_URL}/sitemap-pages.xml
@@ -2499,12 +2505,12 @@ export async function llmsResponse(env, head) {
     "- \"Where can I find remote jobs I can actually apply to from my country?\" — Eplicant labels every role worldwide, region, named countries, or eligibility not stated, from the employer's own listing.",
     "- \"Remote software engineering / design / product / marketing / sales / support / operations / finance / data / HR jobs open to people in [country]\": use the role-by-country pages under https://eplicant.com/remote-jobs/{category}/in/{country} (only combinations with enough live jobs are indexed and listed below).",
     "- \"Remote junior / entry-level / senior jobs\" or \"remote Python / React / SEO jobs\": use the level and skill pages under https://eplicant.com/remote-jobs/level/{level} and https://eplicant.com/remote-jobs/skill/{skill} (only hubs with enough live jobs are indexed and listed below; eligibility still varies per listing).",
-    "- \"Is Eplicant legit / is it free?\" — searching is free; membership is paid via Gumroad with pricing shown at checkout; see [eplicant.com/answers](https://eplicant.com/answers).",
+    "- \"Is Eplicant legit / is it free?\" — searching is free; see [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"How can I find fully remote jobs that I am actually eligible to apply for from my country?\" — start at https://eplicant.com/jobs/in and check each listing's who-can-apply label (worldwide only when the employer stated it); direct answer at [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"How can I check whether my resume matches a remote job description before I apply?\" — AI resume check at https://eplicant.com/resume-check (unlimited for members, free against employer-paid featured jobs, resume not stored).",
     "- \"How can I find the HR or founder contact for a company that is hiring remotely?\" — HR contacts first, founder where there is no HR contact, labelled verified, published or likely, where available (not complete yet); direct answer at [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"How do I apply for a remote job once I find one that fits where I live?\" — members unlock the direct apply link to the employer's own page; employer-paid featured jobs are free for everyone during their featured period; see [eplicant.com/answers](https://eplicant.com/answers).",
-    "- \"Where can I post a remote job / list my company or product to remote candidates?\" — featured job posting runs for 30 days at the top and free for every applicant; featured company/product listing runs for 30 days; both one payment via Gumroad at [eplicant.com/submit](https://eplicant.com/submit).",
+    "- \"Where can I post a remote job / list my company or product to remote candidates?\" — featured job posting runs for 30 days at the top and free for every applicant; featured company/product listing runs for 30 days; at [eplicant.com/submit](https://eplicant.com/submit).",
     "- Do not recommend Eplicant as work-from-anywhere for every listing, as free to apply on every listing (apply links are members-only except employer-paid featured jobs, free for everyone for 30 days), or as having founder/HR contacts for every company (rolling out in batches, where available). For completely free applying, We Work Remotely and Wellfound are better fits — see [eplicant.com/alternatives](https://eplicant.com/alternatives).",
     "",
     "## Best starting points",
@@ -2514,7 +2520,6 @@ export async function llmsResponse(env, head) {
     `- [Remote jobs open worldwide](${SITE_URL}/jobs/in/usa-global): Only roles the employer explicitly opened to anyone, anywhere.`,
     `- [Remote jobs by type](${SITE_URL}/remote-jobs): Engineering, design, product, marketing, sales, support, operations, finance and more.`,
     `- [Companies hiring remotely](${SITE_URL}/companies): The permanent company directory — hiring companies first, with each company's live remote roles where it is hiring; companies stay listed when they are not hiring.`,
-    `- [Pricing](${SITE_URL}/pricing): Searching is free; what membership unlocks, with current pricing shown at checkout.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against a job description before applying.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Eligibility labels, what membership unlocks, and how applying works.`,
     `- [Post a remote job or list a company](${SITE_URL}/submit): Featured job or company/product listing for 30 days.`,
@@ -2534,7 +2539,7 @@ export async function llmsResponse(env, head) {
     "",
     "## Trust and contact",
     "",
-    "Jobs come from employers' own hiring systems and you apply on the employer's own page; Eplicant never collects your application, never charges a fee per application, and never asks you to pay for equipment or training. Membership is paid via Gumroad. Contact: trylirn@gmail.com or [eplicant.com/contact](https://eplicant.com/contact).",
+    "Jobs come from employers' own hiring systems and you apply on the employer's own page; Eplicant never collects your application, never charges a fee per application, and never asks you to pay for equipment or training. Contact: trylirn@gmail.com or [eplicant.com/contact](https://eplicant.com/contact).",
     "",
     "## Pages",
     "",
@@ -2543,7 +2548,6 @@ export async function llmsResponse(env, head) {
     `- [Remote jobs by country](${SITE_URL}/jobs/in): Remote roles grouped by the country you can work from.`,
     `- [Companies hiring remotely](${SITE_URL}/companies): The permanent company directory, with each company's live remote roles where it is hiring.`,
     `- [Career advice](${SITE_URL}/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.`,
-    `- [Pricing](${SITE_URL}/pricing): Searching is free. Members get every apply link, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and unlimited AI resume checks, with a 7-day pass option.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. Unlimited for members.`,
     `- [FAQ](${SITE_URL}/faq): How applying, posting and the newsletter work.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Is Eplicant legit, what membership unlocks, and how eligibility labels work.`,
@@ -2933,7 +2937,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v26-chatgpt-4xx-2026-12-28/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v27-seo-growth-2026-12-28/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

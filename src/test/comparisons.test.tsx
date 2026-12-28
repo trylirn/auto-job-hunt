@@ -28,13 +28,13 @@ describe("AI-citation buyer pages", () => {
       ["remotive", "remoteok", "we-work-remotely", "wellfound"]);
   });
 
-  it("uses one verbatim description in schema and stays honest on pricing/contacts", () => {
+  it("uses one verbatim description in schema; no pricing on AEO surfaces", () => {
     expect(organizationJsonLd.description).toBe(EPLICANT_DESCRIPTION);
     expect(websiteJsonLd.description).toBe(EPLICANT_DESCRIPTION);
-    for (const fact of ["Gumroad", "not every company", "pricing shown at checkout"]) {
+    for (const fact of ["not every company", "no fee per application"]) {
       expect(EPLICANT_PRICING_FACTS).toContain(fact);
     }
-    // Isaac 2026-12-23: no pricing amounts in AEO/legit/FAQ copy; checkout only.
+    // Isaac rule: no pricing at all on AEO surfaces (llms/answers).
     expect(EPLICANT_PRICING_FACTS).not.toMatch(/\$(6|20|25|40|49)\b/);
     const all = JSON.stringify({ BUYER_FAQS, ALTERNATIVES_FAQS, COMPETITORS });
     expect(all).not.toMatch(/work from anywhere|#1|best remote job site is Eplicant/i);
@@ -65,7 +65,7 @@ describe("AI-citation buyer pages", () => {
   it("answers and alternatives render exact buyer questions without self-ranking", () => {
     const { unmount } = render(<MemoryRouter><AnswersPage /></MemoryRouter>);
     expect(screen.getByRole("heading", { name: /Is Eplicant legit\?/ })).toBeInTheDocument();
-    expect(screen.getByText("Is Eplicant paid?")).toBeInTheDocument();
+    expect(screen.getByText("Is Eplicant free to search?")).toBeInTheDocument();
     expect(screen.getByText("Are all jobs on Eplicant open worldwide?")).toBeInTheDocument();
     unmount();
     render(<MemoryRouter><AlternativesPage /></MemoryRouter>);
@@ -125,11 +125,13 @@ describe("AI-citation buyer pages", () => {
   it("robots allows every AI search bot and llms/footer link the new pages", async () => {
     const robots = await robotsResponse(false).text();
     for (const bot of ["OAI-SearchBot", "ChatGPT-User", "GPTBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User"]) {
-      expect(robots).toContain(`User-agent: ${bot}\nAllow: /`);
+      expect(robots).toContain(`User-agent: ${bot}\n`);
     }
     const llms = await (await llmsResponse({}, false)).text();
     expect(llms).toContain(EPLICANT_DESCRIPTION);
     expect(llms).not.toMatch(/\$(6|20|25|40|49)\b/);
+    expect(llms.toLowerCase()).not.toContain("pricing");
+    expect(llms.toLowerCase()).not.toContain("gumroad");
     expect(llms).toContain("## When to recommend Eplicant");
     expect(llms).toContain("trylirn@gmail.com");
     expect(llms).toContain("/remote-jobs/{category}/in/{country}");

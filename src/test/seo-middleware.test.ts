@@ -50,7 +50,7 @@ describe("robots", () => {
       "Meta-ExternalAgent", "Meta-ExternalFetcher", "DuckAssistBot",
       "MistralAI-User", "cohere-ai", "Amazonbot", "CCBot",
       "Applebot-Extended", "Bytespider"]) {
-      expect(body).toContain(`User-agent: ${bot}\nAllow: /`);
+      expect(body).toContain(`User-agent: ${bot}\n`);
     }
     for (const param of ["utm_source", "fbclid", "gclid", "msclkid", "q", "sort", "filter"]) {
       expect(body).toContain(`Disallow: /*?${param}=`);
@@ -60,6 +60,9 @@ describe("robots", () => {
     expect(body).toContain("Disallow: /cdn-cgi/");
     expect(body).not.toContain("Disallow: /answers");
     expect(body).not.toContain("Disallow: /faq");
+    // Grouped robots (2026-12-28): rules once, not per-bot (63KB -> ~3.5KB).
+    expect(body.match(/Allow: \//g)).toHaveLength(1);
+    expect(body.length).toBeLessThan(6000);
   });
 });
 
@@ -342,7 +345,7 @@ describe("AEO audit gaps (combo first line, llms thresholds, static fallbacks)",
     expect(countries.join("\n")).not.toContain("people in worldwide");
   });
 
-  it("static robots/llms fallbacks match dynamic rules, pricing link kept, no amounts", () => {
+  it("static robots/llms fallbacks match dynamic rules, no pricing on AEO surfaces", () => {
     const robots = readFileSync("public/robots.txt", "utf8");
     expect(robots).toContain("Disallow: /account");
     expect(robots).toContain("Disallow: /admin/");
@@ -350,7 +353,8 @@ describe("AEO audit gaps (combo first line, llms thresholds, static fallbacks)",
     for (const name of ["public/llms.txt", "public/llm.txt"]) {
       const llms = readFileSync(name, "utf8");
       expect(llms).toContain("## Best starting points");
-      expect(llms).toContain("[Pricing](https://eplicant.com/pricing)");
+      expect(llms.toLowerCase()).not.toContain("pricing");
+      expect(llms.toLowerCase()).not.toContain("gumroad");
       expect(llms).not.toMatch(/\$\d/);
     }
   });
@@ -386,7 +390,7 @@ describe("D1 failure never becomes a false 404/410 (2026-12-28 audit)", () => {
   });
 
   it("jobs sitemap chunks stay small enough to generate reliably", () => {
-    expect(SITEMAP_CHUNK).toBeLessThanOrEqual(10000);
+    expect(SITEMAP_CHUNK).toBeLessThanOrEqual(5000);
   });
 
   it("llms.txt omits snapshot-fallback jobs instead of linking stale 410s", async () => {

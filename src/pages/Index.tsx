@@ -10,7 +10,7 @@ import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { useListingStats } from "@/hooks/useListingStats";
 import { useCategoryCounts, useCompanies } from "@/hooks/useJobs";
-import { HUB_MIN_JOBS, buildMeta, dedupeFaqs, faqJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import { HUB_MIN_JOBS, buildMeta, dedupeFaqs, faqJsonLd, homeTitle, monthYearLabel, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
 import { slugify } from "@/lib/locationLabel";
 import { HOME_FAQS } from "@/data/homeFaqs";
@@ -26,8 +26,15 @@ import {
 
 const Index = () => {
   const route = getStaticRoute("/")!;
-  const meta = buildMeta({ title: route.title, description: route.description, path: "/" });
   const { data: stats } = useListingStats();
+  const liveJobs = !stats?.snapshot && stats?.jobs ? stats.jobs : 0;
+  const meta = buildMeta({
+    title: homeTitle(liveJobs),
+    description: liveJobs
+      ? `${liveJobs.toLocaleString("en-US")} live fully remote jobs (${monthYearLabel()}), each labelled worldwide, region or country, so you only open jobs you can actually apply to. Search free.`
+      : route.description,
+    path: "/",
+  });
   const { data: countsData } = useCategoryCounts(REMOTE_CATEGORIES);
   const { data: companiesData } = useCompanies();
 

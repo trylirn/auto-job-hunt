@@ -82,7 +82,7 @@ describe("robots for ChatGPT search", () => {
   it("explicitly allows OAI-SearchBot, GPTBot and ChatGPT-User", async () => {
     const body = await robotsResponse(false).text();
     for (const bot of ["OAI-SearchBot", "GPTBot", "ChatGPT-User", "Claude-SearchBot"]) {
-      expect(body).toContain(`User-agent: ${bot}\nAllow: /`);
+      expect(body).toContain(`User-agent: ${bot}\n`);
     }
     expect(body).toContain("Sitemap: https://eplicant.com/sitemap-categories.xml");
     for (const param of ["level", "skill", "title", "city", "eligibility", "keyword", "cursor"]) {

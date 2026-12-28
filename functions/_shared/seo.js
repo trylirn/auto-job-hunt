@@ -705,6 +705,14 @@ export function hubPeopleIn(hub) {
 
 const fmtCount = (n) => Number(n || 0).toLocaleString("en-US");
 
+/** Homepage title: live count + month first (AEO count+month rule),
+ * keyword "remote jobs" up front for CTR. Falls back without a count. */
+export function homeTitle(count, date = new Date()) {
+  return count > 0
+    ? `${fmtCount(count)} Remote Jobs by Who Can Apply \u2014 ${monthYearLabel(date)}`
+    : `Remote Jobs Labelled by Who Can Apply \u2014 ${monthYearLabel(date)}`;
+}
+
 /** "{n} Remote Product Manager Jobs — Canada, Dec 2026" */
 export function comboTitle(count, cat, hub, date = new Date()) {
   const label = categoryShortLabel(cat);

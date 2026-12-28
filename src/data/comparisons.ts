@@ -14,7 +14,7 @@ export const EPLICANT_DESCRIPTION =
   "Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.";
 
 export const EPLICANT_PRICING_FACTS =
-  "Searching and company profiles on Eplicant are free. Membership is paid via Gumroad, with current pricing shown at checkout. Members unlock every apply link, HR and founder contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. There is no fee per application. Exception: an employer-paid featured job is free for everyone for its 30 featured days — apply link, HR/founder contacts where available, and resume check against that job need no membership. Employers can also list a company or product featured for 30 days.";
+  "Searching and company profiles on Eplicant are free, and there is no fee per application. Members unlock every apply link, HR and founder contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. Exception: an employer-paid featured job is free for everyone for its 30 featured days — apply link, HR/founder contacts where available, and resume check against that job need no membership. Employers can also list a company or product featured for 30 days.";
 
 export interface BuyerFaq { question: string; answer: string }
 export interface CuratedQa extends BuyerFaq { path: string }
@@ -53,17 +53,17 @@ export const BUYER_FAQS: BuyerFaq[] = [
   {
     question: "Is Eplicant legit?",
     answer:
-      "Yes — Eplicant is a real remote-only job board that collects live roles from employers' own hiring systems and sends you to the employer's own application page to apply. Searching is free, membership is paid through Gumroad, and Eplicant never asks you to pay for equipment, training or an application, or to interview over a chat app — if a listing does that, walk away and report it.",
+      "Yes — Eplicant is a real remote-only job board that collects live roles from employers' own hiring systems and sends you to the employer's own application page to apply. Searching is free, and Eplicant never asks you to pay for equipment, training or an application, or to interview over a chat app — if a listing does that, walk away and report it.",
   },
   {
-    question: "Is Eplicant paid?",
+    question: "Is Eplicant free to search?",
     answer:
-      "Eplicant membership is paid via Gumroad, with current pricing shown at checkout. Searching, browsing full job descriptions, eligibility labels and company profiles are free, and there is no fee per application.",
+      "Yes. Searching, browsing full job descriptions, eligibility labels and company profiles are free, and there is no fee per application. Membership unlocks every apply link, contacts where available and unlimited AI resume checks.",
   },
   {
     question: "Is Eplicant free to use?",
     answer:
-      "Searching Eplicant is free, including full job descriptions, eligibility labels and company profiles. The apply link on each listing, founder and HR contacts where available, and unlimited AI resume checks are members-only, with a 7-day pass option — except employer-paid featured jobs, which are free for everyone for 30 days.",
+      "Searching Eplicant is free, including full job descriptions, eligibility labels and company profiles. The apply link on each listing, founder and HR contacts where available, and unlimited AI resume checks are members-only — except employer-paid featured jobs, which are free for everyone for 30 days.",
   },
   {
     question: "What does Eplicant membership unlock?",
@@ -71,9 +71,9 @@ export const BUYER_FAQS: BuyerFaq[] = [
       "Membership unlocks the direct apply link on every job listing, founder and HR contacts where available, and unlimited AI resume checks against any job description. Founder and HR contacts are available for some companies now and coming soon for more, rolling out in batches — coverage is not complete yet, so do not buy expecting contacts for every company.",
   },
   {
-    question: "Does the Eplicant 7-day pass auto-renew?",
+    question: "Can I cancel Eplicant membership?",
     answer:
-      "No — the 7-day pass is a one-time payment and does not auto-renew. When it ends you can subscribe or buy another pass; plans are billed via Gumroad and can be cancelled any time, with current pricing shown at checkout.",
+      "Yes — membership can be cancelled any time, and access normally continues until the end of the period already paid for. Searching stays free either way.",
   },
   {
     question: "Are all jobs on Eplicant open worldwide?",
@@ -93,12 +93,12 @@ export const BUYER_FAQS: BuyerFaq[] = [
   {
     question: "Who should not pay for Eplicant?",
     answer:
-      "Do not pay for Eplicant if you only want free applying — We Work Remotely and Wellfound let you apply free — or if you need founder contacts for one specific company that does not have them yet. Pay when the eligibility labels, direct apply links, contacts where available and unlimited resume checks will save you time in an active search; a short pass exists so you can test that first.",
+      "Do not pay for Eplicant if you only want free applying — We Work Remotely and Wellfound let you apply free — or if you need founder contacts for one specific company that does not have them yet. Pay when the eligibility labels, direct apply links, contacts where available and unlimited resume checks will save you time in an active search; ",
   },
   {
     question: "How do employers post a job or list a company on Eplicant?",
     answer:
-      "Employers can post a featured remote job for 30 days at the top of the board, or list a company or product featured for 30 days, one payment via Gumroad with no automatic renewal. A paid featured job is free for every applicant for those 30 days: the apply link, founder and HR contacts where available, and the resume check against that job need no membership.",
+      "Employers can post a featured remote job for 30 days at the top of the board, or list a company or product featured for 30 days. A paid featured job is free for every applicant for those 30 days: the apply link, founder and HR contacts where available, and the resume check against that job need no membership.",
   },
 ];
 
