@@ -140,7 +140,7 @@ describe("indexing concentration (2026-12-24 GSC fix)", () => {
   });
 });
 
-import { handleRequest, avoidEmailProtection } from "../../functions/_middleware.js";
+import { handleRequest, avoidEmailProtection, llmsResponse, SITEMAP_CHUNK } from "../../functions/_middleware.js";
 
 const shell = `<!doctype html><html><head><!--seo-head--><title>Generic</title><!--/seo-head--></head><body><div id="root"></div><a href="mailto:trylirn@gmail.com">trylirn@gmail.com</a></body></html>`;
 function mockContext(path: string, ua = "Mozilla/5.0", jobRow: Record<string, unknown> | null = null) {
@@ -353,5 +353,51 @@ describe("AEO audit gaps (combo first line, llms thresholds, static fallbacks)",
       expect(llms).toContain("[Pricing](https://eplicant.com/pricing)");
       expect(llms).not.toMatch(/\$\d/);
     }
+  });
+});
+
+describe("D1 failure never becomes a false 404/410 (2026-12-28 audit)", () => {
+  const failingContext = (path: string) => ({
+    request: new Request(`https://eplicant.com${path}`, { headers: { "user-agent": "ChatGPT-User/1.0" } }),
+    env: { DB: { prepare: () => { throw new Error("D1 unavailable"); },
+      batch: async () => { throw new Error("D1 unavailable"); } },
+      ASSETS: { fetch: async () => new Response(shell) } },
+    next: async () => new Response(shell),
+    waitUntil: () => {},
+  } as never);
+
+  it("live-looking job slug 503s with Retry-After when D1 fails, not 410", async () => {
+    const res = await handleRequest(failingContext("/job/some-live-role-abcd1234"));
+    expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("120");
+  });
+
+  it("company slug 503s when D1 fails, not 404", async () => {
+    const res = await handleRequest(failingContext("/companies/some-real-company"));
+    expect(res.status).toBe(503);
+  });
+
+  it("trailing bracket punctuation redirects like a full stop", async () => {
+    for (const [path, location] of [["/about)", "/about"], ["/answers).", "/answers"], ["/faq]", "/faq"]]) {
+      const res = await handleRequest(mockContext(path, "ChatGPT-User/1.0"));
+      expect(res.status).toBe(301);
+      expect(res.headers.get("location")).toBe(location);
+    }
+  });
+
+  it("jobs sitemap chunks stay small enough to generate reliably", () => {
+    expect(SITEMAP_CHUNK).toBeLessThanOrEqual(10000);
+  });
+
+  it("llms.txt omits snapshot-fallback jobs instead of linking stale 410s", async () => {
+    const stmt = { bind: () => stmt,
+      first: async () => { throw new Error("D1 unavailable"); },
+      all: async () => { throw new Error("D1 unavailable"); } };
+    const env = { DB: { prepare: () => stmt,
+      batch: async () => { throw new Error("D1 unavailable"); } } };
+    const res = await llmsResponse(env as never, false);
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(body).not.toContain("## Latest remote jobs");
   });
 });

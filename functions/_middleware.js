@@ -119,6 +119,16 @@ const JOB_COLS =
   "is_featured,featured_until,payment_status";
 const LIST_COLS = "id,slug,title,company,location,category,salary,posted_at,updated_at," +
   "substr(COALESCE(NULLIF(clean_description,''),description,''),1,8000) AS description";
+// Light list rows still carry a description prefix: eligibility labels
+// read named-country restrictions out of the description text.
+const LIST_COLS_LIGHT = "id,slug,title,company,location,category,salary,posted_at,updated_at," +
+  "substr(COALESCE(NULLIF(clean_description,''),description,''),1,2000) AS description";
+// D1 read failed (after retry) and the snapshot cannot answer: the caller
+// must serve 503 Retry-After, never 404/410. A false 410 tells crawlers a
+// live job is permanently gone; under parallel ChatGPT-User fetches D1
+// errors made live job pages intermittently 410 (2026-12-28 audit: 9 of
+// 15 sampled sitemap job URLs, all 200 on sequential recheck).
+export const DB_UNAVAILABLE = Symbol("db-unavailable");
 const POST_COLS =
   "slug,title,seo_title,meta_description,excerpt,content_html,content_markdown," +
   "cover_image_url,author,published_at";
@@ -156,7 +166,7 @@ const snapCompanies = ({ limit = 100, offset = 0, titleAny } = {}) => {
 
 const likePattern = (v) => `%${String(v).replace(/[%_\\]/g, "\\$&")}%`;
 
-async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, withRows = true, withCount = true } = {}) {
+async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, withRows = true, withCount = true, light = false } = {}) {
   try {
   // Unexpired too: closed/expired jobs leave live lists/counts immediately
   // (their page stays up, bannered Closed + noindex, for 20 days).
@@ -184,7 +194,7 @@ async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, 
   }
   const rowsStmt = db(env)
     .prepare(
-      `SELECT ${LIST_COLS} FROM jobs WHERE ${whereSql}
+      `SELECT ${light ? LIST_COLS_LIGHT : LIST_COLS} FROM jobs WHERE ${whereSql}
        ORDER BY is_featured DESC, posted_at IS NULL ASC, posted_at DESC, id ASC
        LIMIT ? OFFSET ?`
     )
@@ -206,31 +216,35 @@ async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, 
   } catch {
     const rows = snapFilter({ location, titleAny });
     const countUpdatedAt = rows.map((r) => r.updated_at || r.created_at).filter(Boolean).sort().at(-1) || null;
-    if (!withRows) return { rows: [], total: rows.length, totalPages: Math.max(1, Math.ceil(rows.length / limit)), countUpdatedAt };
-    if (!withCount) return { rows: rows.slice((page - 1) * limit, page * limit), total: Math.min(rows.length, limit), totalPages: 1 };
-    return { ...snapPage(rows, page, limit), countUpdatedAt };
+    if (!withRows) return { rows: [], total: rows.length, totalPages: Math.max(1, Math.ceil(rows.length / limit)), countUpdatedAt, snapshot: true };
+    if (!withCount) return { rows: rows.slice((page - 1) * limit, page * limit), total: Math.min(rows.length, limit), totalPages: 1, snapshot: true };
+    return { ...snapPage(rows, page, limit), countUpdatedAt, snapshot: true };
   }
 }
 
 async function getJob(env, column, value) {
-  try {
-  return await db(env)
-    .prepare(`SELECT ${JOB_COLS} FROM jobs WHERE ${column} = ? LIMIT 1`)
-    .bind(value)
-    .first();
-  } catch {
+  // One retry: D1 errors under parallel crawler fetches are transient,
+  // and the snapshot (2026-12-16) cannot tell a live job from a gone one.
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      // Pre-migration DB without closed_at: archived_at still drives the
-      // closed window, so retry without the column before snapshot fallback.
       return await db(env)
-        .prepare(`SELECT ${JOB_COLS.replace("closed_at,", "")} FROM jobs WHERE ${column} = ? LIMIT 1`)
+        .prepare(`SELECT ${JOB_COLS} FROM jobs WHERE ${column} = ? LIMIT 1`)
         .bind(value)
         .first();
-    } catch { /* snapshot below */ }
-    return snapJobs().find((j) => j[column] === value) ||
-      snapJobs().find((j) => (j.slug || "").replace(/-[a-z0-9]{8}$/i, "") ===
-        String(value).replace(/-[a-z0-9]{8}$/i, "")) || null;
+    } catch {
+      try {
+        // Pre-migration DB without closed_at: archived_at still drives the
+        // closed window, so retry without the column before snapshot fallback.
+        return await db(env)
+          .prepare(`SELECT ${JOB_COLS.replace("closed_at,", "")} FROM jobs WHERE ${column} = ? LIMIT 1`)
+          .bind(value)
+          .first();
+      } catch { /* retry / snapshot below */ }
+    }
   }
+  return snapJobs().find((j) => j[column] === value) ||
+    snapJobs().find((j) => (j.slug || "").replace(/-[a-z0-9]{8}$/i, "") ===
+      String(value).replace(/-[a-z0-9]{8}$/i, "")) || DB_UNAVAILABLE;
 }
 
 /** Oldest live copy of the same company + title — the canonical duplicate. */
@@ -643,7 +657,9 @@ async function getCompanyBySlug(env, slug) {
   } catch {
     const hit = snapCompanies({ limit: 45000 })
       .find((c) => companySlug(c.company) === slug);
-    return hit ? { company: hit.company, logo: hit.company_logo, latest: hit.latest || null } : null;
+    // Snapshot miss after D1 errors is not proof the company never
+    // existed: 503, not a false 404 (same rule as getJob).
+    return hit ? { company: hit.company, logo: hit.company_logo, latest: hit.latest || null } : DB_UNAVAILABLE;
   }
 }
 
@@ -1602,6 +1618,7 @@ ${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`),
     if (parts.length !== 2) return notFound(path);
     const slug = parts[1].toLowerCase();
     const found = await getCompanyBySlug(env, slug);
+    if (found === DB_UNAVAILABLE) return { kind: "unavailable", path };
     if (!found) return notFound(path);
     const cPath = `/companies/${slug}`;
     const [data, evidenceRows, profile] = await Promise.all([
@@ -1804,15 +1821,18 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
     // Legacy /job/id/:uuid → real 301 to the slug URL (or 410 if gone).
     if (parts[1] === "id" && parts[2]) {
       const job = await getJob(env, "id", parts[2]);
+      if (job === DB_UNAVAILABLE) return { kind: "unavailable", path };
       if (isGone(job)) return { kind: "gone", path };
       return { kind: "redirect", to: jobPath(job) };
     }
     if (parts.length !== 2) return notFound(path);
     const key = parts[1];
     let job = await getJob(env, "slug", key);
+    if (job === DB_UNAVAILABLE) return { kind: "unavailable", path };
     if (!job) {
       // Slugless rows are linked by id (jobPath falls back to id).
       const byId = await getJob(env, "id", key);
+      if (byId === DB_UNAVAILABLE) return { kind: "unavailable", path };
       if (byId?.slug) {
         if (isGone(byId)) return { kind: "gone", path };
         return { kind: "redirect", to: jobPath(byId) };
@@ -2219,7 +2239,11 @@ export async function companyEntries(env) {
   return out.sort((a, b) => a.loc.localeCompare(b.loc));
 }
 
-const SITEMAP_CHUNK = 45000; // under the 50k-URL sitemap limit
+// 10k, not 45k: one 45k chunk scanned 45k rows with a 2,500-char
+// description prefix each and intermittently 503ed after 11-18s at
+// ~46k live jobs (2026-12-28 audit). Smaller chunks stay well under
+// the 50k-URL sitemap limit and each generation is ~5x lighter.
+export const SITEMAP_CHUNK = 10000;
 
 async function jobSitemapChunks(env) {
   // Upper bound only (live unexpired rows): the exact primary-copy count
@@ -2242,7 +2266,7 @@ export async function jobEntries(env, chunk = 1) {
   // Indexability is decided in JS from a 2,500-char description prefix:
   // a markup-heavy description whose prefix strips to under 1,200 plain
   // chars is left out of the sitemap; its page stays indexable/linked.
-  const BATCH = 4000;
+  const BATCH = 2000;
   const seen = new Set();
   const out = [];
   for (let offset = (chunk - 1) * SITEMAP_CHUNK;
@@ -2561,7 +2585,7 @@ export async function llmsResponse(env, head) {
       // matching /companies and /api/stats; names-only, no backfill.
       settled(countDirectoryCompanies(db(env)), null),
       settled(listPosts(env, 10), []),
-      settled(listJobs(env, { page: 1, limit: 60, withRows: true, withCount: false }), { rows: [] }),
+      settled(listJobs(env, { page: 1, limit: 60, withRows: true, withCount: false, light: true }), { rows: [] }),
       // One shared title/location scan feeds both combo and level/skill
       // counts (calling both helpers raced two full scans past the cache).
       settled(liveTitleLocationRows(env), null),
@@ -2576,7 +2600,10 @@ export async function llmsResponse(env, head) {
         lines.push(`- [${p.title}](${SITE_URL}/blog/${p.slug})${p.excerpt ? `: ${p.excerpt}` : ""}`);
       }
     }
-    const { rows } = jobRows;
+    // Snapshot rows are the 2026-12-16 fallback: linking them as
+    // "latest" sent ChatGPT-User to jobs that now 410 (4 of 20 on
+    // 2026-12-28). Omit the section rather than link stale jobs.
+    const rows = jobRows.snapshot ? [] : jobRows.rows;
     const seen = new Set();
     const latest = [];
     for (const j of rows) {
@@ -2734,8 +2761,8 @@ export async function handleRequest(context) {
   // Bots copy bare URLs out of llms.txt sentences including the full stop
   // (/answers. -> 404) and sometimes fetch the documented URL patterns
   // literally (/job/{slug}). Land both on the real page instead of a 4xx.
-  if (/[.,;:]$/.test(path) && path.length > 2) {
-    return redirect301(`${path.replace(/[.,;:]+$/, "")}${url.search}`);
+  if (/[.,;:!\])'"]$/.test(path) && path.length > 2) {
+    return redirect301(`${path.replace(/[.,;:!\])'"]+$/, "")}${url.search}`);
   }
   if (path.includes("{") || path.includes("}") || /%7[bd]/i.test(path)) {
     const seg = path.split("/").filter(Boolean)[0]?.toLowerCase();
@@ -2795,6 +2822,20 @@ export async function handleRequest(context) {
     const r = await resolve(env, url, bot);
 
     if (r.kind === "redirect") return redirect301(r.to);
+
+    if (r.kind === "unavailable") {
+      // D1 read failed and no snapshot answer: ask crawlers to retry
+      // instead of recording a false 404/410 for a live page.
+      return new Response(head ? null : "Temporarily unavailable, please retry shortly.", {
+        status: 503,
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "retry-after": "120",
+          "cache-control": "no-store",
+          "x-robots-tag": "noindex",
+        },
+      });
+    }
 
     if (r.kind === "gone") {
       return new Response(head ? null : goneHtml(r.path), {
@@ -2892,7 +2933,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v25-contact-email-2026-12-26/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v26-chatgpt-4xx-2026-12-28/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);
