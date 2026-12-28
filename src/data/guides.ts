@@ -569,6 +569,118 @@ export const GUIDES: Guide[] = [
       { label: "Browse remote jobs", to: "/" },
     ],
   },
+  {
+    slug: "check-remote-job-open-to-your-country",
+    title: "How to check whether a remote job is really open to applicants in your country",
+    metaTitle: "Is This Remote Job Open to Your Country? How to Check",
+    metaDescription:
+      "A practical eligibility checklist for remote jobs: read the listing, the application form and the hiring model to confirm your country is accepted before you apply.",
+    intro:
+      "A remote job advert can look open to everyone while quietly excluding most countries. The word \"remote\" describes where the work happens, not where you may live while doing it. This guide gives you a short evidence checklist: what to look for in the listing, what the application form reveals, and when to ask the employer before spending an evening on a tailored application.",
+    takeaways: [
+      "Treat eligibility as a claim that needs evidence. The strongest evidence is the employer's own listing and application form, not a job board headline or a reposted advert.",
+      "Check four things before applying: the location line, any country list in the description, the residence and right-to-work questions on the form, and the stated time-zone overlap.",
+      "Residence usually matters more than citizenship. Most employers hire based on where you live and pay tax, so read which one the listing actually asks about.",
+      "If the advert says one thing and the application form says another, believe the form and ask the employer to confirm before you apply.",
+      "How you would be hired changes eligibility: employee, contractor and employer-of-record arrangements each cover different countries.",
+      "When eligibility is genuinely unclear, one short, specific question to the recruiter beats a full application sent on hope.",
+    ],
+    faqs: [
+      {
+        question: "Does \"remote\" on a job advert mean I can apply from any country?",
+        answer:
+          "No. Remote means the work is done away from an office; it says nothing about where you may live. Employers still have to employ and pay you somewhere, under some country's tax and employment rules, so many remote roles are limited to named countries, a region or a time-zone range. Only a listing that explicitly says the role is open worldwide, or names your country or region, is evidence that you can apply.",
+      },
+      {
+        question: "What is the strongest evidence that a remote job accepts my country?",
+        answer:
+          "The employer's own words, in this order: a location line or eligibility statement naming your country, your region or worldwide applicants; an application form that lets you select your country of residence; and a careers page that explains where the company hires. A job board label is a useful summary of that evidence, but the employer's listing and form are the source of truth if anything differs.",
+      },
+      {
+        question: "The advert says worldwide but the application form does not list my country. What should I do?",
+        answer:
+          "Believe the form until the employer says otherwise. Forms are usually configured around the countries where a company can actually run payroll or contract, while advert text is sometimes copied from an older posting. Send one short message pointing out the mismatch and asking whether residents of your country can be hired for the role, and wait for the answer before writing a full application.",
+      },
+      {
+        question: "What should I do when a listing does not state eligibility at all?",
+        answer:
+          "Look for indirect evidence first: where the existing team is based, the time-zone overlap requested, and the residence questions on the application form. If those point your way and the role is a strong match, apply and state your country and time zone clearly at the top of your application. If the evidence is mixed, ask the recruiter one specific question first rather than guessing.",
+      },
+      {
+        question: "Does my citizenship matter, or only where I live?",
+        answer:
+          "Usually where you live. Payroll, tax withholding and employment law follow your country of residence, so most listings that name countries mean residents of those countries. Citizenship or work authorisation matters mainly where a role needs a security clearance, a specific licence, or the right to work in a named country without sponsorship. Read the exact wording: \"must be based in\", \"must be authorised to work in\" and \"citizens of\" are three different requirements.",
+      },
+      {
+        question: "Should I apply anyway if my country is not listed, in case they make an exception?",
+        answer:
+          "Rarely. Location limits usually reflect payroll and legal setup, not recruiter preference, and application systems often screen on residence automatically, so an ineligible application may never reach a person. The exceptions are a listing that invites people to ask, a company that hires through an employer of record in many countries, or a role so specific that few people can do it. In those cases, ask first and apply second.",
+      },
+    ],
+    updated: "2026-12-28",
+    sections: [
+      {
+        heading: "Start with what the employer actually said",
+        paragraphs: [
+          "Eligibility wording sits on a scale of strength. At the top is an explicit statement: \"open to candidates based in Canada and the United States\", \"EMEA only\", or \"worldwide\". Below that are hints, such as a team spread across named cities or a request for overlap with a particular time zone. At the bottom is the bare word \"remote\" with nothing else, which tells you where the work happens and nothing about who may apply.",
+          "Work from the top of that scale. Find the employer's own listing, ideally on its careers page, and read the location line and the full description before you read anything a third party wrote about the role. Reposted adverts often drop the eligibility line, and headlines on aggregator sites are written for clicks, not accuracy. If the employer's listing names your country, your region or worldwide applicants, you have your answer and can move on to judging the role itself.",
+        ],
+      },
+      {
+        heading: "The five-minute eligibility checklist",
+        paragraphs: ["Before tailoring anything, run through these checks in order:"],
+        list: [
+          "Location line: does it name countries, a region, a time-zone range, or worldwide applicants — or just say \"remote\"?",
+          "Description: is there an eligibility, \"where you will work\" or \"who can apply\" paragraph, and does it match the location line?",
+          "Application form: can you select your country of residence, and are there right-to-work or sponsorship questions that assume a particular country?",
+          "Hiring model: does the company say whether you would be an employee, a contractor, or hired through an employer of record?",
+          "Overlap: which hours must you share with the team, and what does that mean for your actual working day?",
+          "Team footprint: where do people in similar roles at the company appear to be based?",
+        ],
+      },
+      {
+        heading: "Read the application form, not just the advert",
+        paragraphs: [
+          "The application form is often more honest than the advert. A country-of-residence dropdown that omits your country, a mandatory question about authorisation to work in a named country, or a field asking for a local tax or national insurance number all signal where the company can actually hire. These fields are configured by operations and legal teams, while advert text is written by hiring managers and sometimes copied from a previous posting.",
+          "Watch the exact wording of each question. \"Where do you currently live?\" is about residence. \"Are you authorised to work in the United States?\" is about permission, which may include citizens living abroad or exclude residents without the right status. \"Are you willing to relocate?\" means the role is not as remote as the headline suggested. Answering these questions hopefully rather than truthfully wastes your time and can end a process at the offer stage, when payroll discovers the problem.",
+        ],
+      },
+      {
+        heading: "Employee, contractor or employer of record",
+        paragraphs: [
+          "How a company would hire you decides which countries are possible. As a direct employee, you generally need to live where the company has a legal entity or is willing to register as an employer. As a contractor, you invoice the company and handle your own tax, which lets some companies work with people in more countries, though it changes your benefits, job security and tax position. An employer of record is a third-party company that employs you locally on the hiring company's behalf, which can open many countries without the company setting up in each one.",
+          "Listings sometimes name the arrangement; when they do not, the careers page or a short question to the recruiter usually settles it. This matters before you apply, not after: a role that is open to contractors in your country but not to employees there is a different offer from the one you may be imagining, and comparing it with other roles means comparing the whole package, not just the headline pay.",
+        ],
+      },
+      {
+        heading: "Time-zone overlap is eligibility too",
+        paragraphs: [
+          "A role can be legally open to your country and practically closed by hours. If the team needs six shared hours with a city twelve time zones away, the job is open to you on paper and punishing in practice. Convert any stated overlap into your local time before applying, including what happens when clocks change for daylight saving, and be honest about whether you can sustain those hours for years rather than weeks.",
+          "The reverse also helps you: a listing that asks for overlap with your region, or describes genuinely asynchronous working with written handovers, is supporting evidence that people where you live are expected applicants. State your location, time zone and realistic overlap hours near the top of your application so the recruiter never has to guess.",
+        ],
+      },
+      {
+        heading: "When the wording is vague, ask once and ask well",
+        paragraphs: [
+          "If the evidence is genuinely mixed, one short message is better than a hopeful application. Keep it specific and easy to answer: name the role, say where you live, cite what you read, and ask the one question that decides whether to apply. For example: \"I live in Kenya (East Africa Time) and can overlap four hours with Central European Time. The listing says remote without naming countries — can residents of Kenya be hired for this role, and if so, as employees or contractors?\"",
+          "That format works because it shows you read the listing, gives the recruiter the facts they need, and asks about the hiring model as well as the country. Send it through the channel the company itself publishes, such as the contact on its careers page, and do not chase more than once. A clear no is useful information: it returns your evening to roles you can actually take.",
+        ],
+      },
+      {
+        heading: "Decide: apply, ask, or walk away",
+        paragraphs: [
+          "Put the evidence together and choose deliberately. Apply when the employer's own words include your country, region or worldwide applicants and the form agrees. Ask when the wording is silent or contradictory but the indirect evidence — team footprint, overlap, hiring model — points your way. Walk away when your country is plainly excluded, however good the role looks: payroll limits rarely bend for individual applicants, and automatic screening means many ineligible applications are never read.",
+          "Keep a simple record as you go: company, role, date, the exact eligibility wording, and what you decided. After a few weeks that record shows which countries and regions actually produce replies for your field, which companies hire where you live, and where your effort earns the best return. Checking eligibility properly takes minutes per role; it is the cheapest way to make every application you send a real one.",
+        ],
+      },
+    ],
+    related: [
+      { label: "Remote jobs open worldwide", to: "/jobs/in/usa-global" },
+      { label: "Remote jobs by country you can work from", to: "/jobs/in" },
+      { label: "How to find a legitimate remote job", to: "/guides/find-legitimate-remote-jobs" },
+      { label: "How to read remote job location rules", to: "/blog/how-to-read-remote-job-location-rules" },
+    ],
+  },
 ];
 
 export function getGuide(slug: string): Guide | undefined {

@@ -22,8 +22,8 @@ import { GUIDES as SSR_GUIDES } from "../../functions/_shared/seo-data.js";
 const STRONG = ["remote-job-interview-tips", "remote-salary-guide"];
 
 describe("guide AIO data (takeaways, FAQs, updated)", () => {
-  it("covers all 5 guides with takeaways, FAQs and a valid updated date", () => {
-    expect(GUIDES).toHaveLength(5);
+  it("covers all 6 guides with takeaways, FAQs and a valid updated date", () => {
+    expect(GUIDES).toHaveLength(6);
     for (const guide of GUIDES) {
       expect(guide.takeaways.length, guide.slug).toBeGreaterThanOrEqual(5);
       expect(guide.faqs.length, guide.slug).toBeGreaterThanOrEqual(5);

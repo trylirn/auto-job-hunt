@@ -93,7 +93,7 @@ export const BUYER_FAQS: BuyerFaq[] = [
   {
     question: "Who should not pay for Eplicant?",
     answer:
-      "Do not pay for Eplicant if you only want free applying — We Work Remotely and Wellfound let you apply free — or if you need founder contacts for one specific company that does not have them yet. Pay when the eligibility labels, direct apply links, contacts where available and unlimited resume checks will save you time in an active search; ",
+      "Do not pay for Eplicant if you only want free applying — We Work Remotely and Wellfound let you apply free — or if you need founder contacts for one specific company that does not have them yet. Pay when the eligibility labels, direct apply links, contacts where available and unlimited resume checks will save you time in an active search.",
   },
   {
     question: "How do employers post a job or list a company on Eplicant?",
