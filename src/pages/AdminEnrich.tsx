@@ -40,7 +40,7 @@ export default function AdminEnrich() {
       setRunning(false);
     }
   };
-  const runTreg = async (tregLimit = 10) => {
+  const runTreg = async (tregLimit = 10, resetAttempts = tregLimit === 5) => {
     if (running) return;
     setRunning(true);
     setResult(`Running Treg Free test: ${tregLimit} HR + ${tregLimit} founder companies (free :free endpoints, $0)…`);
@@ -54,11 +54,23 @@ export default function AdminEnrich() {
           stored: 0, verified: 0, spent_usd: 0, results: [] };
         agg[role] = a;
         for (let i = 0; i < tregLimit; i++) {
-          const d: any = await api("/api/admin/enrich-treg", {
+          // Pace single-company requests: back-to-back calls pile D1
+          // writes into its 10s resource window (2026-12-28 overload).
+          if (agg.hr.results.length + (agg.founder?.results.length || 0) > 0)
+            await new Promise((r) => setTimeout(r, 2500));
+          const call = () => api("/api/admin/enrich-treg", {
             method: "POST",
             body: JSON.stringify({ role, limit: 1,
-              reset_attempts: tregLimit === 5 && i === 0 }),
+              reset_attempts: resetAttempts && role === "hr" && i === 0 }),
           });
+          let d: any;
+          try { d = await call(); } catch (e: any) {
+            // Retry once ONLY when failure was pre-Treg-call (parse/
+            // schema/ledger stages): no quota consumed, no double call.
+            if (!/failed at (parse|schema|reset_attempts|ledger_read)/.test(String(e?.message || ""))) throw e;
+            await new Promise((r) => setTimeout(r, 8000));
+            d = await call();
+          }
           for (const ep of ["search", "email", "verify"])
             a.calls[ep] += d.calls?.[ep] || 0;
           a.stored += d.stored || 0; a.verified += d.verified || 0;
@@ -95,6 +107,9 @@ export default function AdminEnrich() {
       </button>
       <button onClick={() => runTreg(5)} disabled={running} style={{ padding: "10px 18px", fontSize: 16, marginLeft: 12 }}>
         {running ? "Running…" : "Retest Treg Free fix (5 HR + 5 founder, resets failed attempts)"}
+      </button>
+      <button onClick={() => runTreg(2, false)} disabled={running} style={{ padding: "10px 18px", fontSize: 16, marginLeft: 12 }}>
+        {running ? "Running…" : "Retest small-company targeting (2 HR + 2 founder, fits remaining quota)"}
       </button>
       {result && <pre style={{ whiteSpace: "pre-wrap", marginTop: 16 }}>{result}</pre>}
     </main>

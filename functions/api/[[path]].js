@@ -8,7 +8,7 @@ import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode }
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
 import { validateInput, aiCheck, heuristicCheck, stripHtml } from '../_shared/resume-check.js';
 import { cleanTargets, seedTargets, findpeopleEmails, MAX_DAILY_EMAIL_CALLS } from '../_shared/enrich-emails.js';
-import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, TREG_MAX_COMPANIES_PER_RUN, TREG_FREE_DAILY_PER_ENDPOINT } from '../_shared/enrich-treg.js';
+import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, withD1Retry, isD1Overload, TREG_MAX_COMPANIES_PER_RUN, TREG_FREE_DAILY_PER_ENDPOINT } from '../_shared/enrich-treg.js';
 import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
@@ -438,53 +438,75 @@ async function handler({request,env,params}){
   const body=await request.json().catch(()=>({}));
   const role=body.role==='founder'?'founder':'hr';
   const tbl=role==='founder'?'company_founders':'company_hiring_managers';
-  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS treg_free_calls(day TEXT NOT NULL,endpoint TEXT NOT NULL,calls INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,endpoint))`).run();
-  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS treg_attempts_v2(company TEXT NOT NULL,role TEXT NOT NULL,day TEXT NOT NULL,PRIMARY KEY(company,role))`).run();
-  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_profiles(company TEXT PRIMARY KEY,slug TEXT UNIQUE NOT NULL,website_url TEXT,linkedin_url TEXT,careers_url TEXT,office_address TEXT,city TEXT,country TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
-  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_hiring_managers(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`).run();
-  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_founders(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`).run();
+  // D1 resilience (2026-12-28: retest died at 'parse' on D1 overload
+  // from 5 sequential CREATE TABLEs sharing the DB with ATS ingest /
+  // sitemap traffic): one batched DDL round-trip, backoff retry on
+  // overload at every D1 step, batched reads and batched store.
+  stage='schema';
+  await withD1Retry(()=>env.DB.batch([
+   env.DB.prepare(`CREATE TABLE IF NOT EXISTS treg_free_calls(day TEXT NOT NULL,endpoint TEXT NOT NULL,calls INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,endpoint))`),
+   env.DB.prepare(`CREATE TABLE IF NOT EXISTS treg_attempts_v2(company TEXT NOT NULL,role TEXT NOT NULL,day TEXT NOT NULL,PRIMARY KEY(company,role))`),
+   env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_profiles(company TEXT PRIMARY KEY,slug TEXT UNIQUE NOT NULL,website_url TEXT,linkedin_url TEXT,careers_url TEXT,office_address TEXT,city TEXT,country TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`),
+   env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_hiring_managers(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`),
+   env.DB.prepare(`CREATE TABLE IF NOT EXISTS company_founders(id TEXT PRIMARY KEY,company TEXT NOT NULL,name TEXT NOT NULL,title TEXT,linkedin_url TEXT,email TEXT,email_label TEXT,source TEXT,enriched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(company,name))`),
+  ]));
   const day=new Date().toISOString().slice(0,10);
-  // Retest: clear failed attempts (no verified email stored) so the
-  // same companies are retried. Was previously inserted into the
-  // enrich-emails handler where tbl/role are undefined.
   stage='reset_attempts';
-  if(body.reset_attempts)await env.DB.prepare(`DELETE FROM treg_attempts_v2 WHERE role=? AND company NOT IN (SELECT company FROM ${tbl} WHERE email IS NOT NULL AND email_label='verified')`).bind(role).run();
+  if(body.reset_attempts)await withD1Retry(()=>env.DB.prepare(`DELETE FROM treg_attempts_v2 WHERE role=? AND company NOT IN (SELECT company FROM ${tbl} WHERE email IS NOT NULL AND email_label='verified')`).bind(role).run());
   stage='ledger_read';
+  const [ledgerRows,attemptRows,verifiedRows]=await withD1Retry(()=>env.DB.batch([
+   env.DB.prepare("SELECT endpoint,calls FROM treg_free_calls WHERE day=?").bind(day),
+   env.DB.prepare("SELECT company FROM treg_attempts_v2 WHERE role=?").bind(role),
+   env.DB.prepare(`SELECT company FROM ${tbl} WHERE email IS NOT NULL AND email_label='verified'`),
+  ]));
   const used={search:0,email:0,verify:0};
-  for(const r of (await env.DB.prepare("SELECT endpoint,calls FROM treg_free_calls WHERE day=?").bind(day).all()).results||[])used[r.endpoint]=r.calls;
+  for(const r of ledgerRows.results||[])used[r.endpoint]=r.calls;
   const allowance=Math.max(0,TREG_FREE_DAILY_PER_ENDPOINT-Math.max(used.search,used.email));
   if(!allowance)return J({ok:true,role,used_today:used,cap_per_endpoint:TREG_FREE_DAILY_PER_ENDPOINT,stored:0,results:[],note:'Treg Free daily People endpoint cap reached (30/day each), resets 00:00 UTC'},200,{'Cache-Control':'no-store'});
   let companies=cleanTregCompanies(body);
   if(!companies.length){
    const done=new Set();
-   for(const r of (await env.DB.prepare("SELECT company FROM treg_attempts_v2 WHERE role=?").bind(role).all()).results||[])done.add(r.company.toLowerCase());
-   for(const r of (await env.DB.prepare(`SELECT company FROM ${tbl} WHERE email IS NOT NULL AND email_label='verified'`).all()).results||[])done.add(r.company.toLowerCase());
-   companies=tregSeedCompanies(enrichment.companies,done,role);}
+   for(const r of attemptRows.results||[])done.add(r.company.toLowerCase());
+   for(const r of verifiedRows.results||[])done.add(r.company.toLowerCase());
+   // Currently-hiring signal for targeting (smaller hiring companies
+   // first; huge-company chief people officers yielded 0/5 on
+   // 2026-12-28). One grouped index scan, cached 15 min in-module so
+   // single-company admin requests do not repeat it; non-fatal.
+   let hiring={};
+   try{
+    if(!globalThis.__tregHiring||Date.now()-globalThis.__tregHiring.at>15*60*1000){
+     const rows=(await withD1Retry(()=>env.DB.prepare("SELECT company,COUNT(*) c FROM jobs WHERE archived_at IS NULL GROUP BY company").all())).results||[];
+     const map={};for(const r of rows)map[String(r.company).toLowerCase()]=r.c;
+     globalThis.__tregHiring={at:Date.now(),map};}
+    hiring=globalThis.__tregHiring.map;
+   }catch{/* ranking falls back to seed signals */}
+   companies=tregSeedCompanies(enrichment.companies,done,role,hiring);}
   const limit=Math.max(1,Math.min(TREG_MAX_COMPANIES_PER_RUN,allowance,Number(body.limit)||10));
   const batch=companies.slice(0,limit);
   if(!batch.length)return J({ok:true,role,used_today:used,stored:0,results:[],note:'No seed companies left for Treg '+role+' enrichment'},200,{'Cache-Control':'no-store'});
   stage='treg_calls';
   const out=await tregHrEnrich(env,batch,0,fetch,role,{onCall:async(ep)=>{
-    await env.DB.prepare("INSERT INTO treg_free_calls(day,endpoint,calls) VALUES(?,?,1) ON CONFLICT(day,endpoint) DO UPDATE SET calls=calls+1").bind(day,ep).run();
+    await withD1Retry(()=>env.DB.prepare("INSERT INTO treg_free_calls(day,endpoint,calls) VALUES(?,?,1) ON CONFLICT(day,endpoint) DO UPDATE SET calls=calls+1").bind(day,ep).run());
     used[ep]=(used[ep]||0)+1;}});
   stage='store_results';
-  let stored=0,storedVerified=0;
+  let stored=0,storedVerified=0;const stmts=[];
   for(const r of out.results){
-   const sysErr=(r.people||[]).some(person=>/HTTP [45]\d\d/.test(person.error||''))||/HTTP [45]\d\d/.test(r.error||'');
+   const sysErr=(r.people||[]).some(person=>/HTTP [45]\d\d|d1_overloaded/.test(person.error||''))||/HTTP [45]\d\d|d1_overloaded/.test(r.error||'');
    if(!String(r.error||'').startsWith('not_attempted')&&!sysErr)
-    await env.DB.prepare("INSERT OR IGNORE INTO treg_attempts_v2(company,role,day) VALUES(?,?,?)").bind(r.company,role,day).run();
+    stmts.push(env.DB.prepare("INSERT OR IGNORE INTO treg_attempts_v2(company,role,day) VALUES(?,?,?)").bind(r.company,role,day));
    for(const person of r.people||[]){
     if(person.error==='unverified_candidate_skipped')continue;
     const slug=r.slug||r.company.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-    await env.DB.prepare("INSERT INTO company_profiles(company,slug,website_url,source) VALUES(?,?,?,?) ON CONFLICT(company) DO UPDATE SET updated_at=CURRENT_TIMESTAMP").bind(r.company,slug,'https://'+r.domain,'Treg Free enrichment').run();
-    await env.DB.prepare(`INSERT INTO ${tbl}(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
+    stmts.push(env.DB.prepare("INSERT INTO company_profiles(company,slug,website_url,source) VALUES(?,?,?,?) ON CONFLICT(company) DO UPDATE SET updated_at=CURRENT_TIMESTAMP").bind(r.company,slug,'https://'+r.domain,'Treg Free enrichment'));
+    stmts.push(env.DB.prepare(`INSERT INTO ${tbl}(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
      ON CONFLICT(company,name) DO UPDATE SET email=COALESCE(excluded.email,${tbl}.email),email_label=COALESCE(excluded.email_label,${tbl}.email_label),source=excluded.source,title=COALESCE(excluded.title,${tbl}.title),linkedin_url=COALESCE(excluded.linkedin_url,${tbl}.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
-     .bind(crypto.randomUUID(),r.company,person.name,person.title||(role==='founder'?'Founder':'Human Resources'),person.linkedin_url,person.found?.email||null,person.found?.email_label||null,person.found?.source||'Treg Free (people.search:free)').run();stored++;if(person.found)storedVerified++}}
+     .bind(crypto.randomUUID(),r.company,person.name,person.title||(role==='founder'?'Founder':'Human Resources'),person.linkedin_url,person.found?.email||null,person.found?.email_label||null,person.found?.source||'Treg Free (people.search:free)'));stored++;if(person.found)storedVerified++}}
+  if(stmts.length)await withD1Retry(()=>env.DB.batch(stmts));
   return J({ok:true,role,free:true,spent_usd:out.spent_usd,calls:out.calls,used_today:{search:used.search||0,email:used.email||0,verify:used.verify||0},cap_per_endpoint:TREG_FREE_DAILY_PER_ENDPOINT,processed:out.results.filter(r=>!String(r.error||'').startsWith('not_attempted')).length,companies_remaining:Math.max(0,companies.length-out.results.filter(r=>!String(r.error||'').startsWith('not_attempted')).length),note:out.results.some(r=>String(r.error||'').startsWith('not_attempted'))?'Treg Free limit hit — stopped, retry after reset':null,stored,verified:storedVerified,
-   results:out.results.map(r=>({company:r.company,error:r.error||null,people:(r.people||[]).map(person=>({name:person.name,title:person.title,linkedin:!!person.linkedin_url,found:!!person.found,email_label:person.found?.email_label||null,error:person.error||null}))}))},
+   results:out.results.map(r=>({company:r.company,live_jobs:r.live_jobs??null,score:r.score??null,error:r.error||null,people:(r.people||[]).map(person=>({name:person.name,title:person.title,linkedin:!!person.linkedin_url,found:!!person.found,email_label:person.found?.email_label||null,error:person.error||null}))}))},
    200,{'Cache-Control':'no-store'});
   }catch(e){
-   return J({ok:false,error:`enrich-treg failed at ${stage}: ${String(e?.message||e).slice(0,300)}`,stage},500,{'Cache-Control':'no-store'})}}
+   return J({ok:false,error:`enrich-treg failed at ${stage}: ${String(e?.message||e).slice(0,300)}`,stage,d1_overloaded:isD1Overload(e)},500,{'Cache-Control':'no-store'})}}
  // Unlimited resume checks (members + owner), plus free for everyone
  // against a paid $25 featured job during its 30 featured days.
  // Privacy: resume/JD text is processed in-memory only, never written

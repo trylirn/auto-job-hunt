@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 // @ts-ignore plain JS shared module
-import { tregSeedCompanies, parsePeopleSearch, parseVerifiedEmail, tregHrEnrich, TREG_TOTAL_CAP_USD, tregProjectedUsd } from "../../functions/_shared/enrich-treg.js";
+import { tregSeedCompanies, parsePeopleSearch, parseVerifiedEmail, tregHrEnrich, withD1Retry, isD1Overload, TREG_TOTAL_CAP_USD, tregProjectedUsd } from "../../functions/_shared/enrich-treg.js";
 
 describe("enrich-treg", () => {
   it("seed picks companies with domain and no HR email, skips attempted", () => {
@@ -137,5 +137,44 @@ describe("treg ledger callback", () => {
     expect(seen).toEqual(["search", "email"]);
     expect(out.calls).toEqual({ search: 1, email: 1, verify: 0 });
     expect(out.results[0].people[0].error).toContain("422");
+  });
+});
+
+describe("treg D1 overload + targeting (2026-12-28 retest)", () => {
+  it("withD1Retry retries overload with backoff, not other errors", async () => {
+    let n = 0; const delays: number[] = [];
+    const out = await withD1Retry(async () => {
+      if (++n < 3) throw new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.");
+      return "ok";
+    }, { sleepFn: async (ms: number) => { delays.push(ms); } });
+    expect(out).toBe("ok"); expect(delays).toEqual([700, 1400]);
+    expect(isD1Overload(new Error("D1 DB is overloaded"))).toBe(true);
+    let m = 0;
+    await expect(withD1Retry(async () => { m++; throw new Error("nope"); },
+      { sleepFn: async () => {} })).rejects.toThrow("nope");
+    expect(m).toBe(1);
+  });
+  it("seed ranking puts small hiring non-exec HR before huge-company chief people officer", () => {
+    const companies = {
+      elastic: { company: "Elastic", website_url: "https://elastic.com", source: "wikidata+company website",
+        hiring_managers: [{ name: "Joanna Daly", title: "Chief Human Resources Officer", linkedin_url: "https://www.linkedin.com/in/j" }] },
+      g2i: { company: "G2i", website_url: "https://g2i.co", source: "public search overnight batch 2026-12-25",
+        hiring_managers: [{ name: "A B", title: "Senior Recruiter", linkedin_url: "https://www.linkedin.com/in/a", source: "likely: firstname pattern (small company)" }] },
+    };
+    const t = tregSeedCompanies(companies, new Set(), "hr", { elastic: 900, g2i: 6 });
+    expect(t[0].company).toBe("G2i");
+    expect(t[0].score).toBeGreaterThan(t[1].score);
+  });
+  it("D1 ledger failure makes no Treg call and stops batch as not_attempted", async () => {
+    const fetchFn = vi.fn(async () => ({ ok: true, headers: { get: () => null },
+      json: async () => ({ output: { email: "jane@stripe.com", verified: true } }) }));
+    const out = await tregHrEnrich({ TREG_API_KEY: "k" },
+      [{ company: "Stripe", domain: "stripe.com", known_hr: { name: "Jane Doe" } },
+       { company: "Ramp", domain: "ramp.com", known_hr: { name: "Jo Roe" } }],
+      0, fetchFn, "hr",
+      { paceMs: 0, onCall: async () => { throw new Error("D1 DB is overloaded"); } });
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(out.results[0].error).toBe("d1_overloaded");
+    expect(out.results[1].error).toBe("not_attempted_d1_overloaded");
   });
 });

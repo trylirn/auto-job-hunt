@@ -33,11 +33,57 @@ export const TREG_EMAIL_USD = 0.00099;
 export const tregProjectedUsd = (n, knownNames = 0) =>
   Math.round(((n - knownNames) * TREG_SEARCH_USD + n * TREG_EMAIL_USD) * 1e6) / 1e6;
 
+/** D1 overload is transient (shared DB, 10s resource window): retry
+ *  with backoff instead of failing the whole enrichment request.
+ *  2026-12-28 retest died at parse stage on exactly this error while
+ *  ATS ingest / sitemap traffic shared the same D1. */
+export const isD1Overload = (e) =>
+  /D1.*overloaded|too many resources consumed/i.test(String(e?.message || e || ''));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function withD1Retry(fn, { attempts = 4, baseMs = 700, sleepFn = sleep } = {}) {
+  let last;
+  for (let i = 0; i < attempts; i++) {
+    try { return await fn(); } catch (e) {
+      last = e;
+      if (!isD1Overload(e) || i === attempts - 1) throw e;
+      await sleepFn(baseMs * 2 ** i); // 0.7s, 1.4s, 2.8s
+    }
+  }
+  throw last;
+}
+
 const domainOf = (v) => String(v || '').trim().toLowerCase()
   .replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
 
-/** Companies from the enrichment seed with a domain but no HR email yet. */
-export function tregSeedCompanies(companies, exclude = new Set(), role = 'hr') {
+/** Yield score: verified-email finds are plausible at smaller,
+ *  currently-hiring companies with a named non-exec HR/founder.
+ *  Chief People Officers at huge companies (Elastic/Affirm/Brex/
+ *  Coinbase/Mozilla in the 2026-12-28 retest) yielded 0/5. */
+export function tregTargetScore(c, known, role = 'hr', liveJobs = null) {
+  let score = 0;
+  const title = String(known?.title || '');
+  if (known?.linkedin_url) score += 40;
+  else if (known?.name) score += 15;
+  if (/chief|\bsvp\b|\bevp\b|vice president|\bvp\b/i.test(title)) score -= 35;
+  else if (/head of|director|manager|recruit|talent|people ops|people operations/i.test(title)) score += 20;
+  if (role === 'founder' && /founder/i.test(title)) score += 10;
+  const src = String(c?.source || '');
+  if (/overnight|linkedin-first/i.test(src)) score += 15; // researched smaller hiring cos
+  else if (/wikidata/i.test(src)) score -= 10; // large listed-company seed
+  if (/firstname pattern/i.test(String(known?.source || ''))) score += 10; // small-company pattern
+  if (liveJobs != null) {
+    if (liveJobs >= 1 && liveJobs <= 20) score += 25; // currently hiring, small
+    else if (liveJobs <= 100) score += 10;
+    else if (liveJobs > 300) score -= 20; // huge employer
+    else if (liveJobs === 0) score -= 5;
+  }
+  return score;
+}
+
+/** Companies from the enrichment seed with a domain but no verified
+ *  email yet for `role`, best verified-email yield first. `hiring`
+ *  maps lowercase company name -> live job count (optional). */
+export function tregSeedCompanies(companies, exclude = new Set(), role = 'hr', hiring = {}) {
   const key = role === 'founder' ? 'founders' : 'hiring_managers';
   const out = [];
   for (const [slug, c] of Object.entries(companies || {})) {
@@ -47,9 +93,12 @@ export function tregSeedCompanies(companies, exclude = new Set(), role = 'hr') {
     if ((c[key] || []).some((p) => p?.email && p?.email_label === 'verified')) continue;
     const known=(c[key]||[]).filter(p=>p?.name&&!(p.email&&p.email_label==='verified'))
       .sort((a,b)=>(b.linkedin_url?1:0)-(a.linkedin_url?1:0))[0];
-    out.push({ company: c.company, domain, slug, known_hr: known?{name:known.name,title:known.title||null,linkedin_url:known.linkedin_url||null}:null });
+    const liveJobs = hiring[c.company.toLowerCase()] ?? null;
+    out.push({ company: c.company, domain, slug, live_jobs: liveJobs,
+      score: tregTargetScore(c, known, role, liveJobs),
+      known_hr: known?{name:known.name,title:known.title||null,linkedin_url:known.linkedin_url||null}:null });
   }
-  return out.sort((a,b)=>(b.known_hr?.linkedin_url?1:0)-(a.known_hr?.linkedin_url?1:0));
+  return out.map((c,i)=>[c,i]).sort((a,b)=>b[0].score-a[0].score || a[1]-b[1]).map(([c])=>c);
 }
 
 export function cleanTregCompanies(input) {
@@ -194,6 +243,9 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch, r
   const cap = (max) => Math.min(max, Math.max(0, remaining));
   for (let i = 0; i < companies.length; i++) {
     const co = companies[i];
+    // Pace multi-company runs so ledger/store writes do not pile into
+    // D1's 10s resource window alongside ingest/sitemap traffic.
+    if (i > 0 && (opts.paceMs ?? 1200) > 0) await (opts.sleepFn || sleep)(opts.paceMs ?? 1200);
     if (calls.search + calls.email >= 50) { results.push({ ...co, people: [], error: 'not_attempted_hourly_cap' }); continue; }
     try {
       let people;
@@ -242,6 +294,7 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch, r
           }
           found.push({ ...p, linkedin_url: li || p.linkedin_url || null, found: hit, error: hit ? null : 'no_verified_email' });
         } catch (e) {
+          if (isD1Overload(e)) throw e; // ledger failed: no call made, stop batch, don't burn attempt
           spent += e.cost || 0; remaining -= e.cost || 0;
           found.push({ ...p, found: null, error: String(e.message || e).slice(0, 160) });
           if (e.status === 429 || e.status === 402) break;
@@ -250,10 +303,11 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch, r
       results.push({ ...co, people: found, error: people.length ? null : 'no_people_found' });
     } catch (e) {
       spent += e.cost || 0; remaining -= e.cost || 0;
-      results.push({ ...co, people: [], error: String(e.message || e).slice(0, 160) });
-      if (e.status === 429 || e.status === 402) {
+      const d1 = isD1Overload(e);
+      results.push({ ...co, people: [], error: d1 ? 'd1_overloaded' : String(e.message || e).slice(0, 160) });
+      if (e.status === 429 || e.status === 402 || d1) {
         for (const rest of companies.slice(i + 1))
-          results.push({ ...rest, people: [], error: 'not_attempted_rate_limited' });
+          results.push({ ...rest, people: [], error: d1 ? 'not_attempted_d1_overloaded' : 'not_attempted_rate_limited' });
         break;
       }
     }
