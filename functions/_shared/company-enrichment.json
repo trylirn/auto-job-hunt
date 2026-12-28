@@ -752,7 +752,7 @@
      "linkedin_url": null,
      "email": "shiri.neder@nice.com",
      "email_label": "likely",
-     "source": "LinkedIn-first public research 2026-12-28: Current NiCE global leadership page (crawled 2026-12-28): 'Shiri Neder Executive Vice President, Human Resources' https://www.nice.com/company/global-leadership and https://www.nice.com/company/global-leadership/shiri-neder ; quoted as EVP HR in Sep 2026 NiCE release. No published personal work email or exact LinkedIn /in/ URL found in snippets (media@nice.com is generic, excluded).; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Current NiCE global leadership page (crawled 2026-12-28): 'Shiri Neder Executive Vice President, Human Resources' https://www.nice.com/company/global-leadership and https://www.nice.com/company/global-leadership/shiri-neder ; quoted as EVP HR in Sep 2026 NiCE release. No published personal work email or exact LinkedIn /in/ URL found in snippets ([email gated] is generic, excluded).; likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -6530,7 +6530,7 @@
      "title": "Recruitment Project Manager",
      "email": "c.vanacker@vdkgroep.com",
      "email_label": "published",
-     "source": "HR-first research 2026-12-24: Dec 17 2026 VDK Groep Recruitment Business Partner posting: contact Coen van Acker, Recruitment Project Manager, c.vanacker@vdkgroep.com",
+     "source": "HR-first research 2026-12-24: Dec 17 2026 VDK Groep Recruitment Business Partner posting: contact Coen van Acker, Recruitment Project Manager, [email gated]",
      "linkedin_url": null
     }
    ],
@@ -8273,7 +8273,7 @@
      "title": "Vice President for Human Resources and Chief People Officer",
      "email": "cgoss@middlebury.edu",
      "email_label": "published",
-     "source": "HR-first research 2026-12-24: Official Middlebury senior leadership page lists Caitlin Goss, title and cgoss@middlebury.edu; recent Dec 2026 news confirms current role. No exact LinkedIn /in/ found.",
+     "source": "HR-first research 2026-12-24: Official Middlebury senior leadership page lists Caitlin Goss, title and [email gated]; recent Dec 2026 news confirms current role. No exact LinkedIn /in/ found.",
      "linkedin_url": null
     }
    ],
@@ -8374,7 +8374,7 @@
      "title": "Talent Acquisition Lead",
      "email": "ewa.szczodrak@thecodest.co",
      "email_label": "published",
-     "source": "HR-first research 2026-12-24: RocketReach management list names Ewa Szczodrak Talent Acquisition Lead; current job listing says contact recruiting team ewa.szczodrak@thecodest.co",
+     "source": "HR-first research 2026-12-24: RocketReach management list names Ewa Szczodrak Talent Acquisition Lead; current job listing says contact recruiting team [email gated]",
      "linkedin_url": null
     }
    ],
@@ -8605,7 +8605,7 @@
     {
      "name": "Karen Zammit",
      "title": "Head of Global HR",
-     "source": "HR-first research 2026-12-24: Executive team listing 2026; no published email/LinkedIn found (USTalent@playtech.com is generic team inbox, not used); likely: firstname pattern (small company/founder, not confirmed)",
+     "source": "HR-first research 2026-12-24: Executive team listing 2026; no published email/LinkedIn found ([email gated] is generic team inbox, not used); likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
      "email": "karen@playtech.com",
      "email_label": "likely"
@@ -9362,7 +9362,7 @@
      "linkedin_url": null,
      "email": "lena@gramianconsulting.com",
      "email_label": "published",
-     "source": "LinkedIn-first public search 2026-12-27: Small founder-led consultancy (2-10 employees), no HR leader; company site: 'Jelena (Lena) Spasovski, Founder of Gramian Consulting' and publishes contact lena@gramianconsulting.com. https://gramianconsulting.com/"
+     "source": "LinkedIn-first public search 2026-12-27: Small founder-led consultancy (2-10 employees), no HR leader; company site: 'Jelena (Lena) Spasovski, Founder of Gramian Consulting' and publishes contact [email gated] https://gramianconsulting.com/"
     }
    ],
    "hiring_managers": [],
@@ -9439,7 +9439,7 @@
     {
      "name": "Sara Pryor",
      "title": "Chief People Officer",
-     "source": "HR-first research 2026-12-24: Appointed CPO Mar 2025, company announcement; only generic toa@blend360.com seen, not personal; no LinkedIn /in found; likely: firstname pattern (small company/founder, not confirmed)",
+     "source": "HR-first research 2026-12-24: Appointed CPO Mar 2025, company announcement; only generic [email gated] seen, not personal; no LinkedIn /in found; likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
      "email": "sara@blend.com",
      "email_label": "likely"
@@ -10431,7 +10431,7 @@
     {
      "name": "Julia Warren",
      "title": "Chief People Officer and People Transformation Lead",
-     "source": "HR-first research 2026-12-24: HR department led by Julia Warren, 2026 listing; talentacquisition@reachplc.com is generic, not used; no LinkedIn /in found; likely: firstname pattern (small company/founder, not confirmed)",
+     "source": "HR-first research 2026-12-24: HR department led by Julia Warren, 2026 listing; [email gated] is generic, not used; no LinkedIn /in found; likely: firstname pattern (small company/founder, not confirmed)",
      "linkedin_url": null,
      "email": "julia@reachplc.com",
      "email_label": "likely"
@@ -17762,7 +17762,7 @@
      "linkedin_url": null,
      "email": "klinton.miyao@humaninterest.com",
      "email_label": "published",
-     "source": "LinkedIn-first public research 2026-12-28: Human Interest Oct 20 2026 release quotes 'Klinton Miyao, Chief Legal & People Officer at Human Interest'; leadership page lists same. Published work email in Human Interest Advisors ADV filing on company domain (Feb/Jul 2026): KLINTON.MIYAO@HUMANINTEREST.COM. https://humaninterest.com/pressroom/articles/human-interest-wins-2026-hr-icons-award/ ; https://go.humaninterest.com/hubfs/HIA%20-%20Human%"
+     "source": "LinkedIn-first public research 2026-12-28: Human Interest Oct 20 2026 release quotes 'Klinton Miyao, Chief Legal & People Officer at Human Interest'; leadership page lists same. Published work email in Human Interest Advisors ADV filing on company domain (Feb/Jul 2026): [email gated] https://humaninterest.com/pressroom/articles/human-interest-wins-2026-hr-icons-award/ ; https://go.humaninterest.com/hubfs/HIA%20-%20Human%"
     }
    ],
    "source": "wikidata+company website",
@@ -17964,7 +17964,7 @@
      "linkedin_url": null,
      "email": "carissa.toyama@olipop.com",
      "email_label": "likely",
-     "source": "LinkedIn-first public research 2026-12-28: Exa executives directory updated Dec 2026: 'Carissa Toyama - Vice President, People. Leads the people function'; Olipop People & Culture manager posting reports to VP, People. Generic recruiting@drinkolipop.com rejected. https://websets.exa.ai/websets/directory/olipop-executives ; https://jobs.leftlanecap.com/companies/olipop/jobs/71211531-manager-people-culture; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Exa executives directory updated Dec 2026: 'Carissa Toyama - Vice President, People. Leads the people function'; Olipop People & Culture manager posting reports to VP, People. Generic [email gated] rejected. https://websets.exa.ai/websets/directory/olipop-executives ; https://jobs.leftlanecap.com/companies/olipop/jobs/71211531-manager-people-culture; likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -18918,7 +18918,7 @@
      "linkedin_url": null,
      "email": "wsiddall@atwell.com",
      "email_label": "published",
-     "source": "public search: Dec 15, 2026 post: 'I run Talent Acquisition at Atwell'; author Woody Siddall encouraged resumes to wsiddall@atwell.com. (https://www.facebook.com/woody.siddall/posts/pfbid026LBseKP4xTCrdNytz2AeuQ7LEht54N4maCoDvDkWFSWyMurgcCxHCkBA1pi3x3bdl)"
+     "source": "public search: Dec 15, 2026 post: 'I run Talent Acquisition at Atwell'; author Woody Siddall encouraged resumes to [email gated] (https://www.facebook.com/woody.siddall/posts/pfbid026LBseKP4xTCrdNytz2AeuQ7LEht54N4maCoDvDkWFSWyMurgcCxHCkBA1pi3x3bdl)"
     }
    ],
    "source": "public search overnight batch 2026-12-25",
@@ -19688,7 +19688,7 @@
      "linkedin_url": null,
      "email": "dena.upton@later.com",
      "email_label": "published",
-     "source": "public search: Later official facts page (updated 2026-12-16) lists Dena Upton, Chief People Officer; she self-published dena.upton@later.com in Glassdoor employer responses. (https://later.com/facts/)"
+     "source": "public search: Later official facts page (updated 2026-12-16) lists Dena Upton, Chief People Officer; she self-published [email gated] in Glassdoor employer responses. (https://later.com/facts/)"
     }
    ],
    "source": "public search overnight batch 2026-12-25",
@@ -29389,7 +29389,7 @@
      "linkedin_url": null,
      "email": "ed@emorahealth.com",
      "email_label": "published",
-     "source": "public search: Emora careers page identifies Edmond Coku as Co-Founder, CEO; public LinkedIn company result explicitly published ed@emorahealth.com. Company uses emorahealth.com vs target emora-health.com. (https://www.emorahealth.com/company/careers)"
+     "source": "public search: Emora careers page identifies Edmond Coku as Co-Founder, CEO; public LinkedIn company result explicitly published [email gated] Company uses emorahealth.com vs target emora-health.com. (https://www.emorahealth.com/company/careers)"
     }
    ],
    "hiring_managers": [],
@@ -30622,7 +30622,7 @@
      "linkedin_url": null,
      "email": "orsolya.kocsis@wolt.com",
      "email_label": "published",
-     "source": "public search: Wolt Head of People Support job posting explicitly published Orsi/Orsolya Kocsis, Senior Talent Acquisition Partner, with email orsolya.kocsis@wolt.com. (https://startup.jobs/head-of-people-support-wolt-5130426)"
+     "source": "public search: Wolt Head of People Support job posting explicitly published Orsi/Orsolya Kocsis, Senior Talent Acquisition Partner, with email [email gated] (https://startup.jobs/head-of-people-support-wolt-5130426)"
     }
    ],
    "source": "public search overnight batch 2026-12-25",
@@ -30643,7 +30643,7 @@
      "linkedin_url": null,
      "email": "thomaskim@zoneandco.com",
      "email_label": "published",
-     "source": "public search: Zone & Co Head of People & Culture shown only by initials; leadership page names Thomas Kim CEO, and public appointment listing explicitly published thomaskim@zoneandco.com. (https://www.zoneandco.com/leadership)"
+     "source": "public search: Zone & Co Head of People & Culture shown only by initials; leadership page names Thomas Kim CEO, and public appointment listing explicitly published [email gated] (https://www.zoneandco.com/leadership)"
     }
    ],
    "hiring_managers": [],
@@ -31291,7 +31291,7 @@
      "linkedin_url": null,
      "email": "t.funke@mindsquare.de",
      "email_label": "published",
-     "source": "LinkedIn-first public research 2026-12-28: Current mindsquare AG job postings (incl. published 2026-12-17, verified open 2026-12-24/25/27) name 'Your contact person: Timm Funke, Head of HR' and publish 'Mail: t.funke@mindsquare.de'. No exact LinkedIn /in/ URL returned. https://wwshemi.com/jobs/c6dc66e9-09fd-437f-8f92-db76b7a3f58e https://www.landed.jobs/jobs/a72c20e2-6cb7-44b1-b233-cbd5e733c08b"
+     "source": "LinkedIn-first public research 2026-12-28: Current mindsquare AG job postings (incl. published 2026-12-17, verified open 2026-12-24/25/27) name 'Your contact person: Timm Funke, Head of HR' and publish 'Mail: [email gated]'. No exact LinkedIn /in/ URL returned. https://wwshemi.com/jobs/c6dc66e9-09fd-437f-8f92-db76b7a3f58e https://www.landed.jobs/jobs/a72c20e2-6cb7-44b1-b233-cbd5e733c08b"
     }
    ],
    "source": "wikidata+company website",
@@ -31467,7 +31467,7 @@
      "linkedin_url": null,
      "email": "paul.boland@adp.com",
      "email_label": "published",
-     "source": "LinkedIn-first public research 2026-12-28: ADP leadership page (crawled 2026-12-27): 'Paul is Chief Human Resources Officer at ADP... leads ADP's Global HR organization' https://www.adp.com/about-adp/leadership/paul-boland ; email published in SEC-filed separation agreement dated 27 Jan 2025: 'by email to paul.boland@adp.com' https://www.sec.gov/Archives/edgar/data/8670/000000867025000007/exhibit101q2fy25.htm"
+     "source": "LinkedIn-first public research 2026-12-28: ADP leadership page (crawled 2026-12-27): 'Paul is Chief Human Resources Officer at ADP... leads ADP's Global HR organization' https://www.adp.com/about-adp/leadership/paul-boland ; email published in SEC-filed separation agreement dated 27 Jan 2025: 'by email to [email gated]' https://www.sec.gov/Archives/edgar/data/8670/000000867025000007/exhibit101q2fy25.htm"
     }
    ],
    "source": "wikidata+company website",
@@ -31779,7 +31779,7 @@
      "linkedin_url": null,
      "email": "karmit@vastdata.com",
      "email_label": "published",
-     "source": "LinkedIn-first public research 2026-12-28: Published VAST visa-entry letter template for Feb 2026 travel signed 'Karmit Shitrit, Vice President, Human Resources, karmit@vastdata.com' https://assets.ctfassets.net/2f3meiv6rg5s/2Euj0mjPK0Wnc9DeAPnB4O/e65eaec22752a25d446cc3ab193617e8/vast-forward-visa-entry-letter-template.docx ; corroborated 'Karmit Shitrit, VP Human Resources' in 2026 leadership listings Current VP HR verified for 2026 with "
+     "source": "LinkedIn-first public research 2026-12-28: Published VAST visa-entry letter template for Feb 2026 travel signed 'Karmit Shitrit, Vice President, Human Resources, [email gated]' https://assets.ctfassets.net/2f3meiv6rg5s/2Euj0mjPK0Wnc9DeAPnB4O/e65eaec22752a25d446cc3ab193617e8/vast-forward-visa-entry-letter-template.docx ; corroborated 'Karmit Shitrit, VP Human Resources' in 2026 leadership listings Current VP HR verified for 2026 with "
     }
    ],
    "source": "wikidata+company website",
@@ -31931,5 +31931,5 @@
    "enriched_at": "2026-12-28T17:10:43.060Z"
   }
  },
- "generatedAt": "2026-12-28T17:15:28.785Z"
+ "generatedAt": "2026-12-28T17:19:22.875Z"
 }
