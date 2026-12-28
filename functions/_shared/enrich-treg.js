@@ -166,20 +166,36 @@ export async function verifyOnCompanySite(p, co, fetchFn = fetch) {
   return null;
 }
 
-/** Work-domain email candidate from email.find, verified or not. */
+/** Work-domain email candidate from email.find, verified or not.
+ *  Official output fields (treg.to/free/people-search-api, 28 Dec
+ *  2026): email, confidence, first_name, last_name, verified. The
+ *  finder flag alone is NOT proof: Treg's own run had finder
+ *  verified=true but verifier catch_all. Capture confidence/status
+ *  so a discarded candidate is diagnosable, not silent. */
 export function parseEmailCandidate(body, domain) {
   const o = body?.output || body?.data || body || {};
   const email = String(o.email || o.work_email || '').trim().toLowerCase();
   if (!email.endsWith('@' + domain)) return null;
   const verified = o.verified === true || o.email_verified === true ||
     o.verification_status === 'verified' || o.status === 'verified';
-  return { email, verified };
+  const confidence = Number(o.confidence);
+  return { email, verified,
+    confidence: Number.isFinite(confidence) ? confidence : null,
+    status: String(o.status || o.verification_status || '').toLowerCase() || null };
 }
-/** email.verify:free verdict: valid only; catch_all/invalid rejected. */
-export function parseEmailVerify(body) {
+/** email.verify:free verdict detail: valid / catch_all / invalid /
+ *  unknown etc. Only valid may label an email verified; catch_all
+ *  means the domain accepts any address, so the candidate is at
+ *  best Likely — never verified, never silently dropped. */
+export function parseEmailVerifyDetail(body) {
   const o = body?.output || body?.data || body || {};
-  const status = String(o.status || '').toLowerCase();
-  return o.valid === true || status === 'valid' || status === 'verified';
+  const status = String(o.status || '').toLowerCase() || null;
+  const score = Number(o.score);
+  return { valid: o.valid === true || status === 'valid' || status === 'verified',
+    status, score: Number.isFinite(score) ? score : null };
+}
+export function parseEmailVerify(body) {
+  return parseEmailVerifyDetail(body).valid;
 }
 /** Normalised LinkedIn /in/ URL or null (seed may carry ca./au. hosts). */
 export function cleanLinkedinUrl(u) {
@@ -279,24 +295,40 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch, r
         try {
           await ledger('email');
           const li = cleanLinkedinUrl(p.linkedin_url);
+          // full_name+domain always (Treg's documented free workflow):
+          // LinkedIn-only loses the domain constraint and a wrong-
+          // domain hit was discarded silently as no_verified_email.
           const r = await tregCall(env, 'treg.people.email.find:free',
-            li ? { linkedin_url: li } : { full_name: p.name, domain: co.domain }, 0, fetchFn, {});
+            { full_name: p.name, domain: co.domain }, 0, fetchFn, {});
           spent += r.cost; remaining -= r.cost;
           const cand = parseEmailCandidate(r.body, co.domain);
-          let hit = cand?.verified
-            ? { email: cand.email, email_label: 'verified', source: 'Treg Free (email.find:free verified)' } : null;
-          if (cand && !hit) {
+          // Verify EVERY candidate, even finder-verified (Treg docs:
+          // finder verified can still be verifier catch_all). Only a
+          // valid verdict labels verified; catch_all/unknown keeps
+          // the candidate as Likely (same tier as Monid), invalid
+          // drops it. Diagnostics ride along either way.
+          let hit = null, diag = { finder_email: !!cand,
+            finder_verified: cand?.verified ?? null,
+            confidence: cand?.confidence ?? null, verify_status: null };
+          if (cand) {
             await ledger('verify');
             const v = await tregCall(env, 'treg.people.email.verify:free', { email: cand.email }, 0, fetchFn, {});
             spent += v.cost; remaining -= v.cost;
-            if (parseEmailVerify(v.body))
-              hit = { email: cand.email, email_label: 'verified', source: 'Treg Free (email.find:free + email.verify:free)' };
+            const verdict = parseEmailVerifyDetail(v.body);
+            diag.verify_status = verdict.status;
+            if (verdict.valid)
+              hit = { email: cand.email, email_label: 'verified', source: 'Treg Free (email.find:free + email.verify:free valid)' };
+            else if (verdict.status !== 'invalid')
+              hit = { email: cand.email, email_label: 'likely',
+                source: `Treg Free (email.find:free candidate, verify ${verdict.status || 'unknown'} — not confirmed)` };
           }
-          found.push({ ...p, linkedin_url: li || p.linkedin_url || null, found: hit, error: hit ? null : 'no_verified_email' });
+          found.push({ ...p, linkedin_url: li || p.linkedin_url || null, found: hit,
+            diag, error: hit ? null : (cand ? 'candidate_invalid' : 'no_email_found') });
         } catch (e) {
           if (isD1Overload(e)) throw e; // ledger failed: no call made, stop batch, don't burn attempt
           spent += e.cost || 0; remaining -= e.cost || 0;
-          found.push({ ...p, found: null, error: String(e.message || e).slice(0, 160) });
+          const timedOut = e?.name === 'TimeoutError' || e?.name === 'AbortError' || /timed? ?out|aborted/i.test(String(e?.message || e));
+          found.push({ ...p, found: null, error: timedOut ? 'treg_timeout' : String(e.message || e).slice(0, 160) });
           if (e.status === 429 || e.status === 402) break;
         }
       }

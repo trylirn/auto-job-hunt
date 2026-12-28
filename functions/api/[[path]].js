@@ -489,9 +489,9 @@ async function handler({request,env,params}){
     await withD1Retry(()=>env.DB.prepare("INSERT INTO treg_free_calls(day,endpoint,calls) VALUES(?,?,1) ON CONFLICT(day,endpoint) DO UPDATE SET calls=calls+1").bind(day,ep).run());
     used[ep]=(used[ep]||0)+1;}});
   stage='store_results';
-  let stored=0,storedVerified=0;const stmts=[];
+  let stored=0,storedVerified=0,storedLikely=0;const stmts=[];
   for(const r of out.results){
-   const sysErr=(r.people||[]).some(person=>/HTTP [45]\d\d|d1_overloaded/.test(person.error||''))||/HTTP [45]\d\d|d1_overloaded/.test(r.error||'');
+   const sysErr=(r.people||[]).some(person=>/HTTP [45]\d\d|d1_overloaded|treg_timeout/.test(person.error||''))||/HTTP [45]\d\d|d1_overloaded|treg_timeout/.test(r.error||'');
    if(!String(r.error||'').startsWith('not_attempted')&&!sysErr)
     stmts.push(env.DB.prepare("INSERT OR IGNORE INTO treg_attempts_v2(company,role,day) VALUES(?,?,?)").bind(r.company,role,day));
    for(const person of r.people||[]){
@@ -499,11 +499,11 @@ async function handler({request,env,params}){
     const slug=r.slug||r.company.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
     stmts.push(env.DB.prepare("INSERT INTO company_profiles(company,slug,website_url,source) VALUES(?,?,?,?) ON CONFLICT(company) DO UPDATE SET updated_at=CURRENT_TIMESTAMP").bind(r.company,slug,'https://'+r.domain,'Treg Free enrichment'));
     stmts.push(env.DB.prepare(`INSERT INTO ${tbl}(id,company,name,title,linkedin_url,email,email_label,source) VALUES(?,?,?,?,?,?,?,?)
-     ON CONFLICT(company,name) DO UPDATE SET email=COALESCE(excluded.email,${tbl}.email),email_label=COALESCE(excluded.email_label,${tbl}.email_label),source=excluded.source,title=COALESCE(excluded.title,${tbl}.title),linkedin_url=COALESCE(excluded.linkedin_url,${tbl}.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
-     .bind(crypto.randomUUID(),r.company,person.name,person.title||(role==='founder'?'Founder':'Human Resources'),person.linkedin_url,person.found?.email||null,person.found?.email_label||null,person.found?.source||'Treg Free (people.search:free)'));stored++;if(person.found)storedVerified++}}
+     ON CONFLICT(company,name) DO UPDATE SET email=CASE WHEN ${tbl}.email_label='verified' AND excluded.email_label IS NOT 'verified' THEN ${tbl}.email ELSE COALESCE(excluded.email,${tbl}.email) END,email_label=CASE WHEN ${tbl}.email_label='verified' AND excluded.email_label IS NOT 'verified' THEN 'verified' ELSE COALESCE(excluded.email_label,${tbl}.email_label) END,source=excluded.source,title=COALESCE(excluded.title,${tbl}.title),linkedin_url=COALESCE(excluded.linkedin_url,${tbl}.linkedin_url),enriched_at=CURRENT_TIMESTAMP`)
+     .bind(crypto.randomUUID(),r.company,person.name,person.title||(role==='founder'?'Founder':'Human Resources'),person.linkedin_url,person.found?.email||null,person.found?.email_label||null,person.found?.source||'Treg Free (people.search:free)'));stored++;if(person.found?.email_label==='verified')storedVerified++;else if(person.found?.email_label==='likely')storedLikely++}}
   if(stmts.length)await withD1Retry(()=>env.DB.batch(stmts));
-  return J({ok:true,role,free:true,spent_usd:out.spent_usd,calls:out.calls,used_today:{search:used.search||0,email:used.email||0,verify:used.verify||0},cap_per_endpoint:TREG_FREE_DAILY_PER_ENDPOINT,processed:out.results.filter(r=>!String(r.error||'').startsWith('not_attempted')).length,companies_remaining:Math.max(0,companies.length-out.results.filter(r=>!String(r.error||'').startsWith('not_attempted')).length),note:out.results.some(r=>String(r.error||'').startsWith('not_attempted'))?'Treg Free limit hit — stopped, retry after reset':null,stored,verified:storedVerified,
-   results:out.results.map(r=>({company:r.company,live_jobs:r.live_jobs??null,score:r.score??null,error:r.error||null,people:(r.people||[]).map(person=>({name:person.name,title:person.title,linkedin:!!person.linkedin_url,found:!!person.found,email_label:person.found?.email_label||null,error:person.error||null}))}))},
+  return J({ok:true,role,free:true,spent_usd:out.spent_usd,calls:out.calls,used_today:{search:used.search||0,email:used.email||0,verify:used.verify||0},cap_per_endpoint:TREG_FREE_DAILY_PER_ENDPOINT,processed:out.results.filter(r=>!String(r.error||'').startsWith('not_attempted')).length,companies_remaining:Math.max(0,companies.length-out.results.filter(r=>!String(r.error||'').startsWith('not_attempted')).length),note:out.results.some(r=>String(r.error||'').startsWith('not_attempted'))?'Treg Free limit hit — stopped, retry after reset':null,stored,verified:storedVerified,likely:storedLikely,
+   results:out.results.map(r=>({company:r.company,live_jobs:r.live_jobs??null,score:r.score??null,error:r.error||null,people:(r.people||[]).map(person=>({name:person.name,title:person.title,linkedin:!!person.linkedin_url,found:!!person.found,email_label:person.found?.email_label||null,diag:person.diag||null,error:person.error||null}))}))},
    200,{'Cache-Control':'no-store'});
   }catch(e){
    return J({ok:false,error:`enrich-treg failed at ${stage}: ${String(e?.message||e).slice(0,300)}`,stage,d1_overloaded:isD1Overload(e)},500,{'Cache-Control':'no-store'})}}
