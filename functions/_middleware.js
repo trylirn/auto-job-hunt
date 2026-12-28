@@ -2621,8 +2621,10 @@ export function robotsResponse(head) {
     // xAI publishes no official Grok crawler token; these are the reported
     // names, allowed so Grok retrieval is never blocked if it uses them.
     "GrokBot", "xAI-SearchBot", "Meta-ExternalAgent",
-    "Meta-ExternalFetcher", "DuckAssistBot", "MistralAI-User",
-    "cohere-ai", "Amazonbot", "CCBot", "Applebot-Extended"];
+    "Meta-ExternalFetcher", "DuckAssistBot", "YouBot", "MistralAI-User",
+    "MistralAI-Index", "MistralAI-Training", "cohere-ai", "Amazonbot",
+    "CCBot", "Applebot", "Applebot-Extended", "Bingbot", "Googlebot",
+    "Diffbot", "Timpibot"];
   const params = ["q", "search", "filter", "category", "country", "location",
     "type", "sort", "tag", "posted", "salary", "where", "company", "ref",
     "wanted", "paid", "job", "email", "listing_id", "listing_type", "plan",
