@@ -44,17 +44,39 @@ export default function AdminEnrich() {
     if (running) return;
     setRunning(true);
     setResult(`Running Treg Free test: ${tregLimit} HR + ${tregLimit} founder companies (free :free endpoints, $0)…`);
+    const agg: any = {};
     try {
-      const agg: any = {};
+      // One company per request: a 5-company sequential batch can
+      // exceed edge/Worker time limits and lose all results to a
+      // bare 500. Partial progress stays visible on any error.
       for (const role of ["hr", "founder"]) {
-        agg[role] = await api("/api/admin/enrich-treg", {
-          method: "POST",
-          body: JSON.stringify({ role, limit: tregLimit, reset_attempts: tregLimit === 5 }),
-        });
-        setResult(JSON.stringify(agg, null, 1));
+        const a: any = { role, calls: { search: 0, email: 0, verify: 0 },
+          stored: 0, verified: 0, spent_usd: 0, results: [] };
+        agg[role] = a;
+        for (let i = 0; i < tregLimit; i++) {
+          const d: any = await api("/api/admin/enrich-treg", {
+            method: "POST",
+            body: JSON.stringify({ role, limit: 1,
+              reset_attempts: tregLimit === 5 && i === 0 }),
+          });
+          for (const ep of ["search", "email", "verify"])
+            a.calls[ep] += d.calls?.[ep] || 0;
+          a.stored += d.stored || 0; a.verified += d.verified || 0;
+          a.spent_usd += d.spent_usd || 0;
+          a.used_today = d.used_today; a.cap_per_endpoint = d.cap_per_endpoint;
+          a.note = d.note || null;
+          for (const r of d.results || []) a.results.push(r);
+          setResult(JSON.stringify(agg, null, 1));
+          if (d.note || !(d.results || []).length) break;
+          // System error (e.g. Treg HTTP 422): attempt is not burned
+          // server-side, so stop instead of retrying the same company.
+          if ((d.results || []).some((r: any) =>
+            (r.people || []).some((x: any) => /HTTP [45]\d\d/.test(x.error || "")))) break;
+        }
       }
     } catch (e: any) {
-      setResult(`Error: ${e?.message || e}`);
+      agg.error = String(e?.message || e);
+      setResult(JSON.stringify(agg, null, 1));
     } finally {
       setRunning(false);
     }

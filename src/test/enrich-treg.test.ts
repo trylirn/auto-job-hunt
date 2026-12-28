@@ -123,3 +123,19 @@ describe("treg free 422 regression", () => {
     expect(out.results[0].people[0].found).toBeNull();
   });
 });
+
+describe("treg ledger callback", () => {
+  it("onCall fires per endpoint before the call, even when email.find 422s", async () => {
+    const seen: string[] = [];
+    const fetchFn = vi.fn(async (url: string) => String(url).includes("email.find")
+      ? { ok: false, status: 422, headers: { get: () => null }, json: async () => ({ error: "bad" }) }
+      : { ok: true, headers: { get: () => null },
+          json: async () => ({ output: [{ full_name: "Jane Doe", title: "HR Director", linkedin_url: "https://www.linkedin.com/in/jane" }] }) });
+    const out = await tregHrEnrich({ TREG_API_KEY: "k" },
+      [{ company: "Stripe", domain: "stripe.com" }], 0, fetchFn, "hr",
+      { onCall: async (ep: string) => { seen.push(ep); } });
+    expect(seen).toEqual(["search", "email"]);
+    expect(out.calls).toEqual({ search: 1, email: 1, verify: 0 });
+    expect(out.results[0].people[0].error).toContain("422");
+  });
+});

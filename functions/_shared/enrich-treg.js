@@ -182,10 +182,13 @@ async function tregCall(env, id, data, maxCost, fetchFn, extraHeaders = {}) {
  * `budgetUsd` (caller passes cap minus ledgered spend). Returns
  * per-company results + actual spend for the D1 ledger.
  */
-export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch, role = 'hr') {
+export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch, role = 'hr', opts = {}) {
   if (!env.TREG_API_KEY) throw new Error('TREG_API_KEY not set');
   let remaining = 1; // free calls only; budgetUsd kept for caller compat
   const calls = { search: 0, email: 0, verify: 0 };
+  // Ledger each call BEFORE it is made (opts.onCall): a 422/429 still
+  // consumes Treg quota, and a later throw must not lose the count.
+  const ledger = async (ep) => { calls[ep]++; if (opts.onCall) await opts.onCall(ep); };
   let spent = 0;
   const results = [];
   const cap = (max) => Math.min(max, Math.max(0, remaining));
@@ -196,7 +199,7 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch, r
       let people;
       if (co.known_hr?.name) people = [{ ...co.known_hr, verification: ['seed_known_hr'] }];
       else {
-        calls.search++;
+        await ledger('search');
         const search = await tregCall(env, 'treg.people.search:free',
           { company_domain: co.domain, title: role === 'founder' ? 'Founder' : 'Human Resources', limit: TREG_CANDIDATES_PER_COMPANY },
           0, fetchFn, {});
@@ -222,7 +225,7 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch, r
       const found = [];
       for (const p of people) {
         try {
-          calls.email++;
+          await ledger('email');
           const li = cleanLinkedinUrl(p.linkedin_url);
           const r = await tregCall(env, 'treg.people.email.find:free',
             li ? { linkedin_url: li } : { full_name: p.name, domain: co.domain }, 0, fetchFn, {});
@@ -231,7 +234,7 @@ export async function tregHrEnrich(env, companies, budgetUsd, fetchFn = fetch, r
           let hit = cand?.verified
             ? { email: cand.email, email_label: 'verified', source: 'Treg Free (email.find:free verified)' } : null;
           if (cand && !hit) {
-            calls.verify++;
+            await ledger('verify');
             const v = await tregCall(env, 'treg.people.email.verify:free', { email: cand.email }, 0, fetchFn, {});
             spent += v.cost; remaining -= v.cost;
             if (parseEmailVerify(v.body))
