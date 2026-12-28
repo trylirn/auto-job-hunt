@@ -54,6 +54,14 @@ const SOURCES = {
   gem: { patterns: ["jobs.gem.com/*"], path: 0 },
   adpmyjobs: { patterns: ["myjobs.adp.com/*"], path: 0 },
   comeet: { patterns: ["www.comeet.com/jobs/*", "www.comeet.co/jobs/*"], composite: true },
+  // Wave 1 (2026-12-28, freehire MIT adapter notes): manatal/zohorecruit/
+  // freshteam/dover/gusto/join.
+  manatal: { patterns: ["www.careers-page.com/*", "careers-page.com/*"], path: 0 },
+  zohorecruit: { patterns: ["*.zohorecruit.com/jobs/*", "*.zohorecruit.eu/jobs/*"], composite: true },
+  freshteam: { patterns: ["*.freshteam.com/jobs*"], host: true },
+  dover: { patterns: ["app.dover.com/apply/*", "jobs.dover.com/*"], path: 1 },
+  gusto: { patterns: ["jobs.gusto.com/boards/*"], path: 1 },
+  join: { patterns: ["join.com/companies/*"], composite: true },
 };
 const wanted = (args.sources || Object.keys(SOURCES).join(",")).split(",").map((s) => s.trim()).filter((s) => SOURCES[s]);
 
@@ -118,6 +126,38 @@ function slugFromUrl(source, rawUrl) {
     if (!SLUG_RE.test(slug) || RESERVED.has(slug)) return null;
     return `${slug}~${m[2].toUpperCase()}`;
   }
+  if (source === "manatal" && !/^(www\.)?careers-page\.com$/.test(u.hostname)) return null;
+  if (source === "zohorecruit") {
+    if (!/^[a-z0-9-]+\.zohorecruit\.(com|eu)$/i.test(u.hostname)) return null;
+    return u.hostname.toLowerCase();
+  }
+  if (source === "freshteam" && !u.hostname.endsWith(".freshteam.com")) return null;
+  if (source === "dover") {
+    const parts = u.pathname.split("/").filter(Boolean);
+    const slug = u.hostname === "app.dover.com" ? (parts[0] === "apply" ? parts[1] : null)
+      : u.hostname === "jobs.dover.com" ? parts[0] : null;
+    if (!slug || RESERVED.has(slug.toLowerCase()) || !SLUG_RE.test(slug)) return null;
+    return slug.toLowerCase();
+  }
+  if (source === "gusto") {
+    if (u.hostname !== "jobs.gusto.com") return null;
+    const parts = u.pathname.split("/").filter(Boolean);
+    const seg = parts[0] === "boards" ? parts[1] : null;
+    // Whole "<slug>-<uuid>" segment is the board id; fold renamed twins
+    // to one board per uuid later via validator boardSlug.
+    if (!seg || !/-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg)) return null;
+    return seg.toLowerCase();
+  }
+  if (source === "join") {
+    if (!/^(www\.)?join\.com$/.test(u.hostname)) return null;
+    const parts = u.pathname.split("/").filter(Boolean);
+    // /companies/<domain>/<jobId>-<slug>: numeric job id resolves the
+    // numeric company id via Join GraphQL at validation time.
+    if (parts[0] !== "companies" || !parts[1] || !parts[2]) return null;
+    const jobId = parts[2].match(/^(\d+)-/)?.[1];
+    if (!jobId) return null;
+    return `${parts[1].toLowerCase()}~${jobId}`;
+  }
   if (source === "adpmyjobs") {
     const parts = u.pathname.split("/").filter(Boolean);
     if (!["cx", "auth"].includes(parts[1] || "")) return null;
@@ -161,6 +201,12 @@ const SURT_PREFIXES = {
   gem: ["com,gem,jobs)/"],
   adpmyjobs: ["com,adp,myjobs)/"],
   comeet: ["com,comeet,www)/jobs/", "co,comeet,www)/jobs/"],
+  manatal: ["com,careers-page)/", "com,careers-page,www)/"],
+  zohorecruit: ["com,zohorecruit,", "eu,zohorecruit,"],
+  freshteam: ["com,freshteam,"],
+  dover: ["com,dover,app)/apply/", "com,dover,jobs)/"],
+  gusto: ["com,gusto,jobs)/boards/"],
+  join: ["com,join)/companies/"],
 };
 const INDEXES = (args.indexes || INDEX).split(",").map((x) => x.trim()).filter(Boolean);
 const clusterCache = new Map();
@@ -443,6 +489,78 @@ const VALIDATORS = {
       return { jobs: Math.max(jobs, 0), name: company, status: res.status };
     } catch { return null; } finally { clearTimeout(t); }
   },
+  async manatal(slug) {
+    const { status, data } = await fetchJson(`https://open.api.manatal.com/open/v3/career-page/${encodeURIComponent(slug)}/jobs/`);
+    if (!data || !Array.isArray(data.results)) return data ? null : { jobs: -1, status };
+    return { jobs: typeof data.count === "number" ? data.count : data.results.length, name: null, status };
+  },
+  async zohorecruit(slug) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch(`https://${slug}/jobs/Careers`, { headers: { "User-Agent": UA }, signal: ctl.signal });
+      if (!res.ok) return { jobs: -1, status: res.status };
+      const text = await res.text();
+      const idAt = text.search(/id=["']jobs["']/i);
+      if (idAt < 0) return null;
+      const tag = text.slice(text.lastIndexOf("<input", idAt), text.indexOf(">", idAt) + 1);
+      const m = tag.match(/value=["']([\s\S]*?)["']/i);
+      if (!m) return null;
+      let openings; try { openings = JSON.parse(m[1].replace(/&#34;/g, '"').replace(/&quot;/g, '"').replace(/&amp;/g, "&")); } catch { return null; }
+      if (!Array.isArray(openings)) return null;
+      return { jobs: openings.filter((o) => o?.Publish).length, name: null, status: res.status, host: slug };
+    } catch { return null; } finally { clearTimeout(t); }
+  },
+  async freshteam(slug) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch(`https://${slug}.freshteam.com/jobs`, { headers: { "User-Agent": UA }, signal: ctl.signal });
+      if (!res.ok) return { jobs: -1, status: res.status };
+      const text = await res.text();
+      const jobs = new Set([...text.matchAll(/\/jobs\/([A-Za-z0-9_-]{12})(?:[/?#"']|$)/g)].map((x) => x[1])).size;
+      return { jobs, name: null, status: res.status };
+    } catch { return null; } finally { clearTimeout(t); }
+  },
+  async dover(slug) {
+    const resolved = await fetchJson(`https://app.dover.com/api/v1/careers-page-slug/${encodeURIComponent(slug)}`);
+    if (!resolved.data?.id) return resolved.data ? null : { jobs: -1, status: resolved.status };
+    const { status, data } = await fetchJson(`https://app.dover.com/api/v1/careers-page/${encodeURIComponent(resolved.data.id)}/jobs?limit=300&offset=0`);
+    if (!data || !Array.isArray(data.results)) return { jobs: -1, status };
+    return { jobs: data.results.filter((j) => j?.is_published && !j?.is_sample).length, name: null, status };
+  },
+  async gusto(slug) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch(`https://jobs.gusto.com/boards/${encodeURIComponent(slug)}`, { headers: { "User-Agent": UA }, signal: ctl.signal });
+      if (!res.ok) return { jobs: -1, status: res.status };
+      const text = await res.text();
+      const jobs = new Set([...text.matchAll(/\/postings\/[^"']*-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gi)].map((x) => x[1])).size;
+      const name = slug.replace(/-[0-9a-f-]{36}$/i, "").replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      return { jobs, name, status: res.status };
+    } catch { return null; } finally { clearTimeout(t); }
+  },
+  async join(slug) {
+    const [domain, jobId] = slug.split("~");
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch("https://join.com/candidate-api/graphql", {
+        method: "POST", signal: ctl.signal,
+        headers: { "User-Agent": UA, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query: "query PublicJob($input: PublicJobInput!) { publicJob(input: $input) { company { id domain } } }", variables: { input: { id: Number(jobId) } } }),
+      });
+      if (!res.ok) return { jobs: -1, status: res.status };
+      const data = await res.json().catch(() => null);
+      const company = data?.data?.publicJob?.company;
+      if (!company?.id) return null;
+      const list = await fetch("https://join.com/candidate-api/graphql", {
+        method: "POST", signal: ctl.signal,
+        headers: { "User-Agent": UA, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query: "query PublicJobsList($input: PublicJobsQueryInput!) { publicJobs(input: $input) { items { id } pageInfo { rowCount } } }", variables: { input: { companyId: company.id, paginationPage: { page: 1, pageSize: 5 } } } }),
+      });
+      const listData = await list.json().catch(() => null);
+      const jobs = listData?.data?.publicJobs?.pageInfo?.rowCount;
+      return { jobs: typeof jobs === "number" ? jobs : 0, name: domain.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()), status: res.status, boardSlug: String(company.id) };
+    } catch { return null; } finally { clearTimeout(t); }
+  },
 };
 
 function prettify(slug, source = "") {
@@ -453,6 +571,9 @@ function prettify(slug, source = "") {
   else if (source === "icims") s = slug.replace(/\.icims\.com$/, "").replace(/^(careers|jobs|career)-/, "");
   else if (source === "successfactors") s = slug.replace(/\.(jobs2web\.com|jobs\.hr\.cloud\.sap)$/, "").replace(/^(careers|jobs)-/, "");
   else if (source === "oracle" || source === "comeet") s = slug.split("~")[0].split(".")[0];
+  else if (source === "zohorecruit") s = slug.split(".")[0];
+  else if (source === "gusto") s = slug.replace(/-[0-9a-f-]{36}$/i, "");
+  else if (source === "join") s = slug.split("~")[0];
   return s.replace(/[-_.~]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
 }
 
@@ -500,9 +621,18 @@ for (const source of wanted) {
     statusHist[key] = (statusHist[key] || 0) + 1;
     if (++done % 500 === 0) console.log(`  ${source} ${done}/${slugs.length}`);
     if (!r || r.jobs < 1) return null;
-    return { source, slug, name: r.name || prettify(slug, source), jobs: r.jobs, ...(r.host ? { host: r.host } : {}) };
+    const boardSlug = r.boardSlug || slug;
+    return { source, slug: boardSlug, name: r.name || prettify(slug, source), jobs: r.jobs, ...(r.host ? { host: r.host } : {}) };
   });
   console.log(`${source}: validation outcomes`, JSON.stringify(statusHist));
+  // Fold twins resolving to the same board (gusto renamed slugs, join
+  // domain~jobId -> company id): keep the highest-yield spelling.
+  const bySlug = new Map();
+  for (const b of valid) {
+    const prev = bySlug.get(b.slug);
+    if (!prev || b.jobs > prev.jobs) bySlug.set(b.slug, b);
+  }
+  valid.length = 0; valid.push(...bySlug.values());
   valid.sort((a, b) => b.jobs - a.jobs);
   console.log(`${source}: ${valid.length} boards, ${valid.reduce((n, b) => n + b.jobs, 0)} postings`);
   boards.push(...valid);

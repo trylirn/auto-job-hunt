@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS worker modules
 import { canonicalUrl, jobFingerprint } from "../../worker/src/board-registry.js";
 // @ts-expect-error plain JS worker modules
-import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard, fetchBambooHrBoard, fetchPinpointBoard, fetchHomerunBoard, fetchRipplingBoard, fetchOracleBoard, fetchWorkdayBoard, fetchSuccessFactorsBoard, fetchJazzHrBoard, fetchGemBoard, fetchAdpMyJobsBoard, fetchComeetBoard } from "../../worker/src/ats-adapters.js";
+import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard, fetchBambooHrBoard, fetchPinpointBoard, fetchHomerunBoard, fetchRipplingBoard, fetchOracleBoard, fetchWorkdayBoard, fetchSuccessFactorsBoard, fetchJazzHrBoard, fetchGemBoard, fetchAdpMyJobsBoard, fetchComeetBoard, fetchManatalBoard, fetchZohoBoard, fetchFreshteamBoard, fetchDoverBoard, fetchGustoBoard, fetchJoinBoard } from "../../worker/src/ats-adapters.js";
 
 const deps = (responses: Record<string, { ok: boolean; json?: unknown; text?: string }>) => ({
   timedFetch: async (url: string) => {
@@ -255,5 +255,77 @@ describe("comeet adapter", () => {
       "comeet.com/jobs/dead": { ok: true, text: "<html>An error occured, no open positions {{company.name}}</html>" },
     }));
     expect(jobs).toEqual([]);
+  });
+});
+
+describe("wave 1 freehire-port adapters", () => {
+  it("manatal structured remote only + repost dedupe", async () => {
+    const jobs = await fetchManatalBoard({ source: "manatal", slug: "acme", name: "Acme" }, deps({
+      "career-page/acme/jobs": { ok: true, json: { count: 3, next: null, results: [
+        { hash: "h1", position_name: "Remote Dev", is_remote: true, location_display: "Berlin, Germany", description: "<p>Build</p>", contract_details: "Full-time" },
+        { hash: "h2", position_name: "Remote Dev", is_remote: true, location_display: "Berlin, Germany", description: "<p>Build</p>" },
+        { hash: "h3", position_name: "Remote Sales", is_remote: false, location_display: "Remote", description: "<p>Sell</p>" },
+      ] } },
+    }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ source: "manatal", is_remote: true, external_id: "acme-h1", location: "Remote (Berlin, Germany)" });
+    expect(jobs[0].url).toBe("https://www.careers-page.com/acme/job/h1");
+  });
+  it("zoho embedded listing + escaped detail", async () => {
+    const listing = `<input id="jobs" value="[{&#34;id&#34;:&#34;9&#34;,&#34;Posting_Title&#34;:&#34;Support Lead&#34;,&#34;City&#34;:&#34;Remote&#34;,&#34;Country&#34;:&#34;India&#34;,&#34;Remote_Job&#34;:true,&#34;Publish&#34;:true}]">`;
+    const detail = "blob \\x22Job_Description\\x22:\\x22<p>Help customers every day</p>\\x22,\\x22Date_Opened\\x22:\\x222026\\-12\\-01\\x22";
+    const jobs = await fetchZohoBoard({ source: "zohorecruit", slug: "acme.zohorecruit.com", name: "Acme" }, deps({
+      "jobs/Careers/9": { ok: true, text: detail },
+      "jobs/Careers": { ok: true, text: listing },
+    }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ source: "zohorecruit", is_remote: true, title: "Support Lead" });
+    expect(jobs[0].description).toContain("Help customers");
+  });
+  it("freshteam ld+json remote string", async () => {
+    const listing = `<a href="/jobs/AbCdEfGhIjKl/remote-dev">Dev</a>`;
+    const detail = `<script type="application/ld+json">${JSON.stringify({ "@type": "JobPosting", title: "Remote Dev", description: "<p>Build things</p>", datePosted: "2026-12-01", remote: "true", jobLocation: { address: { addressLocality: "Berlin", addressCountry: "DE" } }, hiringOrganization: { name: "Acme Inc" } })}</script>`;
+    const jobs = await fetchFreshteamBoard({ source: "freshteam", slug: "acme", name: "Acme" }, deps({
+      "jobs/AbCdEfGhIjKl": { ok: true, text: detail },
+      "freshteam.com/jobs?page=1": { ok: true, text: listing },
+      "freshteam.com/jobs?page=2": { ok: true, text: listing },
+    }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ source: "freshteam", is_remote: true, company: "Acme Inc", external_id: "acme-AbCdEfGhIjKl" });
+  });
+  it("dover slug resolve + remote detail, sample excluded", async () => {
+    const jobs = await fetchDoverBoard({ source: "dover", slug: "acme", name: "Acme" }, deps({
+      "careers-page-slug/acme": { ok: true, json: { id: "client-1" } },
+      "careers-page/client-1/jobs": { ok: true, json: { next: null, results: [
+        { id: "j1", title: "Engineer", workplace_type: "REMOTE", is_published: true, is_sample: false, locations: [] },
+        { id: "j2", title: "Sample", workplace_type: "REMOTE", is_published: true, is_sample: true, locations: [] },
+      ] } },
+      "application-portal-job/j1": { ok: true, json: { id: "j1", title: "Engineer", active: true, is_private: false, client_name: "Acme Inc", user_provided_description: "<p>Build</p>", locations: [{ location_option: { display_name: "United States" } }], compensation: { open_to_sharing_comp: true, lower_bound: 100000, upper_bound: 150000, currency_code: "USD", employment_type: "FULL_TIME" } } },
+    }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ source: "dover", is_remote: true, company: "Acme Inc", location: "Remote (United States)" });
+    expect(jobs[0].salary).toContain("100000");
+  });
+  it("gusto listing row + description section", async () => {
+    const uuid = "11111111-2222-3333-4444-555555555555";
+    const listing = `<a href="/postings/remote-dev-${uuid}"><h3>Remote Dev</h3><p>Remote, US</p><p>$70,000 - $90,000 per year · Full time</p></a>`;
+    const detail = `<h1>Remote Dev</h1><h3>Description</h3><div><p>Build great things with our distributed team every day.</p></div><h3>Salary</h3><p>x</p>`;
+    const jobs = await fetchGustoBoard({ source: "gusto", slug: `acme-${uuid}`, name: "Acme" }, deps({
+      "postings/remote-dev": { ok: true, text: detail },
+      "boards/acme": { ok: true, text: listing },
+    }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ source: "gusto", is_remote: true, title: "Remote Dev", salary: "$70,000 - $90,000 per year" });
+  });
+  it("join graphql remote only + detail", async () => {
+    const jobs = await fetchJoinBoard({ source: "join", slug: "54", name: "Join" }, deps({
+      "candidate-api/graphql": { ok: true, json: { data: { publicJobs: { items: [
+        { id: 1, idParam: "1-remote-dev", title: "Remote Dev", createdAt: "2026-12-01T00:00:00Z", workplaceType: "REMOTE", city: { cityName: "Berlin", countryName: "Germany" } },
+        { id: 2, idParam: "2-office", title: "Office Mgr", workplaceType: "ONSITE", city: null },
+      ], pageInfo: { pageCount: 1, rowCount: 2 } }, publicJob: { descriptionHtml: "<p>Build</p>", company: { domain: "acme" } } } } },
+    }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ source: "join", is_remote: true, external_id: "54-1", location: "Remote (Berlin, Germany)" });
+    expect(jobs[0].url).toBe("https://join.com/companies/acme/1-remote-dev");
   });
 });
