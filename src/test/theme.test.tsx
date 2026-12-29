@@ -79,7 +79,7 @@ describe("dark mode", () => {
     expect(dark).toContain("--primary-button: 207 85% 42%");
     expect(dark).toContain("--primary-button-foreground: 0 0% 100%");
     const mw = readFileSync("functions/_middleware.js", "utf8");
-    expect(mw).toContain("v26-chatgpt-4xx-2026-12-28");
+    expect(mw).toContain("v29-write-for-us-2026-12-29");
     expect(mw).toContain('path === "/"');
   });
 

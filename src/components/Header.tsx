@@ -13,12 +13,14 @@ const NAV = [
   { to: "/companies", label: "Companies", end: false },
   { to: "/blog", label: "Blog", end: false },
   { to: "/pricing", label: "Pricing", end: false },
+  { to: "/write-for-us", label: "Write for us", end: false, desktopClass: "hidden xl:inline-flex" },
 ];
 const MOBILE_EXTRA = [
   { to: "/resume-check", label: "AI resume check" },
   { to: "/faq", label: "FAQ" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },
+  { to: "/write-for-us", label: "Write for us" },
 ];
 
 /** Logo always sits in a white tile — the PNG has a baked-in white background. */
@@ -84,7 +86,7 @@ export function Header() {
           <Logo />
           <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex lg:gap-1">
             {NAV.map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>{item.label}</NavLink>
+              <NavLink key={item.to} to={item.to} end={item.end} className={(s) => cn(linkClass(s), "desktopClass" in item && item.desktopClass)}>{item.label}</NavLink>
             ))}
           </nav>
         </div>

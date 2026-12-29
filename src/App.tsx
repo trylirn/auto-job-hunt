@@ -30,6 +30,7 @@ import Sponsored from "./pages/Sponsored";
 import Account from "./pages/Account";
 import ResumeCheck from "./pages/ResumeCheck";
 import AdminEnrich from "./pages/AdminEnrich";
+import WriteForUs from "./pages/WriteForUs";
 import { AfricaPage, AlternativesPage, AnswersPage, StatisticsPage, VsPage } from "./pages/Compare";
 
 import { GaPageview } from "./components/GaPageview";
@@ -68,6 +69,7 @@ const App = () => (
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/about" element={<About />} />
+            <Route path="/write-for-us" element={<WriteForUs />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/submit" element={<Submit />} />
             <Route path="/advertise" element={<Navigate to="/sponsored" replace />} />

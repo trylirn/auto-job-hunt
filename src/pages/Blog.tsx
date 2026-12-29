@@ -215,6 +215,18 @@ const Blog = () => {
           </ul>
         </section>
 
+        <section className="mt-12 rounded-[10px] border border-border bg-card p-5 sm:p-6" aria-labelledby="blog-write-for-us">
+          <h2 id="blog-write-for-us" className="font-display text-2xl">Write for Eplicant</h2>
+          <p className="mt-2 max-w-2xl text-muted-foreground">
+            Hire, manage or work in a distributed team, or have a remote job-search lesson worth
+            sharing? We publish practical guest articles on remote work, hiring, job search and
+            distributed teams — with your byline, a short bio and one relevant bio link.
+          </p>
+          <Link to="/write-for-us" className="mt-3 inline-flex min-h-11 items-center font-medium text-primary hover:underline">
+            See topics, guidelines and how to pitch
+          </Link>
+        </section>
+
         <MoneyHubLinks heading="Live remote jobs, by who can apply" className="mt-12" />
         <ContentSections sections={BLOG_INDEX_GUIDE} className="mt-12" />
         <div className="mt-12"><NewsletterSignup id="blog-newsletter" /></div>

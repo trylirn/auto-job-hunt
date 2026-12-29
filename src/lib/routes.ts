@@ -230,6 +230,15 @@ export const STATIC_ROUTES: StaticRoute[] = [
     priority: 0.6,
   },
   {
+    path: "/write-for-us",
+    title: "Write for Us: Guest Posts on Remote Work",
+    description:
+      "Pitch a guest article for Eplicant on remote work, remote hiring, the remote job search or distributed teams: topics we want, guidelines, and how to pitch.",
+    indexable: true,
+    changefreq: "monthly",
+    priority: 0.5,
+  },
+  {
     path: "/about",
     title: "About Eplicant: Honest Eligibility Labels",
     description:
