@@ -220,6 +220,22 @@ export async function pitchRateLimitOk(env, { ip, email, now }) {
   }
 }
 
+/** D1 pitch inbox fallback: full pitch JSON, only used when Plunk
+ * delivery fails, so a provider/config fault never eats a pitch. */
+export async function storePitchInbox(env, pitch, subject, now) {
+  if (!env?.DB) return false;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS guest_pitch_inbox(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL,
+      email TEXT NOT NULL, pitch_json TEXT NOT NULL,
+      created_at INTEGER NOT NULL, emailed INTEGER NOT NULL DEFAULT 0)`,
+  ).run();
+  await env.DB.prepare(
+    "INSERT INTO guest_pitch_inbox(subject,email,pitch_json,created_at) VALUES(?,?,?,?)",
+  ).bind(subject, pitch.email, JSON.stringify(pitch), now).run();
+  return true;
+}
+
 const json = (data, status) => new Response(JSON.stringify(data), {
   status,
   headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -284,16 +300,34 @@ export async function handlePitchRequest(request, env, { fetchImpl = fetch, now 
   }
 
   const { subject, html, text } = buildPitchEmail(pitch);
-  let sent;
+  let sent = { configured: false, sent: false };
+  let sendError = null;
   try {
     sent = await sendViaPlunk(env, {
       to: PITCH_INBOX, subject, html, text, replyTo: pitch.email, subscribed: false,
     }, fetchImpl);
-  } catch {
-    return fail(502, "We could not send your pitch just now. Please try again in a few minutes.");
+  } catch (err) {
+    sendError = err;
+    // Non-secret diagnostic for Cloudflare logs: status + Plunk error
+    // body only, never the key or pitch contents.
+    console.error("write-for-us pitch Plunk send failed",
+      err?.status || "", String(err?.detail || err?.message || "").slice(0, 300));
   }
-  if (!sent.configured) {
-    return fail(503, "Pitch submissions are temporarily unavailable. Please try again later.");
+  if (!sent.sent) {
+    // Never lose a pitch to an email-provider failure (live 2026-12-29:
+    // repeated "could not send"): store it in the D1 pitch inbox and
+    // accept it. Isaac reads it from D1 / the next successful email
+    // run; the submitter gets an honest received confirmation.
+    const stored = await storePitchInbox(env, pitch, subject, now).catch(() => false);
+    if (!stored) {
+      return fail(sendError ? 502 : 503, sendError
+        ? "We could not send your pitch just now. Please try again in a few minutes."
+        : "Pitch submissions are temporarily unavailable. Please try again later.");
+    }
+    if (isForm) {
+      return Response.redirect(new URL("/write-for-us?submitted=1", url.origin).toString(), 303);
+    }
+    return json({ ok: true, stored: true }, 201);
   }
   if (isForm) {
     return Response.redirect(new URL("/write-for-us?submitted=1", url.origin).toString(), 303);

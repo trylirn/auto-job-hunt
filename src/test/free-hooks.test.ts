@@ -67,4 +67,20 @@ describe("free hooks: daily digest", () => {
       expect(fetchFn.mock.calls[0][0]).toBe("https://plunk.example.com/v1/send");
     }
   });
+  it("retries without from when Plunk rejects the sender (live pitch failure)", async () => {
+    const bodies: any[] = [];
+    const fetchFn = vi.fn(async (_url: string, opts: any) => {
+      const body = JSON.parse(opts.body); bodies.push(body);
+      return body.from
+        ? { ok: false, status: 422, text: async () => "sender not verified" }
+        : { ok: true, status: 200 };
+    });
+    const out = await sendViaPlunk(
+      { PLUNK_API_URL: "https://plunk.example.com/v1", PLUNK_SECRET_KEY: "sk_test" },
+      { to: "a@b.com", subject: "s", html: "<p>x</p>" }, fetchFn as any);
+    expect(out.sent).toBe(true);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0].from).toBe("hello@eplicant.com");
+    expect(bodies[1].from).toBeUndefined();
+  });
 });

@@ -81,16 +81,35 @@ export async function sendViaPlunk(env, { to, subject, html, text, replyTo, subs
   let ok = false;
   try { ok = new URL(apiUrl).protocol === "https:"; } catch { ok = false; }
   if (!ok || !key || key.startsWith("pk_")) return { configured: false, sent: false };
-  const from = String(env.PLUNK_FROM_EMAIL || env.DAILY_DIGEST_FROM || "newsletter@eplicant.com");
-  const res = await fetchImpl(`${apiUrl}/v1/send`, {
+  const from = String(env.PLUNK_FROM_EMAIL || env.DAILY_DIGEST_FROM || "hello@eplicant.com");
+  const payload = { to, subject, body: html, type: "html",
+    ...(text ? { text } : {}),
+    // Plunk's reply-to field is `reply` (docs.mailplunk.com /v1/send).
+    ...(replyTo ? { reply: replyTo } : {}),
+    ...(typeof subscribed === "boolean" ? { subscribed } : {}) };
+  const post = (body) => fetchImpl(`${apiUrl}/v1/send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    // Plunk's reply-to field is `reply` (docs.mailplunk.com /v1/send).
-    body: JSON.stringify({ to, subject, body: html, type: "html", from,
-      ...(text ? { text } : {}),
-      ...(replyTo ? { reply: replyTo } : {}),
-      ...(typeof subscribed === "boolean" ? { subscribed } : {}) }),
+    body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Plunk send failed (${res.status})`);
+  let res = await post({ ...payload, from });
+  if (!res.ok && res.status >= 400 && res.status < 500) {
+    // Live pitch sends failed repeatedly (2026-12-29) while newsletter
+    // contacts sync worked: an unverified PLUNK_FROM_EMAIL / default
+    // sender is rejected by Plunk even with a valid key (verified
+    // campaign sender is hello@eplicant.com, now the default). Retry once
+    // without `from` so Plunk uses the project's verified default
+    // sender instead of losing the email.
+    const retry = await post(payload);
+    if (retry.ok) return { configured: true, sent: true, retriedWithoutFrom: true };
+    res = retry;
+  }
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    const err = new Error(`Plunk send failed (${res.status})`);
+    err.status = res.status;
+    err.detail = String(detail).slice(0, 300);
+    throw err;
+  }
   return { configured: true, sent: true };
 }

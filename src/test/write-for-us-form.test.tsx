@@ -150,6 +150,33 @@ describe("write-for-us pitch endpoint", () => {
     expect(failed.status).toBe(502);
   });
 
+  it("stores pitch in D1 inbox and accepts it when Plunk delivery fails", async () => {
+    const inbox: unknown[][] = [];
+    const DB = {
+      prepare(sql: string) {
+        return {
+          bind(...args: unknown[]) {
+            return {
+              async first() { return { n: 0 }; },
+              async run() {
+                if (sql.includes("guest_pitch_inbox") && sql.startsWith("INSERT")) inbox.push(args);
+                return {};
+              },
+            };
+          },
+          async run() { return {}; },
+        };
+      },
+    };
+    const failing = vi.fn(async () => new Response("sender not verified", { status: 422 }));
+    const res = await handlePitchRequest(jsonRequest(VALID), { ...ENV, DB },
+      { fetchImpl: failing, now: NOW });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ ok: true, stored: true });
+    expect(inbox).toHaveLength(1);
+    expect(String(inbox[0][2])).toContain("ada@example.com");
+  });
+
   it("rate-limits repeat pitches per IP/email via D1", async () => {
     const rows: Array<{ ip_hash: string; email: string; created_at: number }> = [];
     const DB = {
