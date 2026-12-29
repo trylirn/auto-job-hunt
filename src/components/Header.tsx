@@ -13,14 +13,12 @@ const NAV = [
   { to: "/companies", label: "Companies", end: false },
   { to: "/blog", label: "Blog", end: false },
   { to: "/pricing", label: "Pricing", end: false },
-  { to: "/write-for-us", label: "Write for us", end: false, desktopClass: "hidden xl:inline-flex" },
 ];
 const MOBILE_EXTRA = [
   { to: "/resume-check", label: "AI resume check" },
   { to: "/faq", label: "FAQ" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },
-  { to: "/write-for-us", label: "Write for us" },
 ];
 
 /** Logo always sits in a white tile — the PNG has a baked-in white background. */

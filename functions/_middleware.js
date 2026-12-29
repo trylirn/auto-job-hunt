@@ -950,7 +950,6 @@ const NAV = [
   ["/jobs/in", "Remote jobs by country"],
   ["/companies", "Companies hiring remotely"],
   ["/blog", "Career advice"],
-  ["/write-for-us", "Write for us"],
   ["/faq", "FAQ"],
   ["/submit", "Post a remote job"],
 ];
@@ -2347,7 +2346,7 @@ ${buyerFaqHtml(faqs)}
   /* --- write-for-us (guest contributions; see writeForUsPage) --- */
   if (path === "/write-for-us") {
     const page = writeForUsPage();
-    return { kind: "page", status: 200, meta: page.meta, jsonLd: page.jsonLd,
+    return { kind: "page", status: 200, prerender: true, meta: page.meta, jsonLd: page.jsonLd,
       body: async () => pageShell(page.bodyHtml) };
   }
 
@@ -3374,7 +3373,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v32-write-for-us-type-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v33-write-for-us-no-header-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

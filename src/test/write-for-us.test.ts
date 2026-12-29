@@ -105,10 +105,11 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
     expect(page.bodyHtml).not.toContain("Pitches we would read");
     expect(page.bodyHtml).not.toContain("A pitch that gets read includes");
     // Bot footer/nav shell links the page too.
-    expect(pageShell("<p>x</p>")).toContain('href="/write-for-us"');
+    expect(pageShell("<p>x</p>")).toContain('href="/write-for-us"'); // SSR footer Company nav kept
+    expect(read("functions/_middleware.js")).toContain("prerender: true, meta: page.meta"); // human direct load not blank shell
   });
 
-  it("React page mirrors schema/sections; footer, nav and blog link to it", () => {
+  it("React page mirrors schema/sections; footer and blog link to it, header does not", () => {
     const page = read("src/pages/WriteForUs.tsx");
     expect(page).toContain('"@type": "WebPage"');
     expect(page).toContain("faqJsonLd(WRITE_FOR_US.faqs)");
@@ -117,7 +118,7 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
     expect(page).toContain('import { Check, X } from "lucide-react"');
     expect(read("src/App.tsx")).toContain('path="/write-for-us"');
     expect(read("src/components/Footer.tsx")).toContain('to: "/write-for-us"');
-    expect(read("src/components/Header.tsx")).toContain('to: "/write-for-us"');
+    expect(read("src/components/Header.tsx")).not.toContain('"/write-for-us"'); // Isaac 2026-12-29: header/nav only removed, page+footer+sitemap kept
     expect(read("src/pages/Blog.tsx")).toContain('to="/write-for-us"');
     expect(read("functions/_middleware.js")).toContain('href="/write-for-us">See topics');
   });
