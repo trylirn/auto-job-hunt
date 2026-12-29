@@ -723,8 +723,8 @@ const fmtCount = (n) => Number(n || 0).toLocaleString("en-US");
  * keyword "remote jobs" up front for CTR. Falls back without a count. */
 export function homeTitle(count, date = new Date()) {
   return count > 0
-    ? `${fmtCount(count)} Remote Jobs by Who Can Apply \u2014 ${monthYearLabel(date)}`
-    : `Remote Jobs Labelled by Who Can Apply \u2014 ${monthYearLabel(date)}`;
+    ? `${fmtCount(count)} Global Remote Jobs by Who Can Apply \u2014 ${monthYearLabel(date)}`
+    : `Global Remote Jobs Labelled by Who Can Apply \u2014 ${monthYearLabel(date)}`;
 }
 
 /** "{n} Remote Product Manager Jobs — Canada, Dec 2026" */

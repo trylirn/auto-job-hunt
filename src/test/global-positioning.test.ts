@@ -6,6 +6,8 @@ import { homeTitle } from "@/lib/seo";
 import { HOME_LOCATION_SLUGS } from "@/data/homeInternalLinks";
 import { PRIORITY_HUB_SLUGS } from "@/data/internalLinks";
 import { llmsResponse } from "../../functions/_middleware.js";
+// @ts-expect-error edge mirror has no types
+import { homeTitle as edgeHomeTitle } from "../../functions/_shared/seo.js";
 
 // Isaac 2026-12-29: Eplicant is a global job board, not Africans-only.
 // Worldwide/salary segments lead; continents are secondary, Africa last.
@@ -14,6 +16,7 @@ describe("global positioning, continents secondary (2026-12-29)", () => {
     expect(EPLICANT_DESCRIPTION).toContain("global fully remote job board");
     expect(EPLICANT_DESCRIPTION).toContain("every continent");
     expect(homeTitle(52000)).toContain("Global Remote Jobs");
+    expect(edgeHomeTitle(52000)).toContain("Global Remote Jobs");
     expect(STATIC_ROUTES[0].title).toContain("Global Remote Jobs");
   });
 
