@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS worker module
-import { buildBufferMessage } from "../../worker/src/buffer.js";
+import {
+  buildBufferMessage,
+  BUFFER_SELECTION_SQL,
+  // @ts-expect-error plain JS worker module
+} from "../../worker/src/buffer.js";
 
 const job = {
   id: "job-123",
@@ -41,5 +45,33 @@ describe("Buffer LinkedIn message click tracking", () => {
     expect(msg).not.toContain("members unlock");
     expect(msg).not.toContain("membership");
     expect(msg).not.toContain("/pricing");
+  });
+});
+
+describe("Buffer job selection freshness (Isaac 2026-12-29: new jobs only)", () => {
+  it("hard-caps job age at 7 days on both ingest and posting date", () => {
+    expect(BUFFER_SELECTION_SQL).toContain(
+      "datetime(j.created_at) >= datetime('now', '-7 days')"
+    );
+    expect(BUFFER_SELECTION_SQL).toContain(
+      "datetime(j.posted_at) >= datetime('now', '-7 days')"
+    );
+    expect(BUFFER_SELECTION_SQL).not.toContain("-15 days");
+  });
+
+  it("ranks by effective date so null posted_at jobs are not buried", () => {
+    expect(BUFFER_SELECTION_SQL).toContain(
+      "COALESCE(j.posted_at, j.created_at)"
+    );
+    expect(BUFFER_SELECTION_SQL).toContain("-48 hours");
+  });
+
+  it("does not let one failing job block the queue forever", () => {
+    expect(BUFFER_SELECTION_SQL).toContain("p.attempts < 3");
+  });
+
+  it("excludes company+title duplicates sent in the last 7 days", () => {
+    expect(BUFFER_SELECTION_SQL).toContain("NOT EXISTS");
+    expect(BUFFER_SELECTION_SQL).toContain("lower(j2.title) = lower(j.title)");
   });
 });

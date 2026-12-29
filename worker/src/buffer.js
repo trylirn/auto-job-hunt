@@ -1,7 +1,8 @@
 // Buffer -> LinkedIn auto-posting for Eplicant.
 //
 // Port of supabase/functions/post-to-buffer to the Cloudflare Worker + D1.
-// Every 45 minutes (cron in wrangler.toml) the newest live, never-posted
+// Every 30 minutes (cron in wrangler.toml; Isaac 2026-12-29, was 45) the
+// newest live, never-posted
 // job is published immediately (mode: shareNow) to Isaac's existing Buffer
 // LinkedIn channel. One job per run, matching the old MAX_PER_RUN = 1.
 //
@@ -40,7 +41,7 @@ function hashtag(v) {
 
 /**
  * LinkedIn post text: title/company/location, Eplicant job URL, hashtags.
- * Links carry UTM tags (Isaac, 2026-12-21: keep 45-min cadence, add click
+ * Links carry UTM tags (Isaac, 2026-12-21: add click
  * tracking) so GA4 can attribute LinkedIn sessions per job:
  * utm_source=linkedin&utm_medium=social&utm_campaign=buffer_jobs
  * &utm_content=<job slug/id>; newsletter uses utm_campaign=buffer_newsletter.
@@ -83,15 +84,24 @@ export function buildBufferMessage(job) {
 }
 
 /**
- * Newest live job not yet sent to LinkedIn. Failed attempts stay eligible
- * (retry next run); pending/sent rows exclude the job, which is also the
- * dedupe guard. Seed listings and stale backlog (>15 days, as in the old
- * function) are never posted.
+ * Newest live job not yet sent to LinkedIn (Isaac 2026-12-29: NEW jobs,
+ * not old jobs, one every 30 minutes).
+ *
+ * Freshness is judged on the effective date COALESCE(posted_at,
+ * created_at): adapters with no reliable posting date leave posted_at
+ * NULL, and those jobs were previously sorted last (SQLite puts NULLs
+ * last on DESC) behind weeks-old dated jobs. Hard caps: ingested within
+ * 7 days and, when a posting date is known, posted within 7 days and not
+ * future-dated beyond clock skew — a newly discovered board's old
+ * backlog can no longer surface. Within that, jobs effective within
+ * 48 hours always win, newest first.
+ *
+ * Dedupe: pending/sent rows exclude the job; the same company+title sent
+ * in the last 7 days also excludes duplicate variants. Failed attempts
+ * retry, but only 3 times — previously one permanently failing job was
+ * re-picked every run and blocked the whole queue (a cause of gaps).
  */
-async function nextUnpostedJob(db) {
-  return db
-    .prepare(
-      `SELECT j.id, j.title, j.company, j.location, j.category, j.slug,
+export const BUFFER_SELECTION_SQL = `SELECT j.id, j.title, j.company, j.location, j.category, j.slug,
               j.salary, j.created_at, j.posted_at
          FROM jobs j
          LEFT JOIN job_social_posts p
@@ -101,12 +111,29 @@ async function nextUnpostedJob(db) {
           AND (j.source IS NULL OR j.source <> 'seed')
           AND (j.apply_before_date IS NULL
                OR date(j.apply_before_date) >= date('now'))
-          AND datetime(j.created_at) >= datetime('now', '-15 days')
-          AND (p.id IS NULL OR p.status = 'failed')
-        ORDER BY j.posted_at DESC, j.created_at DESC
-        LIMIT 1`
-    )
-    .bind(BUFFER_PLATFORM)
+          AND datetime(j.created_at) >= datetime('now', '-7 days')
+          AND (j.posted_at IS NULL
+               OR (datetime(j.posted_at) >= datetime('now', '-7 days')
+                   AND datetime(j.posted_at) <= datetime('now', '+1 day')))
+          AND (p.id IS NULL OR (p.status = 'failed' AND p.attempts < 3))
+          AND NOT EXISTS (
+            SELECT 1 FROM job_social_posts p2
+            JOIN jobs j2 ON j2.id = p2.job_id
+            WHERE p2.platform = ? AND p2.status = 'sent'
+              AND datetime(p2.posted_at) >= datetime('now', '-7 days')
+              AND lower(j2.company) = lower(j.company)
+              AND lower(j2.title) = lower(j.title))
+        ORDER BY
+          CASE WHEN datetime(COALESCE(j.posted_at, j.created_at))
+                    >= datetime('now', '-48 hours') THEN 0 ELSE 1 END,
+          datetime(COALESCE(j.posted_at, j.created_at)) DESC,
+          datetime(j.created_at) DESC
+        LIMIT 1`;
+
+async function nextUnpostedJob(db) {
+  return db
+    .prepare(BUFFER_SELECTION_SQL)
+    .bind(BUFFER_PLATFORM, BUFFER_PLATFORM)
     .first();
 }
 
