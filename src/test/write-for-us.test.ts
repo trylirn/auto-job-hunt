@@ -44,6 +44,8 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
     expect(gets).toMatch(/One relevant bio link/);
     expect(WRITE_FOR_US.email).toBe("trylirn@gmail.com");
     const { bodyHtml } = writeForUsPage();
+    // Actual submission form (not email-only), email kept as fallback.
+    expect(bodyHtml).toContain('<form method="post" action="/api/write-for-us/pitch"');
     expect(bodyHtml).toContain('href="mailto:trylirn@gmail.com?subject=');
     expect(bodyHtml).toContain(">trylirn@gmail.com</a>");
   });
@@ -66,7 +68,7 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
     expect(faq.mainEntity).toHaveLength(WRITE_FOR_US.faqs.length);
     for (const needle of [
       "Write for Eplicant", "Topics we want", "What we don't accept",
-      "Guidelines", "What you get", "How to pitch", "Frequently asked questions",
+      "Guidelines", "What you get", "Send your pitch", "Frequently asked questions",
     ]) {
       expect(page.bodyHtml).toContain(needle);
     }

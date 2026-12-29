@@ -966,10 +966,33 @@ export const STATISTICS_FAQS = [
 /* --- write-for-us page (2026-12-29): guest-post policy, shared copy from
    src/data/writeForUs.ts via seo-data.js. Unpaid, no paid links, no pricing
    on this surface. React mirror: src/pages/WriteForUs.tsx. --- */
+/* Server-rendered pitch form: a real form posting to the same endpoint
+   the React form uses (form-encoded, redirects back with ?submitted=1).
+   Honeypot + started_at timing fields mirror the client checks. */
+function pitchFormHtml(w) {
+  const categories = [...w.topics.map((t) => t.title), "Other"];
+  const field = (label, control) =>
+    `<p><label>${esc(label)}<br>${control}</label></p>`;
+  return `<form method="post" action="/api/write-for-us/pitch" aria-label="Send your guest-post pitch">
+${field("Your name *", '<input name="name" type="text" autocomplete="name" required maxlength="120">')}
+${field("Email address *", '<input name="email" type="email" autocomplete="email" required maxlength="254">')}
+${field("Website or company", '<input name="website_or_company" type="text" autocomplete="organization" maxlength="200">')}
+${field("Topic category *", `<select name="category" required><option value="">Choose a topic…</option>${categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>`)}
+${field("Proposed title *", '<input name="title" type="text" required maxlength="200">')}
+${field("Your pitch and outline *", '<textarea name="pitch" rows="6" required maxlength="6000"></textarea>')}
+${field("Why you are qualified / short bio *", '<textarea name="bio" rows="4" required maxlength="3000"></textarea>')}
+${field("Links to writing samples (one per line)", '<textarea name="sample_links" rows="2" maxlength="1500"></textarea>')}
+<p style="position:absolute;left:-9999px" aria-hidden="true"><label>Company website (leave blank)<input name="company_website_confirm" type="text" tabindex="-1" autocomplete="off"></label></p>
+<input name="started_at" type="hidden" value="${Date.now()}">
+<p><label><input name="agree" type="checkbox" value="yes" required> I understand this would be an original, unpublished article, written unpaid, with no paid links or placements. *</label></p>
+<p><button type="submit">Send your pitch</button></p>
+<p>We only use your details to reply to this pitch. Prefer email? Write to <a href="mailto:${esc(w.email)}?subject=${encodeURIComponent(w.pitchSubject)}">${esc(w.email)}</a>.</p>
+</form>`;
+}
+
 export function writeForUsPage() {
   const w = WRITE_FOR_US;
   const route = staticByPath.get("/write-for-us");
-  const mailto = `mailto:${w.email}?subject=${encodeURIComponent(w.pitchSubject)}`;
   const list = (items) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("\n")}</ul>`;
   return {
     meta: buildMeta({ title: route.title, description: route.description, path: "/write-for-us" }),
@@ -986,7 +1009,7 @@ export function writeForUsPage() {
 <p>${esc(w.heroEyebrow)}</p>
 <h1>${esc(w.heroTitle)}</h1>
 <p>${esc(w.heroIntro)}</p>
-<p><a href="${mailto}">Pitch an article</a> · <a href="/blog">Read the blog first</a></p>
+<p><a href="#send-your-pitch">Pitch an article</a> · <a href="/blog">Read the blog first</a></p>
 <p>Contributions are unpaid, and links are never sold — see the guidelines below before pitching.</p>
 <h2>Topics we want</h2>
 <p>${esc(w.topicsIntro)}</p>
@@ -998,11 +1021,11 @@ ${list(w.dontAccept)}
 ${list(w.guidelines)}
 <h2>What you get</h2>
 ${w.whatYouGet.map((g) => `<h3>${esc(g.title)}</h3><p>${esc(g.body)}</p>`).join("\n")}
-<h2>How to pitch</h2>
+<h2 id="send-your-pitch">Send your pitch</h2>
 <p>${esc(w.pitchIntro)}</p>
-<p>Include:</p>
+<p>A pitch that gets read includes:</p>
 <ol>${w.pitchSteps.map((s) => `<li>${esc(s)}</li>`).join("\n")}</ol>
-<p>Email your pitch to <a href="${mailto}">${esc(w.email)}</a> with the subject line &ldquo;${esc(w.pitchSubject)}&rdquo;.</p>
+${pitchFormHtml(w)}
 ${faqHtml(w.faqs)}
 <p><a href="/blog">Career advice blog</a> · <a href="/">Browse live remote jobs</a> · <a href="/companies">Companies hiring remotely</a> · <a href="/about">About Eplicant</a></p>`,
   };
@@ -2965,7 +2988,7 @@ export async function llmsResponse(env, head) {
     `- [Remote jobs by country](${SITE_URL}/jobs/in): Remote roles grouped by the country you can work from.`,
     `- [Companies hiring remotely](${SITE_URL}/companies): The permanent company directory, with each company's live remote roles where it is hiring.`,
     `- [Career advice](${SITE_URL}/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.`,
-    `- [Write for us](${SITE_URL}/write-for-us): Guest-post guidelines for remote work, remote hiring, job search and distributed teams — 1,200 to 2,500 original words, unpaid, no paid links; pitch by email.`,
+    `- [Write for us](${SITE_URL}/write-for-us): Guest-post guidelines for remote work, remote hiring, job search and distributed teams — 1,200 to 2,500 original words, unpaid, no paid links; pitch via the form on that page.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. Unlimited for members.`,
     `- [FAQ](${SITE_URL}/faq): How applying, posting and the newsletter work.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Is Eplicant legit, what membership unlocks, and how eligibility labels work.`,
@@ -3355,7 +3378,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v29-write-for-us-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v30-write-for-us-form-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

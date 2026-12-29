@@ -70,7 +70,7 @@ export const WRITE_FOR_US = {
     "Be specific. Real examples, real numbers you can stand behind, and steps a reader can follow beat general encouragement every time.",
     "Structure for scanning: a clear opening that states what the reader will learn, descriptive subheadings, and short paragraphs. Plain English throughout.",
     "Respect eligibility honesty. Never describe remote work as open to everyone when employers restrict it by country or region — that distinction is the point of this site.",
-    "Images are optional. If you supply any, you must hold the rights or a licence that allows publication, and say so in your email.",
+    "Images are optional. If you supply any, you must hold the rights or a licence that allows publication, and say so in your pitch.",
     "Disclose conflicts and affiliations in the pitch, not after acceptance. Disclosure does not disqualify a good piece; hiding it does.",
   ],
   whatYouGet: [
@@ -92,13 +92,13 @@ export const WRITE_FOR_US = {
     },
   ],
   pitchIntro:
-    "Pitch first — please do not send a finished article uninvited. A short email that lets us judge fit quickly gets a faster answer than a full draft.",
+    "Pitch first — please do not send a finished article uninvited. Use the form below: a short pitch that lets us judge fit quickly gets a faster answer than a full draft. We reply to the email address you give us.",
   pitchSteps: [
     "A working title and two or three sentences on what the article will teach, and to whom.",
     "A brief outline: the main sections in order, in a line each.",
     "Why you are the person to write it — the role, team or search your experience comes from.",
     "Links to one or two published pieces in your own name, if you have them. First-time writers are welcome; say so.",
-    "Your proposed word count within the 1,200 to 2,500 range, and any conflict of interest we should know about.",
+    "Your proposed word count within the 1,200 to 2,500 range, and any conflict of interest we should know about — mention both in your pitch or bio.",
   ],
   pitchSubject: "Guest post pitch: [your working title]",
   faqs: [
@@ -125,7 +125,7 @@ export const WRITE_FOR_US = {
     {
       question: "Should I send a pitch or a finished draft?",
       answer:
-        "Send a pitch first: a working title, what the article teaches and to whom, a brief outline, why your experience fits, and one or two samples if you have them. We agree the angle before you write 1,200 to 2,500 words, which protects your time as much as ours.",
+        "Send a pitch first using the form on this page: a working title, what the article teaches and to whom, a brief outline, why your experience fits, and one or two samples if you have them. We agree the angle before you write 1,200 to 2,500 words, which protects your time as much as ours.",
     },
     {
       question: "Who owns the article, and can I republish it?",

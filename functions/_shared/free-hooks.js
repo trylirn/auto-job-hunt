@@ -69,7 +69,7 @@ export function buildDailyDigest(jobs, { unsubscribeUrl, dateLabel } = {}) {
 /** Send one transactional email via Plunk. Returns {configured,sent}.
  * Plunk transactional endpoint: POST {PLUNK_API_URL}/v1/send with the
  * secret key. Never throws for missing config — caller queues/logs. */
-export async function sendViaPlunk(env, { to, subject, html, text }, fetchImpl = fetch) {
+export async function sendViaPlunk(env, { to, subject, html, text, replyTo, subscribed }, fetchImpl = fetch) {
   const apiUrl = String(env.PLUNK_API_URL || "").trim().replace(/\/+$/, "");
   const key = String(env.PLUNK_SECRET_KEY || env.PLUNK_API_KEY || "").trim();
   let ok = false;
@@ -79,8 +79,11 @@ export async function sendViaPlunk(env, { to, subject, html, text }, fetchImpl =
   const res = await fetchImpl(`${apiUrl}/v1/send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    // Plunk's reply-to field is `reply` (docs.mailplunk.com /v1/send).
     body: JSON.stringify({ to, subject, body: html, type: "html", from,
-      ...(text ? { text } : {}) }),
+      ...(text ? { text } : {}),
+      ...(replyTo ? { reply: replyTo } : {}),
+      ...(typeof subscribed === "boolean" ? { subscribed } : {}) }),
   });
   if (!res.ok) throw new Error(`Plunk send failed (${res.status})`);
   return { configured: true, sent: true };

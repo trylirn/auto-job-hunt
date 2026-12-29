@@ -13,6 +13,7 @@ import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
 import { FREE_RESUME_CHECKS, resumeAllowance } from '../_shared/free-hooks.js';
+import { handlePitchRequest } from '../_shared/write-for-us-pitch.js';
 import { companySlug, countDirectoryCompanies, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
 import { companyEvidenceFromRows, isJunkCompanyName } from '../_shared/company-evidence.js';
 const seedCompanies=()=>Object.values(enrichment.companies||{}).map(c=>({company:c.company}));
@@ -105,6 +106,9 @@ function ensureVariantsColumn(env){
   .catch(()=>{})}catch{variantsReady=Promise.resolve()}}return variantsReady}
 async function handler({request,env,params}){
  const url=new URL(request.url),p=(params.path||[]).join('/'),q=url.searchParams,m=request.method;
+ // Guest-post pitch form: email via Plunk, D1 only for rate limiting, so
+ // it runs before (and independently of) the database gate below.
+ if(p==='write-for-us/pitch'&&m==='POST')return handlePitchRequest(request,env);
  if(!env.DB)return fallback(p,m,q)||J({error:'Database not configured'},503);
  if(p==='jobs'||p.startsWith('jobs/')||p==='companies'||p.startsWith('companies/')){await ensureVariantsColumn(env);
   // Best-effort only: a D1 quota failure here must not block the

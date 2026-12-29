@@ -3,11 +3,11 @@ import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { Button } from "@/components/ui/button";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
+import { WriteForUsPitchForm } from "@/components/WriteForUsPitchForm";
 import { WRITE_FOR_US } from "@/data/writeForUs";
 import { absoluteUrl, breadcrumbJsonLd, buildMeta, faqJsonLd } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
 
-const mailto = `mailto:${WRITE_FOR_US.email}?subject=${encodeURIComponent(WRITE_FOR_US.pitchSubject)}`;
 
 const WriteForUs = () => {
   const route = getStaticRoute("/write-for-us");
@@ -56,7 +56,7 @@ const WriteForUs = () => {
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button asChild className="min-h-11 rounded-lg">
-              <a href={mailto}>Pitch an article</a>
+              <a href="#send-your-pitch">Pitch an article</a>
             </Button>
             <Link to="/blog" className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
               Read the blog first
@@ -119,24 +119,15 @@ const WriteForUs = () => {
           </div>
         </section>
 
-        {/* How to pitch */}
-        <section className="mt-12" aria-labelledby="how-to-pitch">
-          <h2 id="how-to-pitch" className="font-display text-2xl sm:text-3xl">How to pitch</h2>
+        {/* Send your pitch */}
+        <section className="mt-12" aria-labelledby="send-your-pitch">
+          <h2 id="send-your-pitch" className="font-display text-2xl sm:text-3xl">Send your pitch</h2>
           <p className="mt-3 max-w-[720px] leading-relaxed text-muted-foreground">{WRITE_FOR_US.pitchIntro}</p>
-          <p className="mt-3 max-w-[720px] leading-relaxed text-ink-2">Include:</p>
-          <ol className="mt-2 max-w-[720px] list-decimal space-y-2 pl-5 leading-relaxed text-ink-2">
+          <p className="mt-3 max-w-[720px] leading-relaxed text-ink-2">A pitch that gets read includes:</p>
+          <ol className="mb-6 mt-2 max-w-[720px] list-decimal space-y-2 pl-5 leading-relaxed text-ink-2">
             {WRITE_FOR_US.pitchSteps.map((s) => <li key={s}>{s}</li>)}
           </ol>
-          <p className="mt-5 max-w-[720px] leading-relaxed text-ink-2">
-            Email your pitch to{" "}
-            <a href={mailto} className="font-medium text-primary underline underline-offset-2">
-              {WRITE_FOR_US.email}
-            </a>{" "}
-            with the subject line “{WRITE_FOR_US.pitchSubject}”.
-          </p>
-          <Button asChild className="mt-5 min-h-11 rounded-lg">
-            <a href={mailto}>Email your pitch</a>
-          </Button>
+          <WriteForUsPitchForm />
         </section>
 
         {/* FAQ */}
