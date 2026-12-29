@@ -1,6 +1,6 @@
 # Eplicant
 
-> Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.
+> Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.
 
 Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded.
 
@@ -30,6 +30,14 @@ Live job and company counts are generated in the dynamic https://eplicant.com/ll
 - [Remote jobs by country](https://eplicant.com/jobs/in): Pick the country you can work from first — most roles are restricted to a region or named countries.
 - [Remote jobs open worldwide](https://eplicant.com/jobs/in/usa-global): Only roles the employer explicitly opened to anyone, anywhere.
 - [Remote jobs by type](https://eplicant.com/remote-jobs): Engineering, design, product, marketing, sales, support, operations, finance and more.
+- [Remote jobs open worldwide](https://eplicant.com/remote-jobs-worldwide): Live roles explicitly labelled worldwide — anyone, anywhere can apply, on every continent. This global segment leads.
+- [Remote jobs with salary stated](https://eplicant.com/remote-jobs-with-salary): Live roles publishing a salary in the employer's listing; no estimated pay.
+- [Remote jobs in Europe](https://eplicant.com/remote-jobs-in-europe): One continent segment of a global board — worldwide or Europe/EMEA/country-labelled roles only.
+- [Remote jobs in Asia](https://eplicant.com/remote-jobs-in-asia): One continent segment of a global board — worldwide or Asia/APAC/country-labelled roles only.
+- [Remote jobs in North America](https://eplicant.com/remote-jobs-in-north-america): One continent segment of a global board — worldwide, United States or Canada-labelled roles only.
+- [Remote jobs in South America](https://eplicant.com/remote-jobs-in-south-america): One continent segment of a global board — worldwide or Latin America/LATAM-labelled roles only.
+- [Remote jobs in Oceania](https://eplicant.com/remote-jobs-in-oceania): One continent segment of a global board — worldwide, Australia/New Zealand or APAC-labelled roles only.
+- [Remote jobs in Africa](https://eplicant.com/remote-jobs-for-africans): One continent segment of a global board — worldwide or Africa/country-labelled roles only.
 - [Companies hiring remotely](https://eplicant.com/companies): The permanent company directory — hiring companies first, with each company's live remote roles where it is hiring; companies stay listed when they are not hiring.
 - [AI resume check](https://eplicant.com/resume-check): Score a resume against a job description before applying.
 - [Is Eplicant legit? Answers](https://eplicant.com/answers): Eligibility labels, what membership unlocks, and how applying works.

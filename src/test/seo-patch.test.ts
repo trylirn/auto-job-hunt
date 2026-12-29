@@ -35,7 +35,7 @@ describe("CTR titles/meta", () => {
     expect(jobLeadLine({ ...job, location: "Remote" })).toContain("Salary: not stated");
   });
   it("segment routes registered indexable", () => {
-    for (const path of ["/remote-jobs-worldwide", "/remote-jobs-with-salary", "/remote-jobs-for-africans"])
+    for (const path of ["/remote-jobs-worldwide", "/remote-jobs-with-salary", "/remote-jobs-in-europe", "/remote-jobs-in-asia", "/remote-jobs-in-north-america", "/remote-jobs-in-south-america", "/remote-jobs-in-oceania", "/remote-jobs-for-africans"])
       expect(STATIC_ROUTES.find((r) => r.path === path)?.indexable, path).toBe(true);
   });
 });

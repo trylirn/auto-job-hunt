@@ -11,7 +11,7 @@
 /** The one-sentence description of Eplicant, used verbatim on every new
  *  page, in llms.txt and in Organization/WebSite schema. Do not paraphrase. */
 export const EPLICANT_DESCRIPTION =
-  "Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.";
+  "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.";
 
 export const EPLICANT_PRICING_FACTS =
   "Searching and company profiles on Eplicant are free, and there is no fee per application. Members unlock every apply link, HR and founder contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. Exception: an employer-paid featured job is free for everyone for its 30 featured days — apply link, HR/founder contacts where available, and resume check against that job need no membership. Employers can also list a company or product featured for 30 days.";

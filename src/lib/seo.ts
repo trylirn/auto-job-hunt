@@ -111,7 +111,7 @@ export const organizationJsonLd = {
     url: `${SITE_URL}/contact`,
   },
   description:
-    "Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.",
+    "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.",
 };
 
 export const websiteJsonLd = {
@@ -120,7 +120,7 @@ export const websiteJsonLd = {
   name: SITE_NAME,
   url: SITE_URL,
   description:
-    "Eplicant is a fully remote job board that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.",
+    "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.",
 };
 
 export interface Crumb {
@@ -887,8 +887,8 @@ const fmtCount = (n: number) => Number(n || 0).toLocaleString("en-US");
  * keyword "remote jobs" up front for CTR. Falls back without a count. */
 export function homeTitle(count: number, date: Date = new Date()) {
   return count > 0
-    ? `${fmtCount(count)} Remote Jobs by Who Can Apply \u2014 ${monthYearLabel(date)}`
-    : `Remote Jobs Labelled by Who Can Apply \u2014 ${monthYearLabel(date)}`;
+    ? `${fmtCount(count)} Global Remote Jobs by Who Can Apply \u2014 ${monthYearLabel(date)}`
+    : `Global Remote Jobs Labelled by Who Can Apply \u2014 ${monthYearLabel(date)}`;
 }
 
 /** "{n} Remote Product Manager Jobs — Canada, Dec 2026" */

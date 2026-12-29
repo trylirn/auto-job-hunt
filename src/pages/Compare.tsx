@@ -11,6 +11,9 @@ import NotFound from "./NotFound";
 import { useListingStats } from "@/hooks/useListingStats";
 import { useJobs } from "@/hooks/useJobs";
 import { JobRow } from "@/components/JobRow";
+import { CONTINENTS, continentBySlug } from "@/data/continents";
+import { COUNTRY_HUBS } from "@/data/countryHubs";
+import { getStaticRoute } from "@/lib/routes";
 
 const CHECKED_NOTE =
   "Competitor facts above describe each board's public model as checked in December 2026. Prices and features change — confirm on their site before you pay anyone, including us.";
@@ -251,6 +254,70 @@ export function AfricaPage() {
 }
 
 
+
+/* --- continent segment pages (2026-12-29): Europe, Asia, North America,
+   South America, Oceania. Same honest pattern as the Africa page:
+   worldwide listings (open to the continent) + explicitly-labelled
+   country/region hubs with live counts. SSR mirror in
+   functions/_middleware.js. Global segments lead; continents secondary. --- */
+export function ContinentPage({ slug }: { slug: string }) {
+  const continent = continentBySlug(slug)!;
+  const { data: ww } = useJobs({ worldwide: true, pageSize: 20 });
+  const [hubs, setHubs] = React.useState<Record<string, number>>({});
+  React.useEffect(() => {
+    fetch("/api/hub-counts").then((r) => r.json()).then((j) => setHubs(j.counts ?? {})).catch(() => {});
+  }, []);
+  const route = getStaticRoute(continent.path)!;
+  const meta = buildMeta({ title: route.title, description: route.description, path: continent.path });
+  const faqs: BuyerFaq[] = [
+    { question: `Are there remote jobs open to people in ${continent.name} on Eplicant?`, answer: `Yes, but only where the employer said so. Roles labelled worldwide are open to anyone, anywhere, including applicants based in ${continent.name}. Roles labelled for ${continent.examples} are open to people there. A role labelled for another country or region is not open to you just because it is remote, and Eplicant never relabels it as worldwide.` },
+    { question: `How do I find remote jobs I can apply to from ${continent.name}?`, answer: `Start with the worldwide page, then check your country's hub under remote jobs by country. Every listing shows its who-can-apply label from the employer's own posting, so check that label before investing time in an application. If a listing says eligibility not stated, confirm your country on the employer's application page first.` },
+    { question: "Is Eplicant only for one continent?", answer: "No. Eplicant is a global fully remote job board for job seekers on every continent. Worldwide and salary-stated segments lead; continent pages are secondary segments for roles employers labelled by continent, region or country." },
+  ];
+  const hubLinks = continent.hubSlugs
+    .map((s) => COUNTRY_HUBS.find((h) => h.slug === s))
+    .filter(Boolean)
+    .map((h) => ({ hub: h!, n: hubs[h!.slug] ?? 0 }));
+  return (
+    <Shell crumbs={[["/", "Home"], ["/jobs/in", "Jobs by country"], [continent.path, `Remote jobs in ${continent.name}`]]}>
+      <Seo {...meta} jsonLd={[organizationJsonLd, websiteJsonLd, faqJsonLd(faqs), breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Jobs by country", path: "/jobs/in" }, { name: `Remote jobs in ${continent.name}`, path: continent.path }])]} />
+      <h1 className="mt-4 text-3xl font-bold text-ink">Remote jobs in {continent.name}, labelled by who can apply</h1>
+      <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+        Eplicant is a global board; this is its {continent.name} segment. A role counts as open to applicants in {continent.name} only
+        when the employer explicitly labelled it worldwide, or named {continent.examples}. Roles restricted to other countries stay
+        labelled that way — never relabelled as work-from-anywhere.
+      </p>
+      {continent.note && <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{continent.note}</p>}
+      <h2 className="mt-8 text-xl font-bold text-ink">Start where you can actually apply</h2>
+      <ul className="mt-3 space-y-1 text-[15px]">
+        <li><Link className="font-medium text-primary hover:underline" to="/remote-jobs-worldwide">Remote jobs open worldwide</Link> — open to anyone, anywhere, including {continent.name}.</li>
+        <li><Link className="font-medium text-primary hover:underline" to="/remote-jobs-with-salary">Remote jobs with salary stated</Link> — pay published by the employer, no estimates.</li>
+        {hubLinks.map(({ hub, n }) => (
+          <li key={hub.slug}>
+            <Link className="font-medium text-primary hover:underline" to={`/jobs/in/${hub.slug}`}>Remote jobs you can do from {hub.name}</Link>
+            {n > 0 ? ` — ${n.toLocaleString()} live roles explicitly labelled for ${hub.name}` : " — no live roles explicitly labelled for this place right now; worldwide roles are still open to you"}
+          </li>
+        ))}
+        <li><Link className="font-medium text-primary hover:underline" to="/jobs/in">All remote jobs by country</Link> · <Link className="font-medium text-primary hover:underline" to="/answers">Is Eplicant legit? Eligibility answers</Link></li>
+      </ul>
+      <h2 className="mt-8 text-xl font-bold text-ink">Newest remote jobs open worldwide (open to applicants in {continent.name})</h2>
+      {ww?.jobs?.length ? (
+        <div className="job-list mt-3">{ww.jobs.map((j) => <JobRow key={j.id} job={j} />)}</div>
+      ) : <p className="mt-3 text-[15px] text-muted-foreground">Loading live worldwide listings…</p>}
+      <p className="mt-4 text-[15px]">
+        {CONTINENTS.filter((c) => c.slug !== continent.slug).map((c) => (
+          <React.Fragment key={c.slug}>
+            <Link className="font-medium text-primary hover:underline" to={c.path}>Remote jobs in {c.name}</Link> ·{" "}
+          </React.Fragment>
+        ))}
+        <Link className="font-medium text-primary hover:underline" to="/statistics">Remote work statistics</Link>
+      </p>
+      <FaqList faqs={faqs} />
+      <CompareLinks />
+    </Shell>
+  );
+}
+
 /* --- fan-out segment pages (2026-12-29): worldwide / salary-stated,
    real live listings only, SSR mirror in functions/_middleware.js --- */
 export function SegmentPage({ kind }: { kind: "worldwide" | "salary" }) {
@@ -259,12 +326,12 @@ export function SegmentPage({ kind }: { kind: "worldwide" | "salary" }) {
   const { data, isLoading } = useJobs(worldwide ? { worldwide: true, pageSize: 30 } : { salaryStated: true, pageSize: 30 });
   const title = worldwide ? "Remote Jobs Open Worldwide: Anyone Can Apply" : "Remote Jobs With Salary Stated by Employer";
   const description = worldwide
-    ? "Live fully remote jobs employers explicitly labelled open worldwide — anyone, anywhere can apply, including from Africa. Eligibility and salary shown per listing."
+    ? "Live fully remote jobs employers explicitly labelled open worldwide — anyone, anywhere can apply, on every continent. Eligibility and salary shown per listing."
     : "Live fully remote jobs that publish a salary in the employer's own listing — no estimated pay. Who can apply and the stated salary on every listing.";
   const meta = buildMeta({ title, description, path });
   const faqs: BuyerFaq[] = worldwide ? [
     { question: "Which remote jobs are open worldwide?", answer: "Only roles where the employer explicitly said worldwide, global or anywhere in the world. Every job listed on this page carries that label from the employer's own posting; restricted roles are never relabelled as worldwide. Confirm eligibility on the employer's application page before applying." },
-    { question: "Can I apply to worldwide remote jobs from Africa?", answer: "Yes — a worldwide label means no country restriction in the listing, including applicants based in Africa. See also remote jobs for Africans for country-labelled roles." },
+    { question: "Can I apply to worldwide remote jobs from my continent?", answer: "Yes — a worldwide label means no country restriction in the listing, whichever continent you work from. Continent pages (Europe, Asia, North America, South America, Oceania, Africa) add roles employers labelled for that continent, region or country." },
   ] : [
     { question: "Which remote jobs state a salary?", answer: "Every job on this page publishes a salary figure in the employer's own listing. Roles that do not state pay are excluded here rather than estimated. Check the stated range and eligibility label on each listing before applying." },
     { question: "Are these salaries verified?", answer: "They are the employer's stated figures from their hiring system, shown as published. Eplicant does not invent or estimate pay for roles that do not state it." },
@@ -276,7 +343,7 @@ export function SegmentPage({ kind }: { kind: "worldwide" | "salary" }) {
       <h1 className="mt-4 text-3xl font-bold text-ink">{worldwide ? "Remote jobs open worldwide — who can apply: anyone, anywhere" : "Remote jobs with salary stated by the employer"}</h1>
       <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
         {worldwide
-          ? `${n ?? "Live"} live fully remote jobs on Eplicant are explicitly labelled open worldwide by the employer — open to anyone, anywhere, including applicants in Africa. Restricted roles stay labelled by their region or countries and are not listed here. Newest first; each listing shows its eligibility and salary (or salary not stated) before you open it. Apply direct with the employer.`
+          ? `${n ?? "Live"} live fully remote jobs on Eplicant are explicitly labelled open worldwide by the employer — open to anyone, anywhere, on every continent. Restricted roles stay labelled by their region or countries and are not listed here. Newest first; each listing shows its eligibility and salary (or salary not stated) before you open it. Apply direct with the employer.`
           : `${n ?? "Live"} live fully remote jobs on Eplicant state a salary in the employer's own listing. No pay figure here is estimated: if the employer did not publish one, the role is not on this page. Each listing shows who can apply and the stated salary before you open it. Apply direct with the employer.`}
       </p>
       <h2 className="mt-8 text-xl font-bold text-ink">{worldwide ? "Newest worldwide remote jobs" : "Newest remote jobs with stated salary"}</h2>
@@ -284,8 +351,12 @@ export function SegmentPage({ kind }: { kind: "worldwide" | "salary" }) {
         <div className="job-list mt-3">{data.jobs.map((j) => <JobRow key={j.id} job={j} />)}</div>
       ) : <p className="mt-3 text-[15px] text-muted-foreground">{isLoading ? "Loading live listings…" : "Live listings are loading — browse all remote jobs from the homepage."}</p>}
       <p className="mt-4 text-[15px]">
-        <Link className="font-medium text-primary hover:underline" to="/remote-jobs-for-africans">Remote jobs for Africans</Link> ·{" "}
         <Link className="font-medium text-primary hover:underline" to={worldwide ? "/remote-jobs-with-salary" : "/remote-jobs-worldwide"}>{worldwide ? "Remote jobs with salary stated" : "Remote jobs open worldwide"}</Link> ·{" "}
+        {CONTINENTS.map((c) => (
+          <React.Fragment key={c.slug}>
+            <Link className="font-medium text-primary hover:underline" to={c.path}>Remote jobs in {c.name}</Link> ·{" "}
+          </React.Fragment>
+        ))}
         <Link className="font-medium text-primary hover:underline" to="/jobs/in">Remote jobs by country</Link> ·{" "}
         <Link className="font-medium text-primary hover:underline" to="/statistics">Remote work statistics</Link>
       </p>

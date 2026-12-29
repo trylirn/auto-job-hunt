@@ -72,10 +72,10 @@ const Index = () => {
         <div className="container grid items-center gap-4 py-5 md:grid-cols-[1.35fr_1fr] md:gap-8 md:py-6">
           <div>
             <h1 className="max-w-2xl text-[clamp(1.65rem,4vw,2.5rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink">
-              Remote jobs labelled by <span className="text-primary">who can apply</span>.
+              Global remote jobs labelled by <span className="text-primary">who can apply</span>.
             </h1>
             <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-2">
-              Live roles from employers' own hiring systems, labelled worldwide,
+              A global board for every continent: live roles from employers' own hiring systems, labelled worldwide,
               by region, or by country. No guesswork, no stale posts.
             </p>
             {freshness.length > 0 && (

@@ -7,11 +7,12 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/remote-jobs", label: "Categories" },
     { to: "/companies", label: "Companies hiring remotely" },
     { to: "/jobs/in", label: "Remote jobs by country" },
-    { to: "/jobs/in/usa-global", label: "Remote jobs open worldwide" },
-    { to: "/jobs/in/nigeria", label: "Remote jobs in Nigeria" },
-    { to: "/remote-jobs/level/entry-level", label: "Entry-level remote jobs" },
+    { to: "/remote-jobs-worldwide", label: "Remote jobs open worldwide" },
+    { to: "/remote-jobs-with-salary", label: "Remote jobs with salary stated" },
     { to: "/jobs/in/united-states", label: "Remote jobs in the United States" },
     { to: "/jobs/in/united-kingdom", label: "Remote jobs in the United Kingdom" },
+    { to: "/remote-jobs/level/entry-level", label: "Entry-level remote jobs" },
+    { to: "/jobs/in/nigeria", label: "Remote jobs in Nigeria" },
   ]},
   { title: "Job seekers", links: [
     { to: "/newsletter", label: "Newsletter" },
@@ -59,7 +60,7 @@ export function Footer() {
           <div>
             <Logo light />
             <p className="mt-4 max-w-xs text-sm leading-relaxed">
-              Fully remote jobs, with where you can actually apply from stated up front.
+              A global fully remote job board, with where you can actually apply from stated up front.
             </p>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#8FA9BE]">
               Listings refresh regularly from employers' own hiring systems.

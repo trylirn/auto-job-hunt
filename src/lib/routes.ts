@@ -17,9 +17,9 @@ export interface StaticRoute {
 export const STATIC_ROUTES: StaticRoute[] = [
   {
     path: "/",
-    title: "Remote Jobs Labelled by Who Can Apply",
+    title: "Global Remote Jobs Labelled by Who Can Apply",
     description:
-      "Search live fully remote jobs free. Every role is labelled worldwide, region or country, so you only open jobs you can actually apply to.",
+      "Search live fully remote jobs free, from anywhere in the world. Every role is labelled worldwide, region or country, so you only open jobs you can actually apply to.",
     indexable: true,
     changefreq: "daily",
     priority: 1.0,
@@ -151,19 +151,10 @@ export const STATIC_ROUTES: StaticRoute[] = [
     priority: 0.7,
   },
   {
-    path: "/remote-jobs-for-africans",
-    title: "Remote Jobs for Africans: Worldwide & Africa-Labelled Roles",
-    description:
-      "Remote jobs open to applicants in Africa: roles employers explicitly labelled worldwide or for a named African country or region, each labelled by who can apply.",
-    indexable: true,
-    changefreq: "daily",
-    priority: 0.7,
-  },
-  {
     path: "/remote-jobs-worldwide",
     title: "Remote Jobs Open Worldwide: Anyone Can Apply",
     description:
-      "Live fully remote jobs employers explicitly labelled open worldwide — anyone, anywhere can apply, including from Africa. Eligibility and salary shown per listing.",
+      "Live fully remote jobs employers explicitly labelled open worldwide — anyone, anywhere can apply, on every continent. Eligibility and salary shown per listing.",
     indexable: true,
     changefreq: "daily",
     priority: 0.8,
@@ -176,6 +167,60 @@ export const STATIC_ROUTES: StaticRoute[] = [
     indexable: true,
     changefreq: "daily",
     priority: 0.8,
+  },
+  {
+    path: "/remote-jobs-in-europe",
+    title: "Remote Jobs in Europe: Worldwide & Europe-Labelled",
+    description:
+      "Remote jobs open to applicants in Europe: roles employers explicitly labelled worldwide, Europe, EMEA or for a named European country, each labelled by who can apply.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.7,
+  },
+  {
+    path: "/remote-jobs-in-asia",
+    title: "Remote Jobs in Asia: Worldwide & Asia-Labelled Roles",
+    description:
+      "Remote jobs open to applicants in Asia: roles employers explicitly labelled worldwide, Asia, APAC or for a named Asian country, each labelled by who can apply.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.7,
+  },
+  {
+    path: "/remote-jobs-in-north-america",
+    title: "Remote Jobs in North America: US & Canada Roles",
+    description:
+      "Remote jobs open to applicants in North America: roles employers explicitly labelled worldwide, North America, United States or Canada, labelled by who can apply.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.7,
+  },
+  {
+    path: "/remote-jobs-in-south-america",
+    title: "Remote Jobs in South America: LATAM-Labelled Roles",
+    description:
+      "Remote jobs open to applicants in South America: roles employers explicitly labelled worldwide, Latin America or LATAM, each labelled by who can apply.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.7,
+  },
+  {
+    path: "/remote-jobs-in-oceania",
+    title: "Remote Jobs in Oceania: Australia & APAC Roles",
+    description:
+      "Remote jobs open to applicants in Oceania: roles employers explicitly labelled worldwide, Australia, New Zealand or APAC, each labelled by who can apply.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.7,
+  },
+  {
+    path: "/remote-jobs-for-africans",
+    title: "Remote Jobs for Africans: Worldwide & Africa-Labelled Roles",
+    description:
+      "Remote jobs open to applicants in Africa: roles employers explicitly labelled worldwide or for a named African country or region, each labelled by who can apply.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.6,
   },
   {
     path: "/alternatives",

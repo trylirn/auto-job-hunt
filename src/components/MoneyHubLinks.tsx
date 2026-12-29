@@ -8,7 +8,7 @@ import { comboPath, hubPlaceName } from "@/lib/seo";
  * underserved countries, entry-level, /companies, top role x worldwide
  * combos), mirroring the middleware prerender block. "Worldwide" means
  * listings the employer explicitly labelled worldwide. Curated to
- * ~8-12 links; the prerenderer gates the same targets at the
+ * ~8-15 links; the prerenderer gates the same targets at the
  * indexability thresholds for crawlers.
  */
 export function MoneyHubLinks({

@@ -10,8 +10,9 @@ import { ENTRY_LEVEL_PATH, PRIORITY_COMBOS, PRIORITY_HUB_SLUGS } from "@/data/in
 import { HOME_LOCATION_SLUGS } from "@/data/homeInternalLinks";
 
 const hubCounts = new Map([
-  ["usa-global", 5000], ["nigeria", 800], ["kenya", 300],
-  ["south-africa", 250], ["philippines", 400], ["pakistan", 5], // thin: gated out
+  ["usa-global", 5000], ["united-states", 9000], ["united-kingdom", 2000],
+  ["canada", 900], ["germany", 700], ["india", 1500], ["philippines", 400],
+  ["nigeria", 800], ["kenya", 300], ["south-africa", 250], ["pakistan", 5], // thin: gated out
 ]);
 const comboMap = new Map([
   ["customer-support|usa-global", 900],
@@ -28,23 +29,25 @@ describe("curated internal links (2026-12-28)", () => {
     expect(SSR_COMBOS).toEqual(JSON.parse(JSON.stringify(PRIORITY_COMBOS)));
     expect(SSR_ENTRY).toBe(ENTRY_LEVEL_PATH);
     expect(SSR_HOME_LOCATIONS).toEqual([...HOME_LOCATION_SLUGS]);
-    expect(HOME_LOCATION_SLUGS.slice(0, 6)).toEqual([...PRIORITY_HUB_SLUGS]);
+    expect(HOME_LOCATION_SLUGS.slice(0, PRIORITY_HUB_SLUGS.length)).toEqual([...PRIORITY_HUB_SLUGS]);
   });
 
   it("money hub links gate thin hubs/combos and stay curated", () => {
     const links = moneyHubLinks({ hubCounts, comboMap, levelSkillMap, seed: "home", maxCombos: 4 });
     const hrefs = links.map((l) => l.href);
     expect(hrefs).toContain("/jobs/in/usa-global");
+    expect(hrefs).toContain("/jobs/in/united-states");
     expect(hrefs).toContain("/jobs/in/nigeria");
-    expect(hrefs).toContain("/jobs/in/kenya");
-    expect(hrefs).toContain("/jobs/in/south-africa");
     expect(hrefs).toContain("/jobs/in/philippines");
     expect(hrefs).not.toContain("/jobs/in/pakistan"); // 5 < HUB_MIN_JOBS
+    // Global first: worldwide/US/UK lead, Nigeria is a secondary segment.
+    expect(hrefs.indexOf("/jobs/in/usa-global")).toBeLessThan(hrefs.indexOf("/jobs/in/nigeria"));
+    expect(hrefs.indexOf("/jobs/in/united-states")).toBeLessThan(hrefs.indexOf("/jobs/in/nigeria"));
     expect(hrefs).toContain(ENTRY_LEVEL_PATH);
     expect(hrefs).toContain("/companies");
     expect(hrefs).toContain("/remote-jobs/customer-support/in/usa-global");
     expect(hrefs).not.toContain("/remote-jobs/data/in/usa-global"); // 3 < COMBO_MIN_JOBS
-    expect(links.length).toBeLessThanOrEqual(12);
+    expect(links.length).toBeLessThanOrEqual(15);
     const anchors = links.map((l) => l.anchor).join(" | ");
     expect(anchors).toMatch(/Nigeria/);
     expect(anchors).toMatch(/worldwide/i);
@@ -81,7 +84,7 @@ describe("curated internal links (2026-12-28)", () => {
     );
     expect(html).toContain("<h2>Live remote jobs, by who can apply</h2>");
     expect(html).toContain('href="/jobs/in/nigeria"');
-    expect((html.match(/<a href=/g) ?? []).length).toBeLessThanOrEqual(12);
+    expect((html.match(/<a href=/g) ?? []).length).toBeLessThanOrEqual(15);
   });
 });
 

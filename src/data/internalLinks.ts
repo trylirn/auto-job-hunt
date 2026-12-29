@@ -17,11 +17,13 @@
 /** Country hubs to push first, in priority order. */
 export const PRIORITY_HUB_SLUGS = [
   "usa-global",
-  "nigeria",
-  "kenya",
-  "south-africa",
+  "united-states",
+  "united-kingdom",
+  "canada",
+  "germany",
+  "india",
   "philippines",
-  "pakistan",
+  "nigeria",
 ] as const;
 
 /**

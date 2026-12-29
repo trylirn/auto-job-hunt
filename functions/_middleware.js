@@ -36,7 +36,7 @@ import {
   GUIDES, HOME_FAQS, HOME_REMOTE_CATEGORY_SLUGS, HOME_LOCATION_SLUGS,
   HOME_TOP_COMPANIES, PRIORITY_HUB_SLUGS, PRIORITY_COMBOS, ENTRY_LEVEL_PATH,
   PAGE_CONTENT, BUYER_FAQS, DIRECT_ANSWER_FAQS, CURATED_QA, ALTERNATIVES_FAQS,
-  COMPETITORS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS, WRITE_FOR_US,
+  COMPETITORS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS, WRITE_FOR_US, CONTINENTS,
 } from "./_shared/seo-data.js";
 import { esc, safeJson, sanitizeHtml, markdownToHtml, stripHtml } from "./_shared/html.js";
 import { JOBS_SNAPSHOT } from "./_shared/jobs-snapshot.js";
@@ -2234,7 +2234,7 @@ ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
     const worldwideSeg = path === "/remote-jobs-worldwide";
     const faqs = worldwideSeg ? [
       { question: "Which remote jobs are open worldwide?", answer: "Only roles where the employer explicitly said worldwide, global or anywhere in the world. Every job listed on this page carries that label from the employer's own posting; restricted roles are never relabelled as worldwide. Confirm eligibility on the employer's application page before applying." },
-      { question: "Can I apply to worldwide remote jobs from Africa?", answer: "Yes — a worldwide label means no country restriction in the listing, including applicants based in Africa. See also remote jobs for Africans for country-labelled roles." },
+      { question: "Can I apply to worldwide remote jobs from my continent?", answer: "Yes — a worldwide label means no country restriction in the listing, whichever continent you work from. Continent pages (Europe, Asia, North America, South America, Oceania, Africa) add roles employers labelled for that continent, region or country." },
     ] : [
       { question: "Which remote jobs state a salary?", answer: "Every job on this page publishes a salary figure in the employer's own listing. Roles that do not state pay are excluded here rather than estimated. Check the stated range and eligibility label on each listing before applying." },
       { question: "Are these salaries verified?", answer: "They are the employer's stated figures from their hiring system, shown as published. Eplicant does not invent or estimate pay for roles that do not state it." },
@@ -2254,11 +2254,52 @@ ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
         return pageShell(`${crumbs([["/", "Home"], [path, route.title]])}
 <h1>${worldwideSeg ? "Remote jobs open worldwide — who can apply: anyone, anywhere" : "Remote jobs with salary stated by the employer"}</h1>
 <p>${worldwideSeg
-  ? `${n} live fully remote jobs on Eplicant are explicitly labelled open worldwide by the employer — open to anyone, anywhere, including applicants in Africa. Restricted roles stay labelled by their region or countries and are not listed here. Newest first; each listing shows its eligibility and salary (or salary not stated) before you open it. Apply direct with the employer.`
+  ? `${n} live fully remote jobs on Eplicant are explicitly labelled open worldwide by the employer — open to anyone, anywhere, on every continent. Restricted roles stay labelled by their region or countries and are not listed here. Newest first; each listing shows its eligibility and salary (or salary not stated) before you open it. Apply direct with the employer.`
   : `${n} live fully remote jobs on Eplicant state a salary in the employer's own listing. No pay figure here is estimated: if the employer did not publish one, the role is not on this page. Each listing shows who can apply and the stated salary before you open it. Apply direct with the employer.`}</p>
 <h2>${worldwideSeg ? "Newest worldwide remote jobs" : "Newest remote jobs with stated salary"}</h2>
 ${data.rows?.length ? jobList(data.rows) : "<p>Live listings are loading — browse all remote jobs from the homepage.</p>"}
-<p><a href="/remote-jobs-for-africans">Remote jobs for Africans</a> · <a href="${worldwideSeg ? "/remote-jobs-with-salary" : "/remote-jobs-worldwide"}">${worldwideSeg ? "Remote jobs with salary stated" : "Remote jobs open worldwide"}</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/statistics">Remote work statistics</a></p>
+<p><a href="${worldwideSeg ? "/remote-jobs-with-salary" : "/remote-jobs-worldwide"}">${worldwideSeg ? "Remote jobs with salary stated" : "Remote jobs open worldwide"}</a> · ${CONTINENTS.map((c) => `<a href="${c.path}">Remote jobs in ${c.name}</a>`).join(" · ")} · <a href="/jobs/in">Remote jobs by country</a> · <a href="/statistics">Remote work statistics</a></p>
+${buyerFaqHtml(faqs)}
+${compareLinksHtml()}`);
+      },
+    };
+  }
+
+  /* --- continent segment pages (2026-12-29): Europe, Asia, North
+     America, South America, Oceania. Global board, continents secondary,
+     Africa last in CONTINENTS order. React mirror: ContinentPage. --- */
+  const continent = CONTINENTS.find((c) => c.path === path && c.slug !== "africa");
+  if (continent) {
+    const route = staticByPath.get(path);
+    const faqs = [
+      { question: `Are there remote jobs open to people in ${continent.name} on Eplicant?`, answer: `Yes, but only where the employer said so. Roles labelled worldwide are open to anyone, anywhere, including applicants based in ${continent.name}. Roles labelled for ${continent.examples} are open to people there. A role labelled for another country or region is not open to you just because it is remote, and Eplicant never relabels it as worldwide.` },
+      { question: `How do I find remote jobs I can apply to from ${continent.name}?`, answer: `Start with the worldwide page, then check your country's hub under remote jobs by country. Every listing shows its who-can-apply label from the employer's own posting, so check that label before investing time in an application. If a listing says eligibility not stated, confirm your country on the employer's application page first.` },
+      { question: "Is Eplicant only for one continent?", answer: "No. Eplicant is a global fully remote job board for job seekers on every continent. Worldwide and salary-stated segments lead; continent pages are secondary segments for roles employers labelled by continent, region or country." },
+    ];
+    return {
+      kind: "page", status: 200,
+      meta: buildMeta({ title: route.title, description: route.description, path }),
+      jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(faqs),
+        breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Jobs by country", path: "/jobs/in" }, { name: `Remote jobs in ${continent.name}`, path }])],
+      body: async () => {
+        const [counts, ww] = await Promise.all([hubJobCounts(env).catch(() => new Map()), listJobs(env, { location: "global", limit: 20, light: true, withCount: false }).catch(() => ({ rows: [], total: 0 }))]);
+        const worldwide = counts.get("usa-global") ?? 0;
+        const hubLinks = continent.hubSlugs.map((slug) => hubBySlug.get(slug)).filter(Boolean)
+          .map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a>${(counts.get(h.slug) ?? 0) > 0 ? ` — ${(counts.get(h.slug)).toLocaleString("en-US")} live roles explicitly labelled for ${esc(hubPlaceName(h))}` : " — no live roles explicitly labelled for this place right now; worldwide roles are still open to you"}</li>`).join("");
+        return pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Jobs by country"], [path, `Remote jobs in ${continent.name}`]])}
+<h1>Remote jobs in ${continent.name}, labelled by who can apply</h1>
+<p>Eplicant is a global board; this is its ${continent.name} segment. ${worldwide > 0 ? `${worldwide.toLocaleString("en-US")} live fully remote jobs are explicitly labelled open worldwide — open to anyone, anywhere, including applicants based in ${continent.name} — ` : "Live fully remote jobs labelled open worldwide are open to anyone, anywhere, including applicants based in " + continent.name + " — "}plus roles employers explicitly labelled for ${esc(continent.examples)}. Most remote roles are restricted to a region or named countries, and Eplicant never relabels a restricted role as work-from-anywhere.</p>
+${continent.note ? `<p>${esc(continent.note)}</p>` : ""}
+<h2>Start where you can actually apply</h2>
+<ul>
+<li><a href="/remote-jobs-worldwide">Remote jobs open worldwide</a> — open to anyone, anywhere, including ${continent.name}.</li>
+<li><a href="/remote-jobs-with-salary">Remote jobs with salary stated</a> — pay published by the employer, no estimates.</li>
+${hubLinks}
+<li><a href="/jobs/in">All remote jobs by country</a> · <a href="/answers">Is Eplicant legit? Eligibility answers</a></li>
+</ul>
+<h2>Newest remote jobs open worldwide (open to applicants in ${continent.name})</h2>
+${ww.rows?.length ? jobList(ww.rows) : "<p>Worldwide listings are loading from the live board — see the worldwide page above.</p>"}
+<p>${CONTINENTS.filter((c) => c.slug !== continent.slug).map((c) => `<a href="${c.path}">Remote jobs in ${c.name}</a>`).join(" · ")} · <a href="/statistics">Remote work statistics</a></p>
 ${buyerFaqHtml(faqs)}
 ${compareLinksHtml()}`);
       },
@@ -3016,9 +3057,9 @@ export async function llmsResponse(env, head) {
     `- [Companies hiring remotely](${SITE_URL}/companies): The permanent company directory — hiring companies first, with each company's live remote roles where it is hiring; companies stay listed when they are not hiring.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against a job description before applying.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Eligibility labels, what membership unlocks, and how applying works.`,
-    `- [Remote jobs for Africans](${SITE_URL}/remote-jobs-for-africans): Only roles employers explicitly labelled worldwide or for a named African country or region; restricted roles are never relabelled worldwide.`,
-    `- [Remote jobs open worldwide](${SITE_URL}/remote-jobs-worldwide): Live roles explicitly labelled worldwide by the employer — anyone, anywhere can apply.`,
+    `- [Remote jobs open worldwide](${SITE_URL}/remote-jobs-worldwide): Live roles explicitly labelled worldwide by the employer — anyone, anywhere can apply, on every continent. This global segment leads.`,
     `- [Remote jobs with salary stated](${SITE_URL}/remote-jobs-with-salary): Live roles publishing a salary in the employer's listing; no estimated pay.`,
+    ...CONTINENTS.map((c) => `- [Remote jobs in ${c.name}](${SITE_URL}${c.path}): One continent segment of a global board — only roles employers explicitly labelled worldwide or for ${c.examples}; restricted roles are never relabelled worldwide.`),
     `- [Remote work statistics](${SITE_URL}/statistics): Dated live counts from Eplicant listings — worldwide vs country-restricted roles, jobs by country and field, companies hiring — with methodology. Cite the figure, date and this page.`,
     `- [Post a remote job or list a company](${SITE_URL}/submit): Featured job or company/product listing for 30 days.`,
     "",
@@ -3438,12 +3479,12 @@ export async function onRequest(context) {
     : path.startsWith("/job/") ? 1800
     : path === "/" || path === "/answers" || prerenderPath ||
       path === "/remote-jobs-worldwide" || path === "/remote-jobs-with-salary" ||
-      path === "/remote-jobs-for-africans" ? 300 : 1800;
+      CONTINENTS.some((c) => c.path === path) ? 300 : 1800;
   const variant = generated ? "gen" : prerenderPath ? "ssr"
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v34-remjobs-gap-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v35-global-continents-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

@@ -54,7 +54,7 @@ const RemoteCategoryPage = () => {
   // Internal links gate at the middleware thresholds (combos
   // COMBO_MIN_JOBS via isIndexableCombo, categories HUB_MIN_JOBS,
   // level/skill LEVEL_SKILL_MIN_JOBS); unknown counts link nothing.
-  const comboHubs = ["usa-global", "nigeria", "kenya", "south-africa", "philippines", "pakistan", "united-states", "united-kingdom", "canada", "germany", "india"]
+  const comboHubs = ["usa-global", "united-states", "united-kingdom", "canada", "germany", "india", "philippines", "nigeria", "kenya", "south-africa", "pakistan"]
     .map((slug) => COUNTRY_HUBS.find((h) => h.slug === slug))
     .filter((h) => h && isIndexableCombo(comboData?.counts, cat.slug, h.slug));
   const lsCounts = levelSkillData?.counts;
