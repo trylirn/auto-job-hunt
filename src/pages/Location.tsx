@@ -16,6 +16,7 @@ import { ContentSections } from "@/components/ContentSections";
 import { getSsrTotalCount } from "@/lib/ssrSeed";
 import { MoneyHubLinks } from "@/components/MoneyHubLinks";
 import { PRIORITY_HUB_SLUGS } from "@/data/internalLinks";
+import { CONTINENTS } from "@/data/continents";
 
 const SITE = "https://eplicant.com";
 
@@ -251,7 +252,7 @@ export default function LocationPage() {
                   to={`/jobs/in/${h.slug}`}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-background px-3.5 text-sm hover:border-primary/40 hover:text-foreground"
                 >
-                  <MapPin className="h-3 w-3" /> {h.slug === "usa-global" ? "Remote jobs open worldwide" : `Remote jobs in ${h.name}`}
+                  <MapPin className="h-3 w-3" /> {h.slug === "usa-global" ? "Worldwide-labelled remote jobs" : `Remote jobs in ${h.name}`}
                 </Link>
               </li>
             ))}
@@ -267,6 +268,15 @@ export default function LocationPage() {
       <section className="border-t bg-card">
         <div className="container py-8 md:py-12">
           <MoneyHubLinks heading={hub.slug === "usa-global" ? "Remote jobs by country, too" : "Also open to you"} excludeHub={hub.slug} maxCombos={3} />
+          <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+            {CONTINENTS.filter((c) => c.hubSlugs.includes(hub.slug)).map((c) => (
+              <Link key={c.path} to={c.path} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
+                Remote jobs in {c.name}
+              </Link>
+            ))}
+            <Link to="/remote-jobs-with-salary" className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">Remote jobs with salary stated</Link>
+            <Link to="/events" className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">Remote work events</Link>
+          </p>
         </div>
       </section>
 

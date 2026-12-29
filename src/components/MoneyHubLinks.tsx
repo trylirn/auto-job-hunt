@@ -31,7 +31,7 @@ export function MoneyHubLinks({
     if (!hub) continue;
     links.push({
       to: `/jobs/in/${slug}`,
-      label: slug === "usa-global" ? "Remote jobs open worldwide" : `Remote jobs in ${hubPlaceName(hub)}`,
+      label: slug === "usa-global" ? "Worldwide-labelled remote jobs" : `Remote jobs in ${hubPlaceName(hub)}`,
     });
   }
   links.push({ to: ENTRY_LEVEL_PATH, label: "Entry-level remote jobs" });

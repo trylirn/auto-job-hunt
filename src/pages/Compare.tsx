@@ -246,7 +246,13 @@ export function AfricaPage() {
       {ww?.jobs?.length ? (
         <div className="job-list mt-3">{ww.jobs.map((j) => <JobRow key={j.id} job={j} />)}</div>
       ) : <p className="mt-3 text-[15px] text-muted-foreground">Loading live worldwide listings…</p>}
-      <p className="mt-4 text-[15px]"><Link className="font-medium text-primary hover:underline" to="/remote-jobs-worldwide">All remote jobs open worldwide</Link> · <Link className="font-medium text-primary hover:underline" to="/remote-jobs-with-salary">Remote jobs with salary stated</Link></p>
+      <p className="mt-4 text-[15px]">
+        <Link className="font-medium text-primary hover:underline" to="/remote-jobs-worldwide">All remote jobs open worldwide</Link> · <Link className="font-medium text-primary hover:underline" to="/remote-jobs-with-salary">Remote jobs with salary stated</Link> ·{" "}
+        {CONTINENTS.filter((c) => c.slug !== "africa").map((c) => (
+          <React.Fragment key={c.slug}><Link className="font-medium text-primary hover:underline" to={c.path}>Remote jobs in {c.name}</Link> ·{" "}</React.Fragment>
+        ))}
+        <Link className="font-medium text-primary hover:underline" to="/companies">Companies hiring remotely</Link> · <Link className="font-medium text-primary hover:underline" to="/events">Remote work events</Link> · <Link className="font-medium text-primary hover:underline" to="/statistics">Remote work statistics</Link>
+      </p>
       <FaqList faqs={AFRICA_FAQS} />
       <CompareLinks />
     </Shell>
@@ -310,6 +316,8 @@ export function ContinentPage({ slug }: { slug: string }) {
             <Link className="font-medium text-primary hover:underline" to={c.path}>Remote jobs in {c.name}</Link> ·{" "}
           </React.Fragment>
         ))}
+        <Link className="font-medium text-primary hover:underline" to="/companies">Companies hiring remotely</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to="/events">Remote work events</Link> ·{" "}
         <Link className="font-medium text-primary hover:underline" to="/statistics">Remote work statistics</Link>
       </p>
       <FaqList faqs={faqs} />
@@ -358,6 +366,8 @@ export function SegmentPage({ kind }: { kind: "worldwide" | "salary" }) {
           </React.Fragment>
         ))}
         <Link className="font-medium text-primary hover:underline" to="/jobs/in">Remote jobs by country</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to="/companies">Companies hiring remotely</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to="/events">Remote work events</Link> ·{" "}
         <Link className="font-medium text-primary hover:underline" to="/statistics">Remote work statistics</Link>
       </p>
       <FaqList faqs={faqs} />
@@ -454,7 +464,10 @@ export function StatisticsPage() {
         <Link className="font-medium text-primary hover:underline" to="/jobs/in">Remote jobs by country</Link> ·{" "}
         <Link className="font-medium text-primary hover:underline" to="/companies">Companies hiring remotely</Link> ·{" "}
         <Link className="font-medium text-primary hover:underline" to="/answers">Is Eplicant legit?</Link> ·{" "}
-        <Link className="font-medium text-primary hover:underline" to="/tools">Remote salary tools</Link>
+        <Link className="font-medium text-primary hover:underline" to="/tools">Remote salary tools</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to="/remote-jobs-worldwide">Remote jobs open worldwide</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to="/remote-jobs-with-salary">Remote jobs with salary stated</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to="/events">Remote work events</Link>
       </p>
     </Shell>
   );

@@ -34,7 +34,7 @@ import {
   STATIC_ROUTES, COUNTRY_HUBS, LEGACY_CITY_REDIRECTS, REMOTE_CATEGORIES,
   LEVEL_HUBS, SKILL_HUBS,
   GUIDES, HOME_FAQS, HOME_REMOTE_CATEGORY_SLUGS, HOME_LOCATION_SLUGS,
-  HOME_TOP_COMPANIES, PRIORITY_HUB_SLUGS, PRIORITY_COMBOS, ENTRY_LEVEL_PATH,
+  HOME_SEGMENT_LINKS, HOME_TOP_COMPANIES, PRIORITY_HUB_SLUGS, PRIORITY_COMBOS, ENTRY_LEVEL_PATH,
   PAGE_CONTENT, BUYER_FAQS, DIRECT_ANSWER_FAQS, CURATED_QA, ALTERNATIVES_FAQS,
   COMPETITORS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS, WRITE_FOR_US, CONTINENTS,
 } from "./_shared/seo-data.js";
@@ -676,7 +676,7 @@ export function moneyHubLinks({
     if (!hub || (hubCounts && (hubCounts.get(slug) ?? 0) < HUB_MIN_JOBS)) continue;
     const anchor = slug === "usa-global"
       ? anchorVariant(seed, [
-          "Remote jobs open worldwide",
+          "Worldwide-labelled remote jobs",
           "Worldwide remote jobs, labelled by the employer",
           "Remote jobs explicitly open to anyone, anywhere",
         ])
@@ -1077,7 +1077,7 @@ ${[...byMonth.entries()].map(([m, evs]) => `<h2>${esc(monthName(m))}</h2>\n${evs
 <h2 id="submit-event">Submit your event</h2>
 <p>Organisers can submit a remote-work event with its official URL, dates, format (virtual, physical or hybrid), city, state or region and country, plus an image URL or upload. Submissions are reviewed in admin and display automatically once approved; featured listings stay pinned at the top of this page and always visible.</p>
 ${faqHtml(faqs)}
-<p><a href="/">Browse live remote jobs</a> · <a href="/companies">Companies hiring remotely</a> · <a href="/blog">Career advice</a></p>`,
+<p>Keep job hunting between events: <a href="/remote-jobs-worldwide">remote jobs open worldwide</a> · <a href="/remote-jobs-with-salary">remote jobs with salary stated</a> · <a href="/companies">companies hiring remotely</a> · <a href="/jobs/in">remote jobs by country</a>. Hiring instead? <a href="/submit">Post a job or list your company</a> — see <a href="/pricing">Eplicant pricing and membership</a> · <a href="/blog">Career advice</a></p>`,
   };
 }
 
@@ -1093,8 +1093,9 @@ ${main}
 <footer style="margin-top:40px;border-top:1px solid #ddd;padding-top:16px;font-size:14px">
 <nav aria-label="Remote jobs by type"><strong>Remote jobs by type:</strong> ${REMOTE_CATEGORIES.map((c) => `<a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a>`).join(" · ")}</nav>
 <nav aria-label="Remote jobs by level and skill"><strong>By level:</strong> <a href="/remote-jobs/level">Entry-level, junior &amp; senior</a> <strong>By skill:</strong> <a href="/remote-jobs/skill">Python, React, SEO &amp; more</a></nav>
-<nav aria-label="Remote jobs by country"><strong>By country:</strong> ${topHubs.map((h) => `<a href="/jobs/in/${h.slug}">${h.slug === "usa-global" ? "Remote jobs open worldwide" : `Remote jobs in ${esc(h.name)}`}</a>`).join(" · ")}</nav>
+<nav aria-label="Remote jobs by country"><strong>By country:</strong> ${topHubs.map((h) => `<a href="/jobs/in/${h.slug}">${h.slug === "usa-global" ? "Worldwide-labelled remote jobs" : `Remote jobs in ${esc(h.name)}`}</a>`).join(" · ")}</nav>
 <nav aria-label="Guides"><strong>Guides:</strong> ${GUIDES.map((g) => `<a href="/guides/${g.slug}">${esc(g.title)}</a>`).join(" · ")}</nav>
+<nav aria-label="Remote jobs by segment and continent"><strong>By segment:</strong> <a href="/remote-jobs-worldwide">Remote jobs open worldwide</a> · <a href="/remote-jobs-with-salary">Remote jobs with salary stated</a> · ${CONTINENTS.map((c) => `<a href="${c.path}">Remote jobs in ${c.name}</a>`).join(" · ")} · <a href="/events">Remote work events</a></nav>
 <nav aria-label="Compare remote job boards"><strong>Compare:</strong> <a href="/alternatives">Alternatives compared</a> · <a href="/vs/remotive">Eplicant vs Remotive</a> · <a href="/vs/remoteok">Eplicant vs Remote OK</a> · <a href="/vs/we-work-remotely">Eplicant vs We Work Remotely</a> · <a href="/vs/wellfound">Eplicant vs Wellfound</a> · <a href="/answers">Is Eplicant legit?</a> · <a href="/statistics">Remote work statistics</a> · <a href="/pricing">Pricing</a></nav>
 <nav aria-label="Company"><a href="/about">About</a> · <a href="/write-for-us">Write for us</a> · <a href="/companies">Companies</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/submit">Post a remote job</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/newsletter">Newsletter</a> · <a href="/resume-check">AI resume check</a> · <a href="/tools">Salary tools</a></nav>
 <style>.featured-marquee{overflow:hidden;-webkit-mask-image:linear-gradient(to right,transparent,black 2rem,black calc(100% - 2rem),transparent);mask-image:linear-gradient(to right,transparent,black 2rem,black calc(100% - 2rem),transparent)}.featured-marquee-track{display:flex;width:max-content;animation:featured-marquee 30s linear infinite;will-change:transform}.featured-marquee:hover .featured-marquee-track,.featured-marquee:focus-within .featured-marquee-track{animation-play-state:paused}.featured-marquee-group{display:flex;align-items:center;gap:12px;padding-right:12px}@keyframes featured-marquee{to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.featured-marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.featured-marquee-track{animation:none}}</style><div class="featured-badges" style="margin-top:18px"><p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Featured on</p><div class="featured-marquee" aria-label="Featured on"><div class="featured-marquee-track"><div class="featured-marquee-group"><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://twelve.tools" rel="dofollow"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://saaslineup.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://saaslineup.com/badge/eplicant.svg" alt="Featured on SaaS Lineup" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://thedevtoolsdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://thedevtoolsdir.com/badge/eplicant.svg" alt="Featured on The Dev Tools Dir" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://themicrosaasdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://themicrosaasdir.com/badge/eplicant.svg" alt="Featured on The Micro SaaS Dir" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://tooldirs.com" rel="dofollow"><img src="https://tooldirs.com/badge/badge_dark.svg" alt="Featured on ToolDirs" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://saascubes.com" rel="dofollow"><img src="https://saascubes.com/images/badges/badge-light.png" alt="Featured on SaaS Cubes" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://twelve.tools" rel="dofollow"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://saaslineup.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://saaslineup.com/badge/eplicant.svg" alt="Featured on SaaS Lineup" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://thedevtoolsdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://thedevtoolsdir.com/badge/eplicant.svg" alt="Featured on The Dev Tools Dir" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://themicrosaasdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://themicrosaasdir.com/badge/eplicant.svg" alt="Featured on The Micro SaaS Dir" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://tooldirs.com" rel="dofollow"><img src="https://tooldirs.com/badge/badge_dark.svg" alt="Featured on ToolDirs" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" href="https://saascubes.com" rel="dofollow"><img src="https://saascubes.com/images/badges/badge-light.png" alt="Featured on SaaS Cubes" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a></div><div class="featured-marquee-group" aria-hidden="true"><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://twelve.tools" rel="dofollow"><img src="https://twelve.tools/badge0-white.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://saaslineup.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://saaslineup.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://thedevtoolsdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://thedevtoolsdir.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://themicrosaasdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://themicrosaasdir.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://tooldirs.com" rel="dofollow"><img src="https://tooldirs.com/badge/badge_dark.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://saascubes.com" rel="dofollow"><img src="https://saascubes.com/images/badges/badge-light.png" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://twelve.tools" rel="dofollow"><img src="https://twelve.tools/badge0-white.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://saaslineup.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://saaslineup.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://thedevtoolsdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://thedevtoolsdir.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://themicrosaasdir.com/product/eplicant?ref=badge" rel="dofollow"><img src="https://themicrosaasdir.com/badge/eplicant.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://tooldirs.com" rel="dofollow"><img src="https://tooldirs.com/badge/badge_dark.svg" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a><a style="display:inline-flex;min-height:44px;align-items:center;flex-shrink:0" tabindex="-1" href="https://saascubes.com" rel="dofollow"><img src="https://saascubes.com/images/badges/badge-light.png" alt="" height="40" loading="lazy" style="height:40px;width:auto;max-width:none"></a></div></div></div></div>
@@ -1455,6 +1456,8 @@ ${pager("/", page, data?.totalPages ?? 1)}
 <p><a href="/companies">All companies hiring remotely</a> · <a href="/faq">Frequently asked questions</a></p>
 <h2>Comparing remote job boards?</h2>
 <p>Honest comparisons, including where the other board wins: <a href="/alternatives">remote job board alternatives</a> · <a href="/vs/remotive">Eplicant vs Remotive</a> · <a href="/vs/remoteok">Eplicant vs Remote OK</a> · <a href="/vs/we-work-remotely">Eplicant vs We Work Remotely</a> · <a href="/vs/wellfound">Eplicant vs Wellfound</a> · <a href="/answers">Is Eplicant legit?</a></p>
+<h2>Remote jobs by segment and continent</h2>
+<p>${HOME_SEGMENT_LINKS.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join(" · ")}</p>
 ${comboLinksHtml(combos, "Popular exact searches")}
 ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
 <p><a href="/remote-jobs/level">Remote jobs by level</a> · <a href="/remote-jobs/skill">Remote jobs by skill</a></p>
@@ -1492,6 +1495,8 @@ ${faqHtml(HOME_FAQS)}`);
 <h1>${esc(route.title)}</h1><p>${esc(route.description)}</p>
 <ul>${hubs.map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a> (${counts.get(h.slug).toLocaleString("en-US")})</li>`).join("")}</ul>
 ${moneyHubLinksHtml({ hubCounts: counts, comboMap, levelSkillMap, seed: "jobs-in", maxCombos: 4 }, "Most-asked-for remote job hubs")}
+<h2>Remote jobs by segment and continent</h2>
+<p>${HOME_SEGMENT_LINKS.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join(" · ")}</p>
 ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
         },
       };
@@ -1550,7 +1555,8 @@ ${comboLinksHtml(combos, `Remote jobs by type, open to ${hubPeopleIn(hub)}`)}
 <ul>${REMOTE_CATEGORIES.map((c) => `<li><a href="/remote-jobs/${c.slug}">Remote ${esc(c.name.toLowerCase())} jobs</a></li>`).join("")}</ul>
 ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap, seed: `country:${hub.slug}`, excludeHub: hub.slug, comboHubSlug: hub.slug, maxCombos: 3 }, hub.slug === "usa-global" ? "Remote jobs by country, too" : "Also open to you")}
 <h2>Other locations</h2>
-<ul>${otherHubs.map((h) => `<li><a href="/jobs/in/${h.slug}">${h.slug === "usa-global" ? "Remote jobs open worldwide" : `Remote jobs in ${esc(hubPlaceName(h))}`}</a></li>`).join("")}</ul>
+<ul>${otherHubs.map((h) => `<li><a href="/jobs/in/${h.slug}">${h.slug === "usa-global" ? "Worldwide-labelled remote jobs" : `Remote jobs in ${esc(hubPlaceName(h))}`}</a></li>`).join("")}</ul>
+<p>${CONTINENTS.filter((c) => c.hubSlugs.includes(hub.slug)).map((c) => `<a href="${c.path}">Remote jobs in ${c.name}</a>`).join(" · ")}${CONTINENTS.some((c) => c.hubSlugs.includes(hub.slug)) ? " · " : ""}<a href="/remote-jobs-with-salary">Remote jobs with salary stated</a> · <a href="/events">Remote work events</a></p>
 ${sectionsHtml(PAGE_CONTENT.COUNTRY_GUIDE, { name: hub.name, count: data.total.toLocaleString("en-US") })}`);
         },
       };
@@ -2311,7 +2317,7 @@ ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
   : `${n} live fully remote jobs on Eplicant state a salary in the employer's own listing. No pay figure here is estimated: if the employer did not publish one, the role is not on this page. Each listing shows who can apply and the stated salary before you open it. Apply direct with the employer.`}</p>
 <h2>${worldwideSeg ? "Newest worldwide remote jobs" : "Newest remote jobs with stated salary"}</h2>
 ${data.rows?.length ? jobList(data.rows) : "<p>Live listings are loading — browse all remote jobs from the homepage.</p>"}
-<p><a href="${worldwideSeg ? "/remote-jobs-with-salary" : "/remote-jobs-worldwide"}">${worldwideSeg ? "Remote jobs with salary stated" : "Remote jobs open worldwide"}</a> · ${CONTINENTS.map((c) => `<a href="${c.path}">Remote jobs in ${c.name}</a>`).join(" · ")} · <a href="/jobs/in">Remote jobs by country</a> · <a href="/statistics">Remote work statistics</a></p>
+<p><a href="${worldwideSeg ? "/remote-jobs-with-salary" : "/remote-jobs-worldwide"}">${worldwideSeg ? "Remote jobs with salary stated" : "Remote jobs open worldwide"}</a> · ${CONTINENTS.map((c) => `<a href="${c.path}">Remote jobs in ${c.name}</a>`).join(" · ")} · <a href="/jobs/in">Remote jobs by country</a> · <a href="/companies">Companies hiring remotely</a> · <a href="/events">Remote work events</a> · <a href="/statistics">Remote work statistics</a></p>
 ${buyerFaqHtml(faqs)}
 ${compareLinksHtml()}`);
       },
@@ -2352,7 +2358,7 @@ ${hubLinks}
 </ul>
 <h2>Newest remote jobs open worldwide (open to applicants in ${continent.name})</h2>
 ${ww.rows?.length ? jobList(ww.rows) : "<p>Worldwide listings are loading from the live board — see the worldwide page above.</p>"}
-<p>${CONTINENTS.filter((c) => c.slug !== continent.slug).map((c) => `<a href="${c.path}">Remote jobs in ${c.name}</a>`).join(" · ")} · <a href="/statistics">Remote work statistics</a></p>
+<p>${CONTINENTS.filter((c) => c.slug !== continent.slug).map((c) => `<a href="${c.path}">Remote jobs in ${c.name}</a>`).join(" · ")} · <a href="/companies">Companies hiring remotely</a> · <a href="/events">Remote work events</a> · <a href="/statistics">Remote work statistics</a></p>
 ${buyerFaqHtml(faqs)}
 ${compareLinksHtml()}`);
       },
@@ -2391,7 +2397,7 @@ ${africaLinks}
 </ul>
 <h2>Newest remote jobs open worldwide (open to applicants in Africa)</h2>
 ${ww.rows?.length ? jobList(ww.rows) : "<p>Worldwide listings are loading from the live board — see the worldwide hub above.</p>"}
-<p><a href="/remote-jobs-worldwide">All remote jobs open worldwide</a> · <a href="/remote-jobs-with-salary">Remote jobs with salary stated</a></p>
+<p><a href="/remote-jobs-worldwide">All remote jobs open worldwide</a> · <a href="/remote-jobs-with-salary">Remote jobs with salary stated</a> · ${CONTINENTS.filter((c) => c.slug !== "africa").map((c) => `<a href="${c.path}">Remote jobs in ${c.name}</a>`).join(" · ")} · <a href="/companies">Companies hiring remotely</a> · <a href="/events">Remote work events</a> · <a href="/statistics">Remote work statistics</a></p>
 ${buyerFaqHtml(faqs)}
 ${compareLinksHtml()}`);
       },
@@ -2483,7 +2489,7 @@ ${catLines}
 <h2>How are these numbers counted?</h2>
 <p>Sample: all live, unexpired, fully remote listings on Eplicant on ${today}, with duplicate copies of the same company-and-title role counted once and closed roles excluded. Eligibility labels come from each employer's own listing. Country counts are explicit-label counts: a role open to several countries appears in each, so country figures overlap and do not sum to the total. Field counts are matched from job titles and can also overlap. Counts change during the day as employers post and close roles; cite the figure with this page's date and link here.</p>
 ${buyerFaqHtml(faqs)}
-<p><a href="/jobs/in">Remote jobs by country</a> · <a href="/companies">Companies hiring remotely</a> · <a href="/answers">Is Eplicant legit?</a> · <a href="/tools">Remote salary tools</a></p>`);
+<p><a href="/jobs/in">Remote jobs by country</a> · <a href="/companies">Companies hiring remotely</a> · <a href="/answers">Is Eplicant legit?</a> · <a href="/tools">Remote salary tools</a> · <a href="/remote-jobs-worldwide">Remote jobs open worldwide</a> · <a href="/remote-jobs-with-salary">Remote jobs with salary stated</a> · <a href="/events">Remote work events</a></p>`);
       },
     };
   }
@@ -3113,7 +3119,7 @@ export async function llmsResponse(env, head) {
     "",
     `- [All live remote jobs](${SITE_URL}/): Start here for the newest fully remote roles, each labelled by who can apply.`,
     `- [Remote jobs by country](${SITE_URL}/jobs/in): Pick the country you can work from first — most roles are restricted to a region or named countries.`,
-    `- [Remote jobs open worldwide](${SITE_URL}/jobs/in/usa-global): Only roles the employer explicitly opened to anyone, anywhere.`,
+    `- [Worldwide-labelled remote jobs hub](${SITE_URL}/jobs/in/usa-global): Only roles the employer explicitly opened to anyone, anywhere.`,
     `- [Remote jobs by type](${SITE_URL}/remote-jobs): Engineering, design, product, marketing, sales, support, operations, finance and more.`,
     `- [Companies hiring remotely](${SITE_URL}/companies): The permanent company directory — hiring companies first, with each company's live remote roles where it is hiring; companies stay listed when they are not hiring.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against a job description before applying.`,
@@ -3546,7 +3552,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v35-global-continents-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v36-internal-links-events-segments-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

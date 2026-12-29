@@ -14,6 +14,14 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/remote-jobs/level/entry-level", label: "Entry-level remote jobs" },
     { to: "/jobs/in/nigeria", label: "Remote jobs in Nigeria" },
   ]},
+  { title: "By continent", links: [
+    { to: "/remote-jobs-in-europe", label: "Remote jobs in Europe" },
+    { to: "/remote-jobs-in-asia", label: "Remote jobs in Asia" },
+    { to: "/remote-jobs-in-north-america", label: "Remote jobs in North America" },
+    { to: "/remote-jobs-in-south-america", label: "Remote jobs in South America" },
+    { to: "/remote-jobs-in-oceania", label: "Remote jobs in Oceania" },
+    { to: "/remote-jobs-for-africans", label: "Remote jobs for Africans" },
+  ]},
   { title: "Job seekers", links: [
     { to: "/newsletter", label: "Newsletter" },
     { to: "/blog", label: "Blog" },
@@ -71,7 +79,7 @@ export function Footer() {
               <a href="mailto:trylirn@gmail.com" className="transition-colors hover:text-white">trylirn@gmail.com</a>
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 sm:gap-8">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 xl:grid-cols-6 sm:gap-8">
             {COLS.map((col) => (
               <nav key={col.title} aria-label={col.title}>
                 <h2 className="mb-4 text-xs font-bold uppercase tracking-[0.08em] text-white">{col.title}</h2>

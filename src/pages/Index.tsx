@@ -18,7 +18,7 @@ import { DIRECT_ANSWER_FAQS } from "@/data/comparisons";
 import { HOME_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
-import { HOME_LOCATION_SLUGS, HOME_REMOTE_CATEGORY_SLUGS, HOME_TOP_COMPANIES } from "@/data/homeInternalLinks";
+import { HOME_LOCATION_SLUGS, HOME_REMOTE_CATEGORY_SLUGS, HOME_SEGMENT_LINKS, HOME_TOP_COMPANIES } from "@/data/homeInternalLinks";
 import { COUNTRY_HUBS } from "@/data/countryHubs";
 import { MoneyHubLinks } from "@/components/MoneyHubLinks";
 import {
@@ -285,7 +285,7 @@ const Index = () => {
 
       {/* Browse links (homeInternalLinks — shared with SEO renderer) */}
       <nav aria-label="Browse remote jobs" className="border-t border-border">
-        <div className="container grid gap-8 py-10 text-[13px] sm:grid-cols-3">
+        <div className="container grid gap-8 py-10 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Categories</h2>
             <ul className="space-y-0.5">
@@ -305,9 +305,17 @@ const Index = () => {
                 const hub = COUNTRY_HUBS.find((h) => h.slug === slug);
                 return hub ? (
                   <li key={slug}><Link to={`/jobs/in/${slug}`} className="flex min-h-11 items-center text-muted-foreground hover:text-primary">
-                    {slug === "usa-global" ? "Remote jobs open worldwide" : `Remote jobs in ${hub.name}`}</Link></li>
+                    {slug === "usa-global" ? "Worldwide-labelled remote jobs" : `Remote jobs in ${hub.name}`}</Link></li>
                 ) : null;
               })}
+            </ul>
+          </div>
+          <div>
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Segments &amp; events</h2>
+            <ul className="space-y-0.5">
+              {HOME_SEGMENT_LINKS.map(([to, label]) => (
+                <li key={to}><Link to={to} className="flex min-h-11 items-center text-muted-foreground hover:text-primary">{label}</Link></li>
+              ))}
             </ul>
           </div>
           <div>

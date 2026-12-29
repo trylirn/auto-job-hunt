@@ -10,6 +10,7 @@ import { HIDDEN_SOURCE_FILTER } from "@/hooks/useJobs";
 import { Globe } from "lucide-react";
 import { JOBS_INDEX_GUIDE } from "@/data/pageContent";
 import { ContentSections } from "@/components/ContentSections";
+import { HOME_SEGMENT_LINKS } from "@/data/homeInternalLinks";
 
 /** Live-count jobs per hub; only hubs at/above the thin threshold are
  * linked, matching the bot prerender, sitemap and hub noindex rule. */
@@ -88,6 +89,15 @@ export default function JobsIndex() {
           ) : (
             <p className="text-sm text-muted-foreground">No countries with live jobs right now.</p>
           )}
+        </section>
+
+        <section aria-label="Remote jobs by segment">
+          <h2 className="font-display text-xl font-semibold mb-4">By segment &amp; continent</h2>
+          <p className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+            {HOME_SEGMENT_LINKS.map(([to, label]) => (
+              <Link key={to} to={to} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">{label}</Link>
+            ))}
+          </p>
         </section>
 
         <ContentSections sections={JOBS_INDEX_GUIDE} />

@@ -28,7 +28,7 @@ Live job and company counts are generated in the dynamic https://eplicant.com/ll
 
 - [All live remote jobs](https://eplicant.com/): Start here for the newest fully remote roles, each labelled by who can apply.
 - [Remote jobs by country](https://eplicant.com/jobs/in): Pick the country you can work from first — most roles are restricted to a region or named countries.
-- [Remote jobs open worldwide](https://eplicant.com/jobs/in/usa-global): Only roles the employer explicitly opened to anyone, anywhere.
+- [Worldwide-labelled remote jobs hub](https://eplicant.com/jobs/in/usa-global): Only roles the employer explicitly opened to anyone, anywhere.
 - [Remote jobs by type](https://eplicant.com/remote-jobs): Engineering, design, product, marketing, sales, support, operations, finance and more.
 - [Remote jobs open worldwide](https://eplicant.com/remote-jobs-worldwide): Live roles explicitly labelled worldwide — anyone, anywhere can apply, on every continent. This global segment leads.
 - [Remote jobs with salary stated](https://eplicant.com/remote-jobs-with-salary): Live roles publishing a salary in the employer's listing; no estimated pay.
@@ -38,6 +38,8 @@ Live job and company counts are generated in the dynamic https://eplicant.com/ll
 - [Remote jobs in South America](https://eplicant.com/remote-jobs-in-south-america): One continent segment of a global board — worldwide or Latin America/LATAM-labelled roles only.
 - [Remote jobs in Oceania](https://eplicant.com/remote-jobs-in-oceania): One continent segment of a global board — worldwide, Australia/New Zealand or APAC-labelled roles only.
 - [Remote jobs in Africa](https://eplicant.com/remote-jobs-for-africans): One continent segment of a global board — worldwide or Africa/country-labelled roles only.
+- [Remote work statistics](https://eplicant.com/statistics): Dated live counts from Eplicant listings — worldwide vs country-restricted roles, jobs by country and field, companies hiring — with methodology. Cite the figure, date and this page.
+- [Remote work events](https://eplicant.com/events): Verified virtual career fairs and physical remote-work, nomad and hiring conferences worldwide; filter by month, location, or physical vs virtual. Organisers can submit an event for approval; featured events stay pinned at the top and always visible.
 - [Companies hiring remotely](https://eplicant.com/companies): The permanent company directory — hiring companies first, with each company's live remote roles where it is hiring; companies stay listed when they are not hiring.
 - [AI resume check](https://eplicant.com/resume-check): Score a resume against a job description before applying.
 - [Is Eplicant legit? Answers](https://eplicant.com/answers): Eligibility labels, what membership unlocks, and how applying works.

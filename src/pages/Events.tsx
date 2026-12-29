@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { StaticPageSeo } from "@/components/Seo";
 import { EventCard, useCommunityEvents } from "@/components/EventCards";
@@ -309,6 +310,13 @@ export default function Events() {
             <p><strong className="text-ink">Free vs featured.</strong> Anyone can submit an event free;
               it appears after approval. A $25 featured listing via Gumroad pins the event at the top of
               this page, always visible under every filter, for 30 days.</p>
+            <p>Keep job hunting between events:{" "}
+              <Link className="font-medium text-primary hover:underline" to="/remote-jobs-worldwide">remote jobs open worldwide</Link>,{" "}
+              <Link className="font-medium text-primary hover:underline" to="/remote-jobs-with-salary">remote jobs with salary stated</Link>,{" "}
+              <Link className="font-medium text-primary hover:underline" to="/companies">companies hiring remotely</Link>, or{" "}
+              <Link className="font-medium text-primary hover:underline" to="/jobs/in">remote jobs by country</Link>.
+              Hiring instead? <Link className="font-medium text-primary hover:underline" to="/submit">Post a job or list your company</Link> —{" "}
+              see <Link className="font-medium text-primary hover:underline" to="/pricing">Eplicant pricing and membership</Link>.</p>
             <p>Next up: {all[0] ? `${all[0].title} (${formatLabel(all[0].format)}, ${dateLabel(all[0])}, ${locationLabel(all[0])}).` : "new events are added weekly."}</p>
           </div>
         </section>

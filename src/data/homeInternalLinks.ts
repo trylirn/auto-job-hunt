@@ -25,6 +25,22 @@ export const HOME_LOCATION_SLUGS = [
   "pakistan",
 ] as const;
 
+// Segment & events discovery links (2026-12-29 internal-linking pass):
+// global segments lead, continents secondary (Africa last), then events
+// and statistics. Shared by homepage, /jobs/in and the SSR renderer.
+export const HOME_SEGMENT_LINKS = [
+  ["/remote-jobs-worldwide", "Remote jobs open worldwide"],
+  ["/remote-jobs-with-salary", "Remote jobs with salary stated"],
+  ["/remote-jobs-in-europe", "Remote jobs in Europe"],
+  ["/remote-jobs-in-asia", "Remote jobs in Asia"],
+  ["/remote-jobs-in-north-america", "Remote jobs in North America"],
+  ["/remote-jobs-in-south-america", "Remote jobs in South America"],
+  ["/remote-jobs-in-oceania", "Remote jobs in Oceania"],
+  ["/remote-jobs-for-africans", "Remote jobs for Africans"],
+  ["/events", "Remote work events"],
+  ["/statistics", "Remote work statistics"],
+] as const;
+
 export const HOME_TOP_COMPANIES = [
   "Grafana Labs",
   "DigitalOcean",
