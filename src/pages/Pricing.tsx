@@ -8,6 +8,7 @@ import { Seo } from "@/components/Seo";
 import { buildMeta } from "@/lib/seo";
 import { useMe, usePlans, type Me } from "@/hooks/useMembership";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import {
   isGumroadOrderComplete,
   loadGumroadScript,
@@ -25,7 +26,7 @@ const PLANS = [
 ];
 
 export const LockCta = ({ what = "apply link", className = "" }: { what?: string; className?: string }) => (
-  <Link to="/pricing"
+  <Link to="/pricing" onClick={() => trackEvent("lock_cta_click", { what })}
     className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#FF6B35] px-5 py-2.5 text-sm font-bold text-black transition hover:bg-[#ff8557] ${className}`}>
     <Lock className="h-4 w-4" aria-hidden="true" /> Unlock the {what}
   </Link>
@@ -230,18 +231,11 @@ const Pricing = () => {
                     ))}
                   </ul>
                   {enabled ? (
-                    me ? (
                       <a href={checkoutUrl(p.key) || "/login"}
-                        onClick={() => startCheckout(p.key)}
+                        onClick={() => { trackEvent("checkout_click", { plan: p.key, signed_in: me ? "yes" : "no" }); startCheckout(p.key); }}
                         className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-input hover:border-primary/60"}`}>
                         {p.cta}
                       </a>
-                    ) : (
-                      <Link to="/login"
-                        className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 font-semibold ${p.featured ? "bg-[#F17821] text-white hover:bg-orange-600" : "border border-input hover:border-primary/60"}`}>
-                        {p.cta}
-                      </Link>
-                    )
                   ) : (
                     <span className="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-dashed border-input bg-muted px-6 py-3 font-semibold text-muted-foreground cursor-not-allowed" aria-disabled="true">
                       Checkout not open yet
@@ -267,7 +261,7 @@ const Pricing = () => {
           </div>
           <p className="mt-8 text-sm text-muted-foreground">
             {!me
-              ? <>Use the same email at checkout and on Eplicant — <Link className="underline" to="/login">sign in or create an account</Link> first so your membership unlocks instantly.</>
+              ? <>No account needed to buy — membership is granted to your checkout email. After paying, <Link className="underline" to="/login">sign in with that same email</Link> and access unlocks.</>
               : "Checkout opens here via Gumroad in USD. Your membership activates on this account as soon as payment confirms, and this page brings you back automatically."}
           </p>
         </div>

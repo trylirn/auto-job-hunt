@@ -19,3 +19,11 @@ export function sendGaPageView(path?: string): boolean {
   });
   return true;
 }
+
+/** Funnel event (lock click, checkout click) — no PII, plan/what only. */
+export function trackEvent(name: string, params: Record<string, string> = {}): boolean {
+  const gtag = (window as unknown as { gtag?: Gtag }).gtag;
+  if (!gtag) return false;
+  gtag("event", name, { send_to: GA_MEASUREMENT_ID, ...params });
+  return true;
+}
