@@ -964,8 +964,10 @@ export const STATISTICS_FAQS = [
 ];
 
 /* --- write-for-us page (2026-12-29): guest-post policy, shared copy from
-   src/data/writeForUs.ts via seo-data.js. Unpaid, no paid links, no pricing
-   on this surface. React mirror: src/pages/WriteForUs.tsx. --- */
+   src/data/writeForUs.ts via seo-data.js. Sponsored (disclosed, no
+   guaranteed ranking) or free guest post (quality reciprocal link back
+   expected); no pricing amounts on this surface. React mirror:
+   src/pages/WriteForUs.tsx. --- */
 /* Server-rendered pitch form: a real form posting to the same endpoint
    the React form uses (form-encoded, redirects back with ?submitted=1).
    Honeypot + started_at timing fields mirror the client checks. */
@@ -978,13 +980,16 @@ ${field("Your name *", '<input name="name" type="text" autocomplete="name" requi
 ${field("Email address *", '<input name="email" type="email" autocomplete="email" required maxlength="254">')}
 ${field("Website or company", '<input name="website_or_company" type="text" autocomplete="organization" maxlength="200">')}
 ${field("Topic category *", `<select name="category" required><option value="">Choose a topic…</option>${categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>`)}
+${field("Submission type *", `<select name="submission_type" required><option value="">Choose a submission type…</option>${w.submissionTypes.map((t) => `<option value="${esc(t.value)}">${esc(t.label)}</option>`).join("")}</select>`)}
+${field("Reciprocal link URL (required for a free guest post)", '<input name="reciprocal_link_url" type="url" maxlength="500" placeholder="https://your-site.com/the-page-that-links-to-eplicant">')}
+<p>For a free guest post we expect a quality reciprocal link back to Eplicant — give the page on your site where that link will appear. Sponsored pieces are disclosed to readers and may leave the reciprocal link blank.</p>
 ${field("Proposed title *", '<input name="title" type="text" required maxlength="200">')}
 ${field("Your pitch and outline *", '<textarea name="pitch" rows="6" required maxlength="6000"></textarea>')}
 ${field("Why you are qualified / short bio *", '<textarea name="bio" rows="4" required maxlength="3000"></textarea>')}
 ${field("Links to writing samples (one per line)", '<textarea name="sample_links" rows="2" maxlength="1500"></textarea>')}
 <p style="position:absolute;left:-9999px" aria-hidden="true"><label>Company website (leave blank)<input name="company_website_confirm" type="text" tabindex="-1" autocomplete="off"></label></p>
 <input name="started_at" type="hidden" value="${Date.now()}">
-<p><label><input name="agree" type="checkbox" value="yes" required> I understand this would be an original, unpublished article, written unpaid, with no paid links or placements. *</label></p>
+<p><label><input name="agree" type="checkbox" value="yes" required> I understand this would be an original, unpublished article; sponsored pieces are disclosed to readers, and a free guest post includes a quality reciprocal link back to Eplicant. *</label></p>
 <p><button type="submit">Send your pitch</button></p>
 <p>We only use your details to reply to this pitch. Prefer email? Write to <a href="mailto:${esc(w.email)}?subject=${encodeURIComponent(w.pitchSubject)}">${esc(w.email)}</a>.</p>
 </form>`;
@@ -1010,7 +1015,7 @@ export function writeForUsPage() {
 <h1>${esc(w.heroTitle)}</h1>
 <p>${esc(w.heroIntro)}</p>
 <p><a href="#send-your-pitch">Pitch an article</a> · <a href="/blog">Read the blog first</a></p>
-<p>Contributions are unpaid, and links are never sold — see the guidelines below before pitching.</p>
+<p>Choose a sponsored article (disclosed to readers) or a free guest post (a quality reciprocal link back is expected) — see the guidelines below before pitching.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
 ${w.cards.map((card) => `<section style="border:1px solid #ddd;border-radius:10px;padding:20px"><h2>${esc(card.title)}</h2><ul style="list-style:none;padding:0">${card.items.map((i) => `<li>${card.marker === "x" ? "✕" : "✓"} ${esc(i)}</li>`).join("\n")}</ul></section>`).join("\n")}
 </div>
@@ -2041,7 +2046,7 @@ ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap, seed: `guide:${guide.s
 <ul>${posts.map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a>${p.excerpt ? ` — ${esc(p.excerpt)}` : ""}</li>`).join("\n")}</ul>
 <h2>Guides</h2><ul>${GUIDES.map((g) => `<li><a href="/guides/${g.slug}">${esc(g.title)}</a></li>`).join("")}</ul>
 ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap, seed: "blog", maxCombos: 4 }, "Live remote jobs, by who can apply")}
-<h2>Write for Eplicant</h2><p>Hire, manage or work in a distributed team, or have a remote job-search lesson worth sharing? We publish practical guest articles on remote work, hiring, job search and distributed teams — with your byline, a short bio and one relevant bio link. <a href="/write-for-us">See topics, guidelines and how to pitch</a>.</p>
+<h2>Write for Eplicant</h2><p>Hire, manage or work in a distributed team, or have a remote job-search lesson worth sharing? We publish practical guest articles on remote work, hiring, job search and distributed teams — sponsored (disclosed) or free guest post with a quality reciprocal link back. <a href="/write-for-us">See topics, guidelines and how to pitch</a>.</p>
 ${sectionsHtml(PAGE_CONTENT.BLOG_INDEX_GUIDE)}`);
         },
       };
@@ -2979,7 +2984,7 @@ export async function llmsResponse(env, head) {
     `- [Remote jobs by country](${SITE_URL}/jobs/in): Remote roles grouped by the country you can work from.`,
     `- [Companies hiring remotely](${SITE_URL}/companies): The permanent company directory, with each company's live remote roles where it is hiring.`,
     `- [Career advice](${SITE_URL}/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.`,
-    `- [Write for us](${SITE_URL}/write-for-us): Guest-post guidelines for remote work, remote hiring, job search and distributed teams — 1,200 to 2,500 original words, unpaid, no paid links; pitch via the form on that page.`,
+    `- [Write for us](${SITE_URL}/write-for-us): Sponsored article / paid link placement (disclosed, no guaranteed ranking) or free guest post (quality reciprocal link back expected) on remote work, remote hiring, job search and distributed teams — 1,200 to 2,500 original words; pitch via the form on that page, choosing the submission type.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. Unlimited for members.`,
     `- [FAQ](${SITE_URL}/faq): How applying, posting and the newsletter work.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Is Eplicant legit, what membership unlocks, and how eligibility labels work.`,
@@ -3369,7 +3374,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v31-write-for-us-cards-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v32-write-for-us-type-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

@@ -220,7 +220,8 @@ const Blog = () => {
           <p className="mt-2 max-w-2xl text-muted-foreground">
             Hire, manage or work in a distributed team, or have a remote job-search lesson worth
             sharing? We publish practical guest articles on remote work, hiring, job search and
-            distributed teams — with your byline, a short bio and one relevant bio link.
+            distributed teams — sponsored (disclosed to readers) or a free guest post with a
+            quality reciprocal link back to Eplicant.
           </p>
           <Link to="/write-for-us" className="mt-3 inline-flex min-h-11 items-center font-medium text-primary hover:underline">
             See topics, guidelines and how to pitch

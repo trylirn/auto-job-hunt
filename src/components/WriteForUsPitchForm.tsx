@@ -8,6 +8,9 @@ import { WRITE_FOR_US } from "@/data/writeForUs";
 // Guest-post pitch form: POSTs JSON to /api/write-for-us/pitch, which
 // emails the pitch to the Eplicant inbox via Plunk (reply-to = sender).
 // Honeypot + minimum-fill-time spam checks mirror the server.
+// Submission type: sponsored article / paid link placement, or free
+// guest post — free requires a reciprocal link URL (page linking back
+// to Eplicant), shown only for free; sponsored may leave it blank.
 
 export const PITCH_CATEGORIES = [
   ...WRITE_FOR_US.topicCategories,
@@ -18,6 +21,8 @@ type Fields = {
   name: string;
   email: string;
   website_or_company: string;
+  submission_type: string;
+  reciprocal_link_url: string;
   category: string;
   title: string;
   pitch: string;
@@ -30,6 +35,8 @@ const EMPTY: Fields = {
   name: "",
   email: "",
   website_or_company: "",
+  submission_type: "",
+  reciprocal_link_url: "",
   category: "",
   title: "",
   pitch: "",
@@ -68,6 +75,20 @@ export function WriteForUsPitchForm() {
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (status === "sending") return;
+    // Mirror the server rule so free pitches fail fast, in place.
+    const localErrors: Record<string, string> = {};
+    if (!fields.submission_type)
+      localErrors.submission_type =
+        "Choose a submission type: sponsored article / paid link placement, or free guest post.";
+    if (fields.submission_type === "free" && !fields.reciprocal_link_url.trim())
+      localErrors.reciprocal_link_url =
+        "For a free guest post, give the reciprocal link URL: the page on your site where you will link back to Eplicant.";
+    if (Object.keys(localErrors).length) {
+      setStatus("error");
+      setMessage("Please check the highlighted fields and try again.");
+      setFieldErrors(localErrors);
+      return;
+    }
     setStatus("sending");
     setMessage("");
     setFieldErrors({});
@@ -77,6 +98,8 @@ export function WriteForUsPitchForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...fields,
+          reciprocal_link_url:
+            fields.submission_type === "free" ? fields.reciprocal_link_url.trim() : "",
           company_website_confirm: honeypot,
           started_at: startedAt.current,
         }),
@@ -154,7 +177,42 @@ export function WriteForUsPitchForm() {
           </select>
           {errorFor("category")}
         </div>
+        <div>
+          <Label htmlFor="pitch-submission-type">Submission type *</Label>
+          <select id="pitch-submission-type" name="submission_type" required
+            className="mt-1.5 flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            value={fields.submission_type} aria-invalid={invalid("submission_type")}
+            aria-describedby={describedBy("submission_type")}
+            onChange={(e) => set("submission_type", e.target.value)}>
+            <option value="">Choose a submission type…</option>
+            {WRITE_FOR_US.submissionTypes.map((t) => (
+              <option key={t.value} value={t.value}>{t.label}</option>
+            ))}
+          </select>
+          {fields.submission_type === "sponsored" && (
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Sponsored pieces are disclosed to readers. We will reply with next steps.
+            </p>
+          )}
+          {errorFor("submission_type")}
+        </div>
       </div>
+
+      {fields.submission_type === "free" && (
+        <div className="mt-5">
+          <Label htmlFor="pitch-reciprocal-link">Reciprocal link URL *</Label>
+          <Input id="pitch-reciprocal-link" name="reciprocal_link_url" type="url" required maxLength={500}
+            className="mt-1.5" placeholder="https://your-site.com/the-page-that-links-to-eplicant"
+            value={fields.reciprocal_link_url} aria-invalid={invalid("reciprocal_link_url")}
+            aria-describedby={describedBy("reciprocal_link_url") || "pitch-reciprocal-help"}
+            onChange={(e) => set("reciprocal_link_url", e.target.value)} />
+          <p id="pitch-reciprocal-help" className="mt-1.5 text-sm text-muted-foreground">
+            For a free guest post we expect a quality reciprocal link back to Eplicant.
+            Give the page on your site where that link will appear.
+          </p>
+          {errorFor("reciprocal_link_url")}
+        </div>
+      )}
 
       <div className="mt-5">
         <Label htmlFor="pitch-title">Proposed title *</Label>
@@ -213,8 +271,9 @@ export function WriteForUsPitchForm() {
             aria-describedby={describedBy("agree")}
             onChange={(e) => set("agree", e.target.checked)} />
           <span>
-            I understand this would be an original, unpublished article, written unpaid,
-            with no paid links or placements. *
+            I understand this would be an original, unpublished article; sponsored pieces
+            are disclosed to readers, and a free guest post includes a quality reciprocal
+            link back to Eplicant. *
           </span>
         </label>
         {errorFor("agree")}

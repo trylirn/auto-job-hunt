@@ -45,7 +45,12 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
     expect(all).toContain("1,200 to 2,500 words");
     expect(all).toContain("Original and unpublished");
     expect(all).toContain("primary sources");
-    expect(all).toMatch(/do not sell links/i);
+    expect(all).toMatch(/Undisclosed paid placements/i);
+    expect(all).toMatch(/quality reciprocal link back is expected/i);
+    expect(WRITE_FOR_US.submissionTypes).toEqual([
+      { value: "sponsored", label: "Sponsored article / paid link placement" },
+      { value: "free", label: "Free guest post" },
+    ]);
     expect(all).not.toMatch(/\$\d/);
   });
 
@@ -62,10 +67,16 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
     expect(bodyHtml).toContain(">trylirn@gmail.com</a>");
   });
 
-  it("FAQ answers unpaid, no paid links, editing and timeline", () => {
+  it("FAQ answers free/sponsored types, reciprocal link, editing and timeline", () => {
     const byQ = Object.fromEntries(WRITE_FOR_US.faqs.map((f) => [f.question, f.answer]));
     expect(byQ["Do you pay guest contributors?"]).toMatch(/unpaid/i);
-    expect(byQ["Can I pay for a link or a placement?"]).toMatch(/never sell links/i);
+    expect(byQ["Do you pay guest contributors?"]).toMatch(/reciprocal link/i);
+    const sponsored = byQ["Can I pay for a sponsored article or a link placement?"];
+    expect(sponsored).toMatch(/considered/i);
+    expect(sponsored).toMatch(/disclosed/i);
+    expect(sponsored).toMatch(/never guarantees ranking/i);
+    expect(sponsored).not.toMatch(/\$\d/);
+    expect(byQ["What reciprocal link is expected for a free guest post?"]).toMatch(/reciprocal link URL/i);
     expect(byQ["How much editing will my article get?"]).toMatch(/edit/i);
     expect(byQ["How long until I hear back, and when would it publish?"]).toMatch(/ten working days/);
     expect(byQ["How long until I hear back, and when would it publish?"]).toMatch(/two to four weeks/);
@@ -86,7 +97,11 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
     }
     expect(page.bodyHtml).not.toMatch(/\$\d|pricing/i);
     expect(page.bodyHtml).toContain("✓ Remote work in practice");
-    expect(page.bodyHtml).toContain("✕ Paid placements or link insertions");
+    expect(page.bodyHtml).toContain("✕ Undisclosed paid placements");
+    expect(page.bodyHtml).toContain("✓ Free guest post: a quality reciprocal link back is expected");
+    expect(page.bodyHtml).toContain('name="submission_type"');
+    expect(page.bodyHtml).toContain("Sponsored article / paid link placement");
+    expect(page.bodyHtml).toContain('name="reciprocal_link_url"');
     expect(page.bodyHtml).not.toContain("Pitches we would read");
     expect(page.bodyHtml).not.toContain("A pitch that gets read includes");
     // Bot footer/nav shell links the page too.
@@ -112,7 +127,8 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
     const text = await res.text();
     const line = text.split("\n").find((l: string) => l.includes("/write-for-us"));
     expect(line).toBeTruthy();
-    expect(line).toMatch(/unpaid, no paid links/);
+    expect(line).toMatch(/Sponsored article \/ paid link placement/);
+    expect(line).toMatch(/free guest post \(quality reciprocal link back expected\)/);
     expect(line).not.toMatch(/\$\d/);
     expect(read("public/llms.txt")).toContain("https://eplicant.com/write-for-us");
     expect(read("public/llm.txt")).toContain("https://eplicant.com/write-for-us");

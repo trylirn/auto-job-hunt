@@ -64,7 +64,7 @@ const WriteForUs = () => {
             </Link>
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
-            Contributions are unpaid, and links are never sold — see the guidelines below before pitching.
+            Choose a sponsored article (disclosed to readers) or a free guest post (a quality reciprocal link back is expected) — see the guidelines below before pitching.
           </p>
         </div>
       </section>

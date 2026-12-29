@@ -6,6 +6,7 @@ import {
   handlePitchRequest,
   validatePitch,
   PITCH_CATEGORIES,
+  PITCH_SUBMISSION_TYPES,
 } from "../../functions/_shared/write-for-us-pitch.js";
 import { writeForUsPage } from "../../functions/_middleware.js";
 
@@ -16,6 +17,8 @@ const VALID = {
   email: "ada@example.com",
   website_or_company: "example.com",
   category: "Remote work in practice",
+  submission_type: "free",
+  reciprocal_link_url: "https://example.com/remote-resources",
   title: "Async stand-ups that replaced three meetings",
   pitch:
     "What it teaches: running an async stand-up across five time zones. Sections: the problem, the format, the template, what broke, results after ninety days. About 1,800 words, no conflicts.",
@@ -45,6 +48,10 @@ describe("write-for-us pitch endpoint", () => {
     expect(errors.agree).toBeTruthy();
     expect(validatePitch(VALID).pitch.email).toBe("ada@example.com");
     expect(PITCH_CATEGORIES).toContain("Other");
+    expect(PITCH_SUBMISSION_TYPES.map((t: { label: string }) => t.label)).toEqual([
+      "Sponsored article / paid link placement", "Free guest post",
+    ]);
+    expect(validatePitch({ ...VALID, submission_type: "" }).errors.submission_type).toBeTruthy();
   });
 
   it("emails the pitch to the inbox via Plunk with the submitter as reply-to (mocked)", async () => {
@@ -58,7 +65,12 @@ describe("write-for-us pitch endpoint", () => {
     const sent = JSON.parse(String(init.body));
     expect(sent.to).toBe("trylirn@gmail.com");
     expect(sent.reply).toBe("ada@example.com");
-    expect(sent.subject).toBe("Guest post pitch: Async stand-ups that replaced three meetings");
+    expect(sent.subject).toBe("Write-for-us pitch (Free guest post): Async stand-ups that replaced three meetings");
+    expect(sent.body).toContain("Free guest post");
+    expect(sent.body).toContain('<a href="https://example.com/remote-resources">Reciprocal link page</a>');
+    expect(sent.body).not.toContain(">https://example.com/remote-resources<");
+    expect(sent.text).toContain("Submission type: Free guest post");
+    expect(sent.text).toContain("Reciprocal link URL: https://example.com/remote-resources");
     expect(sent.subscribed).toBe(false);
     // Anchors only in the HTML body: no raw sample/website URLs as text.
     expect(sent.body).toContain('<a href="https://example.com/sample-one">Writing sample 1</a>');
@@ -77,6 +89,34 @@ describe("write-for-us pitch endpoint", () => {
       { fetchImpl, now: NOW });
     expect(res.status).toBe(201);
     expect(fetchImpl.mock.calls[0][0]).toBe("https://plunk.example.com/v1/send");
+  });
+
+  it("free guest post without a valid reciprocal link is rejected, never emailed", async () => {
+    for (const reciprocal_link_url of ["", "   ", "not a url", "ftp://example.com/page", "javascript:alert(1)"]) {
+      const { errors } = validatePitch({ ...VALID, reciprocal_link_url });
+      expect(errors.reciprocal_link_url).toBeTruthy();
+    }
+    const fetchImpl = okFetch();
+    const res = await handlePitchRequest(
+      jsonRequest({ ...VALID, reciprocal_link_url: "" }), ENV, { fetchImpl, now: NOW });
+    expect(res.status).toBe(400);
+    expect((await res.json()).fields.reciprocal_link_url).toMatch(/reciprocal link/i);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("sponsored pitch is accepted with reciprocal blank; email carries the type", async () => {
+    const fetchImpl = okFetch();
+    const res = await handlePitchRequest(
+      jsonRequest({ ...VALID, submission_type: "sponsored", reciprocal_link_url: "" }),
+      ENV, { fetchImpl, now: NOW });
+    expect(res.status).toBe(201);
+    const sent = JSON.parse(String((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(sent.to).toBe("trylirn@gmail.com");
+    expect(sent.subject).toContain("Sponsored article / paid link placement");
+    expect(sent.body).toContain("Sponsored article / paid link placement");
+    expect(sent.body).toContain("not required for sponsored");
+    expect(sent.text).toContain("Submission type: Sponsored article / paid link placement");
+    expect(sent.text).toContain("Reciprocal link URL: — (not required for sponsored)");
   });
 
   it("honeypot and too-fast submissions never reach Plunk", async () => {
@@ -174,7 +214,8 @@ describe("write-for-us pitch endpoint", () => {
     const positions = order.map((h) => bodyHtml.indexOf(h));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-    for (const name of ["name", "email", "website_or_company", "category", "title",
+    for (const name of ["name", "email", "website_or_company", "category", "submission_type",
+      "reciprocal_link_url", "title",
       "pitch", "bio", "sample_links", "agree", "company_website_confirm", "started_at"]) {
       expect(bodyHtml).toContain(`name="${name}"`);
     }
@@ -192,11 +233,15 @@ describe("WriteForUsPitchForm (React)", () => {
     fireEvent.change(screen.getByLabelText(/Email address/), { target: { value: VALID.email } });
     fireEvent.change(screen.getByLabelText(/Website or company/), { target: { value: "example.com" } });
     fireEvent.change(screen.getByLabelText(/Topic category/), { target: { value: VALID.category } });
+    // Reciprocal field is hidden until Free guest post is chosen.
+    expect(screen.queryByLabelText(/Reciprocal link URL/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Submission type/), { target: { value: "free" } });
+    fireEvent.change(screen.getByLabelText(/Reciprocal link URL/), { target: { value: VALID.reciprocal_link_url } });
     fireEvent.change(screen.getByLabelText(/Proposed title/), { target: { value: VALID.title } });
     fireEvent.change(screen.getByLabelText(/Your pitch and outline/), { target: { value: VALID.pitch } });
     fireEvent.change(screen.getByLabelText(/Why you are qualified/), { target: { value: VALID.bio } });
     fireEvent.change(screen.getByLabelText(/Links to writing samples/), { target: { value: VALID.sample_links } });
-    fireEvent.click(screen.getByLabelText(/original, unpublished article, written unpaid/));
+    fireEvent.click(screen.getByLabelText(/original, unpublished article; sponsored pieces/));
     fireEvent.click(screen.getByRole("button", { name: "Send your pitch" }));
     await waitFor(() => expect(screen.getByRole("status")).toBeTruthy());
     expect(screen.getByRole("status").textContent).toMatch(/your pitch is on its way/);
@@ -204,8 +249,25 @@ describe("WriteForUsPitchForm (React)", () => {
     expect(url).toBe("/api/write-for-us/pitch");
     const sent = JSON.parse(String(init.body));
     expect(sent.agree).toBe(true);
+    expect(sent.submission_type).toBe("free");
+    expect(sent.reciprocal_link_url).toBe("https://example.com/remote-resources");
     expect(sent.company_website_confirm).toBe("");
     expect(typeof sent.started_at).toBe("number");
+    vi.unstubAllGlobals();
+  });
+
+  it("free without reciprocal is blocked client-side; sponsored hides the field and sends blank", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ ok: true }), { status: 201, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<WriteForUsPitchForm />);
+    fireEvent.change(screen.getByLabelText(/Submission type/), { target: { value: "free" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send your pitch" }));
+    await waitFor(() => expect(screen.getByText(/give the reciprocal link URL/i)).toBeTruthy());
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Submission type/), { target: { value: "sponsored" } });
+    expect(screen.queryByLabelText(/Reciprocal link URL/)).toBeNull();
+    expect(screen.getByText(/Sponsored pieces are disclosed/)).toBeTruthy();
     vi.unstubAllGlobals();
   });
 
@@ -218,6 +280,7 @@ describe("WriteForUsPitchForm (React)", () => {
       }), { status: 400, headers: { "Content-Type": "application/json" } }));
     vi.stubGlobal("fetch", fetchMock);
     render(<WriteForUsPitchForm />);
+    fireEvent.change(screen.getByLabelText(/Submission type/), { target: { value: "sponsored" } });
     fireEvent.change(screen.getByLabelText(/Your pitch and outline/), { target: { value: "short" } });
     fireEvent.click(screen.getByRole("button", { name: "Send your pitch" }));
     await waitFor(() => expect(screen.getByText("Tell us more.")).toBeTruthy());

@@ -1,5 +1,12 @@
 // Guest-post pitch form (/write-for-us -> POST /api/write-for-us/pitch).
 //
+// Submission types (Isaac, 2026-12-29): "sponsored" (sponsored article /
+// paid link placement — considered, disclosed, no pricing on the page, no
+// guaranteed ranking) or "free" (free guest post — a quality reciprocal
+// link back to Eplicant is expected, so reciprocal_link_url, the page
+// where that link will appear, is required and must be a valid http(s)
+// URL; for sponsored it may be left blank).
+//
 // The pitch is emailed to the public Eplicant inbox via Plunk's
 // transactional endpoint (same PLUNK_API_URL / PLUNK_SECRET_KEY the
 // newsletter and daily digest already use; optional PLUNK_FROM_EMAIL
@@ -21,6 +28,10 @@ export const PITCH_CATEGORIES = [
   "The remote job search",
   "Distributed teams and culture",
   "Other",
+];
+export const PITCH_SUBMISSION_TYPES = [
+  { value: "sponsored", label: "Sponsored article / paid link placement" },
+  { value: "free", label: "Free guest post" },
 ];
 export const PITCH_MIN_FILL_MS = 2500;
 export const PITCH_IP_LIMIT_PER_HOUR = 5;
@@ -54,6 +65,23 @@ export function validatePitch(input = {}) {
   const email = normalizeEmail(input.email);
   if (!email) errors.email = "Enter a valid email address so we can reply.";
   const websiteOrCompany = oneLine(input.website_or_company, 200);
+  const submissionTypeRaw = oneLine(input.submission_type, 80).toLowerCase();
+  const submissionType = PITCH_SUBMISSION_TYPES.find(
+    (t) => t.value === submissionTypeRaw || t.label.toLowerCase() === submissionTypeRaw);
+  if (!submissionType)
+    errors.submission_type = "Choose a submission type: sponsored article / paid link placement, or free guest post.";
+  // Free guest post: reciprocal link page required + valid http(s).
+  // Sponsored: blank is fine; anything supplied is ignored.
+  let reciprocalLinkUrl = "";
+  if (submissionType?.value === "free") {
+    const rawReciprocal = clean(input.reciprocal_link_url, 500);
+    reciprocalLinkUrl = rawReciprocal ? cleanUrl(rawReciprocal) : null;
+    if (!reciprocalLinkUrl) {
+      reciprocalLinkUrl = "";
+      errors.reciprocal_link_url =
+        "For a free guest post, give the reciprocal link URL: the page on your site where you will link back to Eplicant (a valid http or https address).";
+    }
+  }
   const category = oneLine(input.category, 80);
   if (!PITCH_CATEGORIES.includes(category)) errors.category = "Choose a topic category.";
   const title = oneLine(input.title, 200);
@@ -73,10 +101,15 @@ export function validatePitch(input = {}) {
   }
   const agreed = input.agree === true || input.agree === "true" || input.agree === "on" || input.agree === "yes";
   if (!agreed)
-    errors.agree = "Please confirm the article would be original, unpaid, and carries no paid links.";
+    errors.agree = "Please confirm the article would be original and unpublished, sponsored pieces are disclosed, and free guest posts include a quality reciprocal link back to Eplicant.";
   if (Object.keys(errors).length) return { errors };
   return {
-    pitch: { name, email, websiteOrCompany, category, title, pitch: pitchText, bio, sampleLinks },
+    pitch: {
+      name, email, websiteOrCompany,
+      submissionType: submissionType.value, submissionTypeLabel: submissionType.label,
+      reciprocalLinkUrl,
+      category, title, pitch: pitchText, bio, sampleLinks,
+    },
   };
 }
 
@@ -87,7 +120,13 @@ const paras = (s) => esc(s).split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, "<
 /** Formatted pitch email. HTML anchors only; the text part carries the
  * addresses themselves because plain text has no anchors. */
 export function buildPitchEmail(pitch) {
-  const subject = `Guest post pitch: ${pitch.title}`.slice(0, 200);
+  const typeLabel = pitch.submissionTypeLabel ||
+    PITCH_SUBMISSION_TYPES.find((t) => t.value === pitch.submissionType)?.label || "Free guest post";
+  const reciprocal = pitch.reciprocalLinkUrl ? cleanUrl(pitch.reciprocalLinkUrl) : null;
+  const reciprocalHtml = reciprocal
+    ? `<a href="${esc(reciprocal)}">Reciprocal link page</a>`
+    : "— (not required for sponsored)";
+  const subject = `Write-for-us pitch (${typeLabel}): ${pitch.title}`.slice(0, 200);
   const website = pitch.websiteOrCompany
     ? cleanUrl(pitch.websiteOrCompany)
     : null;
@@ -101,12 +140,14 @@ export function buildPitchEmail(pitch) {
         `<li><a href="${esc(u)}">Writing sample ${i + 1}</a></li>`).join("")}</ul>`
     : "<p>None supplied (first-time writer or none yet).</p>";
   const html = `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#111;line-height:1.55">
-<h2 style="margin:0 0 4px">New guest-post pitch</h2>
+<h2 style="margin:0 0 4px">New write-for-us pitch — ${esc(typeLabel)}</h2>
 <p style="margin:0 0 16px;color:#555">Sent from the Eplicant write-for-us form. Reply to this email to answer ${esc(pitch.name)} directly.</p>
 <table cellpadding="4" cellspacing="0" style="border-collapse:collapse">
 <tr><td><strong>Name</strong></td><td>${esc(pitch.name)}</td></tr>
 <tr><td><strong>Email</strong></td><td><a href="mailto:${esc(pitch.email)}">${esc(pitch.email)}</a></td></tr>
 <tr><td><strong>Website / company</strong></td><td>${websiteHtml}</td></tr>
+<tr><td><strong>Submission type</strong></td><td>${esc(typeLabel)}</td></tr>
+<tr><td><strong>Reciprocal link</strong></td><td>${reciprocalHtml}</td></tr>
 <tr><td><strong>Topic category</strong></td><td>${esc(pitch.category)}</td></tr>
 <tr><td><strong>Proposed title</strong></td><td>${esc(pitch.title)}</td></tr>
 </table>
@@ -116,14 +157,16 @@ ${paras(pitch.pitch)}
 ${paras(pitch.bio)}
 <h3>Writing samples</h3>
 ${samplesHtml}
-<p style="color:#555;font-size:13px">The submitter confirmed the article would be original and unpublished, unpaid, and carries no paid links. <a href="https://eplicant.com/write-for-us">Write-for-us guidelines</a></p>
+<p style="color:#555;font-size:13px">The submitter confirmed the article would be original and unpublished; sponsored pieces are disclosed to readers, and free guest posts include a quality reciprocal link back to Eplicant. <a href="https://eplicant.com/write-for-us">Write-for-us guidelines</a></p>
 </div>`;
   const text = [
-    "New guest-post pitch (Eplicant write-for-us form)",
+    `New write-for-us pitch — ${typeLabel} (Eplicant write-for-us form)`,
     "",
     `Name: ${pitch.name}`,
     `Email: ${pitch.email}`,
     `Website / company: ${pitch.websiteOrCompany || "—"}`,
+    `Submission type: ${typeLabel}`,
+    `Reciprocal link URL: ${reciprocal || "— (not required for sponsored)"}`,
     `Topic category: ${pitch.category}`,
     `Proposed title: ${pitch.title}`,
     "",
@@ -136,7 +179,7 @@ ${samplesHtml}
     "Writing samples:",
     ...(pitch.sampleLinks.length ? pitch.sampleLinks.map((u) => `- ${u}`) : ["- None supplied"]),
     "",
-    "Confirmed: original and unpublished, unpaid, no paid links.",
+    "Confirmed: original and unpublished; sponsored disclosed, free guest post includes a quality reciprocal link back to Eplicant.",
   ].join("\n");
   return { subject, html, text };
 }

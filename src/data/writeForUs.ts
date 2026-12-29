@@ -1,14 +1,16 @@
 // Shared /write-for-us copy, rendered by BOTH the React page and the
 // Cloudflare middleware prerenderer (via generated functions/_shared/seo-data.js)
 // so visitors, crawlers and llms.txt all describe the same guest-post policy.
-// Plain data, no imports. No pricing anywhere on this surface: contributions
-// are unpaid and links are never sold.
+// Plain data, no imports. No pricing amounts anywhere on this surface.
+// Two submission types (Isaac, 2026-12-29): sponsored article / paid link
+// placement (considered, disclosed to readers, no guaranteed ranking) or
+// free guest post (quality reciprocal link back to Eplicant expected).
 //
 // Layout (2026-12-29, Isaac): four short cards in a 2x2 grid before the
 // pitch form — Topics we want / What we don't accept / Guidelines / What
-// you get — with check/x bullets instead of long sections. Policy wording
-// is unchanged from the long version: unpaid guest posts, no paid links,
-// 1,200-2,500 words, original, primary sources, eligibility honesty.
+// you get — with check/x bullets instead of long sections. Editorial bar
+// is the same for both types: 1,200-2,500 words, original, primary
+// sources, eligibility honesty.
 
 export const WRITE_FOR_US_EMAIL = "trylirn@gmail.com";
 
@@ -18,6 +20,12 @@ export const WRITE_FOR_US = {
   heroTitle: "Write for Eplicant",
   heroIntro:
     "Eplicant helps people find fully remote jobs they can actually apply to, with every role labelled by who is eligible. We publish practical guest articles from people who hire, manage or work in distributed teams — and from job seekers with a hard-won lesson worth sharing. If you can teach our readers something specific, we would like to hear your pitch.",
+  // Pitch-form submission types; values/labels must match
+  // PITCH_SUBMISSION_TYPES in functions/_shared/write-for-us-pitch.js.
+  submissionTypes: [
+    { value: "sponsored", label: "Sponsored article / paid link placement" },
+    { value: "free", label: "Free guest post" },
+  ],
   // Pitch-form topic categories; must match PITCH_CATEGORIES in
   // functions/_shared/write-for-us-pitch.js.
   topicCategories: [
@@ -43,7 +51,7 @@ export const WRITE_FOR_US = {
       title: "What we don't accept",
       marker: "x",
       items: [
-        "Paid placements or link insertions — we do not sell links",
+        "Undisclosed paid placements or hidden link insertions",
         "Product pitches, press releases or company announcements",
         "Republished, spun or lightly rewritten articles",
         "Generic listicles written to rank, not to help",
@@ -62,6 +70,7 @@ export const WRITE_FOR_US = {
         "Be honest about who remote roles are open to",
         "Disclose conflicts and affiliations in your pitch",
         "Images only if you hold the rights to publish them",
+        "Free guest post: a quality reciprocal link back is expected",
       ],
     },
     {
@@ -73,22 +82,28 @@ export const WRITE_FOR_US = {
         "One relevant link in your bio",
         "A real edit, with changes you can review",
         "A reply within ten working days if your pitch fits",
+        "Sponsored pieces are disclosed to readers",
       ],
     },
   ],
   pitchIntro:
-    "Pitch first — please do not send a finished article uninvited. Use the form below: a short pitch that lets us judge fit quickly gets a faster answer than a full draft. We reply to the email address you give us.",
-  pitchSubject: "Guest post pitch: [your working title]",
+    "Pitch first — please do not send a finished article uninvited. Use the form below and choose your submission type: a sponsored article / paid link placement, or a free guest post. For a free guest post we expect a quality reciprocal link back to Eplicant, so tell us the page where it will appear. We reply to the email address you give us.",
+  pitchSubject: "Write-for-us pitch: [sponsored or free] [your working title]",
   faqs: [
     {
       question: "Do you pay guest contributors?",
       answer:
-        "No. Guest articles on Eplicant are unpaid. Contributors write for the byline, the short author bio and one relevant link in that bio, and because the topic is one they know well. If you need a fee, we are not the right outlet.",
+        "No. Free guest posts on Eplicant are unpaid: contributors write for the byline, the short author bio and one relevant link in that bio, and we expect a quality reciprocal link back to Eplicant from a relevant page on their site. If you need a fee from us, we are not the right outlet.",
     },
     {
-      question: "Can I pay for a link or a placement?",
+      question: "Can I pay for a sponsored article or a link placement?",
       answer:
-        "No. We never sell links or placements, and we decline pitches that offer payment for either. The one bio link is included because it identifies the author, not because it was bought, and in-article links are added only where they help the reader.",
+        "Yes — sponsored articles and paid link placements are considered. Choose 'Sponsored article / paid link placement' in the form and we will reply with next steps and rates by email; no amounts are listed on this page. Sponsored pieces are disclosed to readers, must still meet the same editorial guidelines, and payment never guarantees ranking, traffic or publication. Undisclosed paid placements are not accepted.",
+    },
+    {
+      question: "What reciprocal link is expected for a free guest post?",
+      answer:
+        "A quality, relevant link back to Eplicant — to the homepage or a relevant Eplicant page — from a real page on your site that readers actually visit. In the form, give the reciprocal link URL: the page where that link will appear. Link farms, hidden links and irrelevant pages do not count, and a free pitch without a reciprocal link page will not be accepted.",
     },
     {
       question: "How much editing will my article get?",

@@ -77,6 +77,8 @@ describe("dashboard zip worker entry routing", () => {
         email: "ada@example.com",
         website_or_company: "example.com",
         category: "Remote work in practice",
+        submission_type: "free",
+        reciprocal_link_url: "https://example.com/remote-resources",
         title: "Async stand-ups that replaced three meetings",
         pitch: "What it teaches: running an async stand-up across five time zones. Sections: the problem, the format, the template, what broke, results after ninety days.",
         bio: "Operations lead at a distributed company of forty people across nine countries; I have run our async rituals for three years.",
@@ -93,6 +95,9 @@ describe("dashboard zip worker entry routing", () => {
     const sent = JSON.parse(String(fetchMock.mock.calls[0][1].body));
     expect(sent.to).toBe("trylirn@gmail.com");
     expect(sent.reply).toBe("ada@example.com");
+    expect(sent.subject).toContain("Free guest post");
+    expect(sent.body).toContain("Reciprocal link page");
+    expect(sent.text).toContain("https://example.com/remote-resources");
   });
 
   it("passes static assets through with _headers applied", async () => {
