@@ -130,10 +130,10 @@ async function handler({request,env,params}){
   const page=Math.max(1,+q.get('page')||1),size=Math.min(50,Math.max(1,+q.get('pageSize')||12)),sort=q.get('sortBy')==='created_at'?'created_at':q.get('sortBy')==='closing'?'apply_before_date':'posted_at';
   // countOnly=1: total without the row query; count=0: rows without the
   // COUNT(*) scan (similar-jobs). Both halve the D1 rows read per call.
-  const agg=q.get('count')==='0'?null:await env.DB.prepare(`SELECT COUNT(*) n,MAX(updated_at) count_updated_at,MAX(created_at) count_created_at FROM jobs WHERE ${w.join(' AND ')}`).bind(...a).first();
+  const agg=q.get('count')==='0'?null:await withD1Retry(()=>env.DB.prepare(`SELECT COUNT(*) n,MAX(updated_at) count_updated_at,MAX(created_at) count_created_at FROM jobs WHERE ${w.join(' AND ')}`).bind(...a).first(),{attempts:3,baseMs:400});
   const total=agg?agg.n:null,countUpdatedAt=agg?(agg.count_updated_at||agg.count_created_at||null):null;
   if(q.get('countOnly')==='1')return J({jobs:[],totalCount:total,totalPages:Math.ceil(total/size),countUpdatedAt});
-  const {results}=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all();
+  const {results}=await withD1Retry(()=>env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all(),{attempts:3,baseMs:400});
   const mem=await membership(request,env);const gated=results.map(r=>gateJob(job(r),mem.member));return J({jobs:gated,member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size),countUpdatedAt},200,gated.some(j=>j.free_for_all)?{'X-Eplicant-No-Cache':'1'}:{})}
  if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r||r.source==='himalayas'||r.source==='seed'||r.listing_type==='opportunity')return J({error:'Job not found'},404);
   // Closed jobs stay readable for 20 days (Closed banner, noindex, no
@@ -155,7 +155,7 @@ async function handler({request,env,params}){
   const checkout_url=gumroadListingCheckoutUrl(env,'job',id,d.submitter_email);
   return J({ok:true,id,slug,contacts_stored,checkout_url,authorization_url:checkout_url,price_usd:LISTINGS.job.usd,days:LISTINGS.job.days},201)}
  if(p==='companies'||p.startsWith('companies/')){const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))","(listing_type IS NULL OR listing_type<>'opportunity')",PRIMARY_SQL],a=[];
-  const slugify=companySlug;await ensureCompanies(env.DB,seedCompanies());
+  const slugify=companySlug;await ensureCompanies(env.DB,seedCompanies()).catch(()=>{});
   let profiles={...(enrichment.companies||{})};for(const c of Object.values(profiles))if(c.company)profiles[companySlug(c.company)]??=c;
   try{const{results:pr}=await env.DB.prepare("SELECT * FROM company_profiles").all();
    const{results:fr}=await env.DB.prepare("SELECT * FROM company_founders").all();
@@ -230,17 +230,17 @@ async function handler({request,env,params}){
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
   return J({companies:out.slice(pageOffset,pageOffset+pageLimit),total:out.length,limit:pageLimit,offset:pageOffset})}
  if(p==='categories'){const{results}=await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND "+PRIMARY_SQL+" GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all();return J({categories:results})}
- if(p==='stats'){await ensureCompanies(env.DB,seedCompanies());
+ if(p==='stats'){await ensureCompanies(env.DB,seedCompanies()).catch(()=>{});
   // Canonical live count = primary copies only, same WHERE as the jobs
   // list / SSR homepage. Raw COUNT(*) counted duplicate company+title
   // copies (and opportunities), so during ingestion the hero could show
   // far more "open roles" than the deduped list/llms actually list.
   const liveWhere="archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity')";
-  const r=await env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,(SELECT MAX(updated_at) FROM jobs WHERE " + liveWhere + ") last_checked,(SELECT COUNT(DISTINCT company) FROM jobs WHERE " + liveWhere + " AND " + PRIMARY_SQL + ") hiring_companies FROM jobs WHERE " + liveWhere + " AND " + PRIMARY_SQL).first();
+  const r=await withD1Retry(()=>env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,(SELECT MAX(updated_at) FROM jobs WHERE " + liveWhere + ") last_checked,(SELECT COUNT(DISTINCT company) FROM jobs WHERE " + liveWhere + " AND " + PRIMARY_SQL + ") hiring_companies FROM jobs WHERE " + liveWhere + " AND " + PRIMARY_SQL).first(),{attempts:3,baseMs:400});
   // True directory count: placeholder rows (Third-Party/UUID/test/
   // MyWorkday) excluded, agreeing with /api/companies total — raw
   // COUNT(*) over companies overstated it (9,972 vs 9,645 live).
-  const companies=await countDirectoryCompanies(env.DB);
+  const companies=await withD1Retry(()=>countDirectoryCompanies(env.DB),{attempts:3,baseMs:400});
   return J({jobs:r.jobs,worldwide:r.worldwide||0,companies,hiring_companies:r.hiring_companies,lastChecked:r.last_checked})}
  if(p==='category-counts'&&m==='POST'){const d=await request.json().catch(()=>({}));const cats=(Array.isArray(d.categories)?d.categories:[]).slice(0,32).filter(c=>c.slug&&(c.terms||[]).length);
   // One pass over live titles instead of one full scan per category.

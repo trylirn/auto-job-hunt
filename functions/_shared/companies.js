@@ -150,7 +150,33 @@ export function ensureCompanies(db, seedCompanies = []) {
             Date.now() - Date.parse(marker.completed_at) < 7 * 24 * 60 * 60 * 1000) {
           return;
         }
-      } catch { /* marker table absent: first backfill below creates it */ }
+        if (!marker?.completed_at) {
+          // 2026-12-29 outage: marker table absent on an already-built
+          // directory made every stats/companies read launch the full
+          // ~25k backfill, overload D1, and fall back to the 2,000-job
+          // snapshot. Populated directory = backfill already done:
+          // stamp the marker and return, never rebuild on a read.
+          const existing = await db.prepare(
+            "SELECT COUNT(*) n FROM companies").first();
+          if ((existing?.n ?? 0) > 100) {
+            await db.prepare(
+              "CREATE TABLE IF NOT EXISTS directory_backfill_state(id INTEGER PRIMARY KEY, completed_at TEXT NOT NULL)"
+            ).run();
+            await db.prepare(
+              `INSERT INTO directory_backfill_state(id, completed_at) VALUES(1, ?)
+               ON CONFLICT(id) DO UPDATE SET completed_at = excluded.completed_at`
+            ).bind(new Date().toISOString()).run();
+            return;
+          }
+        }
+      } catch (e) {
+        // Overload/missing-table on the marker check must not launch a
+        // heavy backfill into an already struggling D1.
+        if (/overloaded|too many resources/i.test(String(e?.message || e))) return;
+        const existing = await db.prepare(
+          "SELECT COUNT(*) n FROM companies").first().catch(() => null);
+        if ((existing?.n ?? 0) > 100) return;
+      }
       // 1. Every job row still in D1, live or archived/expired (pending
       // unpaid user submissions excluded until paid).
       await insertMissing(db, await optionalRows(db,
