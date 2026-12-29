@@ -16,9 +16,11 @@
 //                 growth; per-board intervals still bound vendor load.
 //   17 3 * * *    mark expired / non-remote / stale jobs closed, then
 //                 delete jobs closed 5+ days ago (job-lifecycle.js)
-//   2,32 * * * *  post the newest unposted job to Buffer/LinkedIn
-//                 (src/buffer.js; needs BUFFER_ACCESS_TOKEN secret,
-//                 migration 0003 job_social_posts dedupe table)
+//   Buffer crons  post the newest unposted job to Buffer/LinkedIn every
+//                 40 minutes (Isaac 2026-12-29): :02/:42 in even UTC
+//                 hours, :22 in odd UTC hours — a true 40-minute gap,
+//                 offset from the hourly :00 fetch. src/buffer.js; needs
+//                 BUFFER_ACCESS_TOKEN secret, migration 0003 dedupe table
 //
 // Manual runs: POST /run?task=fetch|archive|cleanup|all[&slice=0..7] with
 // `Authorization: Bearer <CRON_SECRET>` (or CRON_TOKEN). No slice = start
@@ -1438,10 +1440,10 @@ export default {
           db,
           time: new Date().toISOString(),
           tasks: ["fetch", "archive", "cleanup", "buffer", "daily-digest", "all"],
-          crons: ["0 * * * *", "17 3 * * *", "2,32 * * * *", "0 12 * * *"],
+          crons: ["0 * * * *", "17 3 * * *", "2,42 0,2,4,6,8,10,12,14,16,18,20,22 * * *", "22 1,3,5,7,9,11,13,15,17,19,21,23 * * *", "0 12 * * *"],
           // Deploy marker: bump when Buffer behaviour changes so the
           // live Worker version can be verified from /health.
-          buffer_version: "2026-12-29-post-first-exact-hashtags-0232",
+          buffer_version: "2026-12-29-post-first-exact-hashtags-every-40min",
         },
         ok ? 200 : 503
       );
@@ -1516,7 +1518,7 @@ export default {
 
   async scheduled(event, env, _ctx) {
     try {
-      if (event.cron === "2,32 * * * *") {
+      if (event.cron === "2,42 0,2,4,6,8,10,12,14,16,18,20,22 * * *" || event.cron === "22 1,3,5,7,9,11,13,15,17,19,21,23 * * *") {
         // Newest unposted job -> Buffer/LinkedIn. Fail-closed without
         // BUFFER_ACCESS_TOKEN (runTask logs the error, nothing posts).
         await runTask(env, "buffer");

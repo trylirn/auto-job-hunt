@@ -11,7 +11,7 @@ paused, matching the Supabase `fetch-jobs` state.
 | -------------- | -------------------------------------------------------------------- |
 | `0 * * * *` | Fetch **due** boards from the D1 registry (`ats_boards`, migration 0013): curated Greenhouse/Lever/Ashby/Breezy tier A every 2h, Common-Crawl-discovered boards (Greenhouse/Lever/Ashby/Workable/Personio/SmartRecruiters/Recruitee/Teamtailor/Breezy/BambooHR/Pinpoint/Homerun/Rippling) tier B 12h / zero-yield tier C 48h. 16 chained slices claim up to 150 due boards each (~2,400 boards/hour capacity) |
 | `17 3 * * *`   | Archive deadline-passed + office-required listings, unfeature expired, then delete old listings |
-| `2,32 * * * *` | Post the newest unposted live job to Buffer/LinkedIn (one per run, `shareNow`) |
+| `2,42 0,2,4,6,8,10,12,14,16,18,20,22 * * *` + `22 1,3,5,7,9,11,13,15,17,19,21,23 * * *` | Post the newest unposted live job to Buffer/LinkedIn every 40 minutes (Isaac 2026-12-29; alternating even/odd UTC hours gives a true 40-minute gap, offset from the hourly :00 fetch; one per run, `shareNow`) |
 
 Board lists: curated in `src/ats-companies.js`; discovered boards in
 `src/ats-boards.generated.js`, regenerated with
@@ -58,7 +58,7 @@ Every task run is logged best-effort to the `automation_runs` table
    for scheduled runs: the 2-hourly chain self-calls `/run` with this
    Bearer secret; `CRON_TOKEN` is an accepted alias) and
    `npx wrangler secret put BUFFER_ACCESS_TOKEN` (Buffer API token for the
-   LinkedIn posts; without it the 30-minute Buffer cron fails closed and
+   LinkedIn posts; without it the 40-minute Buffer cron fails closed and
    posts nothing). Migration `0003_buffer_social_posts.sql` must be applied
    before Buffer posting works — its `job_social_posts` table is the
    dedupe/claim record, one row per job+platform.

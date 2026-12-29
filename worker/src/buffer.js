@@ -1,7 +1,7 @@
 // Buffer -> LinkedIn auto-posting for Eplicant.
 //
 // Port of supabase/functions/post-to-buffer to the Cloudflare Worker + D1.
-// Every 30 minutes (cron in wrangler.toml; Isaac 2026-12-29, was 45) the
+// Every 40 minutes (crons in wrangler.toml; Isaac 2026-12-29, was 30) the
 // newest live, never-posted
 // job is published immediately (mode: shareNow) to Isaac's existing Buffer
 // LinkedIn channel. One job per run, matching the old MAX_PER_RUN = 1.
@@ -92,7 +92,7 @@ export function buildBufferMessage(job) {
 
 /**
  * Newest live job not yet sent to LinkedIn (Isaac 2026-12-29: NEW jobs,
- * not old jobs, one every 30 minutes).
+ * not old jobs, one every 40 minutes).
  *
  * Freshness is judged on the effective date COALESCE(posted_at,
  * created_at): adapters with no reliable posting date leave posted_at
@@ -139,7 +139,7 @@ export const BUFFER_SELECTION_SQL = `SELECT j.id, j.title, j.company, j.location
 
 async function nextUnpostedJob(db) {
   // D1 overload (503s seen 2026-12-29) must not silently eat a
-  // 30-minute slot: retry the selection a few times with backoff.
+  // 40-minute slot: retry the selection a few times with backoff.
   let lastError;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
