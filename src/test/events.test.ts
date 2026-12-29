@@ -124,6 +124,11 @@ describe("submit -> pay -> approve -> pinned -> refund", () => {
     const adminImg = await call(`admin/events/${eventId}/image`, { headers: { Cookie: ownerCookie } });
     expect(adminImg.status).toBe(200);
     expect((await call("admin/events")).status).toBe(403);
+    // Owner list must actually load (2026-12-29: {} passed as HTTP
+    // status made every owner admin-events load 500 "Server error").
+    const adminList = await call("admin/events", { headers: { Cookie: ownerCookie } });
+    expect(adminList.status).toBe(200);
+    expect(adminList.body.events.find((e) => e.id === eventId)?.status).toBe("pending");
   });
   it("gumroad ping pays but pin waits for approval", async () => {
     const body = new URLSearchParams({ seller_id: "seller-1", price: "2500", sale_id: "sale-1",
@@ -155,4 +160,32 @@ describe("submit -> pay -> approve -> pinned -> refund", () => {
     const pub = await call("events");
     expect(pub.body.events.find((e) => e.id === eventId).featured).toBe(false);
   });
+});
+
+describe("admin events under D1 overload", () => {
+  it("retries transient overload on list + approval instead of 500", async () => {
+    const realPrepare = env.DB.prepare;
+    let listFails = 2, updateFails = 1;
+    env.DB.prepare = (sql) => {
+      const stmt = realPrepare(sql);
+      if (/FROM event_submissions ORDER BY CASE/.test(sql)) {
+        const all = stmt.all.bind(stmt);
+        stmt.all = async () => { if (listFails-- > 0) throw new Error("D1 DB is overloaded. Requests queued for too long."); return all(); };
+      }
+      if (/UPDATE event_submissions SET status/.test(sql)) {
+        const run = stmt.run.bind(stmt);
+        stmt.run = async () => { if (updateFails-- > 0) throw new Error("D1 DB is overloaded. Requests queued for too long."); return run(); };
+      }
+      return stmt;
+    };
+    try {
+      const list = await call("admin/events", { headers: { Cookie: ownerCookie } });
+      expect(list.status).toBe(200);
+      expect(list.body.events.find((e) => e.id === eventId)).toBeTruthy();
+      const approve = await call(`admin/events/${eventId}/status`, { method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+        body: JSON.stringify({ status: "approved" }) });
+      expect(approve.status).toBe(200); expect(approve.body.ok).toBe(true);
+    } finally { env.DB.prepare = realPrepare; }
+  }, 20000);
 });

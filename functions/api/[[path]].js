@@ -47,7 +47,7 @@ async function user(req,env){
      .bind(cu.clerk_id,cu.display_name,u.id).run()}catch{/* migration 0010 pending */}
    return {...u,display_name:u.display_name||cu.display_name,avatar_url:cu.avatar_url,clerk_id:cu.clerk_id}
   }catch{return {id:cu.clerk_id,email:cu.email,display_name:cu.display_name,role:null,avatar_url:cu.avatar_url,clerk_id:cu.clerk_id}}}
- const c=(req.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(!c)return null;return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP").bind(await sha(c[1])).first()}
+ const c=(req.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(!c)return null;const th=await sha(c[1]);return withD1Retry(()=>env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP").bind(th).first(),{attempts:5,baseMs:800})}
 
 // Self-heal membership schema: D1 migrations are not applied by Pages
 // deploys, and migration 0006's plan CHECK lacks 'pass'. Without this
@@ -112,6 +112,10 @@ function ensureEventSchema(env){
    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
  })().catch(e=>{eventSchemaReady=null;throw e});
  return eventSchemaReady}
+// Admin/event D1 ops retry through the shared-DB overload window
+// (2026-12-29 admin events 500: list response also passed {} as the
+// HTTP status, so every owner load threw before D1 even mattered).
+const d1Retry=fn=>withD1Retry(fn,{attempts:5,baseMs:800});
 async function membership(req,env){const u=await user(req,env);if(!u)return{user:null,member:false,owner_access:false};
  if(isOwnerAccess(u.email,env))return{user:u,...ownerAccessSummary(env),gumroad_subscription_id:null};
  try{await ensureMembershipSchema(env);const r=await env.DB.prepare("SELECT * FROM memberships WHERE (user_id=? OR email=?) ORDER BY current_period_end DESC").bind(u.id,u.email).first();
@@ -603,8 +607,8 @@ async function handler({request,env,params}){
   return J({ok:true,unlimited:mem.member,stored:false,access,free_for_all:access==='paid_job',allowance,...result},200,{'Cache-Control':'no-store'})}
 
  // ---- Remote-work events (Isaac 2026-12-29) ----
- if(p==='events'&&m==='GET'){await ensureEventSchema(env);
-  const{results}=await env.DB.prepare(`SELECT id,title,organizer,category,format,start_date,end_date,venue,city,state,country,url,description,audience,image_url,(image_blob IS NOT NULL) has_image,payment_status,featured_until FROM event_submissions WHERE status='approved' AND end_date>=date('now') ORDER BY start_date ASC LIMIT 200`).all();
+ if(p==='events'&&m==='GET'){await d1Retry(()=>ensureEventSchema(env));
+  const{results}=await d1Retry(()=>env.DB.prepare(`SELECT id,title,organizer,category,format,start_date,end_date,venue,city,state,country,url,description,audience,image_url,(image_blob IS NOT NULL) has_image,payment_status,featured_until FROM event_submissions WHERE status='approved' AND end_date>=date('now') ORDER BY start_date ASC LIMIT 200`).all());
   return J({events:results.map(r=>publicEvent(r)),featured:{usd:LISTINGS.event.usd,days:LISTINGS.event.days,enabled:gumroadListingEnabled(env,'event')}})}
  if(p==='events/submit'&&m==='POST'){const d=await request.json().catch(()=>({}));
   const v=validateEventSubmission(d);if(v.error)return J({error:v.error},400);
@@ -630,26 +634,26 @@ async function handler({request,env,params}){
   return new Response(row.image_blob,{headers:{'Content-Type':row.image_type||'image/jpeg','Cache-Control':'public, max-age=86400'}})}
  if(p==='admin/events'&&m==='GET'){const mem=await membership(request,env);
   if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
-  await ensureEventSchema(env);
-  const{results}=await env.DB.prepare(`SELECT id,title,organizer,category,format,start_date,end_date,venue,city,state,country,url,description,audience,contact_name,contact_email,image_url,(image_blob IS NOT NULL) has_image,featured_requested,status,payment_status,featured_until,created_at FROM event_submissions ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,created_at DESC LIMIT 200`).all();
-  return J({events:results},{},{'Cache-Control':'no-store'})}
+  await d1Retry(()=>ensureEventSchema(env));
+  const{results}=await d1Retry(()=>env.DB.prepare(`SELECT id,title,organizer,category,format,start_date,end_date,venue,city,state,country,url,description,audience,contact_name,contact_email,image_url,(image_blob IS NOT NULL) has_image,featured_requested,status,payment_status,featured_until,created_at FROM event_submissions ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,created_at DESC LIMIT 200`).all());
+  return J({events:results},200,{'Cache-Control':'no-store'})}
  if(p.startsWith('admin/events/')){const mem=await membership(request,env);
   if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
-  await ensureEventSchema(env);
+  await d1Retry(()=>ensureEventSchema(env));
   const rest=p.slice('admin/events/'.length),[id,action]=rest.split('/').map(decodeURIComponent);
-  if(action==='image'&&m==='GET'){const row=await env.DB.prepare("SELECT image_blob,image_type FROM event_submissions WHERE id=?").bind(id).first();
+  if(action==='image'&&m==='GET'){const row=await d1Retry(()=>env.DB.prepare("SELECT image_blob,image_type FROM event_submissions WHERE id=?").bind(id).first());
    if(!row?.image_blob)return J({error:'Image not found'},404,{'Cache-Control':'no-store'});
    return new Response(row.image_blob,{headers:{'Content-Type':row.image_type||'image/jpeg','Cache-Control':'no-store'}})}
   if(action==='status'&&m==='POST'){const d=await request.json().catch(()=>({}));
    if(!['approved','rejected','needs_info','pending'].includes(d.status))return J({error:'Bad status'},400);
    // Approving an already-paid featured event starts its 30 pinned days now.
-   const r=await env.DB.prepare(`UPDATE event_submissions SET status=?,updated_at=CURRENT_TIMESTAMP,
+   const r=await d1Retry(()=>env.DB.prepare(`UPDATE event_submissions SET status=?,updated_at=CURRENT_TIMESTAMP,
      featured_until=CASE WHEN ?='approved' AND payment_status='paid' AND (featured_until IS NULL OR featured_until<=CURRENT_TIMESTAMP)
        THEN datetime('now','+${LISTINGS.event.days} days') ELSE featured_until END WHERE id=?`)
-    .bind(d.status,d.status,id).run();
+    .bind(d.status,d.status,id).run());
    if(!r.meta?.changes)return J({error:'Event not found'},404);
    return J({ok:true,id,status:d.status})}
-  if(!action&&m==='DELETE'){const r=await env.DB.prepare("DELETE FROM event_submissions WHERE id=?").bind(id).run();
+  if(!action&&m==='DELETE'){const r=await d1Retry(()=>env.DB.prepare("DELETE FROM event_submissions WHERE id=?").bind(id).run());
    if(!r.meta?.changes)return J({error:'Event not found'},404);
    return J({ok:true,deleted:id})}
   return J({error:'Not found'},404)}
