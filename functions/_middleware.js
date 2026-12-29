@@ -42,7 +42,7 @@ import { esc, safeJson, sanitizeHtml, markdownToHtml, stripHtml } from "./_share
 import { JOBS_SNAPSHOT } from "./_shared/jobs-snapshot.js";
 import { staticPostsList, staticPost } from "./_shared/posts-fallback.js";
 import {
-  SITE_URL, SITE_NAME, SITE_LOGO, HUB_MIN_JOBS, absoluteUrl, applyQueryToMeta,
+  SITE_URL, SITE_NAME, SITE_LOGO, HUB_MIN_JOBS, absoluteUrl, applyQueryToMeta, ogImageForPath, isOgCardImage,
   articleJsonLd, breadcrumbJsonLd, buildMeta, clampDescription, faqJsonLd,
   displaySalary, dedupeFaqs, isBot, jobEligibilityLabel, jobClosedAt, jobIsClosed, jobIsIndexable, jobLeadLine, jobLocationLabel, jobMetaDescription, jobPath,
   jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
@@ -916,7 +916,10 @@ function headHtml(meta, jsonLd) {
   const title = esc(meta.title);
   const desc = esc(meta.description);
   const url = esc(meta.canonical);
-  const image = esc(meta.image || SITE_LOGO);
+  const rawImage = !meta.image || meta.image === SITE_LOGO
+    ? ogImageForPath(new URL(meta.canonical).pathname) : meta.image;
+  const image = esc(rawImage);
+  const ogCard = isOgCardImage(rawImage);
   const robots = meta.noindex ? "noindex, follow" : "index, follow, max-image-preview:large";
   // data-rh="true" lets react-helmet-async replace these once React loads.
   return [
@@ -930,11 +933,17 @@ function headHtml(meta, jsonLd) {
     `<meta data-rh="true" property="og:type" content="${meta.type || "website"}">`,
     `<meta data-rh="true" property="og:url" content="${url}">`,
     `<meta data-rh="true" property="og:image" content="${image}">`,
+    ...(ogCard ? [
+      `<meta data-rh="true" property="og:image:width" content="1200">`,
+      `<meta data-rh="true" property="og:image:height" content="630">`,
+      `<meta data-rh="true" property="og:image:type" content="image/png">`,
+    ] : []),
     `<meta data-rh="true" property="og:image:alt" content="${title}">`,
     `<meta data-rh="true" name="twitter:card" content="summary_large_image">`,
     `<meta data-rh="true" name="twitter:title" content="${title}">`,
     `<meta data-rh="true" name="twitter:description" content="${desc}">`,
     `<meta data-rh="true" name="twitter:image" content="${image}">`,
+    `<meta data-rh="true" name="twitter:image:alt" content="${title}">`,
     ...(meta.publishedTime
       ? [`<meta data-rh="true" property="article:published_time" content="${esc(meta.publishedTime)}">`]
       : []),
@@ -2007,7 +2016,6 @@ ${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`);
       title: `Remote Jobs at ${found.company}`,
       description: data.total ? `${found.company} has ${data.total} live fully remote role${data.total === 1 ? "" : "s"} on Eplicant: ${evidence.salary_stated} state a salary, ${evidence.eligibility.worldwide} open worldwide. See every opening and who can apply.` : `${found.company} has no live remote roles on Eplicant right now. See what can be verified from its listings and check back when it hires again.`,
       path: cPath,
-      image: found.logo || SITE_LOGO,
       noindex: data.total < HUB_MIN_JOBS,
     }), cPath, page, data.totalPages);
     return {
@@ -2195,7 +2203,7 @@ ${sectionsHtml(PAGE_CONTENT.BLOG_INDEX_GUIDE)}`);
       description,
       path: pPath,
       type: "article",
-      image: post.cover_image_url || SITE_LOGO,
+      image: post.cover_image_url || undefined,
       noindex: bodyText.trim().length < MIN_POST_CHARS,
     });
     if (post.published_at) meta.publishedTime = post.published_at;
@@ -2285,7 +2293,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
       title: jobTitleTag(live),
       description: jobMetaDescription(live),
       canonical: absoluteUrl(canonicalPath),
-      image: live.company_logo || SITE_LOGO,
+      image: ogImageForPath(canonicalPath),
       noindex: closed || !isPrimary || !jobIsIndexable(live),
     };
     return {

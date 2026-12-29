@@ -1,7 +1,7 @@
 import { Helmet } from "react-helmet-async";
 import { useLocation } from "react-router-dom";
 import type { PageMeta } from "@/lib/seo";
-import { SITE_NAME, applyQueryToMeta, buildMeta } from "@/lib/seo";
+import { SITE_LOGO, SITE_NAME, applyQueryToMeta, buildMeta, isOgCardImage, ogImageForPath } from "@/lib/seo";
 import { getStaticRoute } from "@/lib/routes";
 
 interface SeoProps extends PageMeta {
@@ -22,8 +22,13 @@ interface SeoProps extends PageMeta {
  */
 export function Seo({ jsonLd = [], statusCode, ...rawMeta }: SeoProps) {
   const { search } = useLocation();
-  const { title, description, canonical, image, noindex, type = "website" } =
+  const { title, description, canonical, image: rawImage, noindex, type = "website" } =
     statusCode && statusCode >= 400 ? { ...rawMeta, noindex: true } : applyQueryToMeta(rawMeta, search);
+  // No image (or the bare logo) -> the section share card, matching the
+  // middleware head so Helmet never swaps in a plainer card after load.
+  const image = !rawImage || rawImage === SITE_LOGO
+    ? ogImageForPath(new URL(canonical).pathname) : rawImage;
+  const ogCard = isOgCardImage(image);
 
   return (
     <Helmet prioritizeSeoTags>
@@ -44,12 +49,17 @@ export function Seo({ jsonLd = [], statusCode, ...rawMeta }: SeoProps) {
       <meta property="og:description" content={description} />
       <meta property="og:type" content={type} />
       <meta property="og:url" content={canonical} />
-      {image && <meta property="og:image" content={image} />}
+      <meta property="og:image" content={image} />
+      {ogCard && <meta property="og:image:width" content="1200" />}
+      {ogCard && <meta property="og:image:height" content="630" />}
+      {ogCard && <meta property="og:image:type" content="image/png" />}
+      <meta property="og:image:alt" content={title} />
 
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
-      {image && <meta name="twitter:image" content={image} />}
+      <meta name="twitter:image" content={image} />
+      <meta name="twitter:image:alt" content={title} />
 
       {jsonLd.map((block, i) => (
         <script type="application/ld+json" key={i}>

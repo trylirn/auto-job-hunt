@@ -259,7 +259,7 @@ const JobDetail = () => {
   return (
     <Layout>
       <Seo title={jobTitleTag(job)} description={jobMetaDescription(job)}
-        canonical={canonicalUrl} image={job.company_logo || undefined}
+        canonical={canonicalUrl}
         noindex={closed || !jobIsIndexable(job)} jsonLd={jobJsonLd ? [jobJsonLd] : []} />
       <div className="container py-6 md:py-10">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">

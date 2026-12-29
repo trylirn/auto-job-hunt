@@ -7,6 +7,47 @@ import { ORGANIZATION_JSONLD, WEBSITE_JSONLD } from "./seo-data.js";
 export const SITE_URL = "https://eplicant.com";
 export const SITE_NAME = "Eplicant";
 export const SITE_LOGO = `${SITE_URL}/logo.png`;
+
+/** Branded 1200x630 share cards (public/og/, scripts/generate-og-images.py).
+ * The date in the filename cache-busts social platforms when cards change.
+ * Keep in sync with src/lib/seo.ts. */
+export const OG_IMAGE_VERSION = "2026-12-29";
+const ogCard = (slug) => `${SITE_URL}/og/og-${OG_IMAGE_VERSION}-${slug}.png`;
+export const OG_DEFAULT_IMAGE = ogCard("default");
+
+/** Section share card for a path, so a shared link always shows what the
+ * page is about instead of the bare logo (Isaac, 2026-12-29). Per-job /
+ * per-company cards would need PNG rendering on Workers, which is not
+ * reliable here; job and company pages use their section cards, while
+ * blog posts and events keep a real cover image when they have one. */
+export function ogImageForPath(path) {
+  const p = String(path || "/").split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  const exact = {
+    "/events": "events", "/pricing": "pricing", "/blog": "blog",
+    "/write-for-us": "write-for-us", "/remote-jobs-worldwide": "worldwide",
+    "/remote-jobs-with-salary": "salary", "/remote-jobs-for-africans": "africans",
+    "/remote-jobs-in-asia": "asia", "/remote-jobs-in-europe": "europe",
+    "/remote-jobs-in-north-america": "north-america",
+    "/remote-jobs-in-south-america": "south-america",
+    "/remote-jobs-in-oceania": "oceania", "/companies": "companies",
+    "/submit": "submit", "/sponsored": "submit", "/statistics": "statistics",
+    "/guides": "guides", "/tools": "guides", "/answers": "guides",
+    "/resume-check": "guides", "/newsletter": "blog",
+  };
+  if (exact[p]) return ogCard(exact[p]);
+  if (p.startsWith("/events/")) return ogCard("events");
+  if (p.startsWith("/blog/")) return ogCard("blog");
+  if (p.startsWith("/job/")) return ogCard("job");
+  if (p.startsWith("/companies/")) return ogCard("companies");
+  if (p.startsWith("/guides/")) return ogCard("guides");
+  if (p === "/remote-jobs" || p.startsWith("/remote-jobs/") || p.startsWith("/jobs/")) return ogCard("browse");
+  return OG_DEFAULT_IMAGE;
+}
+
+/** True for our own 1200x630 PNG cards (safe to declare width/height/type). */
+export function isOgCardImage(url) {
+  return typeof url === "string" && url.startsWith(`${SITE_URL}/og/og-`) && url.endsWith(".png");
+}
 export const organizationJsonLd = ORGANIZATION_JSONLD;
 export const websiteJsonLd = WEBSITE_JSONLD;
 
@@ -54,12 +95,13 @@ export function clampDescription(text, max = 155) {
   return `${cut.slice(0, lastSpace > 60 ? lastSpace : max).trimEnd()}…`;
 }
 
-export function buildMeta({ title, description, path, image = SITE_LOGO, noindex = false, type = "website", rawTitle = false }) {
+export function buildMeta({ title, description, path, image, noindex = false, type = "website", rawTitle = false }) {
   return {
     title: rawTitle ? clampTitle(title) : brandTitle(title),
     description: clampDescription(description),
     canonical: absoluteUrl(path),
-    image,
+    // No image (or the bare logo) -> the section share card for this path.
+    image: !image || image === SITE_LOGO ? ogImageForPath(path) : image,
     noindex,
     type,
   };
