@@ -2212,7 +2212,8 @@ ${compareLinksHtml()}`);
         for (let attempt = 0; attempt < 3 && companies < companyCounts.size; attempt++) {
           companies = await countDirectoryCompanies(db(env)).catch(() => 0);
         }
-        if (companies < companyCounts.size) companies = companyCounts.size;
+        const companiesFloor = companies < companyCounts.size;
+        if (companiesFloor) companies = companyCounts.size;
         const jobs = Number(r?.jobs ?? 0);
         const worldwide = hubCounts.get("usa-global") ?? 0;
         const hiring = companyCounts.size;
@@ -2235,7 +2236,7 @@ ${compareLinksHtml()}`);
 <li><strong>${n(jobs - worldwide)} jobs not labelled worldwide (${pct(jobs - worldwide, jobs)})</strong> — restricted to a region or named countries, or eligibility not stated${src("/jobs/in", "remote jobs by country")}.</li>
 <li><strong>${n(hubCounts.get("united-states"))} jobs explicitly open to people in the United States</strong>, the largest single-country label${src("/jobs/in/united-states", "remote jobs in the United States")}.</li>
 <li><strong>${n(hiring)} companies hiring remotely right now</strong>${src("/companies", "companies hiring remotely")}.</li>
-<li><strong>${n(companies)} companies in the permanent directory</strong>, including companies not hiring today${src("/companies", "company directory")}.</li>
+<li><strong>${companiesFloor ? "at least " : ""}${n(companies)} companies in the permanent directory</strong>, including companies not hiring today${src("/companies", "company directory")}.</li>
 </ol>
 <h2>Which countries can apply to the most remote jobs?</h2>
 <ul>
