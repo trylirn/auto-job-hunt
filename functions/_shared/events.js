@@ -4,7 +4,7 @@
 // automatically via GET /api/events. Paid featured = $25 Gumroad
 // (existing Eplicant nokunato account), pinned top + always visible
 // on /events for 30 days once approved AND paid.
-import seed from "../../src/data/events.json" with { type: "json" };
+import seed from "../../src/data/events.json";
 export const SEEDED_EVENTS = seed;
 export const EVENT_FORMATS = ["virtual", "physical", "hybrid"];
 export const EVENT_CATEGORIES = [
