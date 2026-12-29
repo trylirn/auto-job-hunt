@@ -329,3 +329,37 @@ describe("wave 1 freehire-port adapters", () => {
     expect(jobs[0].url).toBe("https://join.com/companies/acme/1-remote-dev");
   });
 });
+
+describe("D1 cost audit 2026-12-29", () => {
+  it("boardResultStatement tiers zero-yield to C and backs off failures without a SELECT", async () => {
+    // @ts-expect-error plain JS worker modules
+    const { boardResultStatement } = await import("../../worker/src/board-registry.js");
+    const stmts: { sql: string; args: unknown[] }[] = [];
+    const db = { prepare: (sql: string) => ({ bind: (...args: unknown[]) => { stmts.push({ sql, args }); return stmts[stmts.length - 1]; } }) };
+    boardResultStatement(db, { id: "greenhouse:acme", tier: "B" }, { ok: true, seen: 10, remote: 0, inserted: 0 });
+    expect(stmts[0].args).toContain("C");
+    expect(stmts[0].args).toContain(2880);
+    boardResultStatement(db, { id: "greenhouse:acme", tier: "B", consecutive_failures: 2 }, { ok: false, status: 404, error: "gone" });
+    expect(stmts[1].args).toContain(3);
+    expect(stmts[1].args).toContain("dead");
+    expect(stmts.every((s) => !/SELECT/i.test(s.sql))).toBe(true);
+  });
+
+  it("seedRegistry inserts only missing boards", async () => {
+    // @ts-expect-error plain JS worker modules
+    const { seedRegistry, ALL_BOARDS, boardId } = await import("../../worker/src/board-registry.js");
+    const existing = ALL_BOARDS.slice(0, ALL_BOARDS.length - 3).map(boardId);
+    let inserted = 0;
+    const db = {
+      prepare: (sql: string) => ({
+        first: async () => ({ n: existing.length }),
+        all: async () => ({ results: existing.map((id: string) => ({ id })) }),
+        bind: () => ({ sql }),
+      }),
+      batch: async (batch: unknown[]) => { inserted += batch.length; return batch.map(() => ({ meta: { changes: 1 } })); },
+    };
+    const r = await seedRegistry(db);
+    expect(inserted).toBe(3);
+    expect(r.seeded).toBe(3);
+  });
+});

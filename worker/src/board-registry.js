@@ -26,15 +26,22 @@ function staggerMinutes(id, interval) {
   return h % interval;
 }
 
-/** Seed registry from bundled lists if rows are missing. Idempotent. */
+/** Seed registry from bundled lists if rows are missing. Idempotent.
+ * Cost (2026-12-29 audit): on a discovery day the old code attempted an
+ * INSERT OR IGNORE for every one of ~85k boards to add a few thousand.
+ * Reads are ~1000x cheaper than writes on D1, so load existing ids once
+ * and insert only the missing boards. */
 export async function seedRegistry(db) {
   const row = await db.prepare("SELECT COUNT(*) AS n FROM ats_boards").first().catch(() => null);
   if (!row) return { seeded: 0, total: 0, missingTable: true };
   if (row.n >= ALL_BOARDS.length) return { seeded: 0, total: row.n };
+  const { results: existing } = await db.prepare("SELECT id FROM ats_boards").all();
+  const have = new Set(existing.map((r) => r.id));
+  const missing = ALL_BOARDS.filter((b) => !have.has(boardId(b)));
   const now = Date.now();
   let seeded = 0;
-  for (let i = 0; i < ALL_BOARDS.length; i += 200) {
-    const chunk = ALL_BOARDS.slice(i, i + 200);
+  for (let i = 0; i < missing.length; i += 200) {
+    const chunk = missing.slice(i, i + 200);
     const stmts = chunk.map((b) => {
       const id = boardId(b);
       // First fetch staggers over 3h (not the full 12h interval) so a
@@ -62,7 +69,8 @@ export async function seedRegistry(db) {
 export async function claimDueBoards(db, limit = 120) {
   const nowIso = new Date().toISOString();
   const { results } = await db.prepare(
-    `SELECT id, source, slug, company_name AS name, host, tier, fetch_interval_minutes
+    `SELECT id, source, slug, company_name AS name, host, tier, fetch_interval_minutes,
+            jobs_seen_last, consecutive_failures
      FROM ats_boards
      WHERE status = 'active' AND datetime(next_fetch_at) <= datetime(?)
      ORDER BY CASE tier WHEN 'A' THEN 0 WHEN 'B' THEN 1 ELSE 2 END,
@@ -82,33 +90,41 @@ export async function claimDueBoards(db, limit = 120) {
   return results;
 }
 
-export async function recordBoardResult(db, board, { ok, status = null, error = null, seen = 0, remote = 0, inserted = 0 }) {
+/**
+ * Board-result UPDATE as a statement, so a slice can batch 150 results
+ * into a few db.batch() calls instead of 150 individual D1 round trips
+ * (2026-12-29 cost audit). Failure backoff uses the consecutive_failures
+ * claimed with the board; no per-failure SELECT.
+ */
+export function boardResultStatement(db, board, { ok, status = null, error = null, seen = 0, remote = 0, inserted = 0 }) {
   const nowIso = new Date().toISOString();
+  if (ok) {
+    // Discovered boards with no remote yield drop to tier C (48h);
+    // boards that start yielding remote jobs return to B (12h).
+    const tier = board.tier === "A" ? "A" : remote > 0 ? "B" : "C";
+    const interval = tier === "A" ? 120 : tier === "B" ? 720 : 2880;
+    return db.prepare(
+      `UPDATE ats_boards SET last_success_at = ?, last_http_status = ?, last_error = NULL,
+         consecutive_failures = 0, jobs_seen_last = ?, remote_jobs_last = ?, inserted_last = ?,
+         tier = ?, fetch_interval_minutes = ?, updated_at = ?
+       WHERE id = ?`
+    ).bind(nowIso, status, seen, remote, inserted, tier, interval, nowIso, board.id);
+  }
+  // Exponential-ish backoff; 404/410 boards eventually marked dead.
+  const failures = (board.consecutive_failures ?? 0) + 1;
+  const dead = (status === 404 || status === 410) && failures >= 3;
+  const backoffMin = status === 429 ? 360 : Math.min(1440, 60 * 2 ** Math.min(failures - 1, 4));
+  return db.prepare(
+    `UPDATE ats_boards SET last_http_status = ?, last_error = ?, consecutive_failures = ?,
+       status = ?, next_fetch_at = datetime(?, '+' || ? || ' minutes'), updated_at = ?
+     WHERE id = ?`
+  ).bind(status, String(error || "").slice(0, 300), failures, dead ? "dead" : "active",
+    nowIso, backoffMin, nowIso, board.id);
+}
+
+export async function recordBoardResult(db, board, result) {
   try {
-    if (ok) {
-      // Discovered boards with no remote yield drop to tier C (48h);
-      // boards that start yielding remote jobs return to B (12h).
-      const tier = board.tier === "A" ? "A" : remote > 0 ? "B" : "C";
-      const interval = tier === "A" ? 120 : tier === "B" ? 720 : 2880;
-      await db.prepare(
-        `UPDATE ats_boards SET last_success_at = ?, last_http_status = ?, last_error = NULL,
-           consecutive_failures = 0, jobs_seen_last = ?, remote_jobs_last = ?, inserted_last = ?,
-           tier = ?, fetch_interval_minutes = ?, updated_at = ?
-         WHERE id = ?`
-      ).bind(nowIso, status, seen, remote, inserted, tier, interval, nowIso, board.id).run();
-    } else {
-      // Exponential-ish backoff; 404/410 boards eventually marked dead.
-      const row = await db.prepare("SELECT consecutive_failures FROM ats_boards WHERE id = ?").bind(board.id).first();
-      const failures = (row?.consecutive_failures ?? 0) + 1;
-      const dead = (status === 404 || status === 410) && failures >= 3;
-      const backoffMin = status === 429 ? 360 : Math.min(1440, 60 * 2 ** Math.min(failures - 1, 4));
-      await db.prepare(
-        `UPDATE ats_boards SET last_http_status = ?, last_error = ?, consecutive_failures = ?,
-           status = ?, next_fetch_at = datetime(?, '+' || ? || ' minutes'), updated_at = ?
-         WHERE id = ?`
-      ).bind(status, String(error || "").slice(0, 300), failures, dead ? "dead" : "active",
-        nowIso, backoffMin, nowIso, board.id).run();
-    }
+    await boardResultStatement(db, board, result).run();
   } catch (e) {
     console.warn(`board registry update failed ${board.id}:`, e?.message || e);
   }

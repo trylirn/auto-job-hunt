@@ -205,9 +205,12 @@ export async function collapseExisting(db, { maxGroups = 25, nowIso = new Date()
       if (cluster.length < 2) continue;
       const keeper = cluster[0];
       const merged = mergeVariants(cluster);
+      // Skip the keeper rewrite when the merge changed nothing.
       await db.prepare(
-        `UPDATE jobs SET location = ?, apply_variants = ?, updated_at = ? WHERE id = ?`
-      ).bind(merged.location, JSON.stringify(merged.apply_variants), nowIso, keeper.id).run();
+        `UPDATE jobs SET location = ?, apply_variants = ?, updated_at = ?
+         WHERE id = ? AND (location IS NOT ? OR apply_variants IS NOT ?)`
+      ).bind(merged.location, JSON.stringify(merged.apply_variants), nowIso, keeper.id,
+        merged.location, JSON.stringify(merged.apply_variants)).run();
       keeperUrls.push(`https://eplicant.com/job/${keeper.slug || keeper.id}`);
       mergedGroups++;
       const dupIds = cluster.slice(1).map((r) => r.id);

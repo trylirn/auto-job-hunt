@@ -44,9 +44,17 @@ export function isJunkCompanyName(name) {
 /** True permanent-directory count: non-junk rows only, so the headline
  * number agrees with the filtered /companies list (raw COUNT(*) included
  * placeholder rows). Reads names only; never triggers the backfill. */
+let directoryCountCache = { at: 0, value: null };
 export async function countDirectoryCompanies(db) {
+  // 5-minute in-isolate memo: this scans every company name, and the
+  // directory count does not need second-level freshness.
+  if (directoryCountCache.value !== null && Date.now() - directoryCountCache.at < 300000) {
+    return directoryCountCache.value;
+  }
   const { results } = await db.prepare("SELECT name FROM companies").all();
-  return (results ?? []).filter((c) => !isJunkCompanyName(c.name)).length;
+  const value = (results ?? []).filter((c) => !isJunkCompanyName(c.name)).length;
+  directoryCountCache = { at: Date.now(), value };
+  return value;
 }
 
 export function companySlug(name) {
@@ -103,7 +111,11 @@ async function insertMissing(db, rows, source) {
        VALUES(?,?,?,?,?,?)
        ON CONFLICT(slug) DO UPDATE SET
          company_logo=COALESCE(companies.company_logo,excluded.company_logo),
-         last_seen_at=MAX(COALESCE(companies.last_seen_at,''),COALESCE(excluded.last_seen_at,''))`
+         last_seen_at=MAX(COALESCE(companies.last_seen_at,''),COALESCE(excluded.last_seen_at,''))
+       -- Cost audit 2026-12-29: ensureCompanies re-runs per Pages
+       -- isolate; unchanged rows must not be rewritten each time.
+       WHERE (companies.company_logo IS NULL AND excluded.company_logo IS NOT NULL)
+          OR COALESCE(companies.last_seen_at,'') < COALESCE(excluded.last_seen_at,'')`
     ).bind(c.slug, c.name, c.logo, c.first, c.last, source)));
   }
   return clean.length;

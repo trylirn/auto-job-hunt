@@ -35,7 +35,7 @@ import {
 import { postNextJobToBuffer } from "./buffer.js";
 import { NEW_ATS_FETCHERS } from "./ats-adapters.js";
 import {
-  ALL_BOARDS, seedRegistry, claimDueBoards, recordBoardResult,
+  ALL_BOARDS, seedRegistry, claimDueBoards, boardResultStatement,
   canonicalUrl, sha256Hex, jobFingerprint,
 } from "./board-registry.js";
 import { collapseJobs, capJobs, collapseExisting, capExisting } from "./collapse.js";
@@ -79,18 +79,25 @@ function isJunkCompanyName(name){const v=String(name??"").trim();if(!v)return tr
  if(/^(test|testing|demo|sample|example|placeholder)( company| co| corp| inc| llc| account| employer| job| jobs| posting| post| posts)?$/.test(words))return true;
  if(/^(test|demo|sample)\d+$/.test(compact))return true;
  return /^(job posts?|jobs?|careers?|company|unknown|confidential|stealth|n\/?a|null|undefined)$/.test(words)}
+const companiesTableReady=new WeakMap();
 async function rememberCompanies(db,rows,source="jobs"){
   try{
-    await db.prepare(`CREATE TABLE IF NOT EXISTS companies(slug TEXT PRIMARY KEY,name TEXT NOT NULL,company_logo TEXT,first_seen_at TEXT,last_seen_at TEXT,source TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+    if(!companiesTableReady.has(db))companiesTableReady.set(db,db.prepare(`CREATE TABLE IF NOT EXISTS companies(slug TEXT PRIMARY KEY,name TEXT NOT NULL,company_logo TEXT,first_seen_at TEXT,last_seen_at TEXT,source TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run().catch(e=>{companiesTableReady.delete(db);throw e}));
+    await companiesTableReady.get(db);
     const bySlug=new Map();
     for(const r of rows??[]){const name=String(r?.company??"").trim();if(!name||isJunkCompanyName(name))continue;
       const slug=companySlug(name);if(!bySlug.has(slug))bySlug.set(slug,{slug,name,logo:r.company_logo??null,last:r.last_seen_at??null});}
     const list=[...bySlug.values()];
     for(let i=0;i<list.length;i+=100)
       await db.batch(list.slice(i,i+100).map(c=>db.prepare(
+        // WHERE guard (2026-12-29 cost audit): an unchanged company row
+        // is not rewritten on every board fetch; last_seen only needs
+        // day granularity, a missing logo still fills immediately.
         `INSERT INTO companies(slug,name,company_logo,last_seen_at,source) VALUES(?,?,?,?,?)
          ON CONFLICT(slug) DO UPDATE SET company_logo=COALESCE(companies.company_logo,excluded.company_logo),
-         last_seen_at=MAX(COALESCE(companies.last_seen_at,''),COALESCE(excluded.last_seen_at,''))`
+         last_seen_at=MAX(COALESCE(companies.last_seen_at,''),COALESCE(excluded.last_seen_at,''))
+         WHERE (companies.company_logo IS NULL AND excluded.company_logo IS NOT NULL)
+            OR COALESCE(companies.last_seen_at,'') < datetime(COALESCE(excluded.last_seen_at,''),'-1 day')`
       ).bind(c.slug,c.name,c.logo,c.last,source)));
   }catch(e){console.warn("rememberCompanies failed:",e?.message||e)}
 }
@@ -729,8 +736,15 @@ async function fetchBoardJobs(board, db) {
   }
 }
 
-/** Self-heal registry schema (migration 0013) so deploy order cannot break fetch. */
-async function ensureRegistrySchema(db) {
+const registrySchemaReady=new WeakMap();
+/** Self-heal registry schema (migration 0013) so deploy order cannot break fetch.
+ * Memoized per isolate: ~12 DDL statements per slice x 16 slices/hour was
+ * pure waste once the schema exists (2026-12-29 cost audit). */
+function ensureRegistrySchema(db) {
+  if(!registrySchemaReady.has(db))registrySchemaReady.set(db,ensureRegistrySchemaOnce(db).catch(e=>{registrySchemaReady.delete(db);throw e}));
+  return registrySchemaReady.get(db);
+}
+async function ensureRegistrySchemaOnce(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS ats_boards (
     id TEXT PRIMARY KEY, source TEXT NOT NULL, slug TEXT NOT NULL,
     company_name TEXT NOT NULL, host TEXT,
@@ -796,18 +810,9 @@ async function fetchSlice(env, sliceIndex) {
   await ensureClosedColumn(db);
   const seed = await seedRegistry(db);
   const boards = await claimDueBoards(db, 150);
-  // Previous fetch sizes guard removal-closing against truncated feeds.
-  const prevSeenByBoard = new Map();
-  for (let i = 0; i < boards.length; i += 100) {
-    const chunk = boards.slice(i, i + 100);
-    const ph = chunk.map(() => "?").join(",");
-    try {
-      const { results } = await db.prepare(
-        `SELECT id, jobs_seen_last FROM ats_boards WHERE id IN (${ph})`
-      ).bind(...chunk.map((b) => b.id)).all();
-      for (const r of results) prevSeenByBoard.set(r.id, r.jobs_seen_last);
-    } catch { /* guard just stays inactive */ }
-  }
+  // Previous fetch sizes (claimed with the boards) guard removal-closing
+  // against truncated feeds.
+  const prevSeenByBoard = new Map(boards.map((b) => [b.id, b.jobs_seen_last]));
   const nowIso = new Date().toISOString();
   let fetched = 0, processed = 0, inserted = 0, skipped = 0, boardsOk = 0, boardsFailed = 0, closedRemoved = 0;
   const closedUrls = [];
@@ -870,11 +875,51 @@ async function fetchSlice(env, sliceIndex) {
     stats.collapsed = (stats.collapsed || 0) + collapsedJobs.reduce((n, j) => n + (j.collapsed_count ? j.collapsed_count - 1 : 0), 0);
     stats.capped = (stats.capped || 0) + cappedCount;
     let boardInserted = 0;
-    await rememberCompanies(db, publishable.map(j=>({company:j.company,company_logo:j.company_logo,last_seen_at:nowIso})));
+    processed += publishable.length;
+    // Cost audit 2026-12-29: most publishable jobs on a re-fetch are
+    // already in D1 unchanged. One indexed read per 90 ids (reads are
+    // ~1000x cheaper than writes) lets us skip the INSERT OR IGNORE
+    // attempt, the kept-row UPDATE and the company upsert for those
+    // rows entirely. New jobs, changed location/variants, archived
+    // rows (un-archive) and last_seen older than a day still write
+    // exactly as before; the remote gate is untouched.
+    const known = new Map();
+    let lookupOk = true;
+    try {
+      for (let i = 0; i < publishable.length; i += 90) {
+        const chunk = publishable.slice(i, i + 90);
+        const ph = chunk.map(() => "?").join(",");
+        const { results } = await db.prepare(
+          `SELECT external_id, location, apply_variants, archived_at, closed_at,
+                  board_id, last_seen_at
+           FROM jobs WHERE source = ? AND external_id IN (${ph})`
+        ).bind(board.source, ...chunk.map((j) => j.external_id)).all();
+        for (const r of results) known.set(String(r.external_id), r);
+      }
+    } catch (e) {
+      // Lookup failure must never lose jobs: fall back to attempting
+      // every insert/refresh, as before this audit.
+      console.warn("known-job lookup failed, writing all:", e?.message || e);
+      known.clear(); lookupOk = false;
+    }
+    const fresh = publishable.filter((j) => !known.has(String(j.external_id)));
+    const staleCutoff = Date.parse(nowIso) - 24 * 60 * 60 * 1000;
+    const refresh = publishable.filter((j) => {
+      if (!lookupOk) return true;
+      const r = known.get(String(j.external_id));
+      if (!r) return false;
+      const variants = j.apply_variants?.length ? JSON.stringify(j.apply_variants) : null;
+      return (r.location ?? null) !== (j.location || null)
+        || (r.apply_variants ?? null) !== variants
+        || r.archived_at !== null || r.closed_at !== null || r.board_id === null
+        || !r.last_seen_at || Date.parse(r.last_seen_at) < staleCutoff;
+    });
+    // Companies are remembered when their first job is inserted (and by
+    // the daily sync); known jobs need no company rewrite per fetch.
+    await rememberCompanies(db, fresh.map(j=>({company:j.company,company_logo:j.company_logo,last_seen_at:nowIso})));
 
-    for (let i = 0; i < publishable.length; i += INSERT_BATCH) {
-      const batch = publishable.slice(i, i + INSERT_BATCH);
-      processed += batch.length;
+    for (let i = 0; i < fresh.length; i += INSERT_BATCH) {
+      const batch = fresh.slice(i, i + INSERT_BATCH);
       const rows = batch.map((j) => insertStatement(db, j, nowIso));
       try {
         const results = await db.batch(rows.map((r) => r.stmt));
@@ -896,13 +941,14 @@ async function fetchSlice(env, sliceIndex) {
           } catch (err) { skipped++; console.error(`Insert error (${board.id}):`, err?.message || err); }
         }
       }
-      // Refresh kept rows: merged eligibility labels / apply variants,
-      // and un-archive a listing the board still publishes (it may have
-      // been archived as a duplicate or over-cap in an earlier pass).
+    }
+    // Refresh kept rows that actually changed: merged eligibility
+    // labels / apply variants, un-archive a listing the board still
+    // publishes, or last_seen past a day. updated_at only moves on a
+    // real change, so sitemap lastmod stays honest.
+    for (let i = 0; i < refresh.length; i += INSERT_BATCH) {
+      const batch = refresh.slice(i, i + INSERT_BATCH);
       try {
-        // updated_at only moves on a real change (location / variants /
-        // un-archive): bumping it for every kept row on every 2h refresh
-        // made sitemap lastmod claim most jobs changed today.
         await db.batch(batch.map((j) => {
           const variants = j.apply_variants?.length ? JSON.stringify(j.apply_variants) : null;
           return db.prepare(
@@ -911,37 +957,37 @@ async function fetchSlice(env, sliceIndex) {
                updated_at = CASE WHEN location IS NOT ? OR apply_variants IS NOT ?
                                   OR archived_at IS NOT NULL
                                  THEN ? ELSE updated_at END
-             WHERE source = ? AND external_id = ?
-               AND (location IS NOT ? OR apply_variants IS NOT ?
-                    OR archived_at IS NOT NULL OR closed_at IS NOT NULL OR board_id IS NULL
-                    OR last_seen_at IS NULL
-                    OR datetime(last_seen_at) < datetime(?, '-1 day'))`
+             WHERE source = ? AND external_id = ?`
           ).bind(j.location || null, variants,
             nowIso, board.id, j.location || null, variants, nowIso,
-            board.source, j.external_id,
-            j.location || null, variants, nowIso);
+            board.source, j.external_id);
         }));
       } catch (e) { console.warn("kept-row refresh failed:", e?.message || e); }
-      // Archive live duplicate variant rows (featured rows are left for
-      // the DB collapse pass, which prefers them as keeper).
-      const variantIds = batch.flatMap((j) => j.variant_external_ids || []);
-      for (let k = 0; k < variantIds.length; k += 50) {
-        const chunk = variantIds.slice(k, k + 50);
-        const placeholders = chunk.map(() => "?").join(",");
-        try {
-          const { results: closing } = await db.prepare(
-            `SELECT slug, id FROM jobs
-             WHERE source = ? AND is_featured = 0 AND archived_at IS NULL
-               AND external_id IN (${placeholders})`
-          ).bind(board.source, ...chunk).all();
+    }
+    // Archive live duplicate variant rows (featured rows are left for
+    // the DB collapse pass, which prefers them as keeper). Only rows
+    // still live are updated; already-archived variants are not
+    // rewritten on every fetch.
+    const variantIds = publishable.flatMap((j) => j.variant_external_ids || []);
+    for (let k = 0; k < variantIds.length; k += 50) {
+      const chunk = variantIds.slice(k, k + 50);
+      const placeholders = chunk.map(() => "?").join(",");
+      try {
+        const { results: closing } = await db.prepare(
+          `SELECT slug, id FROM jobs
+           WHERE source = ? AND is_featured = 0 AND archived_at IS NULL
+             AND external_id IN (${placeholders})`
+        ).bind(board.source, ...chunk).all();
+        if (closing.length) {
+          const ids = closing.map((r) => r.id);
           await db.prepare(
             `UPDATE jobs SET archived_at = ?, closed_at = ?, last_seen_at = ?, updated_at = ?
-             WHERE source = ? AND is_featured = 0 AND external_id IN (${placeholders})`
-          ).bind(nowIso, nowIso, nowIso, nowIso, board.source, ...chunk).run();
+             WHERE archived_at IS NULL AND id IN (${ids.map(() => "?").join(",")})`
+          ).bind(nowIso, nowIso, nowIso, nowIso, ...ids).run();
           // IndexNow: these URLs now serve the bannered Closed page.
           closedUrls.push(...closing.map((r) => `https://eplicant.com/job/${r.slug || r.id}`));
-        } catch (e) { console.warn("variant archive failed:", e?.message || e); }
-      }
+        }
+      } catch (e) { console.warn("variant archive failed:", e?.message || e); }
     }
     // Employer removed it from the source board -> mark closed now
     // (kept 20 days bannered Closed, then 410 + cleanup deletes). Raw fetched ids are the
@@ -982,19 +1028,31 @@ async function fetchSlice(env, sliceIndex) {
   };
 
   console.log(`Fetching slice ${sliceIndex + 1}/${SLICES}: ${boards.length} due boards (registry ${ALL_BOARDS.length}, seeded ${seed.seeded})`);
+  // Board results batched (flushed every 50) instead of one D1 round
+  // trip per board; claim already pushed next_fetch_at, so a lost
+  // flush only delays tier/backoff bookkeeping to the next interval.
+  const resultStmts = [];
+  const flushResults = async () => {
+    if (!resultStmts.length) return;
+    const stmts = resultStmts.splice(0, resultStmts.length);
+    try { await db.batch(stmts); }
+    catch (e) { console.warn("board result batch failed:", e?.message || e); }
+  };
   await mapLimit(boards, 10, async (board) => {
     try {
       const jobs = await withSourceLimit(board.source, () => fetchBoardJobs(board, db));
       const stats = await publish(board, jobs);
       boardsOk++;
-      await recordBoardResult(db, board, { ok: true, seen: stats.seen, remote: stats.remote, inserted: stats.inserted });
+      resultStmts.push(boardResultStatement(db, board, { ok: true, seen: stats.seen, remote: stats.remote, inserted: stats.inserted }));
     } catch (e) {
       boardsFailed++;
       console.log(`Board failed ${board.id}: ${e?.message || e}`);
-      await recordBoardResult(db, board, { ok: false, error: e?.message || String(e) });
+      resultStmts.push(boardResultStatement(db, board, { ok: false, error: e?.message || String(e) }));
     }
+    if (resultStmts.length >= 50) await flushResults();
     return [];
   });
+  await flushResults();
   console.log(`Done: ${inserted} new, ${processed} processed, ${skipped} skipped (of ${fetched} fetched, ${boardsOk} boards ok, ${boardsFailed} failed)`);
 
   const collapse = await collapsePass(db, 50);

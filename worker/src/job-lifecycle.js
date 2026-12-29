@@ -11,13 +11,20 @@
 
 export const CLOSED_RETENTION_DAYS = 20;
 
-/** Self-heal the closed_at column (migration 0019) so deploy order is safe. */
-export async function ensureClosedColumn(db) {
-  try { await db.prepare("ALTER TABLE jobs ADD COLUMN closed_at TEXT").run(); }
-  catch { /* already exists */ }
-  await db.prepare(
-    "CREATE INDEX IF NOT EXISTS jobs_closed_at ON jobs (archived_at, closed_at)"
-  ).run();
+const closedColumnReady = new WeakMap();
+/** Self-heal the closed_at column (migration 0019) so deploy order is safe.
+ * Memoized per isolate (2026-12-29 cost audit): DDL per slice is waste. */
+export function ensureClosedColumn(db) {
+  if (!closedColumnReady.has(db)) {
+    closedColumnReady.set(db, (async () => {
+      try { await db.prepare("ALTER TABLE jobs ADD COLUMN closed_at TEXT").run(); }
+      catch { /* already exists */ }
+      await db.prepare(
+        "CREATE INDEX IF NOT EXISTS jobs_closed_at ON jobs (archived_at, closed_at)"
+      ).run();
+    })().catch((e) => { closedColumnReady.delete(db); throw e; }));
+  }
+  return closedColumnReady.get(db);
 }
 
 /**
