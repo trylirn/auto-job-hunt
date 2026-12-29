@@ -11,7 +11,7 @@ paused, matching the Supabase `fetch-jobs` state.
 | -------------- | -------------------------------------------------------------------- |
 | `0 * * * *` | Fetch **due** boards from the D1 registry (`ats_boards`, migration 0013): curated Greenhouse/Lever/Ashby/Breezy tier A every 2h, Common-Crawl-discovered boards (Greenhouse/Lever/Ashby/Workable/Personio/SmartRecruiters/Recruitee/Teamtailor/Breezy/BambooHR/Pinpoint/Homerun/Rippling) tier B 12h / zero-yield tier C 48h. 16 chained slices claim up to 150 due boards each (~2,400 boards/hour capacity) |
 | `17 3 * * *`   | Archive deadline-passed + office-required listings, unfeature expired, then delete old listings |
-| `*/30 * * * *` | Post the newest unposted live job to Buffer/LinkedIn (one per run, `shareNow`) |
+| `2,32 * * * *` | Post the newest unposted live job to Buffer/LinkedIn (one per run, `shareNow`) |
 
 Board lists: curated in `src/ats-companies.js`; discovered boards in
 `src/ats-boards.generated.js`, regenerated with

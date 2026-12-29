@@ -13,12 +13,14 @@ enabled = true
 
 # Hourly fetch due ATS boards from the D1 registry: 16 chained slices
 # claim up to 150 due boards each (curated tier A 2h, discovered B 12h/C 48h).
-# Daily at 03:17 UTC archive + clean up. Every 30 minutes post the newest
+# Daily at 03:17 UTC archive + clean up. Every 30 minutes (:02/:32,
+# offset from the hourly fetch at :00 which hammers D1 and starved the
+# :00 Buffer slot, 2026-12-29) post the newest
 # unposted job to Buffer/LinkedIn (channel 6a9985ca065799be467eb4f9;
 # BUFFER_LINKEDIN_CHANNEL_ID overrides). Daily 12:00 UTC daily-digest
 # email to opt-in accounts via Plunk (PLUNK_API_URL/PLUNK_SECRET_KEY).
 [triggers]
-crons = ["0 * * * *", "17 3 * * *", "*/30 * * * *", "0 12 * * *"]
+crons = ["0 * * * *", "17 3 * * *", "2,32 * * * *", "0 12 * * *"]
 
 # Self-binding: lets the Worker invoke itself (fresh subrequest budget per
 # slice) without a public URL. Service name must match `name` above.

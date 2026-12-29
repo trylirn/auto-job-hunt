@@ -16,7 +16,7 @@
 //                 growth; per-board intervals still bound vendor load.
 //   17 3 * * *    mark expired / non-remote / stale jobs closed, then
 //                 delete jobs closed 5+ days ago (job-lifecycle.js)
-//   */30 * * * *  post the newest unposted job to Buffer/LinkedIn
+//   2,32 * * * *  post the newest unposted job to Buffer/LinkedIn
 //                 (src/buffer.js; needs BUFFER_ACCESS_TOKEN secret,
 //                 migration 0003 job_social_posts dedupe table)
 //
@@ -1438,10 +1438,10 @@ export default {
           db,
           time: new Date().toISOString(),
           tasks: ["fetch", "archive", "cleanup", "buffer", "daily-digest", "all"],
-          crons: ["0 * * * *", "17 3 * * *", "*/30 * * * *", "0 12 * * *"],
+          crons: ["0 * * * *", "17 3 * * *", "2,32 * * * *", "0 12 * * *"],
           // Deploy marker: bump when Buffer behaviour changes so the
           // live Worker version can be verified from /health.
-          buffer_version: "2026-12-29-post-first-exact-hashtags",
+          buffer_version: "2026-12-29-post-first-exact-hashtags-0232",
         },
         ok ? 200 : 503
       );
@@ -1516,7 +1516,7 @@ export default {
 
   async scheduled(event, env, _ctx) {
     try {
-      if (event.cron === "*/30 * * * *") {
+      if (event.cron === "2,32 * * * *") {
         // Newest unposted job -> Buffer/LinkedIn. Fail-closed without
         // BUFFER_ACCESS_TOKEN (runTask logs the error, nothing posts).
         await runTask(env, "buffer");
