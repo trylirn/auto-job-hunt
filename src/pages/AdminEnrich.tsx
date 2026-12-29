@@ -57,7 +57,7 @@ export default function AdminEnrich() {
           // Pace single-company requests: back-to-back calls pile D1
           // writes into its 10s resource window (2026-12-28 overload).
           if (agg.hr.results.length + (agg.founder?.results.length || 0) > 0)
-            await new Promise((r) => setTimeout(r, 2500));
+            await new Promise((r) => setTimeout(r, 6000));
           const call = () => api("/api/admin/enrich-treg", {
             method: "POST",
             body: JSON.stringify({ role, limit: 1,
@@ -65,10 +65,13 @@ export default function AdminEnrich() {
           });
           let d: any;
           try { d = await call(); } catch (e: any) {
-            // Retry once ONLY when failure was pre-Treg-call (parse/
-            // schema/ledger stages): no quota consumed, no double call.
-            if (!/failed at (parse|schema|reset_attempts|ledger_read)/.test(String(e?.message || ""))) throw e;
-            await new Promise((r) => setTimeout(r, 8000));
+            // Retry once when failure was pre-Treg-call (parse/schema/
+            // ledger: no quota consumed) or D1 overload (attempt not
+            // stored; server ledger caps calls, 2026-12-29 store_results).
+            const msg = String(e?.message || "");
+            if (!/failed at (parse|schema|reset_attempts|ledger_read)/.test(msg)
+              && !/overloaded|too many resources/i.test(msg)) throw e;
+            await new Promise((r) => setTimeout(r, /overloaded/i.test(msg) ? 15000 : 8000));
             d = await call();
           }
           for (const ep of ["search", "email", "verify"])

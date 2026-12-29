@@ -40,13 +40,13 @@ export const tregProjectedUsd = (n, knownNames = 0) =>
 export const isD1Overload = (e) =>
   /D1.*overloaded|too many resources consumed/i.test(String(e?.message || e || ''));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export async function withD1Retry(fn, { attempts = 4, baseMs = 700, sleepFn = sleep } = {}) {
+export async function withD1Retry(fn, { attempts = 5, baseMs = 1200, sleepFn = sleep } = {}) {
   let last;
   for (let i = 0; i < attempts; i++) {
     try { return await fn(); } catch (e) {
       last = e;
       if (!isD1Overload(e) || i === attempts - 1) throw e;
-      await sleepFn(baseMs * 2 ** i); // 0.7s, 1.4s, 2.8s
+      await sleepFn(baseMs * 2 ** i); // 1.2s, 2.4s, 4.8s, 9.6s — outlasts D1's 10s window (2026-12-29 store_results overload)
     }
   }
   throw last;
