@@ -10,7 +10,7 @@ import { WRITE_FOR_US } from "@/data/writeForUs";
 // Honeypot + minimum-fill-time spam checks mirror the server.
 
 export const PITCH_CATEGORIES = [
-  ...WRITE_FOR_US.topics.map((t) => t.title),
+  ...WRITE_FOR_US.topicCategories,
   "Other",
 ];
 

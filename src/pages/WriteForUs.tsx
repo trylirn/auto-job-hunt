@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Check, X } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { Button } from "@/components/ui/button";
@@ -69,64 +70,40 @@ const WriteForUs = () => {
       </section>
 
       <div className="container max-w-[960px] py-10 md:py-14">
-        {/* Topics we want */}
-        <section aria-labelledby="topics-we-want">
-          <h2 id="topics-we-want" className="font-display text-2xl sm:text-3xl">Topics we want</h2>
-          <p className="mt-3 max-w-[720px] leading-relaxed text-muted-foreground">{WRITE_FOR_US.topicsIntro}</p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {WRITE_FOR_US.topics.map((t) => (
-              <article key={t.title} className="rounded-[10px] border border-border bg-card p-5">
-                <h3 className="font-display text-xl leading-snug">{t.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.body}</p>
-                <p className="mt-4 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  Pitches we would read
-                </p>
-                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-2">
-                  {t.examples.map((e) => <li key={e}>{e}</li>)}
-                </ul>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* What we don't accept */}
-        <section className="mt-12" aria-labelledby="dont-accept">
-          <h2 id="dont-accept" className="font-display text-2xl sm:text-3xl">What we don&apos;t accept</h2>
-          <p className="mt-3 max-w-[720px] leading-relaxed text-muted-foreground">{WRITE_FOR_US.dontAcceptIntro}</p>
-          <ul className="mt-4 max-w-[720px] list-disc space-y-2 pl-5 leading-relaxed text-ink-2">
-            {WRITE_FOR_US.dontAccept.map((d) => <li key={d}>{d}</li>)}
-          </ul>
-        </section>
-
-        {/* Guidelines */}
-        <section className="mt-12" aria-labelledby="guidelines">
-          <h2 id="guidelines" className="font-display text-2xl sm:text-3xl">Guidelines</h2>
-          <ul className="mt-4 max-w-[720px] list-disc space-y-2 pl-5 leading-relaxed text-ink-2">
-            {WRITE_FOR_US.guidelines.map((g) => <li key={g}>{g}</li>)}
-          </ul>
-        </section>
-
-        {/* What you get */}
-        <section className="mt-12" aria-labelledby="what-you-get">
-          <h2 id="what-you-get" className="font-display text-2xl sm:text-3xl">What you get</h2>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {WRITE_FOR_US.whatYouGet.map((w) => (
-              <article key={w.title} className="rounded-[10px] border border-border bg-card p-5">
-                <h3 className="font-display text-xl leading-snug">{w.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{w.body}</p>
-              </article>
-            ))}
-          </div>
-        </section>
+        {/* Four cards, 2x2: topics / don't accept / guidelines / what you get */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {WRITE_FOR_US.cards.map((card) => (
+            <section
+              key={card.title}
+              aria-labelledby={`card-${card.title.toLowerCase().replace(/[^a-z]+/g, "-")}`}
+              className="rounded-[10px] border border-border bg-card p-5"
+            >
+              <h2
+                id={`card-${card.title.toLowerCase().replace(/[^a-z]+/g, "-")}`}
+                className="font-display text-xl leading-snug sm:text-2xl"
+              >
+                {card.title}
+              </h2>
+              <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-ink-2">
+                {card.items.map((item) => (
+                  <li key={item} className="flex gap-2.5">
+                    {card.marker === "x" ? (
+                      <X aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                    ) : (
+                      <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    )}
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
 
         {/* Send your pitch */}
         <section className="mt-12" aria-labelledby="send-your-pitch">
           <h2 id="send-your-pitch" className="font-display text-2xl sm:text-3xl">Send your pitch</h2>
-          <p className="mt-3 max-w-[720px] leading-relaxed text-muted-foreground">{WRITE_FOR_US.pitchIntro}</p>
-          <p className="mt-3 max-w-[720px] leading-relaxed text-ink-2">A pitch that gets read includes:</p>
-          <ol className="mb-6 mt-2 max-w-[720px] list-decimal space-y-2 pl-5 leading-relaxed text-ink-2">
-            {WRITE_FOR_US.pitchSteps.map((s) => <li key={s}>{s}</li>)}
-          </ol>
+          <p className="mb-6 mt-3 max-w-[720px] leading-relaxed text-muted-foreground">{WRITE_FOR_US.pitchIntro}</p>
           <WriteForUsPitchForm />
         </section>
 

@@ -970,7 +970,7 @@ export const STATISTICS_FAQS = [
    the React form uses (form-encoded, redirects back with ?submitted=1).
    Honeypot + started_at timing fields mirror the client checks. */
 function pitchFormHtml(w) {
-  const categories = [...w.topics.map((t) => t.title), "Other"];
+  const categories = [...w.topicCategories, "Other"];
   const field = (label, control) =>
     `<p><label>${esc(label)}<br>${control}</label></p>`;
   return `<form method="post" action="/api/write-for-us/pitch" aria-label="Send your guest-post pitch">
@@ -1011,20 +1011,11 @@ export function writeForUsPage() {
 <p>${esc(w.heroIntro)}</p>
 <p><a href="#send-your-pitch">Pitch an article</a> · <a href="/blog">Read the blog first</a></p>
 <p>Contributions are unpaid, and links are never sold — see the guidelines below before pitching.</p>
-<h2>Topics we want</h2>
-<p>${esc(w.topicsIntro)}</p>
-${w.topics.map((topic) => `<h3>${esc(topic.title)}</h3><p>${esc(topic.body)}</p><p><strong>Pitches we would read</strong></p>${list(topic.examples)}`).join("\n")}
-<h2>What we don't accept</h2>
-<p>${esc(w.dontAcceptIntro)}</p>
-${list(w.dontAccept)}
-<h2>Guidelines</h2>
-${list(w.guidelines)}
-<h2>What you get</h2>
-${w.whatYouGet.map((g) => `<h3>${esc(g.title)}</h3><p>${esc(g.body)}</p>`).join("\n")}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+${w.cards.map((card) => `<section style="border:1px solid #ddd;border-radius:10px;padding:20px"><h2>${esc(card.title)}</h2><ul style="list-style:none;padding:0">${card.items.map((i) => `<li>${card.marker === "x" ? "✕" : "✓"} ${esc(i)}</li>`).join("\n")}</ul></section>`).join("\n")}
+</div>
 <h2 id="send-your-pitch">Send your pitch</h2>
 <p>${esc(w.pitchIntro)}</p>
-<p>A pitch that gets read includes:</p>
-<ol>${w.pitchSteps.map((s) => `<li>${esc(s)}</li>`).join("\n")}</ol>
 ${pitchFormHtml(w)}
 ${faqHtml(w.faqs)}
 <p><a href="/blog">Career advice blog</a> · <a href="/">Browse live remote jobs</a> · <a href="/companies">Companies hiring remotely</a> · <a href="/about">About Eplicant</a></p>`,
@@ -3378,7 +3369,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v30-write-for-us-form-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v31-write-for-us-cards-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

@@ -22,12 +22,24 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
     expect(seoData).toContain("WRITE_FOR_US");
   });
 
-  it("covers the four topics, don't-accept list and 1,200-2,500 word guidelines", () => {
-    expect(WRITE_FOR_US.topics.map((t) => t.title)).toEqual([
-      "Remote work in practice",
-      "Hiring remote people",
-      "The remote job search",
-      "Distributed teams and culture",
+  it("is four short check/x cards (2x2) with the same policy, no long sections", () => {
+    expect(WRITE_FOR_US.cards.map((c) => c.title)).toEqual([
+      "Topics we want", "What we don't accept", "Guidelines", "What you get",
+    ]);
+    expect(WRITE_FOR_US.cards.map((c) => c.marker)).toEqual(["check", "x", "check", "check"]);
+    // Short bullets only, site-specific remote-work/hiring topics.
+    for (const card of WRITE_FOR_US.cards) {
+      expect(card.items.length).toBeGreaterThanOrEqual(5);
+      for (const item of card.items) expect(item.length).toBeLessThanOrEqual(90);
+    }
+    const topics = WRITE_FOR_US.cards[0].items.join(" ");
+    expect(topics).toMatch(/Remote work in practice/);
+    expect(topics).toMatch(/Hiring remote people/);
+    expect(topics).toMatch(/eligibility/);
+    // Form categories unchanged.
+    expect(WRITE_FOR_US.topicCategories).toEqual([
+      "Remote work in practice", "Hiring remote people",
+      "The remote job search", "Distributed teams and culture",
     ]);
     const all = JSON.stringify(WRITE_FOR_US);
     expect(all).toContain("1,200 to 2,500 words");
@@ -38,10 +50,10 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
   });
 
   it("offers byline, bio and one relevant bio link; pitch goes to the public email", () => {
-    const gets = WRITE_FOR_US.whatYouGet.map((g) => g.title).join(" ");
+    const gets = WRITE_FOR_US.cards[3].items.join(" ");
     expect(gets).toMatch(/byline/i);
     expect(gets).toMatch(/bio/i);
-    expect(gets).toMatch(/One relevant bio link/);
+    expect(gets).toMatch(/One relevant link in your bio/);
     expect(WRITE_FOR_US.email).toBe("trylirn@gmail.com");
     const { bodyHtml } = writeForUsPage();
     // Actual submission form (not email-only), email kept as fallback.
@@ -67,12 +79,16 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
     const faq = page.jsonLd.find((b: { "@type": string }) => b["@type"] === "FAQPage");
     expect(faq.mainEntity).toHaveLength(WRITE_FOR_US.faqs.length);
     for (const needle of [
-      "Write for Eplicant", "Topics we want", "What we don't accept",
+      "Write for Eplicant", "Topics we want", "What we don&#39;t accept",
       "Guidelines", "What you get", "Send your pitch", "Frequently asked questions",
     ]) {
       expect(page.bodyHtml).toContain(needle);
     }
     expect(page.bodyHtml).not.toMatch(/\$\d|pricing/i);
+    expect(page.bodyHtml).toContain("✓ Remote work in practice");
+    expect(page.bodyHtml).toContain("✕ Paid placements or link insertions");
+    expect(page.bodyHtml).not.toContain("Pitches we would read");
+    expect(page.bodyHtml).not.toContain("A pitch that gets read includes");
     // Bot footer/nav shell links the page too.
     expect(pageShell("<p>x</p>")).toContain('href="/write-for-us"');
   });
@@ -81,6 +97,9 @@ describe("/write-for-us guest-post page (2026-12-29)", () => {
     const page = read("src/pages/WriteForUs.tsx");
     expect(page).toContain('"@type": "WebPage"');
     expect(page).toContain("faqJsonLd(WRITE_FOR_US.faqs)");
+    expect(page).toContain("grid gap-4 sm:grid-cols-2");
+    expect(page).toContain("WRITE_FOR_US.cards.map");
+    expect(page).toContain('import { Check, X } from "lucide-react"');
     expect(read("src/App.tsx")).toContain('path="/write-for-us"');
     expect(read("src/components/Footer.tsx")).toContain('to: "/write-for-us"');
     expect(read("src/components/Header.tsx")).toContain('to: "/write-for-us"');

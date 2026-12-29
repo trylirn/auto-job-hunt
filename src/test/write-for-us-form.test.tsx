@@ -169,7 +169,7 @@ describe("write-for-us pitch endpoint", () => {
 
   it("server-rendered page carries the full form in Arizona order", () => {
     const { bodyHtml } = writeForUsPage();
-    const order = ["Topics we want", "What we don't accept", "Guidelines", "What you get",
+    const order = ["Topics we want", "What we don&#39;t accept", "Guidelines", "What you get",
       "Send your pitch", "Frequently asked questions"];
     const positions = order.map((h) => bodyHtml.indexOf(h));
     expect(positions.every((p) => p >= 0)).toBe(true);
