@@ -138,10 +138,21 @@ export const BUFFER_SELECTION_SQL = `SELECT j.id, j.title, j.company, j.location
         LIMIT 1`;
 
 async function nextUnpostedJob(db) {
-  return db
-    .prepare(BUFFER_SELECTION_SQL)
-    .bind(BUFFER_PLATFORM, BUFFER_PLATFORM)
-    .first();
+  // D1 overload (503s seen 2026-12-29) must not silently eat a
+  // 30-minute slot: retry the selection a few times with backoff.
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await db
+        .prepare(BUFFER_SELECTION_SQL)
+        .bind(BUFFER_PLATFORM, BUFFER_PLATFORM)
+        .first();
+    } catch (e) {
+      lastError = e;
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+    }
+  }
+  throw lastError;
 }
 
 /**

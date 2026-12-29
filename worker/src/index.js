@@ -1270,10 +1270,24 @@ async function runTask(env, task, sliceIndex, options = {}) {
     else if (task === "cleanup") result = await cleanupOld(env);
     else if (task === "daily-digest") result = await runDailyDigest(env);
     else if (task === "buffer") {
-      // Dedupe/cap before posting so LinkedIn never gets a duplicate
-      // variant or an over-cap staffing listing.
-      const collapse = options.dryRun ? null : await collapsePass(env.DB, 100);
-      result = { ...(await postNextJobToBuffer(env, options)), collapse };
+      // Post FIRST, collapse after (best-effort). Previously the heavy
+      // collapsePass (GROUP BY over all live jobs + description
+      // similarity) ran before posting, so a slow/overloaded D1 could
+      // fail or time out the whole run and LinkedIn got nothing that
+      // slot (gap after 10:45 WAT, 2026-12-29). Selection SQL already
+      // dedupes same company+title sent in the last 7 days, so posting
+      // first cannot duplicate a variant.
+      result = await postNextJobToBuffer(env, options);
+      let collapse = null;
+      if (!options.dryRun) {
+        try {
+          collapse = await collapsePass(env.DB, 100);
+        } catch (e) {
+          collapse = { error: e?.message || String(e) };
+          console.warn("collapsePass after Buffer post failed (non-fatal):", collapse.error);
+        }
+      }
+      result = { ...result, collapse };
     }
     else throw new Error(`Unknown task: ${task}`);
     const finishedAt = new Date();
@@ -1425,6 +1439,9 @@ export default {
           time: new Date().toISOString(),
           tasks: ["fetch", "archive", "cleanup", "buffer", "daily-digest", "all"],
           crons: ["0 * * * *", "17 3 * * *", "*/30 * * * *", "0 12 * * *"],
+          // Deploy marker: bump when Buffer behaviour changes so the
+          // live Worker version can be verified from /health.
+          buffer_version: "2026-12-29-post-first-exact-hashtags",
         },
         ok ? 200 : 503
       );
