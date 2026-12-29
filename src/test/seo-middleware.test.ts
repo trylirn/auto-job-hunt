@@ -345,6 +345,16 @@ describe("AEO audit gaps (combo first line, llms thresholds, static fallbacks)",
     expect(countries.join("\n")).not.toContain("people in worldwide");
   });
 
+  it("segment pages SSR for bots with real listing links (2026-12-29)", async () => {
+    for (const [path, title] of [["/remote-jobs-worldwide", "Anyone Can Apply"], ["/remote-jobs-with-salary", "Salary Stated"]]) {
+      const res = await handleRequest(mockContext(path, "ChatGPT-User/1.0"));
+      expect(res.status, path).toBe(200);
+      const body = await res.text();
+      expect(body, path).toContain(title);
+      expect(body, path).toContain("/remote-jobs-for-africans");
+    }
+  });
+
   it("static robots/llms fallbacks match dynamic rules, no pricing on AEO surfaces", () => {
     const robots = readFileSync("public/robots.txt", "utf8");
     expect(robots).toContain("Disallow: /account");
