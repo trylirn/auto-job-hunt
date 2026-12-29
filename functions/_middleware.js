@@ -1819,10 +1819,9 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
       // Live companies only: the bot body links indexable hubs, which by
       // definition have live jobs; the permanent merge (every company ever
       // listed) only added seconds to this page (18.9s live, 2026-12-26).
-      const indexableCompanies = bot
-        ? (await listCompanies(env, { limit: 45000 })).filter((c) => c.n >= HUB_MIN_JOBS)
-        : [];
-      const totalPages = Math.max(1, Math.ceil((bot ? indexableCompanies.length : total) / 100));
+      const indexableCompanies =
+        (await listCompanies(env, { limit: 45000 })).filter((c) => c.n >= HUB_MIN_JOBS);
+      const totalPages = Math.max(1, Math.ceil(indexableCompanies.length / 100));
       if (page > totalPages) return notFound(path);
       const companies = indexableCompanies.slice((page - 1) * 100, page * 100);
       const meta = withPager(buildMeta({
@@ -1834,6 +1833,7 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
       return {
         kind: "page",
         status: 200,
+        prerender: true,
         meta,
         jsonLd: [
           breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Companies hiring remotely", path: "/companies" }]),
@@ -2271,7 +2271,7 @@ ${compareLinksHtml()}`);
     const today = new Date().toISOString().slice(0, 10);
     const year = today.slice(0, 4);
     return {
-      kind: "page", status: 200,
+      kind: "page", status: 200, prerender: true,
       meta: buildMeta({ title: route.title, description: route.description, path }),
       jsonLd: [organizationJsonLd, websiteJsonLd,
         { "@context": "https://schema.org", "@type": "Dataset",
@@ -2673,15 +2673,25 @@ export async function companyEntries(env) {
 // well under Worker/D1 limits and the 50k-URL sitemap cap.
 export const SITEMAP_CHUNK = 5000;
 
-async function jobSitemapChunks(env) {
+export async function jobSitemapChunks(env) {
   // Upper bound only (live unexpired rows): the exact primary-copy count
   // needed a NOT EXISTS self-join + full-description length scan that
   // failed in D1 and 503ed sitemap-jobs.xml (2026-12-26). A trailing
   // chunk may hold fewer entries after JS dedupe; that is valid XML.
-  const live = await db(env)
-    .prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
-    .first();
-  return Math.max(1, Math.ceil((live?.n ?? 0) / SITEMAP_CHUNK));
+  // Retry transient D1 overload: callers must never fall back to 1 chunk,
+  // which truncated the sitemap index to ~5k of ~52k jobs and edge-cached
+  // that regression for an hour (2026-12-29 audit).
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const live = await db(env)
+        .prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`)
+        .first();
+      return Math.max(1, Math.ceil((live?.n ?? 0) / SITEMAP_CHUNK));
+    } catch (e) {
+      if (attempt >= 2) throw e;
+      await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+    }
+  }
 }
 
 export async function jobEntries(env, chunk = 1) {
@@ -2782,7 +2792,7 @@ async function sitemapResponse(env, pathname, head) {
         } catch { return null; }
       };
       const [chunks, latestJob, latestPost] = await Promise.all([
-        jobSitemapChunks(env).catch(() => 1),
+        jobSitemapChunks(env),
         aggregate(
           `SELECT MAX(posted_at) AS posted, MAX(created_at) AS created
            FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`),

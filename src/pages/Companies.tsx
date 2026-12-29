@@ -79,7 +79,9 @@ export const Companies = () => {
         </nav>
         <h1 className="mt-3 text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold text-ink">Companies hiring remotely</h1>
         <p className="mt-3 max-w-2xl text-[1.0625rem] text-ink-2">
-          {data?.snapshot
+          {isLoading
+            ? <>Loading the live company directory…{" "}</>
+            : data?.snapshot
             ? <>Showing a saved sample of {companies.length.toLocaleString()} companies while live data reloads.{" "}</>
             : <>{(data?.total ?? companies.length).toLocaleString()} companies in the permanent directory.{" "}</>}
           Companies stay listed here even when they are not hiring right now.
@@ -244,7 +246,7 @@ export const CompanyPage = () => {
   const { data, isLoading } = useCompanies();
   // Single-company detail carries the live-listing evidence (same
   // computation as the SSR page); the list summary alone cannot.
-  const { data: detail } = useCompany(slug);
+  const { data: detail, isLoading: detailLoading, isError: detailError } = useCompany(slug);
   const companies = data?.companies ?? [];
   const listed = companies.find((c) => slugify(c.company) === slug);
   const co = listed && detail ? { ...listed, ...detail } : listed ?? detail;
@@ -254,6 +256,7 @@ export const CompanyPage = () => {
   const liveRoles = evidence?.live_roles ?? co?.jobs ?? 0;
   const name = co?.company ?? slug.replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
   const others = companies.filter((c) => c.company !== co?.company && c.jobs >= HUB_MIN_JOBS).slice(0, 9);
+  const unknownCompany = !isLoading && !detailLoading && !co;
   const meta = buildMeta({
     title: `Remote Jobs at ${name}`,
     description: liveRoles
@@ -266,6 +269,21 @@ export const CompanyPage = () => {
     // middleware serves 404/410; React must not re-render it indexable).
     noindex: isLoading || !co || liveRoles < HUB_MIN_JOBS,
   });
+
+  if (unknownCompany) {
+    return (
+      <Layout>
+        <Seo {...buildMeta({ title: "Company not found", description: "This company is not in the Eplicant directory.", path: `/companies/${slug}`, noindex: true })} />
+        <div className="container py-16">
+          <h1 className="text-3xl font-bold text-ink">Company not found</h1>
+          <p className="mt-3 max-w-xl text-[15px] text-muted-foreground">
+            This company is not in the Eplicant directory{detailError ? " (or its listing could not be loaded)" : ""}.
+            Browse <Link className="font-medium text-primary hover:underline" to="/companies">companies hiring remotely</Link> instead.
+          </p>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

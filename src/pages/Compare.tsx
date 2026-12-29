@@ -180,7 +180,7 @@ export function AlternativesPage() {
 }
 
 export function AnswersPage() {
-  const { data: stats } = useListingStats();
+  const { data: stats, isLoading: statsLoading } = useListingStats();
   const meta = buildMeta({
     title: "Is Eplicant Legit? Eligibility, Contacts & Membership Answers",
     description: "Direct answers: is Eplicant legit, how to find remote jobs you can apply for, HR and founder contacts, resume checks and apply links.",
@@ -267,7 +267,7 @@ export const STATISTICS_FAQS: BuyerFaq[] = [
 ];
 
 export function StatisticsPage() {
-  const { data: stats } = useListingStats();
+  const { data: stats, isLoading: statsLoading } = useListingStats();
   const [hubs, setHubs] = React.useState<Record<string, number>>({});
   const [cats, setCats] = React.useState<Record<string, number>>({});
   React.useEffect(() => {
@@ -278,6 +278,7 @@ export function StatisticsPage() {
   const year = today.slice(0, 4);
   const jobs = stats?.jobs ?? 0;
   const worldwide = stats?.worldwide ?? 0;
+  const num = (v?: number) => (statsLoading || v == null ? "…" : v.toLocaleString());
   const pct = (n: number, d: number) => (d > 0 ? `${((n / d) * 100).toFixed(2)}%` : "—");
   const src = (href: string, label: string) => (
     <> — Source: Eplicant live listings, {year} — <Link className="font-medium text-primary hover:underline" to={href}>{label}</Link></>
@@ -301,23 +302,23 @@ export function StatisticsPage() {
       </p>
       <h2 className="mt-8 text-xl font-bold text-ink">The top 6 numbers</h2>
       <ol className="mt-3 list-decimal space-y-2 pl-5 text-[15px] leading-relaxed text-muted-foreground">
-        <li><strong className="text-ink">{jobs.toLocaleString()} live fully remote jobs</strong> listed right now{src("/", "all live remote jobs")}.</li>
-        <li><strong className="text-ink">{worldwide.toLocaleString()} jobs explicitly open worldwide ({pct(worldwide, jobs)} of live listings)</strong>{src("/jobs/in/usa-global", "remote jobs open worldwide")}.</li>
-        <li><strong className="text-ink">{(jobs - worldwide).toLocaleString()} jobs not labelled worldwide ({pct(jobs - worldwide, jobs)})</strong> — restricted to a region or named countries, or eligibility not stated{src("/jobs/in", "remote jobs by country")}.</li>
-        <li><strong className="text-ink">{(hubs["united-states"] ?? 0).toLocaleString()} jobs explicitly open to people in the United States</strong>, the largest single-country label{src("/jobs/in/united-states", "remote jobs in the United States")}.</li>
-        <li><strong className="text-ink">{(stats?.hiring_companies ?? 0).toLocaleString()} companies hiring remotely right now</strong>{src("/companies", "companies hiring remotely")}.</li>
-        <li><strong className="text-ink">{(stats?.companies ?? 0).toLocaleString()} companies in the permanent directory</strong>, including companies not hiring today{src("/companies", "company directory")}.</li>
+        <li><strong className="text-ink">{num(stats?.jobs)} live fully remote jobs</strong> listed right now{src("/", "all live remote jobs")}.</li>
+        <li><strong className="text-ink">{num(stats?.worldwide)} jobs explicitly open worldwide ({pct(worldwide, jobs)} of live listings)</strong>{src("/jobs/in/usa-global", "remote jobs open worldwide")}.</li>
+        <li><strong className="text-ink">{stats ? (jobs - worldwide).toLocaleString() : "…"} jobs not labelled worldwide ({pct(jobs - worldwide, jobs)})</strong> — restricted to a region or named countries, or eligibility not stated{src("/jobs/in", "remote jobs by country")}.</li>
+        <li><strong className="text-ink">{num(hubs["united-states"])} jobs explicitly open to people in the United States</strong>, the largest single-country label{src("/jobs/in/united-states", "remote jobs in the United States")}.</li>
+        <li><strong className="text-ink">{num(stats?.hiring_companies)} companies hiring remotely right now</strong>{src("/companies", "companies hiring remotely")}.</li>
+        <li><strong className="text-ink">{num(stats?.companies)} companies in the permanent directory</strong>, including companies not hiring today{src("/companies", "company directory")}.</li>
       </ol>
       <h2 className="mt-8 text-xl font-bold text-ink">Which countries can apply to the most remote jobs?</h2>
       <ul className="mt-3 space-y-1 text-[15px] leading-relaxed text-muted-foreground">
         {STAT_COUNTRIES.map(([slug, name]) => (
-          <li key={slug}><strong className="text-ink">{(hubs[slug] ?? 0).toLocaleString()} live jobs explicitly open to {name}</strong>{src(`/jobs/in/${slug}`, `remote jobs for ${name}`)}.</li>
+          <li key={slug}><strong className="text-ink">{num(hubs[slug])} live jobs explicitly open to {name}</strong>{src(`/jobs/in/${slug}`, `remote jobs for ${name}`)}.</li>
         ))}
       </ul>
       <h2 className="mt-8 text-xl font-bold text-ink">Which fields hire the most remotely?</h2>
       <ul className="mt-3 space-y-1 text-[15px] leading-relaxed text-muted-foreground">
         {STAT_CATEGORIES.map(([slug, name]) => (
-          <li key={slug}><strong className="text-ink">{(cats[slug] ?? 0).toLocaleString()} live remote {name.toLowerCase()} jobs</strong> (matched from job titles; a role can match more than one field){src(`/remote-jobs/${slug}`, `remote ${name.toLowerCase()} jobs`)}.</li>
+          <li key={slug}><strong className="text-ink">{num(cats[slug])} live remote {name.toLowerCase()} jobs</strong> (matched from job titles; a role can match more than one field){src(`/remote-jobs/${slug}`, `remote ${name.toLowerCase()} jobs`)}.</li>
         ))}
       </ul>
       <h2 className="mt-8 text-xl font-bold text-ink">How are these numbers counted?</h2>

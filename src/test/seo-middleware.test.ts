@@ -405,3 +405,29 @@ describe("D1 failure never becomes a false 404/410 (2026-12-28 audit)", () => {
     expect(body).not.toContain("## Latest remote jobs");
   });
 });
+
+describe("sitemap index chunk regression (2026-12-29)", () => {
+  it("lists every job chunk and never truncates to one on D1 error", async () => {
+    const { jobSitemapChunks } = await import("../../functions/_middleware.js");
+    let calls = 0;
+    const env = { DB: { prepare: () => ({ first: async () => {
+      calls++;
+      if (calls < 3) throw new Error("D1 overloaded");
+      return { n: 51813 };
+    } }) } };
+    await expect(jobSitemapChunks(env as never)).resolves.toBe(11);
+    const failing = { DB: { prepare: () => ({ first: async () => { throw new Error("down"); } }) } };
+    await expect(jobSitemapChunks(failing as never)).rejects.toThrow("down");
+  });
+  it("companies and statistics prerender for humans, unknown company not fabricated", async () => {
+    const { readFileSync } = await import("node:fs");
+    const mw = readFileSync("functions/_middleware.js", "utf8");
+    expect(mw).not.toContain("jobSitemapChunks(env).catch(() => 1)");
+    expect(mw).toContain('kind: "page", status: 200, prerender: true,\n      meta: buildMeta({ title: route.title');
+    const companies = readFileSync("src/pages/Companies.tsx", "utf8");
+    expect(companies).toContain("Company not found");
+    expect(companies).toContain("Loading the live company directory");
+    const compare = readFileSync("src/pages/Compare.tsx", "utf8");
+    expect(compare).not.toContain("stats?.hiring_companies ?? 0");
+  });
+});
