@@ -2199,13 +2199,20 @@ ${compareLinksHtml()}`);
         faqJsonLd(faqs),
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Statistics", path }])],
       body: async () => {
-        const [r, companies, hubCounts, catCounts, companyCounts] = await Promise.all([
+        const [r, hubCounts, catCounts, companyCounts] = await Promise.all([
           db(env).prepare(`SELECT COUNT(*) AS jobs FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`).first().catch(() => null),
-          countCompanies(env).catch(() => 0),
           hubJobCounts(env).catch(() => new Map()),
           categoryJobCounts(env).catch(() => new Map()),
           companyJobCounts(env).catch(() => new Map()),
         ]);
+        // Directory count after the parallel scans, with retry: under load
+        // the name scan can fail and countCompanies() falls back to the
+        // stale snapshot (172), which must never publish beside live counts.
+        let companies = 0;
+        for (let attempt = 0; attempt < 3 && companies < companyCounts.size; attempt++) {
+          companies = await countDirectoryCompanies(db(env)).catch(() => 0);
+        }
+        if (companies < companyCounts.size) companies = companyCounts.size;
         const jobs = Number(r?.jobs ?? 0);
         const worldwide = hubCounts.get("usa-global") ?? 0;
         const hiring = companyCounts.size;
