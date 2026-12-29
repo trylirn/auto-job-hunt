@@ -3508,7 +3508,8 @@ export async function handleRequest(context) {
       "/admin-enrich.html", // owner-only Monid trigger page (noindex)
       "/8aac24519bd55434079e97180d8a080d.txt",
     ]);
-    if (KNOWN_FILES.has(path)) return context.next();
+    // Branded OG share cards (public/og/og-<date>-<section>.png).
+    if (KNOWN_FILES.has(path) || /^\/og\/og-[a-z0-9-]+\.png$/.test(path)) return context.next();
     return new Response(head ? null : "Not found", {
       status: 404,
       headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" },

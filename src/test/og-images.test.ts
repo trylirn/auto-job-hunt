@@ -1,6 +1,8 @@
 import { readFileSync, existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildMeta, isOgCardImage, ogImageForPath, SITE_LOGO } from "@/lib/seo";
+// @ts-expect-error plain JS middleware module
+import { handleRequest } from "../../functions/_middleware.js";
 // @ts-expect-error plain JS mirror module
 import { ogImageForPath as ogImageForPathServer, buildMeta as buildMetaServer } from "../../functions/_shared/seo.js";
 
@@ -54,6 +56,22 @@ describe("OG share cards", () => {
       expect(buf.readUInt32BE(16), `${file} width`).toBe(1200);
       expect(buf.readUInt32BE(20), `${file} height`).toBe(630);
     }
+  });
+
+  it("middleware lets OG card files through instead of 404ing them", async () => {
+    // Regression: the KNOWN_FILES allowlist 404ed /og/*.png on first deploy,
+    // so every share card pointed at a missing image.
+    const next = async () => new Response("asset", { status: 200 });
+    const ok = await handleRequest({
+      request: new Request("https://eplicant.com/og/og-2026-12-29-default.png"),
+      env: {}, next,
+    });
+    expect(ok.status).toBe(200);
+    const missing = await handleRequest({
+      request: new Request("https://eplicant.com/ads.txt"),
+      env: {}, next,
+    });
+    expect(missing.status).toBe(404);
   });
 
   it("index.html fallback head points at the default card with dimensions", () => {
