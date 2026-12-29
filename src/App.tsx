@@ -30,6 +30,8 @@ import Sponsored from "./pages/Sponsored";
 import Account from "./pages/Account";
 import ResumeCheck from "./pages/ResumeCheck";
 import AdminEnrich from "./pages/AdminEnrich";
+import Events from "./pages/Events";
+import AdminEvents from "./pages/AdminEvents";
 import WriteForUs from "./pages/WriteForUs";
 import { AfricaPage, AlternativesPage, AnswersPage, ContinentPage, SegmentPage, StatisticsPage, VsPage } from "./pages/Compare";
 
@@ -101,6 +103,8 @@ const App = () => (
             <Route path="/alternatives" element={<AlternativesPage />} />
             <Route path="/vs/:competitor" element={<VsPage />} />
             <Route path="/pricing" element={<Pricing />} />
+            <Route path="/events" element={<Events />} />
+            <Route path="/admin/events" element={<AdminEvents />} />
             <Route path="/admin/enrich-emails" element={<AdminEnrich />} />
             <Route path="/resume-check" element={<ResumeCheck />} />
             <Route path="/login" element={<Login />} />

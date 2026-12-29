@@ -1,5 +1,6 @@
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { UpcomingEvents } from "@/components/EventCards";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,7 +10,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <Header />
-      <main id="main" className="min-w-0 flex-1">{children}</main>
+      <main id="main" className="min-w-0 flex-1">{children}<UpcomingEvents /></main>
       <Footer />
     </div>
   );

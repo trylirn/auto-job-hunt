@@ -20,6 +20,12 @@ export const SPONSORED = { days: 30, usd: 49 };
 export const LISTINGS = {
   job: { days: 30, usd: 25, env: "GUMROAD_JOB_POSTING_URL", idEnv: "GUMROAD_JOB_POSTING_PRODUCT_ID" },
   company: { days: 30, usd: 49, env: "GUMROAD_COMPANY_LISTING_URL", idEnv: "GUMROAD_COMPANY_LISTING_PRODUCT_ID" },
+  // Paid featured event (Isaac 2026-12-29): $25, pinned top + always
+  // visible on /events for 30 days. Sold on the existing Eplicant
+  // Gumroad account (nokunato); until a dedicated event product URL is
+  // set, checkout falls back to the $25 job-posting product on that
+  // same account and listing_type=event distinguishes the ping.
+  event: { days: 30, usd: 25, env: "GUMROAD_EVENT_LISTING_URL", idEnv: "GUMROAD_EVENT_LISTING_PRODUCT_ID", fallbackEnv: "GUMROAD_JOB_POSTING_URL" },
 };
 
 /** Permanent owner whitelist: full member access, no subscription.
@@ -222,7 +228,7 @@ export function gumroadCheckoutUrl(env = {}, plan, email) {
 
 export function gumroadListingUrl(env = {}, type) {
   const cfg = LISTINGS[type]; if (!cfg) return null;
-  try { const u = new URL(env[cfg.env]); return u.protocol === "https:" ? u.toString() : null; }
+  try { const u = new URL(env[cfg.env] || (cfg.fallbackEnv && env[cfg.fallbackEnv])); return u.protocol === "https:" ? u.toString() : null; }
   catch { return null; }
 }
 export function gumroadListingEnabled(env = {}, type) {
@@ -325,6 +331,7 @@ export function gumroadEvent(data = {}, env = {}) {
   // other_product and buyers stayed locked after paying.
   const productIds = [...new Set([env.GUMROAD_PRODUCT_ID, env.GUMROAD_PASS_PRODUCT_ID,
     env.GUMROAD_JOB_POSTING_PRODUCT_ID, env.GUMROAD_COMPANY_LISTING_PRODUCT_ID,
+    env.GUMROAD_EVENT_LISTING_PRODUCT_ID,
     "kjepoi", "ykfcvy"].filter(Boolean).map(String))];
   if (data.product_id && !productIds.includes(String(data.product_id)))
     return { ...base, action: "ignore", reason: "other_product" };

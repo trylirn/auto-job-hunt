@@ -17,6 +17,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
   { title: "Job seekers", links: [
     { to: "/newsletter", label: "Newsletter" },
     { to: "/blog", label: "Blog" },
+    { to: "/events", label: "Remote work events" },
     { to: "/tools", label: "Salary tools" },
     { to: "/resume-check", label: "AI resume check" },
     { to: "/faq", label: "FAQ" },
@@ -26,6 +27,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
   ]},
   { title: "Employers", links: [
     { to: "/submit", label: "Post job / List company" },
+    { to: "/events#submit-event", label: "Submit an event" },
     { to: "/contact", label: "Contact" },
   ]},
   { title: "Compare", links: [

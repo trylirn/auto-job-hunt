@@ -11,6 +11,7 @@ const NAV = [
   { to: "/", label: "Jobs", end: true },
   { to: "/remote-jobs", label: "Categories", end: false },
   { to: "/companies", label: "Companies", end: false },
+  { to: "/events", label: "Events", end: false },
   { to: "/blog", label: "Blog", end: false },
   { to: "/pricing", label: "Pricing", end: false },
 ];

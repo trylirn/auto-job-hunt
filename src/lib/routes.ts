@@ -70,6 +70,15 @@ export const STATIC_ROUTES: StaticRoute[] = [
     priority: 0.7,
   },
   {
+    path: "/events",
+    title: "Remote Work Events: Virtual Career Fairs & Conferences",
+    description:
+      "Verified remote work events: virtual career fairs you can attend online and physical remote-work, nomad and hiring conferences worldwide. Filter by month, location, or physical vs virtual.",
+    indexable: true,
+    changefreq: "weekly",
+    priority: 0.8,
+  },
+  {
     path: "/faq",
     title: "Remote Jobs FAQ: Eligibility & Applying",
     description:
