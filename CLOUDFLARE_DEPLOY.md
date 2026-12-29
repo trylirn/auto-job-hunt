@@ -15,6 +15,12 @@ Architecture (no Supabase):
 > Important: uploading a zip in the Pages dashboard does **not** compile
 > `functions/`. Deploy either by connecting the GitHub repo (recommended) or
 > with Wrangler (`wrangler pages deploy dist`), which bundles Functions.
+> For a dashboard upload, use `scripts/package-dashboard-zip.sh [out.zip]`:
+> it zips the `dist/` contents at the zip root plus `_worker.js` (the
+> Functions bundled from `scripts/worker-entry.js`, Pages advanced mode),
+> so `/api/*` and the SEO middleware ship with the upload. A zip with a
+> `dist/` prefix or a raw `functions/` folder is the source package
+> (`scripts/package-cloudflare.sh`), not a dashboard deployment.
 
 ## 1. Create the D1 database
 

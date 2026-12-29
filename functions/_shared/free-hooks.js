@@ -67,10 +67,16 @@ export function buildDailyDigest(jobs, { unsubscribeUrl, dateLabel } = {}) {
 }
 
 /** Send one transactional email via Plunk. Returns {configured,sent}.
- * Plunk transactional endpoint: POST {PLUNK_API_URL}/v1/send with the
- * secret key. Never throws for missing config — caller queues/logs. */
+ * Plunk transactional endpoint: POST {host}/v1/send with the secret key.
+ * PLUNK_API_URL is shared with the newsletter code, which posts
+ * {PLUNK_API_URL}/contacts — so the live value ends in /v1 (giving
+ * /v1/contacts), while the docs/example value is the bare host. Strip a
+ * trailing /v1 before appending /v1/send so both forms work; without
+ * this the pitch/digest send hit /v1/v1/send and 404'd.
+ * Never throws for missing config — caller queues/logs. */
 export async function sendViaPlunk(env, { to, subject, html, text, replyTo, subscribed }, fetchImpl = fetch) {
-  const apiUrl = String(env.PLUNK_API_URL || "").trim().replace(/\/+$/, "");
+  const apiUrl = String(env.PLUNK_API_URL || "").trim()
+    .replace(/\/+$/, "").replace(/\/v1$/i, "");
   const key = String(env.PLUNK_SECRET_KEY || env.PLUNK_API_KEY || "").trim();
   let ok = false;
   try { ok = new URL(apiUrl).protocol === "https:"; } catch { ok = false; }

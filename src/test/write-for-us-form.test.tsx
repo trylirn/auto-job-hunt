@@ -67,6 +67,18 @@ describe("write-for-us pitch endpoint", () => {
     expect(sent.text).toContain("https://example.com/sample-one");
   });
 
+  it("sends to a single /v1/send when PLUNK_API_URL already ends in /v1 (live env form)", async () => {
+    // Regression: live PLUNK_API_URL ends in /v1 because the newsletter
+    // posts {PLUNK_API_URL}/contacts; the pitch send used to append
+    // /v1/send on top, hitting /v1/v1/send (404 -> pitch error live).
+    const fetchImpl = okFetch();
+    const res = await handlePitchRequest(jsonRequest(VALID),
+      { PLUNK_API_URL: "https://plunk.example.com/v1", PLUNK_SECRET_KEY: "sk_test" },
+      { fetchImpl, now: NOW });
+    expect(res.status).toBe(201);
+    expect(fetchImpl.mock.calls[0][0]).toBe("https://plunk.example.com/v1/send");
+  });
+
   it("honeypot and too-fast submissions never reach Plunk", async () => {
     const fetchImpl = okFetch();
     const honey = await handlePitchRequest(

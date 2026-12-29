@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain JS shared module
 import { previewDescription, resumeAllowance, buildDailyDigest, sendViaPlunk, FREE_RESUME_CHECKS } from "../../functions/_shared/free-hooks.js";
 // @ts-expect-error plain JS shared module
@@ -47,5 +47,24 @@ describe("free hooks: daily digest", () => {
       .toEqual({ configured: false, sent: false });
     expect(await sendViaPlunk({ PLUNK_API_URL: "https://plunk.example.com", PLUNK_SECRET_KEY: "pk_public" },
       { to: "a@b.com", subject: "s", html: "<p>x</p>" })).toEqual({ configured: false, sent: false });
+  });
+  it("posts to a single /v1/send whether PLUNK_API_URL ends in /v1 or not", async () => {
+    // Live Pages env ends in /v1 (newsletter posts {PLUNK_API_URL}/contacts);
+    // appending /v1/send blindly produced /v1/v1/send and pitch sends 404'd.
+    for (const apiUrl of [
+      "https://plunk.example.com",
+      "https://plunk.example.com/",
+      "https://plunk.example.com/v1",
+      "https://plunk.example.com/v1/",
+    ]) {
+      const fetchFn = vi.fn(async () => ({ ok: true, status: 200 }));
+      const out = await sendViaPlunk(
+        { PLUNK_API_URL: apiUrl, PLUNK_SECRET_KEY: "sk_test" },
+        { to: "a@b.com", subject: "s", html: "<p>x</p>", replyTo: "ada@example.com" },
+        fetchFn);
+      expect(out).toEqual({ configured: true, sent: true });
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      expect(fetchFn.mock.calls[0][0]).toBe("https://plunk.example.com/v1/send");
+    }
   });
 });
