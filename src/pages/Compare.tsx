@@ -1,3 +1,4 @@
+import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
@@ -237,6 +238,99 @@ export function AfricaPage() {
       </ul>
       <FaqList faqs={AFRICA_FAQS} />
       <CompareLinks />
+    </Shell>
+  );
+}
+
+/* --- statistics/data page (2026-12-29): own live numbers only, dated,
+   methodology stated, no pricing, no work-from-anywhere overclaim.
+   SSR mirror in functions/_middleware.js (/statistics). --- */
+const STAT_COUNTRIES: [string, string][] = [
+  ["united-states", "United States"], ["united-kingdom", "United Kingdom"],
+  ["canada", "Canada"], ["germany", "Germany"], ["india", "India"],
+  ["philippines", "Philippines"], ["europe", "Europe (region)"],
+  ["latin-america", "Latin America (region)"], ["south-africa", "South Africa"],
+  ["nigeria", "Nigeria"], ["kenya", "Kenya"], ["ghana", "Ghana"],
+];
+const STAT_CATEGORIES: [string, string][] = [
+  ["software-engineering", "Software engineering"], ["sales", "Sales"],
+  ["data", "Data & analytics"], ["operations", "Operations"],
+  ["marketing", "Marketing"], ["finance", "Finance"],
+  ["customer-support", "Customer support"], ["product-management", "Product management"],
+  ["hr-recruiting", "HR & recruiting"], ["design", "Design"],
+];
+export const STATISTICS_FAQS: BuyerFaq[] = [
+  { question: "How many remote jobs are open worldwide?", answer: "Only a small share. On Eplicant, a job counts as open worldwide only when the employer explicitly said anyone, anywhere can apply; most fully remote roles are restricted to a region or named countries, or do not state eligibility. The live worldwide count and its share of all listings are at the top of this page." },
+  { question: "Where do these remote work statistics come from?", answer: "Every figure on this page is counted from Eplicant's own live listings and permanent company directory on the date shown. Listings come from employers' own hiring systems, duplicate copies of the same role are counted once, and closed or expired roles are excluded. No external survey figures are mixed in." },
+  { question: "Can I cite these statistics?", answer: "Yes. Cite the figure, the date on this page, and Eplicant as the source, and link to this page. Counts change as employers post and close roles, so a cited figure describes the live listings on that date, not a fixed annual total." },
+  { question: "Why do country counts not add up to the total?", answer: "A role can be open to several named countries, so it can appear in more than one country count, and many roles state a region or no eligibility at all. Country figures are explicit-label counts, not a partition of all jobs." },
+];
+
+export function StatisticsPage() {
+  const { data: stats } = useListingStats();
+  const [hubs, setHubs] = React.useState<Record<string, number>>({});
+  const [cats, setCats] = React.useState<Record<string, number>>({});
+  React.useEffect(() => {
+    fetch("/api/hub-counts").then((r) => r.json()).then((j) => setHubs(j.counts ?? {})).catch(() => {});
+    fetch("/api/combo-counts").then((r) => r.json()).then((j) => setCats(j.categories ?? {})).catch(() => {});
+  }, []);
+  const today = new Date().toISOString().slice(0, 10);
+  const year = today.slice(0, 4);
+  const jobs = stats?.jobs ?? 0;
+  const worldwide = stats?.worldwide ?? 0;
+  const pct = (n: number, d: number) => (d > 0 ? `${((n / d) * 100).toFixed(2)}%` : "—");
+  const src = (href: string, label: string) => (
+    <> — Source: Eplicant live listings, {year} — <Link className="font-medium text-primary hover:underline" to={href}>{label}</Link></>
+  );
+  const meta = buildMeta({
+    title: "Remote Work Statistics 2026: Who Can Apply",
+    description: "Live remote work statistics from Eplicant's own listings: how many fully remote jobs are open worldwide, by country and by field, and how many companies are hiring. Dated, with methodology.",
+    path: "/statistics",
+  });
+  return (
+    <Shell crumbs={[["/", "Home"], ["/statistics", "Statistics"]]}>
+      <Seo {...meta} jsonLd={[
+        organizationJsonLd, websiteJsonLd,
+        { "@context": "https://schema.org", "@type": "Dataset", name: "Eplicant live remote job statistics", description: "Counts of live fully remote jobs by who can apply (worldwide, region, named countries), by field, and companies hiring, counted from Eplicant listings.", url: "https://eplicant.com/statistics", creator: { "@type": "Organization", name: "Eplicant", url: "https://eplicant.com" }, dateModified: today, isAccessibleForFree: true },
+        faqJsonLd(STATISTICS_FAQS),
+        breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Statistics", path: "/statistics" }]),
+      ]} />
+      <h1 className="mt-4 text-3xl font-bold text-ink">Remote work statistics {year}: who can actually apply?</h1>
+      <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+        Every figure below is counted from Eplicant's own live fully remote listings on <time dateTime={today}>{today}</time>. A role counts as open worldwide only when the employer explicitly said so — most remote jobs are restricted to a region or named countries, and Eplicant never relabels them as work-from-anywhere.
+      </p>
+      <h2 className="mt-8 text-xl font-bold text-ink">The top 6 numbers</h2>
+      <ol className="mt-3 list-decimal space-y-2 pl-5 text-[15px] leading-relaxed text-muted-foreground">
+        <li><strong className="text-ink">{jobs.toLocaleString()} live fully remote jobs</strong> listed right now{src("/", "all live remote jobs")}.</li>
+        <li><strong className="text-ink">{worldwide.toLocaleString()} jobs explicitly open worldwide ({pct(worldwide, jobs)} of live listings)</strong>{src("/jobs/in/usa-global", "remote jobs open worldwide")}.</li>
+        <li><strong className="text-ink">{(jobs - worldwide).toLocaleString()} jobs not labelled worldwide ({pct(jobs - worldwide, jobs)})</strong> — restricted to a region or named countries, or eligibility not stated{src("/jobs/in", "remote jobs by country")}.</li>
+        <li><strong className="text-ink">{(hubs["united-states"] ?? 0).toLocaleString()} jobs explicitly open to people in the United States</strong>, the largest single-country label{src("/jobs/in/united-states", "remote jobs in the United States")}.</li>
+        <li><strong className="text-ink">{(stats?.hiring_companies ?? 0).toLocaleString()} companies hiring remotely right now</strong>{src("/companies", "companies hiring remotely")}.</li>
+        <li><strong className="text-ink">{(stats?.companies ?? 0).toLocaleString()} companies in the permanent directory</strong>, including companies not hiring today{src("/companies", "company directory")}.</li>
+      </ol>
+      <h2 className="mt-8 text-xl font-bold text-ink">Which countries can apply to the most remote jobs?</h2>
+      <ul className="mt-3 space-y-1 text-[15px] leading-relaxed text-muted-foreground">
+        {STAT_COUNTRIES.map(([slug, name]) => (
+          <li key={slug}><strong className="text-ink">{(hubs[slug] ?? 0).toLocaleString()} live jobs explicitly open to {name}</strong>{src(`/jobs/in/${slug}`, `remote jobs for ${name}`)}.</li>
+        ))}
+      </ul>
+      <h2 className="mt-8 text-xl font-bold text-ink">Which fields hire the most remotely?</h2>
+      <ul className="mt-3 space-y-1 text-[15px] leading-relaxed text-muted-foreground">
+        {STAT_CATEGORIES.map(([slug, name]) => (
+          <li key={slug}><strong className="text-ink">{(cats[slug] ?? 0).toLocaleString()} live remote {name.toLowerCase()} jobs</strong> (matched from job titles; a role can match more than one field){src(`/remote-jobs/${slug}`, `remote ${name.toLowerCase()} jobs`)}.</li>
+        ))}
+      </ul>
+      <h2 className="mt-8 text-xl font-bold text-ink">How are these numbers counted?</h2>
+      <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+        Sample: all live, unexpired, fully remote listings on Eplicant on {today}, with duplicate copies of the same company-and-title role counted once and closed roles excluded. Eligibility labels come from each employer's own listing. Country counts are explicit-label counts: a role open to several countries appears in each, so country figures overlap and do not sum to the total. Field counts are matched from job titles and can also overlap. Counts change during the day as employers post and close roles; cite the figure with this page's date.
+      </p>
+      <FaqList faqs={STATISTICS_FAQS} />
+      <p className="mt-8 text-[15px] text-muted-foreground">
+        <Link className="font-medium text-primary hover:underline" to="/jobs/in">Remote jobs by country</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to="/companies">Companies hiring remotely</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to="/answers">Is Eplicant legit?</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to="/tools">Remote salary tools</Link>
+      </p>
     </Shell>
   );
 }

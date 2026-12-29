@@ -30,7 +30,7 @@ import Sponsored from "./pages/Sponsored";
 import Account from "./pages/Account";
 import ResumeCheck from "./pages/ResumeCheck";
 import AdminEnrich from "./pages/AdminEnrich";
-import { AfricaPage, AlternativesPage, AnswersPage, VsPage } from "./pages/Compare";
+import { AfricaPage, AlternativesPage, AnswersPage, StatisticsPage, VsPage } from "./pages/Compare";
 
 import { GaPageview } from "./components/GaPageview";
 
@@ -85,6 +85,7 @@ const App = () => (
             <Route path="/company/:slug" element={<CompanyPage />} />
             <Route path="/faq" element={<Faq />} />
             <Route path="/answers" element={<AnswersPage />} />
+            <Route path="/statistics" element={<StatisticsPage />} />
             <Route path="/remote-jobs-for-africans" element={<AfricaPage />} />
             <Route path="/alternatives" element={<AlternativesPage />} />
             <Route path="/vs/:competitor" element={<VsPage />} />

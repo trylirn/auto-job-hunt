@@ -20,6 +20,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/resume-check", label: "AI resume check" },
     { to: "/faq", label: "FAQ" },
     { to: "/answers", label: "Is Eplicant legit?" },
+    { to: "/statistics", label: "Remote work statistics" },
     { to: "/pricing", label: "Pricing" },
   ]},
   { title: "Employers", links: [

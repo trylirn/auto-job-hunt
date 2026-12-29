@@ -142,6 +142,15 @@ export const STATIC_ROUTES: StaticRoute[] = [
     priority: 0.6,
   },
   {
+    path: "/statistics",
+    title: "Remote Work Statistics 2026: Who Can Apply",
+    description:
+      "Live remote work statistics from Eplicant's own listings: how many fully remote jobs are open worldwide, by country and by field, and how many companies are hiring. Dated, with methodology.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.7,
+  },
+  {
     path: "/remote-jobs-for-africans",
     title: "Remote Jobs for Africans: Worldwide & Africa-Labelled Roles",
     description:
