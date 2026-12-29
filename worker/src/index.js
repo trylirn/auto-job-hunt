@@ -33,6 +33,7 @@ import {
   BREEZY_COMPANIES,
 } from "./ats-companies.js";
 import { postNextJobToBuffer } from "./buffer.js";
+import { runDailyDigest } from "./daily-digest.js";
 import { NEW_ATS_FETCHERS } from "./ats-adapters.js";
 import {
   ALL_BOARDS, seedRegistry, claimDueBoards, boardResultStatement,
@@ -1267,6 +1268,7 @@ async function runTask(env, task, sliceIndex, options = {}) {
     if (task === "fetch") result = await fetchSlice(env, sliceIndex);
     else if (task === "archive") result = await archiveExpired(env);
     else if (task === "cleanup") result = await cleanupOld(env);
+    else if (task === "daily-digest") result = await runDailyDigest(env);
     else if (task === "buffer") {
       // Dedupe/cap before posting so LinkedIn never gets a duplicate
       // variant or an over-cap staffing listing.
@@ -1421,8 +1423,8 @@ export default {
           service: "eplicant-cron",
           db,
           time: new Date().toISOString(),
-          tasks: ["fetch", "archive", "cleanup", "buffer", "all"],
-          crons: ["0 * * * *", "17 3 * * *", "*/30 * * * *"],
+          tasks: ["fetch", "archive", "cleanup", "buffer", "daily-digest", "all"],
+          crons: ["0 * * * *", "17 3 * * *", "*/30 * * * *", "0 12 * * *"],
         },
         ok ? 200 : 503
       );
@@ -1440,8 +1442,8 @@ export default {
       }
 
       const task = (url.searchParams.get("task") || "fetch").toLowerCase();
-      if (!["fetch", "archive", "cleanup", "buffer", "all"].includes(task)) {
-        return json({ error: "task must be fetch, archive, cleanup, buffer or all" }, 400);
+      if (!["fetch", "archive", "cleanup", "buffer", "daily-digest", "all"].includes(task)) {
+        return json({ error: "task must be fetch, archive, cleanup, buffer, daily-digest or all" }, 400);
       }
 
       // No explicit slice on a fetch = start the full chain at slice 0.
@@ -1501,6 +1503,9 @@ export default {
         // Newest unposted job -> Buffer/LinkedIn. Fail-closed without
         // BUFFER_ACCESS_TOKEN (runTask logs the error, nothing posts).
         await runTask(env, "buffer");
+      } else if (event.cron === "0 12 * * *") {
+        // Daily new-jobs email to opt-in free accounts (Plunk).
+        await runTask(env, "daily-digest");
       } else if (event.cron === "17 3 * * *") {
         // Independent: an archive failure must not skip cleanup (no cron
         // retry), and vice versa. runTask already logs each run.

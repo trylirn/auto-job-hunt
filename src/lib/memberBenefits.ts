@@ -15,13 +15,15 @@ export const MEMBER_BENEFITS = [
   {
     key: "resume-checks",
     title: "Unlimited AI resume checks",
-    detail: "Check your resume against any job description: match score, matched/missing keywords, gaps, priority fixes and rewritten bullets. No quota, on every plan.",
+    detail: "Free accounts get 5 checks. Members check against any job description with no quota: match score, matched/missing keywords, gaps, priority fixes and rewritten bullets.",
   },
 ] as const;
 
 export const FREE_FEATURES = [
   "Search and browse every remote job",
-  "Full job descriptions and eligibility labels (who can actually apply)",
+  "First part of every job description, plus eligibility labels (who can actually apply)",
+  "5 free AI resume checks with a free account",
+  "Opt-in daily new-jobs email (weekly newsletter stays separate)",
   "Company profiles, website, LinkedIn and careers pages",
   "Weekly newsletter",
 ] as const;

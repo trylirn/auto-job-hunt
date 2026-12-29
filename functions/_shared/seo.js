@@ -388,6 +388,10 @@ export function jobPostingJsonLd(job, opts = {}) {
     datePosted,
     ...(validThrough ? { validThrough } : {}),
     url: `${SITE_URL}${opts.canonicalPath || jobPath(job)}`,
+    // Honest paywall markup: preview is free, full post is members-only
+    // (paid featured jobs pass accessibleForFree=true).
+    isAccessibleForFree: opts.accessibleForFree === true,
+    ...(opts.accessibleForFree === true ? {} : { hasPart: { "@type": "WebPageElement", isAccessibleForFree: false, cssSelector: ".job-description-locked" } }),
   };
 
   const officeRequired = isOfficeRequired(`${job.location ?? ""} ${plainDescription}`);

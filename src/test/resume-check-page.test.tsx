@@ -14,13 +14,19 @@ vi.mock("@/hooks/useMembership", () => ({
 import ResumeCheck from "@/pages/ResumeCheck";
 
 describe("Resume check page", () => {
-  it("locks non-members behind pricing", () => {
-    me.current = { email: "a@b.com", member: false };
+  it("signed-out sees free-account hook, signed-in free can check", () => {
+    me.current = null;
     render(<MemoryRouter><ResumeCheck /></MemoryRouter>);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Unlimited AI resume checks");
-    expect(screen.getByText("Members only")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("AI resume checks — 5 free");
+    expect(screen.getByText("Free account: 5 resume checks")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See pricing" })).toHaveAttribute("href", "/pricing");
     expect(screen.getByText(/not stored on/)).toBeInTheDocument();
+  });
+
+  it("signed-in free account gets the checker (5 free)", () => {
+    me.current = { email: "a@b.com", member: false };
+    render(<MemoryRouter><ResumeCheck /></MemoryRouter>);
+    expect(screen.getByRole("button", { name: /Check my resume/ })).toBeInTheDocument();
   });
 
   it("shows upload-only + job picker for members and owner", () => {

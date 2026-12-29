@@ -404,6 +404,14 @@ const JobDetail = () => {
                   prose-headings:text-ink prose-a:font-medium prose-a:text-primary prose-a:underline-offset-2
                   prose-strong:text-ink prose-li:marker:text-muted-foreground prose-ul:list-disc prose-ol:list-decimal prose-li:my-1 prose-h2:mt-7 prose-h3:mt-6 prose-p:my-3"
                 dangerouslySetInnerHTML={{ __html: renderDescriptionHtml(displayDescription, { stripLinks: !!job.members_only }) }} />
+              {(job as any).description_truncated && (
+                <div className="job-description-locked mt-4 rounded-xl border border-border bg-muted/60 p-4 text-sm">
+                  <strong className="text-ink">This is the first part of the job description.</strong>{" "}
+                  Members read the full description and get the apply link and founder &amp; HR contacts where available.{" "}
+                  <a className="font-semibold text-primary underline" href="/pricing">See membership</a>
+                  {" "}— free accounts also get 5 AI resume checks and can opt in to a daily new-jobs email.
+                </div>
+              )}
               </>
             )}
             {(job.skills?.length || job.tags?.length) ? (

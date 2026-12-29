@@ -2,10 +2,11 @@
 
 Every marketing post from now on (Medium, Substack, and any new channel,
 except LinkedIn/Buffer job posts) must include the paid member benefits.
-Searching is free;
-membership locks these three features:
+Searching is free. Free account hooks (2026-12-29): first part of each job
+description, 5 AI resume checks, opt-in daily new-jobs email (weekly
+newsletter separate). Membership locks these features:
 
-1. **Every apply link unlocked** — direct application link on every listing.
+1. **Full job descriptions + every apply link unlocked** — direct application link on every listing.
 2. **Founder & HR contacts — rolling out in batches** — founder + hiring manager email + LinkedIn on company/job pages,
    labelled verified / published / likely.
 3. **Unlimited AI resume checks** — against any job description: match

@@ -2,13 +2,15 @@
 // EXCEPT a paid $25 featured job: for its 30 featured days the apply
 // link, founder/HR contacts and resume check are free for everyone
 // (Isaac, 2026-12-23) — the employer paid, applicants don't.
-// Free tier keeps search, titles, descriptions and company profiles.
+// Free tier keeps search, titles, eligibility, the first part of each
+// description and company profiles (free-hooks.js, Isaac 2026-12-29).
 // Membership payments: Gumroad (USD checkout; pricing buttons link to
 // GUMROAD_PRODUCT_URL, grants arrive via the /api/gumroad/ping webhook).
 // Sponsored listings remain Paystack: USD when PAYSTACK_CURRENCY=USD
 // (only if the Paystack account has USD enabled), otherwise NGN
 // converted at PAYSTACK_USD_NGN_RATE, with per-item NGN overrides
 // PAYSTACK_PRICE_<KEY>_NGN (major units).
+import { previewDescription } from './free-hooks.js';
 export const PLANS = {
   pass: { days: 7, usd: 6, one_time: true },
   month: { days: 30, usd: 20 },
@@ -86,7 +88,7 @@ export function gateJob(job, isMember, now = Date.now()) {
   }
   const freeForAll = isPaidFeaturedFree(job, now);
   if (isMember || freeForAll)
-    return { ...rest, members_only: false, free_for_all: freeForAll };
+    return { ...rest, members_only: false, free_for_all: freeForAll, description_truncated: false };
   return {
     ...rest,
     apply_url: null,
@@ -97,8 +99,9 @@ export function gateJob(job, isMember, now = Date.now()) {
     apply_variants: Array.isArray(job.apply_variants)
       ? job.apply_variants.map((v) => ({ location: v.location ?? null, url: null }))
       : job.apply_variants ?? null,
-    description: stripLinks(job.description),
-    clean_description: stripLinks(job.clean_description),
+    description: previewDescription(job.description).text,
+    clean_description: previewDescription(job.clean_description || job.description).text,
+    description_truncated: previewDescription(job.clean_description || job.description).truncated,
     members_only: true,
     free_for_all: false,
   };

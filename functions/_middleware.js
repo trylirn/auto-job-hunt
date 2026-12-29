@@ -53,6 +53,7 @@ import {
 } from "./_shared/seo.js";
 import { hubLocationMatches, locationQuerySql } from "./_shared/location-match.js";
 import { isPaidFeaturedFree } from "./_shared/membership.js";
+import { previewDescription } from "./_shared/free-hooks.js";
 import { computeBenchmarks, familySalaryHtml, salaryTableHtml } from "./_shared/salary-benchmarks.js";
 import { countDirectoryCompanies } from "./_shared/companies.js";
 import {
@@ -2056,7 +2057,11 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
     // Paid $25 featured job: apply link free for everyone for 30 days.
     // Closed jobs never expose an apply link, featured or not.
     const freeForAll = !closed && isPaidFeaturedFree(live);
-    const descriptionHtml = sanitizeHtml(live.clean_description || live.description, { stripLinks: closed || !freeForAll });
+    // Partial post free (2026-12-29): same preview for crawlers and
+    // people; full description + apply link + contacts members-only.
+    // Paid featured jobs stay full/free. Closed archive stays full.
+    const preview = closed || freeForAll ? null : previewDescription(live.clean_description || live.description);
+    const descriptionHtml = sanitizeHtml(preview ? preview.text : (live.clean_description || live.description), { stripLinks: closed || !freeForAll });
     const meta = {
       title: jobTitleTag(live),
       description: jobMetaDescription(live),
@@ -2072,7 +2077,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
       jsonLd: [
         // No JobPosting structured data for closed jobs: search/AI must
         // not treat the archived page as an open role.
-        ...(!closed && isPrimary ? [jobPostingJsonLd(live, { descriptionHtml, canonicalPath })] : []),
+        ...(!closed && isPrimary ? [jobPostingJsonLd(live, { descriptionHtml, canonicalPath, accessibleForFree: freeForAll })] : []),
         breadcrumbJsonLd([
           { name: "Home", path: "/" },
           ...(categoryForTitle(live.title)
@@ -2119,6 +2124,7 @@ ${jobList(similar)}`
     : `<p><a href="/pricing">Members get the apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches) — see pricing</a></p>`}
 <h2>Employer job description${closed ? " (archived)" : ""}</h2>
 ${descriptionHtml}
+${preview?.truncated ? `<p><strong>This is the first part of the job description.</strong> <a href="/pricing">Members read the full description and get the apply link and founder &amp; HR contacts where available</a>. Free accounts also get 5 AI resume checks and can opt in to a daily new-jobs email.</p>` : ""}
 </article>
 ${closed ? "" : sectionsHtml(PAGE_CONTENT.JOB_GUIDE, { title: live.title, company: live.company, location: loc || "eligibility not stated" })}
 ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}

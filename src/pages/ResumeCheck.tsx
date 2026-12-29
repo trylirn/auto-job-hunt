@@ -10,7 +10,8 @@ import { useMe } from "@/hooks/useMembership";
 import { api } from "@/lib/api";
 import { readResumeFile } from "@/lib/resumeFile";
 
-interface Result {
+interface Allowance { unlimited: boolean; limit: number | null; used: number; remaining: number | null }
+interface Result { allowance?: Allowance;
   source: "ai" | "heuristic"; score: number; verdict: string; summary: string;
   matched_keywords: string[]; missing_keywords: string[];
   strengths: string[]; gaps: string[]; fixes: string[];
@@ -34,6 +35,12 @@ export default function ResumeCheck() {
   const [result, setResult] = useState<Result | null>(null);
   // Paid $25 featured job: check against it is free for everyone.
   const [freeJobSlug, setFreeJobSlug] = useState("");
+  const [featuredFree, setFeaturedFree] = useState(false);
+  const [allowance, setAllowance] = useState<Allowance | null>(null);
+  useEffect(() => {
+    if (!me) return;
+    api<Allowance>("/api/resume-check/allowance").then(setAllowance).catch(() => {});
+  }, [me]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Deep link from a job page: /resume-check?job=<slug>
@@ -44,7 +51,7 @@ export default function ResumeCheck() {
       .then((j) => {
         setJobTitle(`${j.title} at ${j.company}`);
         setJd(strip(j.clean_description || j.description || ""));
-        if (j.free_for_all) setFreeJobSlug(slug);
+        setFreeJobSlug(slug); setFeaturedFree(!!j.free_for_all);
       })
       .catch(() => {});
   }, [params]);
@@ -65,7 +72,7 @@ export default function ResumeCheck() {
     try {
       const j = await api<JobHit>(`/api/jobs/${encodeURIComponent(hit.slug)}`);
       setJd(strip(j.clean_description || j.description || ""));
-      setFreeJobSlug(j.free_for_all ? hit.slug : "");
+      setFreeJobSlug(hit.slug); setFeaturedFree(!!j.free_for_all);
     } catch {
       setJd(strip(hit.clean_description || hit.description || ""));
     }
@@ -85,18 +92,20 @@ export default function ResumeCheck() {
   const run = async () => {
     setBusy(true); setError(""); setResult(null);
     try {
-      setResult(await api<Result>("/api/resume-check", {
+      const r = await api<Result>("/api/resume-check", {
         method: "POST",
         body: JSON.stringify({ resume, job_description: jd, job_title: jobTitle, job_slug: freeJobSlug || undefined }),
-      }));
+      });
+      setResult(r);
+      if (r.allowance) setAllowance(r.allowance);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Check failed — try again.");
     } finally { setBusy(false); }
   };
 
   const meta = buildMeta({
-    title: "AI Resume Check — Unlimited for Members",
-    description: "Check your resume against any job description with AI: match score, missing keywords, gaps and rewritten bullets. Unlimited checks for Eplicant members.",
+    title: "AI Resume Check — 5 Free, Unlimited for Members",
+    description: "Check your resume against any job description with AI: match score, missing keywords, gaps and rewritten bullets. 5 free checks with a free account; unlimited for members.",
     path: "/resume-check",
   });
 
@@ -107,7 +116,7 @@ export default function ResumeCheck() {
         <div className="container py-12 md:py-16">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-[#F17821]">Member tool</p>
           <h1 className="mt-3 max-w-3xl text-[clamp(2rem,4vw,3rem)] font-extrabold leading-[1.05] tracking-tight">
-            Unlimited AI resume checks
+            AI resume checks — 5 free
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
             Score your resume against any job description — a live Eplicant listing or one you
@@ -124,13 +133,13 @@ export default function ResumeCheck() {
             <p className="mt-10 flex items-center gap-2 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Checking your access…
             </p>
-          ) : !me?.member && !freeJobSlug ? (
+          ) : !me && !featuredFree ? (
             <div className="mt-10 max-w-xl rounded-3xl border border-border bg-muted/60 p-7">
               <Lock className="h-6 w-6 text-[#F17821]" aria-hidden="true" />
-              <h2 className="mt-3 text-xl font-bold">Members only</h2>
+              <h2 className="mt-3 text-xl font-bold">Free account: 5 resume checks</h2>
               <p className="mt-2 text-muted-foreground">
-                Unlimited resume checks are included with every plan — including the $6 7-day
-                pass — alongside apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches).
+                Create a free account for 5 AI resume checks. Members get unlimited checks
+                alongside full job descriptions, apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches).
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link to="/pricing" className="inline-flex min-h-11 items-center rounded-full bg-[#F17821] px-6 py-2.5 font-semibold text-white hover:bg-orange-600">
@@ -160,7 +169,7 @@ export default function ResumeCheck() {
 
               <div className="rounded-3xl border border-border bg-muted/60 p-6">
                 <h2 className="font-bold">2. The job</h2>
-                {!me?.member && freeJobSlug ? (
+                {!me?.member && featuredFree ? (
                   <p className="mt-4 text-sm text-muted-foreground">
                     This featured job is free for everyone — the employer paid, so checking
                     your resume against it needs no membership.
@@ -210,7 +219,11 @@ export default function ResumeCheck() {
                     ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Checking…</>
                     : <><Sparkles className="h-5 w-5" aria-hidden="true" /> Check my resume</>}
                 </button>
-                <span className="ml-3 text-sm text-muted-foreground">Unlimited — edit and re-run as often as you like.</span>
+                <span className="ml-3 text-sm text-muted-foreground">
+                  {me?.member ? "Unlimited — edit and re-run as often as you like."
+                    : allowance ? `${allowance.remaining} of ${allowance.limit} free checks left — members get unlimited.`
+                    : "Free accounts get 5 checks — members get unlimited."}
+                </span>
               </div>
 
               {result && (

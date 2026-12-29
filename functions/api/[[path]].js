@@ -12,6 +12,7 @@ import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, withD1Retry, isD1O
 import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
+import { FREE_RESUME_CHECKS, resumeAllowance } from '../_shared/free-hooks.js';
 import { companySlug, countDirectoryCompanies, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
 import { companyEvidenceFromRows, isJunkCompanyName } from '../_shared/company-evidence.js';
 const seedCompanies=()=>Object.values(enrichment.companies||{}).map(c=>({company:c.company}));
@@ -278,7 +279,9 @@ async function handler({request,env,params}){
   email TEXT PRIMARY KEY,status TEXT NOT NULL DEFAULT 'subscribed',source TEXT,signup_page TEXT,
   consent_at TEXT,plunk_contact_id TEXT,plunk_sync_status TEXT NOT NULL DEFAULT 'pending',
   plunk_synced_at TEXT,unsubscribed_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run()
+  .then(async()=>{for(const c of ['daily_digest INTEGER NOT NULL DEFAULT 0','daily_consent_at TEXT','daily_unsubscribe_token TEXT'])
+   try{await env.DB.prepare(`ALTER TABLE newsletter_subscribers ADD COLUMN ${c}`).run()}catch{}});
  if(p==='newsletter/subscribe'&&m==='POST'){
   const origin=request.headers.get('Origin');
   if(origin&&new URL(origin).host!==url.host)return J({error:'Bad origin'},403,{'Cache-Control':'no-store'});
@@ -286,23 +289,43 @@ async function handler({request,env,params}){
   if(d.website||d.company_url)return J({ok:true,subscribed:true},200,{'Cache-Control':'no-store'}); // honeypot
   const email=normalizeEmail(d.email);
   if(!email)return J({error:'Enter a valid email address'},400,{'Cache-Control':'no-store'});
-  const source=String(d.source||'newsletter-form').slice(0,80),page=String(d.page||'/newsletter').slice(0,200);
+  const source=String(d.source||'newsletter-form').slice(0,80),page=String(d.page||'/newsletter').slice(0,200),daily=d.daily===true;
   const consentAt=new Date().toISOString();
   await ensureNewsletterSchema();
-  await env.DB.prepare(`INSERT INTO newsletter_subscribers(email,status,source,signup_page,consent_at,plunk_sync_status,unsubscribed_at,updated_at)
-   VALUES(?,'subscribed',?,?,?,'pending',NULL,CURRENT_TIMESTAMP)
+  await env.DB.prepare(`INSERT INTO newsletter_subscribers(email,status,source,signup_page,consent_at,plunk_sync_status,unsubscribed_at,updated_at,daily_digest,daily_consent_at,daily_unsubscribe_token)
+   VALUES(?,'subscribed',?,?,?,'pending',NULL,CURRENT_TIMESTAMP,?,?,?)
    ON CONFLICT(email) DO UPDATE SET status='subscribed',source=excluded.source,signup_page=excluded.signup_page,
-   consent_at=excluded.consent_at,plunk_sync_status='pending',unsubscribed_at=NULL,updated_at=CURRENT_TIMESTAMP`)
-   .bind(email,source,page,consentAt).run();
+   consent_at=excluded.consent_at,plunk_sync_status='pending',unsubscribed_at=NULL,updated_at=CURRENT_TIMESTAMP,
+   daily_digest=CASE WHEN excluded.daily_digest=1 THEN 1 ELSE newsletter_subscribers.daily_digest END,
+   daily_consent_at=COALESCE(excluded.daily_consent_at,newsletter_subscribers.daily_consent_at),
+   daily_unsubscribe_token=COALESCE(newsletter_subscribers.daily_unsubscribe_token,excluded.daily_unsubscribe_token)`)
+   .bind(email,source,page,consentAt,daily?1:0,daily?consentAt:null,crypto.randomUUID()).run();
   let synced=false;
   try{const out=await subscribeToPlunk(env,{email,source,page,consentAt});synced=out.synced;
    if(synced)await env.DB.prepare("UPDATE newsletter_subscribers SET plunk_sync_status='synced',plunk_contact_id=COALESCE(?,plunk_contact_id),plunk_synced_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE email=?")
     .bind(out.contactId,email).run();
   }catch{await env.DB.prepare("UPDATE newsletter_subscribers SET plunk_sync_status='failed',updated_at=CURRENT_TIMESTAMP WHERE email=?").bind(email).run()}
-  return J({ok:true,subscribed:true,provider:'plunk',synced,queued:!synced},201,{'Cache-Control':'no-store'})}
+  return J({ok:true,subscribed:true,daily_digest:daily,provider:'plunk',synced,queued:!synced},201,{'Cache-Control':'no-store'})}
  // Plunk workflow webhook (contact.unsubscribed / contact.subscribed) keeps
  // the D1 consent record in step. Configure a workflow Webhook step with
  // header X-Plunk-Webhook-Secret and body {"email":"{{email}}","event":"contact.unsubscribed"}.
+ if(p==='newsletter/daily'&&m==='POST'){const mem=await membership(request,env);
+  if(!mem.user)return J({error:'Sign in required'},401,{'Cache-Control':'no-store'});
+  const d=await request.json().catch(()=>({})),enabled=d.enabled===true;
+  await ensureNewsletterSchema();
+  await env.DB.prepare(`INSERT INTO newsletter_subscribers(email,status,source,consent_at,plunk_sync_status,daily_digest,daily_consent_at,daily_unsubscribe_token,updated_at)
+   VALUES(?,'subscribed','daily-toggle',?,'pending',?,?,?,CURRENT_TIMESTAMP)
+   ON CONFLICT(email) DO UPDATE SET daily_digest=excluded.daily_digest,
+   daily_consent_at=CASE WHEN excluded.daily_digest=1 THEN excluded.daily_consent_at ELSE newsletter_subscribers.daily_consent_at END,
+   daily_unsubscribe_token=COALESCE(newsletter_subscribers.daily_unsubscribe_token,excluded.daily_unsubscribe_token),updated_at=CURRENT_TIMESTAMP`)
+   .bind(mem.user.email,new Date().toISOString(),enabled?1:0,enabled?new Date().toISOString():null,crypto.randomUUID()).run();
+  return J({ok:true,daily_digest:enabled},200,{'Cache-Control':'no-store'})}
+ if(p==='newsletter/daily/unsubscribe'&&m==='GET'){
+  const email=normalizeEmail(q.get('email')),token=String(q.get('token')||'');
+  await ensureNewsletterSchema();
+  const row=email&&token?await env.DB.prepare("SELECT email FROM newsletter_subscribers WHERE email=? AND daily_unsubscribe_token=?").bind(email,token).first():null;
+  if(row)await env.DB.prepare("UPDATE newsletter_subscribers SET daily_digest=0,updated_at=CURRENT_TIMESTAMP WHERE email=?").bind(email).run();
+  return new Response(`<!doctype html><title>Daily email</title><p>${row?'You are unsubscribed from the Eplicant daily new-jobs email. The weekly newsletter is separate.':'That unsubscribe link is not valid.'}</p><p><a href="/">Back to Eplicant</a></p>`,{status:row?200:400,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})}
  if(p==='newsletter/plunk-webhook'&&m==='POST'){
   if(!env.PLUNK_WEBHOOK_SECRET||request.headers.get('x-plunk-webhook-secret')!==env.PLUNK_WEBHOOK_SECRET)
    return J({error:'Bad secret'},401,{'Cache-Control':'no-store'});
@@ -513,28 +536,46 @@ async function handler({request,env,params}){
  // to D1/logs, no-store reply. The free path ignores any client JD and
  // checks against the paid job's own description from D1, so it cannot
  // be used as a free checker for arbitrary jobs.
+ if(p==='resume-check/allowance'&&m==='GET'){const mem=await membership(request,env);
+  if(!mem.user)return J({error:'Sign in required',free_limit:FREE_RESUME_CHECKS},401,{'Cache-Control':'no-store'});
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS resume_check_usage(email TEXT PRIMARY KEY,used INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  const row=await env.DB.prepare("SELECT used FROM resume_check_usage WHERE email=?").bind(mem.user.email).first();
+  return J({ok:true,member:mem.member,...resumeAllowance(row?.used||0,mem.member)},200,{'Cache-Control':'no-store'})}
  if(p==='resume-check'&&m==='POST'){const mem=await membership(request,env);
   const body=await request.json().catch(()=>({}));
-  let v,access='member';
-  if(mem.member){v=validateInput(body)}
-  else{
-   const key=String(body.job_slug||body.job_id||'').trim();
-   let freeJob=null;
-   if(key){try{await ensureListingSchema(env);
-    freeJob=await env.DB.prepare("SELECT id,title,company,description,clean_description,is_featured,featured_until,payment_status,archived_at FROM jobs WHERE slug=? OR id=?").bind(key,key).first();
-   }catch{freeJob=null}}
-   if(freeJob&&!freeJob.archived_at&&isPaidFeaturedFree(freeJob)){
-    access='paid_job';
-    v=validateInput({resume:body.resume,
-     job_description:stripHtml(freeJob.clean_description||freeJob.description||''),
-     job_title:`${freeJob.title} at ${freeJob.company}`});
-   }else if(!mem.user)return J({error:'Sign in required'},401,{'Cache-Control':'no-store'});
-   else return J({error:'Resume checks are a member feature',upgrade:'/pricing'},403,{'Cache-Control':'no-store'});
-  }
+  let v,access=mem.member?'member':'free';
+  // Job context: server loads the FULL description from D1 (free readers
+  // only see the preview), so checks are against the real post.
+  const key=String(body.job_slug||body.job_id||'').trim();
+  let jobRow=null;
+  if(key){try{await ensureListingSchema(env);
+   jobRow=await env.DB.prepare("SELECT id,title,company,description,clean_description,is_featured,featured_until,payment_status,archived_at FROM jobs WHERE slug=? OR id=?").bind(key,key).first();
+  }catch{jobRow=null}}
+  const paidFree=!!jobRow&&!jobRow.archived_at&&isPaidFeaturedFree(jobRow);
+  if(paidFree&&!mem.member)access='paid_job';
+  if(jobRow&&!jobRow.archived_at&&(mem.member||access==='paid_job'||mem.user)){
+   v=validateInput({resume:body.resume,
+    job_description:stripHtml(jobRow.clean_description||jobRow.description||''),
+    job_title:`${jobRow.title} at ${jobRow.company}`});
+  }else if(mem.member||mem.user){v=validateInput(body)}
+  else return J({error:'Sign in for your 5 free resume checks',free_limit:FREE_RESUME_CHECKS},401,{'Cache-Control':'no-store'});
   if(v.error)return J({error:v.error},400,{'Cache-Control':'no-store'});
+  // Free account: 5 checks total, counted only on a completed check.
+  let allowance=resumeAllowance(0,mem.member);
+  if(!mem.member&&access!=='paid_job'){
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS resume_check_usage(email TEXT PRIMARY KEY,used INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   const row=await env.DB.prepare("SELECT used FROM resume_check_usage WHERE email=?").bind(mem.user.email).first();
+   allowance=resumeAllowance(row?.used||0,false);
+   if(allowance.remaining<=0)return J({error:`You have used your ${FREE_RESUME_CHECKS} free resume checks. Members get unlimited checks.`,upgrade:'/pricing',...allowance},403,{'Cache-Control':'no-store'});
+  }
   let result;try{result=await aiCheck(env,v.resume,v.jd,v.jobTitle)}
   catch{result=heuristicCheck(v.resume,v.jd)}
-  return J({ok:true,unlimited:true,stored:false,access,free_for_all:access==='paid_job',...result},200,{'Cache-Control':'no-store'})}
+  if(!mem.member&&access!=='paid_job'){
+   await env.DB.prepare(`INSERT INTO resume_check_usage(email,used,updated_at) VALUES(?,1,CURRENT_TIMESTAMP)
+    ON CONFLICT(email) DO UPDATE SET used=used+1,updated_at=CURRENT_TIMESTAMP`).bind(mem.user.email).run();
+   allowance=resumeAllowance(allowance.used+1,false);
+  }
+  return J({ok:true,unlimited:mem.member,stored:false,access,free_for_all:access==='paid_job',allowance,...result},200,{'Cache-Control':'no-store'})}
  if(p==='membership/plans')return J({provider:'gumroad',enabled:gumroadEnabled(env),
   plans:Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,{usd:v.usd,days:v.days,checkout_url:gumroadCheckoutUrl(env,k)}])),
   sponsored_enabled:gumroadListingEnabled(env,'company'),
