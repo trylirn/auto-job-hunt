@@ -1,12 +1,27 @@
 import seed from "./events.json";
 
 export type EventFormat = "virtual" | "physical" | "hybrid";
+/** Ticket cost to attend, verified on the organiser site for seeded
+ * events. "unknown" = cost not stated there; never guessed. This is
+ * the event ticket, not Eplicant's featured-listing fee. */
+export type TicketCost = "free" | "paid" | "unknown";
+export const TICKET_COSTS: { value: TicketCost; label: string }[] = [
+  { value: "free", label: "Free" },
+  { value: "paid", label: "Paid" },
+  { value: "unknown", label: "Cost not stated" },
+];
+export const ticketCostOf = (e: { ticket_cost?: string }): TicketCost =>
+  e.ticket_cost === "free" || e.ticket_cost === "paid" ? e.ticket_cost : "unknown";
+export const ticketCostLabel = (e: { ticket_cost?: string }) =>
+  ticketCostOf(e) === "free" ? "Free ticket"
+  : ticketCostOf(e) === "paid" ? "Paid ticket" : "Ticket cost not stated";
 export interface RemoteEvent {
   id: string; title: string; organizer: string; category: string;
   format: EventFormat; start_date: string; end_date: string;
   venue?: string; city?: string; state?: string; country?: string;
   url: string; image_url?: string; description: string; audience?: string;
   verified_at?: string; community?: boolean; featured?: boolean;
+  ticket_cost?: TicketCost; ticket_cost_basis?: string; slug?: string;
   featured_until?: string | null;
 }
 export const SEEDED_EVENTS = seed as RemoteEvent[];
@@ -36,17 +51,30 @@ export const locationLabel = (e: RemoteEvent) =>
 export const formatLabel = (f: EventFormat) =>
   f === "virtual" ? "Virtual" : f === "hybrid" ? "Hybrid" : "Physical";
 
-export interface EventFilters { month: string; location: string; format: string; category: string; search: string; }
+export interface EventFilters { month: string; location: string; format: string; category: string; search: string; cost?: string; }
 export function filterEvents(list: RemoteEvent[], f: EventFilters) {
   const q = f.search.trim().toLowerCase();
   return list.filter((e) =>
     (!f.month || eventMonth(e) === f.month) &&
     (!f.format || e.format === f.format) &&
     (!f.category || e.category === f.category) &&
+    (!f.cost || ticketCostOf(e) === f.cost) &&
     (!f.location || (f.location === "Virtual" ? e.format === "virtual"
       : locationLabel(e) === f.location || e.country === f.location || e.city === f.location)) &&
     (!q || [e.title, e.organizer, e.category, e.city, e.country, e.description]
       .join(" ").toLowerCase().includes(q)));
 }
-/** Paid featured events: pinned top, always visible regardless of filters. */
+/** Paid user listings: pinned top, always visible regardless of filters. */
 export const featuredEvents = (list: RemoteEvent[]) => list.filter((e) => e.featured);
+
+/** Detail-page slug: seeded ids drop the seed- prefix; paid user
+ * events slugify the title and keep their id as a stable suffix.
+ * Mirror of functions/_shared/events.js eventSlug. */
+export const slugifyEvent = (t: string) => String(t || "event").toLowerCase()
+  .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "event";
+export const eventSlug = (e: RemoteEvent) => e.slug || (e.id.startsWith("seed-")
+  ? e.id.slice(5) : `${slugifyEvent(e.title)}-${e.id.toLowerCase()}`);
+export const eventPath = (e: RemoteEvent) => `/events/${eventSlug(e)}`;
+export const findEventBySlug = (list: RemoteEvent[], slug: string) =>
+  list.find((e) => eventSlug(e) === slug);

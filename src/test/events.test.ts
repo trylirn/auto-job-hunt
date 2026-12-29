@@ -1,14 +1,16 @@
 // @ts-nocheck
-/** Remote-work events: validation, filters, featured pinning, submit ->
- * pending -> Gumroad $25 ping -> admin approve -> pinned; refund unpins;
- * pending uploads gated. Real Pages handler vs in-memory SQLite fake D1. */
+/** Remote-work events: validation, free/paid filter, pinned paid
+ * listings. Paid-only model (Isaac 2026-12-29): submit -> unpaid and
+ * invisible (admin cannot publish it) -> Gumroad $25 ping auto-publishes
+ * pinned 30 days, no approval -> refund unlists. Real Pages handler vs
+ * in-memory SQLite fake D1. */
 import { describe, expect, it, beforeAll } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { onRequest } from "../../functions/api/[[path]].js";
 import { validateEventSubmission, decodeEventImage, publicEvent, SEEDED_EVENTS } from "../../functions/_shared/events.js";
 import { gumroadListingEvent, gumroadListingCheckoutUrl, LISTINGS } from "../../functions/_shared/membership.js";
-import { filterEvents, featuredEvents, mergeEvents } from "@/data/events";
-import { eventsPage } from "../../functions/_middleware.js";
+import { eventPath, eventSlug, filterEvents, featuredEvents, findEventBySlug, mergeEvents } from "@/data/events";
+import { eventDetailPage, eventsPage } from "../../functions/_middleware.js";
 
 const sqlite = new DatabaseSync(":memory:");
 sqlite.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,display_name TEXT,role TEXT);
@@ -37,8 +39,8 @@ const submission = {
   format: "physical", start_date: "2027-09-10", end_date: "2027-09-11", venue: "Hall",
   city: "Austin", state: "TX", country: "United States", url: "https://example.com/event",
   description: "A test remote hiring event with enough description text.",
-  contact_name: "Test Person", contact_email: "test@example.com",
-  image_data_url: pngDataUrl, featured: true, confirm: true,
+  contact_name: "Test Person", contact_email: "test@example.com", ticket_cost: "paid",
+  image_data_url: pngDataUrl, featured: false, confirm: true,
 };
 let eventId = ""; let ownerCookie = "";
 
@@ -60,6 +62,30 @@ describe("seeded calendar + filters", () => {
       expect(e.end_date >= e.start_date).toBe(true);
     }
   });
+  it("every event has a unique indexable detail slug; bot detail page is complete", () => {
+    const slugs = SEEDED_EVENTS.map((e) => eventSlug(e));
+    expect(new Set(slugs).size).toBe(SEEDED_EVENTS.length);
+    expect(slugs).toContain("nomad-summit-chiang-mai-2027");
+    const ev = findEventBySlug(SEEDED_EVENTS, "recfest-usa-2027");
+    expect(eventPath(ev)).toBe("/events/recfest-usa-2027");
+    const page = eventDetailPage(ev, SEEDED_EVENTS.slice(0, 2));
+    expect(page.meta.canonical).toContain("/events/recfest-usa-2027");
+    expect(page.bodyHtml).toContain("Free ticket");
+    expect(page.bodyHtml).toContain("Register on the official event site");
+    expect(page.bodyHtml).toContain('href="/events"');
+    expect(page.bodyHtml).toContain('href="/remote-jobs-worldwide"');
+    expect(page.bodyHtml).toContain('href="/companies"');
+    expect(page.bodyHtml).not.toContain("$25");
+    const ld = JSON.stringify(page.jsonLd);
+    expect(ld).toContain("BreadcrumbList"); expect(ld).toContain("isAccessibleForFree");
+    // List page links cards to detail pages, official site kept as CTA.
+    const list = eventsPage("2026-12-29");
+    expect(list.bodyHtml).toContain('href="/events/nomad-summit-chiang-mai-2027"');
+    expect(list.bodyHtml).toContain("Official event site");
+    // Paid user event slug: title + stable id suffix.
+    const pub = publicEvent({ ...submission, id: "EVT-ABC123", payment_status: "paid" });
+    expect(pub.slug).toBe("remote-hiring-summit-test-evt-abc123");
+  });
   it("filters by month, location and physical/virtual", () => {
     const all = mergeEvents([], "2026-12-29");
     expect(filterEvents(all, { month: "2027-01", location: "", format: "", category: "", search: "" })
@@ -80,6 +106,43 @@ describe("seeded calendar + filters", () => {
     expect(page.bodyHtml).toContain("Nomad Summit Chiang Mai 2027");
     expect(page.bodyHtml).not.toContain("$25");
     expect(JSON.stringify(page.jsonLd)).toContain("VirtualLocation");
+    expect(page.bodyHtml).toContain("Free ticket");
+    expect(page.bodyHtml).toContain("Paid ticket");
+    expect(page.bodyHtml).toContain("Ticket cost not stated");
+    expect(JSON.stringify(page.jsonLd)).toContain("isAccessibleForFree");
+  });
+  it("seeded ticket costs verified on organiser sites: 5 free, 13 paid, 3 not stated", () => {
+    const n = (c) => SEEDED_EVENTS.filter((e) => e.ticket_cost === c).length;
+    expect(SEEDED_EVENTS.length).toBe(21);
+    expect([n("free"), n("paid"), n("unknown")]).toEqual([5, 13, 3]);
+    for (const e of SEEDED_EVENTS) expect(e.ticket_cost_basis).toMatch(/2026-12-29/);
+    expect(SEEDED_EVENTS.filter((e) => e.ticket_cost === "unknown").map((e) => e.id).sort())
+      .toEqual(["seed-ivy-just-in-time-fair-2027", "seed-nul-career-week-2027",
+        "seed-wharton-future-work-2027"]);
+    // Official-site images on most cards; the rest use the equal-size
+    // title fallback (same aspect box in EventCard).
+    expect(SEEDED_EVENTS.filter((e) => e.image_url).length).toBe(15);
+    for (const e of SEEDED_EVENTS.filter((e) => e.image_url))
+      expect(e.image_url).toMatch(/^https:\/\//);
+  });
+  it("filters by free / paid / cost-not-stated, covering every event once", () => {
+    const all = mergeEvents([], "2026-12-29");
+    const base = { month: "", location: "", format: "", category: "", search: "" };
+    const free = filterEvents(all, { ...base, cost: "free" });
+    const paid = filterEvents(all, { ...base, cost: "paid" });
+    const unknown = filterEvents(all, { ...base, cost: "unknown" });
+    expect([free.length, paid.length, unknown.length]).toEqual([5, 13, 3]);
+    expect(free.every((e) => e.ticket_cost === "free")).toBe(true);
+    expect(paid.every((e) => e.ticket_cost === "paid")).toBe(true);
+    // Featured stays pinned/always visible: page filters only the
+    // non-featured list, so no cost filter can hide a featured event.
+    const feat = { ...SEEDED_EVENTS[0], id: "f-cost", featured: true, ticket_cost: "paid" };
+    const withFeat = [feat, ...all];
+    for (const cost of ["free", "paid", "unknown"]) {
+      expect(featuredEvents(withFeat)).toEqual([feat]);
+      expect(filterEvents(withFeat.filter((e) => !e.featured), { ...base, cost })
+        .find((e) => e.id === "f-cost")).toBeUndefined();
+    }
   });
 });
 
@@ -88,6 +151,16 @@ describe("validation + image gate", () => {
     expect(validateEventSubmission({ ...submission, state: "Texas" }, "2026-12-29").error)
       .toMatch(/state/i);
     expect(validateEventSubmission(submission, "2026-12-29").value.state).toBe("TX");
+  });
+  it("validates ticket cost; missing means not stated, never guessed", () => {
+    expect(validateEventSubmission(submission, "2026-12-29").value.ticket_cost).toBe("paid");
+    expect(validateEventSubmission({ ...submission, ticket_cost: "free" }, "2026-12-29").value.ticket_cost).toBe("free");
+    const { ticket_cost, ...noCost } = submission;
+    expect(validateEventSubmission(noCost, "2026-12-29").value.ticket_cost).toBe("unknown");
+    expect(validateEventSubmission({ ...submission, ticket_cost: "cheap" }, "2026-12-29").error)
+      .toMatch(/ticket cost/i);
+    expect(publicEvent({ ...submission, id: "x", ticket_cost: "paid" }).ticket_cost).toBe("paid");
+    expect(publicEvent({ ...submission, id: "x", ticket_cost: null }).ticket_cost).toBe("unknown");
   });
   it("rejects past events and bad images", () => {
     expect(validateEventSubmission({ ...submission, start_date: "2020-01-01", end_date: "2020-01-01" }, "2026-12-29").error)
@@ -112,12 +185,14 @@ describe("validation + image gate", () => {
   });
 });
 
-describe("submit -> pay -> approve -> pinned -> refund", () => {
-  it("submits pending with Gumroad checkout; not public yet; image gated", async () => {
+describe("submit -> pay $25 -> auto live pinned; unpaid never listed; refund unlists", () => {
+  it("submits unpaid/invisible with Gumroad checkout; admin cannot publish unpaid", async () => {
     const r = await call("events/submit", { method: "POST",
       headers: { "Content-Type": "application/json" }, body: JSON.stringify(submission) });
     expect(r.status).toBe(201); eventId = r.body.id;
-    expect(r.body.status).toBe("pending"); expect(r.body.checkout_url).toContain("listing_type=event");
+    expect(r.body.status).toBe("pending_payment");
+    expect(r.body.checkout_url).toContain("listing_type=event");
+    expect(r.body.message).toMatch(/not listed/i);
     const pub = await call("events");
     expect(pub.body.events.find((e) => e.id === eventId)).toBeUndefined();
     expect((await call(`events/image/${eventId}`)).status).toBe(404);
@@ -128,9 +203,18 @@ describe("submit -> pay -> approve -> pinned -> refund", () => {
     // status made every owner admin-events load 500 "Server error").
     const adminList = await call("admin/events", { headers: { Cookie: ownerCookie } });
     expect(adminList.status).toBe(200);
-    expect(adminList.body.events.find((e) => e.id === eventId)?.status).toBe("pending");
+    const row = adminList.body.events.find((e) => e.id === eventId);
+    expect(row.status).toBe("pending"); expect(row.payment_status).toBe("unpaid");
+    // No approval gate to bypass and no admin publish for unpaid:
+    const approve = await call(`admin/events/${eventId}/status`, { method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+      body: JSON.stringify({ status: "approved" }) });
+    expect(approve.body.ok).toBe(true);
+    const pub2 = await call("events");
+    expect(pub2.body.events.find((e) => e.id === eventId)).toBeUndefined();
+    expect((await call(`events/image/${eventId}`)).status).toBe(404);
   });
-  it("gumroad ping pays but pin waits for approval", async () => {
+  it("gumroad ping auto-publishes pinned, no approval step", async () => {
     const body = new URLSearchParams({ seller_id: "seller-1", price: "2500", sale_id: "sale-1",
       email: "test@example.com", "url_params[listing_type]": "event",
       "url_params[listing_id]": eventId }).toString();
@@ -138,27 +222,51 @@ describe("submit -> pay -> approve -> pinned -> refund", () => {
       headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
     expect(r.body).toMatchObject({ ok: true, granted: "event", published: true });
     const pub = await call("events");
-    expect(pub.body.events.find((e) => e.id === eventId)).toBeUndefined();
-  });
-  it("admin approval publishes pinned featured; image becomes public", async () => {
-    const r = await call(`admin/events/${eventId}/status`, { method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: ownerCookie },
-      body: JSON.stringify({ status: "approved" }) });
-    expect(r.body.ok).toBe(true);
-    const pub = await call("events");
     const ev = pub.body.events.find((e) => e.id === eventId);
+    expect(ev).toBeTruthy();
     expect(ev.featured).toBe(true); expect(ev.contact_email).toBeUndefined();
+    expect(ev.ticket_cost).toBe("paid");
     expect((await call(`events/image/${eventId}`)).status).toBe(200);
   });
-  it("refund unpins but keeps approved listing", async () => {
+  it("admin can unlist and restore a paid event (moderation after the fact)", async () => {
+    await call(`admin/events/${eventId}/status`, { method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+      body: JSON.stringify({ status: "pending" }) });
+    let pub = await call("events");
+    expect(pub.body.events.find((e) => e.id === eventId)).toBeUndefined();
+    await call(`admin/events/${eventId}/status`, { method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+      body: JSON.stringify({ status: "approved" }) });
+    pub = await call("events");
+    expect(pub.body.events.find((e) => e.id === eventId)?.featured).toBe(true);
+  });
+  it("refund unlists the event entirely; admin cannot resurrect it unpaid", async () => {
     const body = new URLSearchParams({ seller_id: "seller-1", price: "2500", sale_id: "sale-1",
       resource_name: "refund", email: "test@example.com",
       "url_params[listing_type]": "event", "url_params[listing_id]": eventId }).toString();
     const r = await call("gumroad/ping", { method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
     expect(r.body.revoked).toBe("event");
-    const pub = await call("events");
-    expect(pub.body.events.find((e) => e.id === eventId).featured).toBe(false);
+    let pub = await call("events");
+    expect(pub.body.events.find((e) => e.id === eventId)).toBeUndefined();
+    expect((await call(`events/image/${eventId}`)).status).toBe(404);
+    await call(`admin/events/${eventId}/status`, { method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+      body: JSON.stringify({ status: "approved" }) });
+    pub = await call("events");
+    expect(pub.body.events.find((e) => e.id === eventId)).toBeUndefined();
+  });
+  it("admin can correct ticket cost alone; bad cost rejected", async () => {
+    const bad = await call(`admin/events/${eventId}/status`, { method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+      body: JSON.stringify({ ticket_cost: "cheap" }) });
+    expect(bad.status).toBe(400);
+    const r = await call(`admin/events/${eventId}/status`, { method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: ownerCookie },
+      body: JSON.stringify({ ticket_cost: "free" }) });
+    expect(r.body).toMatchObject({ ok: true, ticket_cost: "free" });
+    const adminList = await call("admin/events", { headers: { Cookie: ownerCookie } });
+    expect(adminList.body.events.find((e) => e.id === eventId).ticket_cost).toBe("free");
   });
 });
 

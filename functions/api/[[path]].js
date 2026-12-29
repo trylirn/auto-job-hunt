@@ -15,7 +15,7 @@ import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-
 import { FREE_RESUME_CHECKS, resumeAllowance } from '../_shared/free-hooks.js';
 import { handlePitchRequest } from '../_shared/write-for-us-pitch.js';
 import { companySlug, countDirectoryCompanies, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
-import { validateEventSubmission, decodeEventImage, publicEvent } from '../_shared/events.js';
+import { validateEventSubmission, decodeEventImage, publicEvent, EVENT_TICKET_COSTS, normalizeTicketCost } from '../_shared/events.js';
 import { companyEvidenceFromRows, isJunkCompanyName } from '../_shared/company-evidence.js';
 const seedCompanies=()=>Object.values(enrichment.companies||{}).map(c=>({company:c.company}));
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
@@ -109,7 +109,10 @@ function ensureEventSchema(env){
    image_blob BLOB,image_type TEXT,featured_requested INTEGER NOT NULL DEFAULT 0,
    status TEXT NOT NULL DEFAULT 'pending',payment_status TEXT NOT NULL DEFAULT 'unpaid',
    featured_until TEXT,gumroad_sale_id TEXT,gumroad_product_id TEXT,paid_at TEXT,
+   ticket_cost TEXT NOT NULL DEFAULT 'unknown',ticket_cost_basis TEXT,
    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+  for(const c of ["ticket_cost TEXT NOT NULL DEFAULT 'unknown'","ticket_cost_basis TEXT"])
+   try{await env.DB.prepare(`ALTER TABLE event_submissions ADD COLUMN ${c}`).run()}catch{}
  })().catch(e=>{eventSchemaReady=null;throw e});
  return eventSchemaReady}
 // Admin/event D1 ops retry through the shared-DB overload window
@@ -606,9 +609,14 @@ async function handler({request,env,params}){
   }
   return J({ok:true,unlimited:mem.member,stored:false,access,free_for_all:access==='paid_job',allowance,...result},200,{'Cache-Control':'no-store'})}
 
- // ---- Remote-work events (Isaac 2026-12-29) ----
+ // ---- Remote-work events (Isaac 2026-12-29; paid-only model same day) ----
+ // Weekly seeded events publish directly. USER events: no approval and
+ // no free listing — a submission is invisible everywhere public until
+ // the $25 Gumroad ping confirms payment, then it auto-publishes pinned
+ // top/always visible for 30 days. Refund unlists it. Admin only
+ // moderates/deletes after the fact; admin can never publish unpaid.
  if(p==='events'&&m==='GET'){await d1Retry(()=>ensureEventSchema(env));
-  const{results}=await d1Retry(()=>env.DB.prepare(`SELECT id,title,organizer,category,format,start_date,end_date,venue,city,state,country,url,description,audience,image_url,(image_blob IS NOT NULL) has_image,payment_status,featured_until FROM event_submissions WHERE status='approved' AND end_date>=date('now') ORDER BY start_date ASC LIMIT 200`).all());
+  const{results}=await d1Retry(()=>env.DB.prepare(`SELECT id,title,organizer,category,format,start_date,end_date,venue,city,state,country,url,description,audience,ticket_cost,ticket_cost_basis,image_url,(image_blob IS NOT NULL) has_image,payment_status,featured_until FROM event_submissions WHERE status='approved' AND payment_status='paid' AND end_date>=date('now') ORDER BY start_date ASC LIMIT 200`).all());
   return J({events:results.map(r=>publicEvent(r)),featured:{usd:LISTINGS.event.usd,days:LISTINGS.event.days,enabled:gumroadListingEnabled(env,'event')}})}
  if(p==='events/submit'&&m==='POST'){const d=await request.json().catch(()=>({}));
   const v=validateEventSubmission(d);if(v.error)return J({error:v.error},400);
@@ -618,24 +626,25 @@ async function handler({request,env,params}){
   const recent=await env.DB.prepare("SELECT COUNT(*) n FROM event_submissions WHERE contact_email=? AND created_at>datetime('now','-1 day')").bind(v.value.contact_email).first();
   if((recent?.n||0)>=5)return J({error:'Too many event submissions today from this email. Try again tomorrow.'},429);
   const id='EVT-'+crypto.randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),e=v.value;
-  await env.DB.prepare(`INSERT INTO event_submissions(id,title,organizer,category,format,start_date,end_date,venue,city,state,country,url,description,audience,contact_name,contact_email,image_url,image_blob,image_type,featured_requested) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-   .bind(id,e.title,e.organizer,e.category,e.format,e.start_date,e.end_date,e.venue||null,e.city||null,e.state||null,e.country||null,e.url,e.description,e.audience||null,e.contact_name,e.contact_email,img?null:(e.image_url||null),img?img.bytes:null,img?img.type:null,e.featured_requested).run();
-  const checkout_url=e.featured_requested&&gumroadListingEnabled(env,'event')
+  e.featured_requested=1; // every user listing is the paid pinned listing
+  await env.DB.prepare(`INSERT INTO event_submissions(id,title,organizer,category,format,start_date,end_date,venue,city,state,country,url,description,audience,ticket_cost,contact_name,contact_email,image_url,image_blob,image_type,featured_requested) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+   .bind(id,e.title,e.organizer,e.category,e.format,e.start_date,e.end_date,e.venue||null,e.city||null,e.state||null,e.country||null,e.url,e.description,e.audience||null,e.ticket_cost,e.contact_name,e.contact_email,img?null:(e.image_url||null),img?img.bytes:null,img?img.type:null,e.featured_requested).run();
+  const checkout_url=gumroadListingEnabled(env,'event')
     ?gumroadListingCheckoutUrl(env,'event',id,e.contact_email):null;
-  return J({ok:true,id,status:'pending',featured_requested:!!e.featured_requested,checkout_url,
+  return J({ok:true,id,status:'pending_payment',featured_requested:true,checkout_url,
    price_usd:LISTINGS.event.usd,days:LISTINGS.event.days,
-   message:e.featured_requested
-     ?'Submitted for approval. Pay the $25 featured fee on Gumroad now; your event is pinned at the top of the events page for 30 days once approved and paid.'
-     :'Submitted for approval. It appears on the events page automatically once approved.'},201)}
+   message:checkout_url
+     ?'Submitted — not listed yet. Pay the $25 listing fee on Gumroad now and your event goes live automatically, pinned at the top of the events page and always visible for 30 days. No approval wait; unpaid submissions are never listed.'
+     :'Submitted — not listed. Event checkout is not open right now, so no payment was taken and your event is not published. Contact us and we will open checkout for your reference.'},201)}
  if(p.startsWith('events/image/')&&m==='GET'){await ensureEventSchema(env);
   const id=decodeURIComponent(p.slice('events/image/'.length));
-  const row=await env.DB.prepare("SELECT image_blob,image_type FROM event_submissions WHERE id=? AND status='approved'").bind(id).first();
+  const row=await env.DB.prepare("SELECT image_blob,image_type FROM event_submissions WHERE id=? AND status='approved' AND payment_status='paid'").bind(id).first();
   if(!row?.image_blob)return J({error:'Image not found'},404);
   return new Response(row.image_blob,{headers:{'Content-Type':row.image_type||'image/jpeg','Cache-Control':'public, max-age=86400'}})}
  if(p==='admin/events'&&m==='GET'){const mem=await membership(request,env);
   if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
   await d1Retry(()=>ensureEventSchema(env));
-  const{results}=await d1Retry(()=>env.DB.prepare(`SELECT id,title,organizer,category,format,start_date,end_date,venue,city,state,country,url,description,audience,contact_name,contact_email,image_url,(image_blob IS NOT NULL) has_image,featured_requested,status,payment_status,featured_until,created_at FROM event_submissions ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,created_at DESC LIMIT 200`).all());
+  const{results}=await d1Retry(()=>env.DB.prepare(`SELECT id,title,organizer,category,format,start_date,end_date,venue,city,state,country,url,description,audience,ticket_cost,ticket_cost_basis,contact_name,contact_email,image_url,(image_blob IS NOT NULL) has_image,featured_requested,status,payment_status,featured_until,created_at FROM event_submissions ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,created_at DESC LIMIT 200`).all());
   return J({events:results},200,{'Cache-Control':'no-store'})}
  if(p.startsWith('admin/events/')){const mem=await membership(request,env);
   if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
@@ -645,14 +654,18 @@ async function handler({request,env,params}){
    if(!row?.image_blob)return J({error:'Image not found'},404,{'Cache-Control':'no-store'});
    return new Response(row.image_blob,{headers:{'Content-Type':row.image_type||'image/jpeg','Cache-Control':'no-store'}})}
   if(action==='status'&&m==='POST'){const d=await request.json().catch(()=>({}));
-   if(!['approved','rejected','needs_info','pending'].includes(d.status))return J({error:'Bad status'},400);
-   // Approving an already-paid featured event starts its 30 pinned days now.
-   const r=await d1Retry(()=>env.DB.prepare(`UPDATE event_submissions SET status=?,updated_at=CURRENT_TIMESTAMP,
+   if(d.status!==undefined&&!['approved','rejected','needs_info','pending'].includes(d.status))return J({error:'Bad status'},400);
+   if(d.status===undefined&&d.ticket_cost===undefined)return J({error:'Nothing to update'},400);
+   if(d.ticket_cost!==undefined&&!EVENT_TICKET_COSTS.includes(d.ticket_cost))return J({error:'Bad ticket cost'},400);
+   // Moderation only: restoring a PAID event re-pins it if its window
+   // lapsed; an unpaid event can never become public from here (the
+   // public query also requires payment_status='paid').
+   const r=await d1Retry(()=>env.DB.prepare(`UPDATE event_submissions SET status=COALESCE(?,status),ticket_cost=COALESCE(?,ticket_cost),updated_at=CURRENT_TIMESTAMP,
      featured_until=CASE WHEN ?='approved' AND payment_status='paid' AND (featured_until IS NULL OR featured_until<=CURRENT_TIMESTAMP)
        THEN datetime('now','+${LISTINGS.event.days} days') ELSE featured_until END WHERE id=?`)
-    .bind(d.status,d.status,id).run());
+    .bind(d.status??null,d.ticket_cost??null,d.status??null,id).run());
    if(!r.meta?.changes)return J({error:'Event not found'},404);
-   return J({ok:true,id,status:d.status})}
+   return J({ok:true,id,status:d.status??undefined,ticket_cost:d.ticket_cost?normalizeTicketCost(d.ticket_cost):undefined})}
   if(!action&&m==='DELETE'){const r=await d1Retry(()=>env.DB.prepare("DELETE FROM event_submissions WHERE id=?").bind(id).run());
    if(!r.meta?.changes)return J({error:'Event not found'},404);
    return J({ok:true,deleted:id})}
@@ -748,7 +761,7 @@ async function handler({request,env,params}){
    catch(e){if(/UNIQUE|PRIMARY KEY/i.test(e.message||''))return J({ok:true,duplicate:true})}
    if(lev.action==='revoke'){
     if(lev.type==='job')await env.DB.prepare("UPDATE jobs SET is_featured=0,featured_until=NULL,payment_status='refunded',archived_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND gumroad_sale_id=?").bind(lev.id,lev.sale_id).run();
-    else if(lev.type==='event')await env.DB.prepare("UPDATE event_submissions SET payment_status='refunded',featured_until=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND gumroad_sale_id=?").bind(lev.id,lev.sale_id).run();
+    else if(lev.type==='event')await env.DB.prepare("UPDATE event_submissions SET status='pending',payment_status='refunded',featured_until=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND gumroad_sale_id=?").bind(lev.id,lev.sale_id).run();
     else await env.DB.prepare("UPDATE sponsored_listings SET status='expired',expires_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND gumroad_sale_id=?").bind(lev.id,lev.sale_id).run();
     return J({ok:true,revoked:lev.type})}
    if(lev.sale_id){try{const bad=await env.DB.prepare(
@@ -759,10 +772,10 @@ async function handler({request,env,params}){
     featured_until=datetime('now','+${LISTINGS.job.days} days'),payment_status='paid',gumroad_sale_id=?,
     posted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND payment_status IN ('pending','failed')`)
     .bind(lev.sale_id,lev.id).run();
-   else if(lev.type==='event')r=await env.DB.prepare(`UPDATE event_submissions SET payment_status='paid',
+   else if(lev.type==='event')r=await env.DB.prepare(`UPDATE event_submissions SET status='approved',payment_status='paid',
     paid_at=CURRENT_TIMESTAMP,gumroad_sale_id=?,gumroad_product_id=?,featured_requested=1,
-    featured_until=CASE WHEN status='approved' THEN datetime('now','+${LISTINGS.event.days} days') ELSE featured_until END,
-    updated_at=CURRENT_TIMESTAMP WHERE id=? AND payment_status IN ('unpaid','failed')`)
+    featured_until=datetime('now','+${LISTINGS.event.days} days'),
+    updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('pending','approved') AND payment_status IN ('unpaid','failed','refunded')`)
     .bind(lev.sale_id,lev.product_id,lev.id).run();
    else r=await env.DB.prepare(`UPDATE sponsored_listings SET status='active',paid_at=CURRENT_TIMESTAMP,
     expires_at=datetime('now','+${LISTINGS.company.days} days'),gumroad_sale_id=?,gumroad_product_id=?,

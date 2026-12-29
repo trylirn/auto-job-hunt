@@ -73,7 +73,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/events",
     title: "Remote Work Events: Virtual Career Fairs & Conferences",
     description:
-      "Verified remote work events: virtual career fairs you can attend online and physical remote-work, nomad and hiring conferences worldwide. Filter by month, location, or physical vs virtual.",
+      "Verified remote work events: virtual career fairs you can attend online and physical remote-work, nomad and hiring conferences worldwide. Filter by month, location, physical vs virtual, or free vs paid ticket cost.",
     indexable: true,
     changefreq: "weekly",
     priority: 0.8,

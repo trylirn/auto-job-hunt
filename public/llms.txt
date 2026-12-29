@@ -39,7 +39,7 @@ Live job and company counts are generated in the dynamic https://eplicant.com/ll
 - [Remote jobs in Oceania](https://eplicant.com/remote-jobs-in-oceania): One continent segment of a global board — worldwide, Australia/New Zealand or APAC-labelled roles only.
 - [Remote jobs in Africa](https://eplicant.com/remote-jobs-for-africans): One continent segment of a global board — worldwide or Africa/country-labelled roles only.
 - [Remote work statistics](https://eplicant.com/statistics): Dated live counts from Eplicant listings — worldwide vs country-restricted roles, jobs by country and field, companies hiring — with methodology. Cite the figure, date and this page.
-- [Remote work events](https://eplicant.com/events): Verified virtual career fairs and physical remote-work, nomad and hiring conferences worldwide; filter by month, location, or physical vs virtual. Organisers can submit an event for approval; featured events stay pinned at the top and always visible.
+- [Remote work events](https://eplicant.com/events): Verified virtual career fairs and physical remote-work, nomad and hiring conferences worldwide; filter by month, location, physical vs virtual, or free vs paid ticket cost (cost not stated where the organiser has not published a price). Organisers can submit an event and pay the listing fee to publish it automatically with no approval wait (unpaid submissions are never listed); paid listings stay pinned at the top and always visible for 30 days. Every event has a detail page at /events/{event-slug}.
 - [Companies hiring remotely](https://eplicant.com/companies): The permanent company directory — hiring companies first, with each company's live remote roles where it is hiring; companies stay listed when they are not hiring.
 - [AI resume check](https://eplicant.com/resume-check): Score a resume against a job description before applying.
 - [Is Eplicant legit? Answers](https://eplicant.com/answers): Eligibility labels, what membership unlocks, and how applying works.
@@ -75,6 +75,7 @@ Live job and company counts are generated in the dynamic https://eplicant.com/ll
 ## URL patterns
 
 - Job: https://eplicant.com/job/{slug}
+- Event: https://eplicant.com/events/{event-slug} (indexable detail page per seeded and paid organiser event, with dates, location, free/paid ticket cost and official registration link; index at https://eplicant.com/events)
 - Role by country: https://eplicant.com/remote-jobs/{category}/in/{country}
 - Jobs by country: https://eplicant.com/jobs/in/{country} (worldwide: https://eplicant.com/jobs/in/usa-global)
 - Jobs by level: https://eplicant.com/remote-jobs/level/{level} (entry-level, junior, senior; only hubs with enough live jobs are indexed)

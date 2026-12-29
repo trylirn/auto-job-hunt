@@ -1,12 +1,21 @@
-// Remote-work events (Isaac 2026-12-29): seeded verified events live in
-// src/data/events.json; community submissions live in D1
-// event_submissions, pending until owner approval, then display
-// automatically via GET /api/events. Paid featured = $25 Gumroad
-// (existing Eplicant nokunato account), pinned top + always visible
-// on /events for 30 days once approved AND paid.
+// Remote-work events (Isaac 2026-12-29): weekly seeded verified events
+// live in src/data/events.json and publish directly. User submissions
+// live in D1 event_submissions: NO approval, NO free listing — invisible
+// publicly until the $25 Gumroad ping (existing Eplicant nokunato
+// account) confirms payment, then auto-published pinned top + always
+// visible on /events for 30 days. Refund unlists. Admin moderates only.
 import seed from "../../src/data/events.json";
 export const SEEDED_EVENTS = seed;
 export const EVENT_FORMATS = ["virtual", "physical", "hybrid"];
+/** Ticket cost to attend (organiser's price, not Eplicant's featured
+ * fee). "unknown" = not stated; never guessed from format/category. */
+export const EVENT_TICKET_COSTS = ["free", "paid", "unknown"];
+export const normalizeTicketCost = (v) =>
+  v === "free" || v === "paid" ? v : "unknown";
+export const ticketCostLabel = (e) =>
+  normalizeTicketCost(e?.ticket_cost) === "free" ? "Free ticket"
+  : normalizeTicketCost(e?.ticket_cost) === "paid" ? "Paid ticket"
+  : "Ticket cost not stated";
 export const EVENT_CATEGORIES = [
   "Virtual career fair", "Virtual conference", "Remote work conference",
   "Hiring conference", "Future of work conference", "Networking meetup",
@@ -32,6 +41,7 @@ export function validateEventSubmission(d = {}, today = new Date().toISOString()
     state: clean(d.state, 60), country: clean(d.country, 80),
     url: httpsUrl(d.url), description: clean(d.description, 1200),
     audience: clean(d.audience, 160),
+    ticket_cost: clean(d.ticket_cost ?? d.cost, 20).toLowerCase(),
     contact_name: clean(d.contact_name, 100),
     contact_email: clean(d.contact_email, 160).toLowerCase(),
     image_url: d.image_url ? httpsUrl(d.image_url) : null,
@@ -41,6 +51,9 @@ export function validateEventSubmission(d = {}, today = new Date().toISOString()
   if (!value.organizer) return { error: "Organiser is required" };
   if (!EVENT_CATEGORIES.includes(value.category)) return { error: "Choose a category" };
   if (!EVENT_FORMATS.includes(value.format)) return { error: "Choose virtual, physical or hybrid" };
+  if (value.ticket_cost && !EVENT_TICKET_COSTS.includes(value.ticket_cost))
+    return { error: "Choose ticket cost: free, paid or not stated" };
+  value.ticket_cost = normalizeTicketCost(value.ticket_cost);
   if (!dateOk(value.start_date) || !dateOk(value.end_date)) return { error: "Valid start and end dates are required" };
   if (value.end_date < value.start_date) return { error: "End date cannot be before the start date" };
   if (value.end_date < today) return { error: "That event has already ended" };
@@ -85,15 +98,28 @@ export function decodeEventImage(dataUrl) {
   return { bytes, type };
 }
 
+
+/** Detail-page slug: seeded ids drop the seed- prefix; paid user
+ * events slugify the title and keep their id as a stable suffix. */
+export const slugifyEvent = (t) => String(t || "event").toLowerCase()
+  .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "event";
+export const eventSlug = (e) => e?.slug || (String(e?.id || "").startsWith("seed-")
+  ? String(e.id).slice(5)
+  : `${slugifyEvent(e?.title)}-${String(e?.id || "").toLowerCase()}`);
+export const eventPath = (e) => `/events/${eventSlug(e)}`;
+
 /** Public shape: never leak contact details or raw image bytes. */
 export function publicEvent(row, now = Date.now()) {
   const featuredUntil = row.featured_until ? Date.parse(String(row.featured_until).replace(" ", "T") + (String(row.featured_until).endsWith("Z") ? "" : "Z")) : NaN;
   return {
-    id: row.id, title: row.title, organizer: row.organizer, category: row.category,
+    id: row.id, slug: eventSlug(row), title: row.title, organizer: row.organizer, category: row.category,
     format: row.format, start_date: row.start_date, end_date: row.end_date,
     venue: row.venue || "", city: row.city || "", state: row.state || "",
     country: row.country || "", url: row.url, description: row.description,
     audience: row.audience || "",
+    ticket_cost: normalizeTicketCost(row.ticket_cost),
+    ticket_cost_basis: row.ticket_cost_basis || "",
     image_url: row.has_image ? `/api/events/image/${row.id}` : (row.image_url || ""),
     community: true,
     featured: row.payment_status === "paid" && Number.isFinite(featuredUntil) && featuredUntil > now &&

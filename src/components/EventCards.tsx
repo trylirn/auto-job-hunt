@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowRight, CalendarDays, MapPin, MonitorSmartphone, Star } from "lucide-react";
+import { ArrowRight, CalendarDays, MapPin, MonitorSmartphone, Star, Ticket } from "lucide-react";
 import { api } from "@/lib/api";
 import {
   RemoteEvent, dateLabel, formatLabel, locationLabel, mergeEvents,
+  eventPath, ticketCostLabel, ticketCostOf,
 } from "@/data/events";
 
 export function useCommunityEvents() {
@@ -23,9 +24,11 @@ export function EventCard({ event }: { event: RemoteEvent }) {
   const showImg = !!event.image_url && imgOk;
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-      <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-gradient-to-br from-primary/80 to-primary">
+      <Link to={eventPath(event)} aria-label={`${event.title} — event details`}
+        className="relative block aspect-[16/10] w-full shrink-0 overflow-hidden bg-gradient-to-br from-primary/80 to-primary">
         {showImg ? (
-          <img src={event.image_url} alt="" loading="lazy" onError={() => setImgOk(false)}
+          <img src={event.image_url} alt="" loading="lazy" width={800} height={500}
+            onError={() => setImgOk(false)}
             className="absolute inset-0 h-full w-full object-cover" />
         ) : (
           <div className="absolute inset-0 grid place-items-center p-6 text-center">
@@ -35,15 +38,22 @@ export function EventCard({ event }: { event: RemoteEvent }) {
         <span className="absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-xs font-semibold text-white">
           {formatLabel(event.format)}
         </span>
+        <span className={`absolute bottom-3 left-3 rounded-full px-2.5 py-1 text-xs font-bold ${
+          ticketCostOf(event) === "free" ? "bg-emerald-500 text-white"
+          : ticketCostOf(event) === "paid" ? "bg-white/90 text-ink" : "bg-black/65 text-white"}`}>
+          {ticketCostLabel(event)}
+        </span>
         {event.featured && (
           <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-1 text-xs font-bold text-amber-950">
             <Star className="h-3.5 w-3.5" aria-hidden="true" /> Featured
           </span>
         )}
-      </div>
+      </Link>
       <div className="flex flex-1 flex-col p-5">
         <p className="text-xs font-bold uppercase tracking-wide text-primary">{event.category}</p>
-        <h3 className="mt-1.5 text-lg font-bold leading-snug text-ink">{event.title}</h3>
+        <h3 className="mt-1.5 text-lg font-bold leading-snug text-ink">
+          <Link to={eventPath(event)} className="hover:text-primary hover:underline">{event.title}</Link>
+        </h3>
         <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-ink-2">
           <CalendarDays className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" /> {dateLabel(event)}
         </p>
@@ -53,15 +63,26 @@ export function EventCard({ event }: { event: RemoteEvent }) {
             : <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />}
           {locationLabel(event)}{event.venue && event.format !== "virtual" ? ` · ${event.venue}` : ""}
         </p>
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Ticket className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {ticketCostLabel(event)}
+          {ticketCostOf(event) !== "free" ? " — check the official site" : ""}
+        </p>
         <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{event.description}</p>
         {event.audience && <p className="mt-2 text-xs text-muted-foreground">For: {event.audience}</p>}
         <div className="mt-auto pt-4">
-          <a href={event.url} target="_blank" rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90">
-            Official event site <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <Link to={eventPath(event)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-ink hover:bg-muted/60">
+              Event details
+            </Link>
+            <a href={event.url} target="_blank" rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90">
+              Official event site <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+          </div>
           <p className="mt-2 text-[11px] text-muted-foreground">
-            {event.community ? "Community event · approved by Eplicant" : `Verified on the organiser site${event.verified_at ? ` · ${event.verified_at}` : ""}`}
+            {event.community ? "Community event · paid listing" : `Verified on the organiser site${event.verified_at ? ` · ${event.verified_at}` : ""}`}
             {showImg && !event.community ? " · Photo: official event site" : ""}
           </p>
         </div>
@@ -76,7 +97,9 @@ export function UpcomingEvents() {
   const community = useCommunityEvents();
   if (pathname === "/events" || pathname.startsWith("/admin") ||
       pathname === "/login" || pathname === "/profile" || pathname === "/account") return null;
-  const upcoming = mergeEvents(community).slice(0, 3);
+  // Featured (paid pinned) events lead the strip too, then soonest.
+  const merged = mergeEvents(community);
+  const upcoming = [...merged.filter((e) => e.featured), ...merged.filter((e) => !e.featured)].slice(0, 3);
   if (!upcoming.length) return null;
   return (
     <section aria-label="Upcoming remote work events" className="container mt-14 md:mt-20">
