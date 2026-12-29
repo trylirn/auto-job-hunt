@@ -26,8 +26,8 @@ GUMROAD_COMPANY_LISTING_URL="https://nokunato.gumroad.com/l/eplicant-company-lis
 # a dedicated product exists, checkout falls back to the $25 job-posting
 # product above; create slug eplicant-event-listing ($25, ping
 # /api/gumroad/ping) then set:
-# GUMROAD_EVENT_LISTING_URL="https://nokunato.gumroad.com/l/eplicant-event-listing"
-# GUMROAD_EVENT_LISTING_PRODUCT_ID="<product id>"
+GUMROAD_EVENT_LISTING_URL="https://nokunato.gumroad.com/l/eplicant-event-listing"
+GUMROAD_EVENT_LISTING_PRODUCT_ID="jdxvwz"
 
 # Google Sign-In (free OAuth). Client ID is public; set
 # GOOGLE_CLIENT_SECRET as a Pages secret (never here). Empty = disabled.
