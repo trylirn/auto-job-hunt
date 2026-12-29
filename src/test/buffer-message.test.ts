@@ -40,6 +40,13 @@ describe("Buffer LinkedIn message click tracking", () => {
     expect(msg).toContain("utm_campaign=buffer_jobs&utm_content=job-123");
   });
 
+  it("includes the exact key phrase as CamelCase hashtags (Isaac 2026-12-29)", () => {
+    const msg = buildBufferMessage({ ...job, title: "Senior Product Designer" });
+    expect(msg).toContain("#SeniorProductDesigner");
+    expect(msg).toContain("#RemoteSeniorProductDesignerJob");
+    expect(msg).toContain("#RemoteJobs");
+  });
+
   it("never includes the members-unlock line", () => {
     const msg = buildBufferMessage(job).toLowerCase();
     expect(msg).not.toContain("members unlock");

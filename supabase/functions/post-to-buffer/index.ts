@@ -28,6 +28,13 @@ function tidy(v: string | null | undefined): string {
   return (v || "").replace(/\s+/g, " ").replace(/\s+([.,!?;:])/g, "$1").trim();
 }
 
+// Isaac 2026-12-29: exact key phrase as CamelCase hashtag on every post.
+function hashtag(v: string): string | null {
+  const tag = tidy(v).split(/[^A-Za-z0-9]+/).filter(Boolean)
+    .map((w) => (w === w.toUpperCase() && w.length > 1 ? w : w[0].toUpperCase() + w.slice(1))).join("");
+  return tag ? `#${tag}` : null;
+}
+
 function buildMessage(job: JobRow): string {
   const url = `https://eplicant.com/job/${job.slug || job.id}`;
   const title = tidy(job.title).replace(/[.\s]+$/, "");
@@ -47,6 +54,9 @@ function buildMessage(job: JobRow): string {
     "🧑‍💼 Share this with your network or tag someone who might benefit.",
     "",
     "Follow Eplicant for verified opportunities.",
+    "",
+    [hashtag(title), hashtag(`Remote ${title} Job`), "#RemoteJobs", "#Hiring"]
+      .filter(Boolean).filter((t, i, a) => a.indexOf(t) === i).join(" "),
   );
   return lines.join("\n");
 }

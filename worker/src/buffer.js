@@ -34,8 +34,15 @@ function tidy(v) {
     .trim();
 }
 
-function hashtag(v) {
-  const tag = tidy(v).replace(/[^A-Za-z0-9]+/g, "");
+// Isaac 2026-12-29: every LinkedIn post carries its exact key phrase as a
+// hashtag, CamelCase with no spaces (e.g. "Senior Product Designer" ->
+// #SeniorProductDesigner, plus #RemoteSeniorProductDesignerJob).
+export function hashtag(v) {
+  const tag = tidy(v)
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((w) => (w === w.toUpperCase() && w.length > 1 ? w : w[0].toUpperCase() + w.slice(1)))
+    .join("");
   return tag ? `#${tag}` : null;
 }
 
@@ -75,7 +82,7 @@ export function buildBufferMessage(job) {
     "",
     "👉 Follow Eplicant here on LinkedIn for verified opportunities.",
     "",
-    ["#RemoteJobs", "#Hiring", hashtag(job.category), "#WorkFromAnywhere"]
+    [hashtag(title), hashtag(`Remote ${title} Job`), "#RemoteJobs", "#Hiring", hashtag(job.category)]
       .filter(Boolean)
       .filter((t, i, a) => a.indexOf(t) === i)
       .join(" ")
