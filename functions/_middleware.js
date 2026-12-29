@@ -1819,9 +1819,10 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
       // Live companies only: the bot body links indexable hubs, which by
       // definition have live jobs; the permanent merge (every company ever
       // listed) only added seconds to this page (18.9s live, 2026-12-26).
-      const indexableCompanies =
-        (await listCompanies(env, { limit: 45000 })).filter((c) => c.n >= HUB_MIN_JOBS);
-      const totalPages = Math.max(1, Math.ceil(indexableCompanies.length / 100));
+      const indexableCompanies = bot
+        ? (await listCompanies(env, { limit: 45000 })).filter((c) => c.n >= HUB_MIN_JOBS)
+        : [];
+      const totalPages = Math.max(1, Math.ceil((bot ? indexableCompanies.length : total) / 100));
       if (page > totalPages) return notFound(path);
       const companies = indexableCompanies.slice((page - 1) * 100, page * 100);
       const meta = withPager(buildMeta({
@@ -1852,7 +1853,7 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
           return pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"]])}
 <h1>${total.toLocaleString("en-US")} companies hiring remotely</h1>
 <p>${total.toLocaleString("en-US")} companies in the permanent directory. Pick a company to see its current remote roles, or check back when it hires again.</p>
-${companies.length ? `<h2>Companies with the most live remote openings</h2>
+${!bot ? "<p>Loading the live company directory…</p>" : companies.length ? `<h2>Companies with the most live remote openings</h2>
 <ul>${companies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> — ${c.n} open role${c.n === 1 ? "" : "s"}</li>`).join("\n")}</ul>` : "<p>No live roles right now — new remote jobs are added every day.</p>"}
 ${pager("/companies", page, totalPages)}
 ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap, seed: "companies", excludeCompanies: true, maxCombos: 4 }, "Hiring, by who can apply")}
@@ -2283,8 +2284,16 @@ ${compareLinksHtml()}`);
         faqJsonLd(faqs),
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Statistics", path }])],
       body: async () => {
+        const jobsCount = async () => {
+          for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+              return await db(env).prepare(`SELECT COUNT(*) AS jobs FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`).first();
+            } catch { if (attempt < 2) await new Promise((res) => setTimeout(res, 500 * (attempt + 1))); }
+          }
+          return null;
+        };
         const [r, hubCounts, catCounts, companyCounts] = await Promise.all([
-          db(env).prepare(`SELECT COUNT(*) AS jobs FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`).first().catch(() => null),
+          jobsCount(),
           hubJobCounts(env).catch(() => new Map()),
           categoryJobCounts(env).catch(() => new Map()),
           companyJobCounts(env).catch(() => new Map()),
