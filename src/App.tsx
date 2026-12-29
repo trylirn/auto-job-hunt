@@ -34,6 +34,7 @@ import WriteForUs from "./pages/WriteForUs";
 import { AfricaPage, AlternativesPage, AnswersPage, ContinentPage, SegmentPage, StatisticsPage, VsPage } from "./pages/Compare";
 
 import { GaPageview } from "./components/GaPageview";
+import { ScrollToTop } from "@/components/ScrollToTop";
 
 import { AuthProvider } from "@/lib/auth-config";
 import { ThemeProvider } from "@/lib/theme";
@@ -59,6 +60,7 @@ const App = () => (
         <BrowserRouter>
         <AuthProvider>
           <GaPageview />
+          <ScrollToTop />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/opportunities" element={<Navigate to="/" replace />} />
