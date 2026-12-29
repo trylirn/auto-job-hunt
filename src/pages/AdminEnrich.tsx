@@ -101,8 +101,11 @@ export default function AdminEnrich() {
       <button onClick={run} disabled={running} style={{ padding: "10px 18px", fontSize: 16 }}>
         {running ? "Running…" : "Run 30 email lookups"}
       </button>
-      <p style={{ marginTop: 24 }}>Treg Free (existing key, $0): 30 calls/day per People endpoint shared across HR and founder, 900/month each. Test batch = 10 HR + 10 founder companies.</p>
-      <button onClick={() => runTreg(10)} disabled={running} style={{ padding: "10px 18px", fontSize: 16 }}>
+      <p style={{ marginTop: 24 }}>Treg Free (existing key, $0): 30 calls/day per People endpoint shared across HR and founder, 900/month each. Daily batch = 15 HR + 15 founder companies (max pace inside the shared caps).</p>
+      <button onClick={() => runTreg(15, false)} disabled={running} style={{ padding: "10px 18px", fontSize: 16 }}>
+        {running ? "Running…" : "Run Treg Free daily (15 HR + 15 founder)"}
+      </button>
+      <button onClick={() => runTreg(10)} disabled={running} style={{ padding: "10px 18px", fontSize: 16, marginLeft: 12 }}>
         {running ? "Running…" : "Run Treg Free test (10 HR + 10 founder)"}
       </button>
       <button onClick={() => runTreg(5)} disabled={running} style={{ padding: "10px 18px", fontSize: 16, marginLeft: 12 }}>
