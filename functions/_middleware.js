@@ -2246,9 +2246,11 @@ ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: route.title, path }])],
       body: async () => {
         const data = worldwideSeg
-          ? await listJobs(env, { location: "global", limit: 30, light: true }).catch(() => ({ rows: [], total: 0 }))
-          : await listJobs(env, { salaryStated: true, limit: 30, light: true }).catch(() => ({ rows: [], total: 0 }));
-        const n = data.total ? data.total.toLocaleString("en-US") : "Live";
+          ? await listJobs(env, { location: "global", limit: 30, light: true, withCount: false }).catch(() => ({ rows: [], total: 0 }))
+          : await listJobs(env, { salaryStated: true, limit: 30, light: true, withCount: false }).catch(() => ({ rows: [], total: 0 }));
+        const hubCounts = worldwideSeg ? await hubJobCounts(env).catch(() => new Map()) : new Map();
+        const total = worldwideSeg ? (hubCounts.get("usa-global") ?? 0) : 0;
+        const n = total ? total.toLocaleString("en-US") : "Live";
         return pageShell(`${crumbs([["/", "Home"], [path, route.title]])}
 <h1>${worldwideSeg ? "Remote jobs open worldwide — who can apply: anyone, anywhere" : "Remote jobs with salary stated by the employer"}</h1>
 <p>${worldwideSeg
@@ -2278,7 +2280,7 @@ ${compareLinksHtml()}`);
       jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(faqs),
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Jobs by country", path: "/jobs/in" }, { name: "Remote jobs for Africans", path }])],
       body: async () => {
-        const [counts, ww] = await Promise.all([hubJobCounts(env).catch(() => new Map()), listJobs(env, { location: "global", limit: 20, light: true }).catch(() => ({ rows: [], total: 0 }))]);
+        const [counts, ww] = await Promise.all([hubJobCounts(env).catch(() => new Map()), listJobs(env, { location: "global", limit: 20, light: true, withCount: false }).catch(() => ({ rows: [], total: 0 }))]);
         const worldwide = counts.get("usa-global") ?? ww.total ?? 0;
         const africaSlugs = ["nigeria", "kenya", "south-africa", "ghana", "ethiopia", "uganda", "senegal", "egypt", "sub-saharan-africa", "east-africa", "west-africa", "southern-africa"];
         const africaLinks = africaSlugs.map((s) => hubBySlug.get(s)).filter(Boolean)
