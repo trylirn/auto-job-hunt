@@ -142,6 +142,15 @@ export const STATIC_ROUTES: StaticRoute[] = [
     priority: 0.6,
   },
   {
+    path: "/remote-jobs-for-africans",
+    title: "Remote Jobs for Africans: Worldwide & Africa-Labelled Roles",
+    description:
+      "Remote jobs open to applicants in Africa: roles employers explicitly labelled worldwide or for a named African country or region, each labelled by who can apply.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.7,
+  },
+  {
     path: "/alternatives",
     title: "Remote Job Board Alternatives, Compared Honestly",
     description:

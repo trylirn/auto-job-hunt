@@ -2133,6 +2133,42 @@ ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
     };
   }
 
+  /* --- fan-out segment page: remote jobs for Africans (2026-12-29) --- */
+  if (path === "/remote-jobs-for-africans") {
+    const route = staticByPath.get("/remote-jobs-for-africans");
+    const faqs = [
+      { question: "Are there remote jobs open to people in Africa on Eplicant?", answer: "Yes, but only where the employer said so. Roles labelled worldwide are open to anyone, anywhere, including applicants based in Africa. Roles labelled for a named African country or region (for example Nigeria, Kenya, Ghana, South Africa, East Africa or Sub-Saharan Africa) are open to people there. A role labelled for another country or region is not open to you just because it is remote, and Eplicant never relabels it as worldwide." },
+      { question: "How do I find remote jobs I can apply to from Nigeria, Kenya, Ghana or South Africa?", answer: "Start with the worldwide hub, then check your country's hub under remote jobs by country. Every listing shows its who-can-apply label from the employer's own posting, so check that label before investing time in an application. If a listing says eligibility not stated, confirm your country on the employer's application page first." },
+      { question: "Do remote jobs for Africans on Eplicant require experience?", answer: "It varies by role. Entry-level and junior hubs group roles by seniority in the job title, but eligibility and experience are set by each employer. Combine the worldwide or country hub with the entry-level hub, then read each listing's stated requirements." },
+      { question: "Can I find remote data jobs open worldwide?", answer: "Yes. The data category hub lists live remote data roles, and each listing is labelled worldwide, by region, or by named countries. Only the worldwide-labelled roles are open from anywhere; check the label on every role." },
+    ];
+    return {
+      kind: "page", status: 200,
+      meta: buildMeta({ title: route.title, description: route.description, path }),
+      jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(faqs),
+        breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Jobs by country", path: "/jobs/in" }, { name: "Remote jobs for Africans", path }])],
+      body: async () => {
+        const counts = await hubJobCounts(env).catch(() => new Map());
+        const worldwide = counts.get("usa-global") ?? 0;
+        const africaSlugs = ["nigeria", "kenya", "south-africa", "ghana", "ethiopia", "uganda", "senegal", "egypt", "sub-saharan-africa", "east-africa", "west-africa", "southern-africa"];
+        const africaLinks = africaSlugs.map((s) => hubBySlug.get(s)).filter(Boolean)
+          .map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a>${(counts.get(h.slug) ?? 0) > 0 ? ` — ${(counts.get(h.slug)).toLocaleString("en-US")} live roles explicitly labelled for ${esc(hubPlaceName(h))}` : " — no live roles explicitly labelled for this place right now; worldwide roles above are still open to you"}</li>`).join("");
+        return pageShell(`${crumbs([["/", "Home"], ["/jobs/in", "Jobs by country"], [path, "Remote jobs for Africans"]])}
+<h1>Remote jobs for Africans, labelled by who can apply</h1>
+<p>${worldwide > 0 ? `${worldwide.toLocaleString("en-US")} live fully remote jobs on Eplicant are explicitly labelled open worldwide — open to anyone, anywhere, including applicants based in Africa — ` : "Live fully remote jobs on Eplicant labelled open worldwide are open to anyone, anywhere, including applicants based in Africa — "}plus roles employers explicitly labelled for a named African country or region. Most remote roles are restricted to a region or named countries, and Eplicant never relabels a restricted role as work-from-anywhere.</p>
+<h2>Start where you can actually apply</h2>
+<ul>
+<li><a href="/jobs/in/usa-global">Remote jobs open worldwide</a> — the safest starting point from any African country.</li>
+${africaLinks}
+<li><a href="/remote-jobs/data">Remote data jobs</a> · <a href="/remote-jobs/level/entry-level">Entry-level remote jobs</a> — narrow by field or seniority, then check each who-can-apply label.</li>
+<li><a href="/jobs/in">All remote jobs by country</a> · <a href="/answers">Is Eplicant legit? Eligibility answers</a></li>
+</ul>
+${buyerFaqHtml(faqs)}
+${compareLinksHtml()}`);
+      },
+    };
+  }
+
   /* --- answers / alternatives / vs pages (AI-citation buyer questions) --- */
   if (path === "/answers") {
     const route = staticByPath.get("/answers");
@@ -2729,6 +2765,7 @@ export async function llmsResponse(env, head) {
     `- [Companies hiring remotely](${SITE_URL}/companies): The permanent company directory — hiring companies first, with each company's live remote roles where it is hiring; companies stay listed when they are not hiring.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against a job description before applying.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Eligibility labels, what membership unlocks, and how applying works.`,
+    `- [Remote jobs for Africans](${SITE_URL}/remote-jobs-for-africans): Only roles employers explicitly labelled worldwide or for a named African country or region; restricted roles are never relabelled worldwide.`,
     `- [Post a remote job or list a company](${SITE_URL}/submit): Featured job or company/product listing for 30 days.`,
     "",
     "## Curated questions and answers",
