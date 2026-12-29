@@ -31,16 +31,21 @@ async function user(req,env){
  // Clerk first (once keys are set): verify the session JWT, resolve
  // the user by email so Gumroad memberships match, link/create the
  // local row. Bad/expired Clerk token = signed out, no fallback.
- try{const cu=await clerkRequestUser(req,env);
-  if(cu){let u=await env.DB.prepare("SELECT id,email,display_name,role FROM users WHERE email=?").bind(cu.email).first();
+ let cu=null;
+ try{cu=await clerkRequestUser(req,env)}catch{return null}
+ if(cu){
+  // Verified Clerk identity stands even if D1 is momentarily overloaded
+  // (2026-12-29: owner admin enrichment got "Sign in required" while
+  // signed in, because the local-row lookup threw into signed-out).
+  try{let u=await env.DB.prepare("SELECT id,email,display_name,role FROM users WHERE email=?").bind(cu.email).first();
    if(!u){const id=crypto.randomUUID(),salt=crypto.getRandomValues(new Uint8Array(16));
     await env.DB.prepare("INSERT INTO users(id,email,password_hash,display_name) VALUES(?,?,?,?)")
      .bind(id,cu.email,b64(salt)+':'+await hash(crypto.randomUUID(),salt),cu.display_name).run();
     u={id,email:cu.email,display_name:cu.display_name,role:null}}
    try{await env.DB.prepare("UPDATE users SET clerk_user_id=?,display_name=COALESCE(display_name,?) WHERE id=?")
      .bind(cu.clerk_id,cu.display_name,u.id).run()}catch{/* migration 0010 pending */}
-   return {...u,display_name:u.display_name||cu.display_name,avatar_url:cu.avatar_url,clerk_id:cu.clerk_id}}
- }catch{return null}
+   return {...u,display_name:u.display_name||cu.display_name,avatar_url:cu.avatar_url,clerk_id:cu.clerk_id}
+  }catch{return {id:cu.clerk_id,email:cu.email,display_name:cu.display_name,role:null,avatar_url:cu.avatar_url,clerk_id:cu.clerk_id}}}
  const c=(req.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(!c)return null;return env.DB.prepare("SELECT u.id,u.email,u.display_name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP").bind(await sha(c[1])).first()}
 
 // Self-heal membership schema: D1 migrations are not applied by Pages
