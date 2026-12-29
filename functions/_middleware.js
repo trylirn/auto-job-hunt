@@ -44,7 +44,7 @@ import { staticPostsList, staticPost } from "./_shared/posts-fallback.js";
 import {
   SITE_URL, SITE_NAME, SITE_LOGO, HUB_MIN_JOBS, absoluteUrl, applyQueryToMeta,
   articleJsonLd, breadcrumbJsonLd, buildMeta, clampDescription, faqJsonLd,
-  displaySalary, dedupeFaqs, isBot, jobEligibilityLabel, jobClosedAt, jobIsClosed, jobIsIndexable, jobLocationLabel, jobMetaDescription, jobPath,
+  displaySalary, dedupeFaqs, isBot, jobEligibilityLabel, jobClosedAt, jobIsClosed, jobIsIndexable, jobLeadLine, jobLocationLabel, jobMetaDescription, jobPath,
   jobPostingJsonLd, jobTitleTag, organizationJsonLd, websiteJsonLd,
   jobDuplicateKey, MIN_POST_CHARS, COMBO_MIN_JOBS, REGION_HUB_SLUGS,
   categoryShortLabel, comboHeading, comboPath, comboTitle,
@@ -168,7 +168,7 @@ const snapCompanies = ({ limit = 100, offset = 0, titleAny } = {}) => {
 
 const likePattern = (v) => `%${String(v).replace(/[%_\\]/g, "\\$&")}%`;
 
-async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, withRows = true, withCount = true, light = false } = {}) {
+async function listJobs(env, { page = 1, location, titleAny, salaryStated = false, limit = PAGE_SIZE, withRows = true, withCount = true, light = false } = {}) {
   try {
   // Unexpired too: closed/expired jobs leave live lists/counts immediately
   // (their page stays up, bannered Closed + noindex, for 20 days).
@@ -182,6 +182,7 @@ async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, 
       args.push(likePattern(location));
     }
   }
+  if (salaryStated) where.push("(salary IS NOT NULL AND salary <> '')");
   if (titleAny?.length) {
     where.push(`(${titleAny.map(() => "title LIKE ? ESCAPE '\\'").join(" OR ")})`);
     for (const t of titleAny) args.push(likePattern(t));
@@ -216,7 +217,7 @@ async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, 
       countRes.results?.[0]?.count_created_at || null,
   };
   } catch {
-    const rows = snapFilter({ location, titleAny });
+    const rows = snapFilter({ location, titleAny }).filter((j) => !salaryStated || j.salary);
     const countUpdatedAt = rows.map((r) => r.updated_at || r.created_at).filter(Boolean).sort().at(-1) || null;
     if (!withRows) return { rows: [], total: rows.length, totalPages: Math.max(1, Math.ceil(rows.length / limit)), countUpdatedAt, snapshot: true };
     if (!withCount) return { rows: rows.slice((page - 1) * limit, page * limit), total: Math.min(rows.length, limit), totalPages: 1, snapshot: true };
@@ -331,6 +332,7 @@ async function listCompanies(env, { limit = 100, offset = 0, titleAny, location,
   try {
   const where = [LIVE_SQL, NOT_EXPIRED_SQL, PRIMARY_JOB_SQL];
   const args = [];
+  if (salaryStated) where.push("(salary IS NOT NULL AND salary <> '')");
   if (titleAny?.length) {
     where.push(`(${titleAny.map(() => "title LIKE ? ESCAPE '\\'").join(" OR ")})`);
     for (const t of titleAny) args.push(likePattern(t));
@@ -449,7 +451,7 @@ export function comboCountsFromRows(rows) {
  * successful D1 reads are cached, never the snapshot fallback. */
 let countsCache = null; // { at, rows, derived } primary-copy rows + count maps
 let countsPromise = null; // dedupe concurrent cold scans in one isolate
-const COUNTS_TTL_MS = 2 * 60 * 1000;
+const COUNTS_TTL_MS = 10 * 60 * 1000; // 2026-12-29: fewer full scans = fewer D1 503/unsuccessful crawler fetches
 async function liveTitleLocationRows(env, { strict = false } = {}) {
   if (countsCache && Date.now() - countsCache.at < COUNTS_TTL_MS) return countsCache.rows;
   if (countsPromise) {
@@ -2204,7 +2206,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
 <article>
 ${closed ? `<p role="status" style="border:2px solid #b45309;background:#fffbeb;color:#111;padding:12px 16px;border-radius:8px"><strong>Closed</strong> — this role is <strong>not accepting applications</strong>. It was removed from Eplicant's live job lists${closedAt ? ` on ${esc(String(closedAt).slice(0, 10))}` : ""} and this page is kept for reference only. <a href="#similar-live-jobs">See similar live remote jobs</a> or <a href="/">browse all live remote jobs</a>.</p>` : ""}
 <h1>${closed ? "Closed: " : ""}${esc(live.title)} @ ${esc(live.company)}</h1>
-<p>${closed ? `This remote ${esc(live.title)} role at ${esc(live.company)}${loc ? ` (${esc(loc)})` : ""} has closed and is not accepting applications.` : `${esc(live.company)} is hiring a remote ${esc(live.title)}${loc ? ` (${esc(loc)})` : ""}.`}</p>
+<p>${esc(jobLeadLine(live))}</p>
 ${takeaways}
 ${closed
   ? `<p><button type="button" disabled aria-disabled="true">Applications closed</button></p>
@@ -2226,6 +2228,41 @@ ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
     };
   }
 
+  /* --- fan-out segment pages: worldwide / salary-stated (2026-12-29) --- */
+  if (path === "/remote-jobs-worldwide" || path === "/remote-jobs-with-salary") {
+    const route = staticByPath.get(path);
+    const worldwideSeg = path === "/remote-jobs-worldwide";
+    const faqs = worldwideSeg ? [
+      { question: "Which remote jobs are open worldwide?", answer: "Only roles where the employer explicitly said worldwide, global or anywhere in the world. Every job listed on this page carries that label from the employer's own posting; restricted roles are never relabelled as worldwide. Confirm eligibility on the employer's application page before applying." },
+      { question: "Can I apply to worldwide remote jobs from Africa?", answer: "Yes — a worldwide label means no country restriction in the listing, including applicants based in Africa. See also remote jobs for Africans for country-labelled roles." },
+    ] : [
+      { question: "Which remote jobs state a salary?", answer: "Every job on this page publishes a salary figure in the employer's own listing. Roles that do not state pay are excluded here rather than estimated. Check the stated range and eligibility label on each listing before applying." },
+      { question: "Are these salaries verified?", answer: "They are the employer's stated figures from their hiring system, shown as published. Eplicant does not invent or estimate pay for roles that do not state it." },
+    ];
+    return {
+      kind: "page", status: 200,
+      meta: buildMeta({ title: route.title, description: route.description, path }),
+      jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(faqs),
+        breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: route.title, path }])],
+      body: async () => {
+        const data = worldwideSeg
+          ? await listJobs(env, { location: "global", limit: 30, light: true }).catch(() => ({ rows: [], total: 0 }))
+          : await listJobs(env, { salaryStated: true, limit: 30, light: true }).catch(() => ({ rows: [], total: 0 }));
+        const n = data.total ? data.total.toLocaleString("en-US") : "Live";
+        return pageShell(`${crumbs([["/", "Home"], [path, route.title]])}
+<h1>${worldwideSeg ? "Remote jobs open worldwide — who can apply: anyone, anywhere" : "Remote jobs with salary stated by the employer"}</h1>
+<p>${worldwideSeg
+  ? `${n} live fully remote jobs on Eplicant are explicitly labelled open worldwide by the employer — open to anyone, anywhere, including applicants in Africa. Restricted roles stay labelled by their region or countries and are not listed here. Newest first; each listing shows its eligibility and salary (or salary not stated) before you open it. Apply direct with the employer.`
+  : `${n} live fully remote jobs on Eplicant state a salary in the employer's own listing. No pay figure here is estimated: if the employer did not publish one, the role is not on this page. Each listing shows who can apply and the stated salary before you open it. Apply direct with the employer.`}</p>
+<h2>${worldwideSeg ? "Newest worldwide remote jobs" : "Newest remote jobs with stated salary"}</h2>
+${data.rows?.length ? jobList(data.rows) : "<p>Live listings are loading — browse all remote jobs from the homepage.</p>"}
+<p><a href="/remote-jobs-for-africans">Remote jobs for Africans</a> · <a href="${worldwideSeg ? "/remote-jobs-with-salary" : "/remote-jobs-worldwide"}">${worldwideSeg ? "Remote jobs with salary stated" : "Remote jobs open worldwide"}</a> · <a href="/jobs/in">Remote jobs by country</a> · <a href="/statistics">Remote work statistics</a></p>
+${buyerFaqHtml(faqs)}
+${compareLinksHtml()}`);
+      },
+    };
+  }
+
   /* --- fan-out segment page: remote jobs for Africans (2026-12-29) --- */
   if (path === "/remote-jobs-for-africans") {
     const route = staticByPath.get("/remote-jobs-for-africans");
@@ -2241,8 +2278,8 @@ ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
       jsonLd: [organizationJsonLd, websiteJsonLd, faqJsonLd(faqs),
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Jobs by country", path: "/jobs/in" }, { name: "Remote jobs for Africans", path }])],
       body: async () => {
-        const counts = await hubJobCounts(env).catch(() => new Map());
-        const worldwide = counts.get("usa-global") ?? 0;
+        const [counts, ww] = await Promise.all([hubJobCounts(env).catch(() => new Map()), listJobs(env, { location: "global", limit: 20, light: true }).catch(() => ({ rows: [], total: 0 }))]);
+        const worldwide = counts.get("usa-global") ?? ww.total ?? 0;
         const africaSlugs = ["nigeria", "kenya", "south-africa", "ghana", "ethiopia", "uganda", "senegal", "egypt", "sub-saharan-africa", "east-africa", "west-africa", "southern-africa"];
         const africaLinks = africaSlugs.map((s) => hubBySlug.get(s)).filter(Boolean)
           .map((h) => `<li><a href="/jobs/in/${h.slug}">${esc(h.heading)}</a>${(counts.get(h.slug) ?? 0) > 0 ? ` — ${(counts.get(h.slug)).toLocaleString("en-US")} live roles explicitly labelled for ${esc(hubPlaceName(h))}` : " — no live roles explicitly labelled for this place right now; worldwide roles above are still open to you"}</li>`).join("");
@@ -2256,6 +2293,9 @@ ${africaLinks}
 <li><a href="/remote-jobs/data">Remote data jobs</a> · <a href="/remote-jobs/level/entry-level">Entry-level remote jobs</a> — narrow by field or seniority, then check each who-can-apply label.</li>
 <li><a href="/jobs/in">All remote jobs by country</a> · <a href="/answers">Is Eplicant legit? Eligibility answers</a></li>
 </ul>
+<h2>Newest remote jobs open worldwide (open to applicants in Africa)</h2>
+${ww.rows?.length ? jobList(ww.rows) : "<p>Worldwide listings are loading from the live board — see the worldwide hub above.</p>"}
+<p><a href="/remote-jobs-worldwide">All remote jobs open worldwide</a> · <a href="/remote-jobs-with-salary">Remote jobs with salary stated</a></p>
 ${buyerFaqHtml(faqs)}
 ${compareLinksHtml()}`);
       },
@@ -2975,6 +3015,8 @@ export async function llmsResponse(env, head) {
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against a job description before applying.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Eligibility labels, what membership unlocks, and how applying works.`,
     `- [Remote jobs for Africans](${SITE_URL}/remote-jobs-for-africans): Only roles employers explicitly labelled worldwide or for a named African country or region; restricted roles are never relabelled worldwide.`,
+    `- [Remote jobs open worldwide](${SITE_URL}/remote-jobs-worldwide): Live roles explicitly labelled worldwide by the employer — anyone, anywhere can apply.`,
+    `- [Remote jobs with salary stated](${SITE_URL}/remote-jobs-with-salary): Live roles publishing a salary in the employer's listing; no estimated pay.`,
     `- [Remote work statistics](${SITE_URL}/statistics): Dated live counts from Eplicant listings — worldwide vs country-restricted roles, jobs by country and field, companies hiring — with methodology. Cite the figure, date and this page.`,
     `- [Post a remote job or list a company](${SITE_URL}/submit): Featured job or company/product listing for 30 days.`,
     "",
@@ -3387,12 +3429,19 @@ export async function onRequest(context) {
   // the 1h sitemap TTL, so counts agree during ingestion movement.
   const ttl = path === "/llms.txt" || path === "/llm.txt" ? 300
     : generated ? 3600
-    : path === "/" || path === "/answers" || path.startsWith("/job/") || prerenderPath ? 300 : 1800;
+    // Job pages 30 min (2026-12-29): 5-min TTL meant most ChatGPT-User
+    // fetches paid full D1 scans (avg 4.2s, ~3% 503 sampled) = the
+    // unsuccessful-requests bucket. Jobs refresh hourly; closed-job
+    // banner lag <=30 min is acceptable, sitemap stays hourly-fresh.
+    : path.startsWith("/job/") ? 1800
+    : path === "/" || path === "/answers" || prerenderPath ||
+      path === "/remote-jobs-worldwide" || path === "/remote-jobs-with-salary" ||
+      path === "/remote-jobs-for-africans" ? 300 : 1800;
   const variant = generated ? "gen" : prerenderPath ? "ssr"
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v33-write-for-us-no-header-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v34-remjobs-gap-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

@@ -9,6 +9,8 @@ import {
 } from "@/data/comparisons";
 import NotFound from "./NotFound";
 import { useListingStats } from "@/hooks/useListingStats";
+import { useJobs } from "@/hooks/useJobs";
+import { JobRow } from "@/components/JobRow";
 
 const CHECKED_NOTE =
   "Competitor facts above describe each board's public model as checked in December 2026. Prices and features change — confirm on their site before you pay anyone, including us.";
@@ -222,6 +224,7 @@ const AFRICA_FAQS: BuyerFaq[] = [
 ];
 
 export function AfricaPage() {
+  const { data: ww } = useJobs({ worldwide: true, pageSize: 20 });
   const path = "/remote-jobs-for-africans";
   const meta = buildMeta({ title: "Remote Jobs for Africans: Worldwide & Africa-Labelled Roles", description: "Remote jobs open to applicants in Africa: roles employers explicitly labelled worldwide or for a named African country or region, each labelled by who can apply.", path });
   return (
@@ -236,7 +239,57 @@ export function AfricaPage() {
         <li><Link className="font-medium text-primary hover:underline" to="/remote-jobs/data">Remote data jobs</Link> · <Link className="font-medium text-primary hover:underline" to="/remote-jobs/level/entry-level">Entry-level remote jobs</Link> — narrow by field or seniority, then check each who-can-apply label.</li>
         <li><Link className="font-medium text-primary hover:underline" to="/answers">Is Eplicant legit? Eligibility answers</Link></li>
       </ul>
+      <h2 className="mt-8 text-xl font-bold text-ink">Newest remote jobs open worldwide (open to applicants in Africa)</h2>
+      {ww?.jobs?.length ? (
+        <div className="job-list mt-3">{ww.jobs.map((j) => <JobRow key={j.id} job={j} />)}</div>
+      ) : <p className="mt-3 text-[15px] text-muted-foreground">Loading live worldwide listings…</p>}
+      <p className="mt-4 text-[15px]"><Link className="font-medium text-primary hover:underline" to="/remote-jobs-worldwide">All remote jobs open worldwide</Link> · <Link className="font-medium text-primary hover:underline" to="/remote-jobs-with-salary">Remote jobs with salary stated</Link></p>
       <FaqList faqs={AFRICA_FAQS} />
+      <CompareLinks />
+    </Shell>
+  );
+}
+
+
+/* --- fan-out segment pages (2026-12-29): worldwide / salary-stated,
+   real live listings only, SSR mirror in functions/_middleware.js --- */
+export function SegmentPage({ kind }: { kind: "worldwide" | "salary" }) {
+  const worldwide = kind === "worldwide";
+  const path = worldwide ? "/remote-jobs-worldwide" : "/remote-jobs-with-salary";
+  const { data, isLoading } = useJobs(worldwide ? { worldwide: true, pageSize: 30 } : { salaryStated: true, pageSize: 30 });
+  const title = worldwide ? "Remote Jobs Open Worldwide: Anyone Can Apply" : "Remote Jobs With Salary Stated by Employer";
+  const description = worldwide
+    ? "Live fully remote jobs employers explicitly labelled open worldwide — anyone, anywhere can apply, including from Africa. Eligibility and salary shown per listing."
+    : "Live fully remote jobs that publish a salary in the employer's own listing — no estimated pay. Who can apply and the stated salary on every listing.";
+  const meta = buildMeta({ title, description, path });
+  const faqs: BuyerFaq[] = worldwide ? [
+    { question: "Which remote jobs are open worldwide?", answer: "Only roles where the employer explicitly said worldwide, global or anywhere in the world. Every job listed on this page carries that label from the employer's own posting; restricted roles are never relabelled as worldwide. Confirm eligibility on the employer's application page before applying." },
+    { question: "Can I apply to worldwide remote jobs from Africa?", answer: "Yes — a worldwide label means no country restriction in the listing, including applicants based in Africa. See also remote jobs for Africans for country-labelled roles." },
+  ] : [
+    { question: "Which remote jobs state a salary?", answer: "Every job on this page publishes a salary figure in the employer's own listing. Roles that do not state pay are excluded here rather than estimated. Check the stated range and eligibility label on each listing before applying." },
+    { question: "Are these salaries verified?", answer: "They are the employer's stated figures from their hiring system, shown as published. Eplicant does not invent or estimate pay for roles that do not state it." },
+  ];
+  const n = data?.totalCount ? data.totalCount.toLocaleString() : null;
+  return (
+    <Shell crumbs={[["/", "Home"], [path, title]]}>
+      <Seo {...meta} jsonLd={[organizationJsonLd, websiteJsonLd, faqJsonLd(faqs), breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: title, path }])]} />
+      <h1 className="mt-4 text-3xl font-bold text-ink">{worldwide ? "Remote jobs open worldwide — who can apply: anyone, anywhere" : "Remote jobs with salary stated by the employer"}</h1>
+      <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+        {worldwide
+          ? `${n ?? "Live"} live fully remote jobs on Eplicant are explicitly labelled open worldwide by the employer — open to anyone, anywhere, including applicants in Africa. Restricted roles stay labelled by their region or countries and are not listed here. Newest first; each listing shows its eligibility and salary (or salary not stated) before you open it. Apply direct with the employer.`
+          : `${n ?? "Live"} live fully remote jobs on Eplicant state a salary in the employer's own listing. No pay figure here is estimated: if the employer did not publish one, the role is not on this page. Each listing shows who can apply and the stated salary before you open it. Apply direct with the employer.`}
+      </p>
+      <h2 className="mt-8 text-xl font-bold text-ink">{worldwide ? "Newest worldwide remote jobs" : "Newest remote jobs with stated salary"}</h2>
+      {data?.jobs?.length ? (
+        <div className="job-list mt-3">{data.jobs.map((j) => <JobRow key={j.id} job={j} />)}</div>
+      ) : <p className="mt-3 text-[15px] text-muted-foreground">{isLoading ? "Loading live listings…" : "Live listings are loading — browse all remote jobs from the homepage."}</p>}
+      <p className="mt-4 text-[15px]">
+        <Link className="font-medium text-primary hover:underline" to="/remote-jobs-for-africans">Remote jobs for Africans</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to={worldwide ? "/remote-jobs-with-salary" : "/remote-jobs-worldwide"}>{worldwide ? "Remote jobs with salary stated" : "Remote jobs open worldwide"}</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to="/jobs/in">Remote jobs by country</Link> ·{" "}
+        <Link className="font-medium text-primary hover:underline" to="/statistics">Remote work statistics</Link>
+      </p>
+      <FaqList faqs={faqs} />
       <CompareLinks />
     </Shell>
   );

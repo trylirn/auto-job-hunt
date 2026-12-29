@@ -4,7 +4,7 @@ import { Seo } from "@/components/Seo";
 import { useJobBySlug, useJob, usePrimaryJob, useSimilarJobs, useCompany } from "@/hooks/useJobs";
 import {
   absoluteUrl, jobClosedAt, jobIsClosed, jobIsIndexable, jobMetaDescription,
-  displaySalary, jobPath as buildJobPath, jobPostingJsonLd, jobTitleTag,
+  displaySalary, jobLeadLine, jobPath as buildJobPath, jobPostingJsonLd, jobTitleTag,
 } from "@/lib/seo";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -307,6 +307,7 @@ const JobDetail = () => {
               <h1 className="text-balance break-words text-[clamp(1.5rem,2.6vw,2.125rem)] font-bold leading-[1.15] text-ink">
                 {closed ? `Closed: ${job.title}` : job.title}
               </h1>
+              <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{jobLeadLine(job)}</p>
               <p className="mt-2 text-[1.0625rem] text-ink-2">
                 <Link to={`/companies/${slugify(job.company)}`} className="font-semibold text-primary hover:underline">
                   {job.company}

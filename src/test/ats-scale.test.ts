@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS worker modules
 import { canonicalUrl, jobFingerprint } from "../../worker/src/board-registry.js";
 // @ts-expect-error plain JS worker modules
-import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard, fetchBambooHrBoard, fetchPinpointBoard, fetchHomerunBoard, fetchRipplingBoard, fetchOracleBoard, fetchWorkdayBoard, fetchSuccessFactorsBoard, fetchJazzHrBoard, fetchGemBoard, fetchAdpMyJobsBoard, fetchComeetBoard, fetchManatalBoard, fetchZohoBoard, fetchFreshteamBoard, fetchDoverBoard, fetchGustoBoard, fetchJoinBoard } from "../../worker/src/ats-adapters.js";
+import { fetchWorkableBoard, fetchRecruiteeBoard, fetchPersonioBoard, fetchTeamtailorBoard, fetchBambooHrBoard, fetchPinpointBoard, fetchHomerunBoard, fetchRipplingBoard, fetchOracleBoard, fetchWorkdayBoard, fetchSuccessFactorsBoard, fetchJazzHrBoard, fetchGemBoard, fetchAdpMyJobsBoard, fetchComeetBoard, fetchManatalBoard, fetchZohoBoard, fetchFreshteamBoard, fetchDoverBoard, fetchGustoBoard, fetchJoinBoard, fetchTrakstarBoard } from "../../worker/src/ats-adapters.js";
 
 const deps = (responses: Record<string, { ok: boolean; json?: unknown; text?: string }>) => ({
   timedFetch: async (url: string) => {
@@ -327,6 +327,19 @@ describe("wave 1 freehire-port adapters", () => {
     expect(jobs).toHaveLength(1);
     expect(jobs[0]).toMatchObject({ source: "join", is_remote: true, external_id: "54-1", location: "Remote (Berlin, Germany)" });
     expect(jobs[0].url).toBe("https://join.com/companies/acme/1-remote-dev");
+  });
+});
+
+describe("wave 2 trakstar adapter (2026-12-29)", () => {
+  it("structured allows_remote only, location object, no invented date", async () => {
+    const jobs = await fetchTrakstarBoard({ source: "trakstar", slug: "acme", name: "Acme" }, deps({
+      "jsapi.recruiterbox.com": { ok: true, json: { meta: { offset: 0, limit: 100, total: 2 }, objects: [
+        { id: "a1", title: "Remote Dev", allows_remote: true, location: { city: "Berlin", country: "Germany" }, description: "<p>Build</p>", hosted_url: "https://acme.recruiterbox.com/jobs/a1", position_type: "full_time", team: "Eng" },
+        { id: "a2", title: "Remote Sales", allows_remote: false, location: "Remote", description: "<p>Sell</p>" },
+      ] } },
+    }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ source: "trakstar", is_remote: true, external_id: "acme-a1", location: "Remote (Berlin, Germany)", posted_at: null });
   });
 });
 

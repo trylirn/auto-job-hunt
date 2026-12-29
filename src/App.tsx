@@ -31,7 +31,7 @@ import Account from "./pages/Account";
 import ResumeCheck from "./pages/ResumeCheck";
 import AdminEnrich from "./pages/AdminEnrich";
 import WriteForUs from "./pages/WriteForUs";
-import { AfricaPage, AlternativesPage, AnswersPage, StatisticsPage, VsPage } from "./pages/Compare";
+import { AfricaPage, AlternativesPage, AnswersPage, SegmentPage, StatisticsPage, VsPage } from "./pages/Compare";
 
 import { GaPageview } from "./components/GaPageview";
 
@@ -89,6 +89,8 @@ const App = () => (
             <Route path="/answers" element={<AnswersPage />} />
             <Route path="/statistics" element={<StatisticsPage />} />
             <Route path="/remote-jobs-for-africans" element={<AfricaPage />} />
+            <Route path="/remote-jobs-worldwide" element={<SegmentPage kind="worldwide" />} />
+            <Route path="/remote-jobs-with-salary" element={<SegmentPage kind="salary" />} />
             <Route path="/alternatives" element={<AlternativesPage />} />
             <Route path="/vs/:competitor" element={<VsPage />} />
             <Route path="/pricing" element={<Pricing />} />

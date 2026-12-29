@@ -62,6 +62,8 @@ const SOURCES = {
   dover: { patterns: ["app.dover.com/apply/*", "jobs.dover.com/*"], path: 1 },
   gusto: { patterns: ["jobs.gusto.com/boards/*"], path: 1 },
   join: { patterns: ["join.com/companies/*"], composite: true },
+  // Wave 2 (2026-12-29): Trakstar Hire / Recruiterbox, host slug.
+  trakstar: { patterns: ["*.recruiterbox.com/*", "*.hire.trakstar.com/*"], host: true },
 };
 const wanted = (args.sources || Object.keys(SOURCES).join(",")).split(",").map((s) => s.trim()).filter((s) => SOURCES[s]);
 
@@ -132,6 +134,7 @@ function slugFromUrl(source, rawUrl) {
     return u.hostname.toLowerCase();
   }
   if (source === "freshteam" && !u.hostname.endsWith(".freshteam.com")) return null;
+  if (source === "trakstar" && !u.hostname.endsWith(".recruiterbox.com") && !u.hostname.endsWith(".hire.trakstar.com")) return null;
   if (source === "dover") {
     const parts = u.pathname.split("/").filter(Boolean);
     const slug = u.hostname === "app.dover.com" ? (parts[0] === "apply" ? parts[1] : null)
@@ -181,7 +184,7 @@ function slugFromUrl(source, rawUrl) {
 const SURT_PREFIXES = {
   greenhouse: ["io,greenhouse,job-boards)/", "io,greenhouse,boards)/"],
   ashby: ["com,ashbyhq,jobs)/"],
-  lever: ["co,lever,jobs)/", "co,lever,jobs,eu)/"],
+  lever: ["co,lever,jobs)/", "co,lever,eu,jobs)/"], // EU host jobs.eu.lever.co reversed-label order (fixed 2026-12-29)
   smartrecruiters: ["com,smartrecruiters,jobs)/", "com,smartrecruiters,careers)/"],
   workable: ["com,workable,apply)/"],
   recruitee: ["com,recruitee,"],
@@ -207,6 +210,7 @@ const SURT_PREFIXES = {
   dover: ["com,dover,app)/apply/", "com,dover,jobs)/"],
   gusto: ["com,gusto,jobs)/boards/"],
   join: ["com,join)/companies/"],
+  trakstar: ["com,recruiterbox,", "com,trakstar,hire,"],
 };
 const INDEXES = (args.indexes || INDEX).split(",").map((x) => x.trim()).filter(Boolean);
 const clusterCache = new Map();
@@ -560,6 +564,11 @@ const VALIDATORS = {
       const jobs = listData?.data?.publicJobs?.pageInfo?.rowCount;
       return { jobs: typeof jobs === "number" ? jobs : 0, name: domain.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()), status: res.status, boardSlug: String(company.id) };
     } catch { return null; } finally { clearTimeout(t); }
+  },
+  async trakstar(slug) {
+    if (["demoaccount", "trakstar", "jsapi", "apiv1"].includes(slug)) return null;
+    const { status, data } = await fetchJson(`https://jsapi.recruiterbox.com/v1/openings?client_name=${encodeURIComponent(slug)}&offset=0&limit=1`);
+    return data && typeof data.meta?.total === "number" ? { jobs: data.meta.total, name: null, status } : null;
   },
 };
 

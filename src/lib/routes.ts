@@ -160,6 +160,24 @@ export const STATIC_ROUTES: StaticRoute[] = [
     priority: 0.7,
   },
   {
+    path: "/remote-jobs-worldwide",
+    title: "Remote Jobs Open Worldwide: Anyone Can Apply",
+    description:
+      "Live fully remote jobs employers explicitly labelled open worldwide — anyone, anywhere can apply, including from Africa. Eligibility and salary shown per listing.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.8,
+  },
+  {
+    path: "/remote-jobs-with-salary",
+    title: "Remote Jobs With Salary Stated by Employer",
+    description:
+      "Live fully remote jobs that publish a salary in the employer's own listing — no estimated pay. Who can apply and the stated salary on every listing.",
+    indexable: true,
+    changefreq: "daily",
+    priority: 0.8,
+  },
+  {
     path: "/alternatives",
     title: "Remote Job Board Alternatives, Compared Honestly",
     description:

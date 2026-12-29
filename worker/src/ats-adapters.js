@@ -1139,3 +1139,39 @@ Object.assign(NEW_ATS_FETCHERS, {
   gusto: fetchGustoBoard,
   join: fetchJoinBoard,
 });
+
+// --- Wave 2 (2026-12-29): Trakstar Hire (Recruiterbox). Public frontend
+// API, no key: GET jsapi.recruiterbox.com/v1/openings?client_name=<slug>.
+// Structured allows_remote boolean ONLY (never title/location text);
+// description HTML inline; location string or {city,state,country}/{name};
+// no publish date (close_date only) so posted_at stays null.
+export async function fetchTrakstarBoard(board, deps) {
+  const out = [];
+  for (let offset = 0; offset < 500; offset += 100) {
+    const { data } = await getJson(deps,
+      `https://jsapi.recruiterbox.com/v1/openings?client_name=${encodeURIComponent(board.slug)}&offset=${offset}&limit=100`);
+    const objects = Array.isArray(data?.objects) ? data.objects : [];
+    if (!objects.length) break;
+    for (const j of objects) {
+      if (!j?.id || j.allows_remote !== true) continue;
+      const loc = typeof j.location === "string" ? j.location
+        : [j.location?.city, j.location?.state, j.location?.country].filter(Boolean).join(", ") || j.location?.name || "";
+      out.push(base(board, deps, {
+        title: String(j.title || "Untitled").trim(),
+        location: loc && !/^remote$/i.test(loc) ? `Remote (${loc})` : "Remote",
+        job_type: deps.strOrNull(j.position_type),
+        description: j.description ? deps.htmlToText(j.description) : null,
+        url: deps.strOrNull(j.hosted_url) || `https://${board.slug}.recruiterbox.com/jobs/${encodeURIComponent(j.id)}`,
+        external_id: `${board.slug}-${j.id}`,
+        posted_at: null,
+        tags: j.team ? [String(j.team)] : null,
+        is_remote: true,
+        workplace_type: "remote",
+      }));
+      if (out.length >= 100) return out;
+    }
+    if (offset + objects.length >= (data?.meta?.total ?? 0)) break;
+  }
+  return out;
+}
+Object.assign(NEW_ATS_FETCHERS, { trakstar: fetchTrakstarBoard });

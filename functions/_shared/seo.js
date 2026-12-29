@@ -539,7 +539,10 @@ export function jobTitleTag(job) {
   const t = String(job.title).replace(/\s+/g, " ").trim();
   const c = String(job.company).replace(/\s+/g, " ").trim();
   const loc = shortLocation(jobEligibilityLabel(job));
+  const sal = (displaySalary(job) || "").replace(/\s+/g, " ").trim();
+  const salBit = sal && sal.length <= 28 ? ` · ${sal}` : "";
   const candidates = [
+    ...(salBit ? [`${t} at ${c} (Remote${loc ? `, ${loc}` : ""})${salBit}`, `${t} at ${c} (${loc || "Remote"})${salBit}`] : []),
     `${t} at ${c} (Remote${loc ? `, ${loc}` : ""}) — ${SITE_NAME}`,
     `${t} at ${c} (Remote${loc ? `, ${loc}` : ""})`,
     `${t} at ${c} (${loc || "Remote"})`,
@@ -556,13 +559,20 @@ export function jobTitleTag(job) {
   return `${prefix}${cutWords(`${t} (Remote${loc ? `, ${loc}` : ""})`, MAX_TITLE_CHARS - prefix.length)}`;
 }
 
-export function jobMetaDescription(job) {
+/** First line of every job page/meta (2026-12-29 RemJobs gap): eligibility,
+ * salary and apply route up front, so an AI answer can choose this page
+ * without reading further. Never invents eligibility or pay. */
+export function jobLeadLine(job) {
   const loc = jobEligibilityLabel(job);
+  const sal = displaySalary(job);
+  if (jobIsClosed(job)) return `Closed: this remote ${job.title} role at ${job.company}${loc ? ` (${loc})` : ""} is no longer accepting applications. Browse similar live remote jobs on Eplicant.`;
+  return `Remote ${job.title} at ${job.company} — open to ${loc || "eligibility not stated by the employer"}. Salary: ${sal ? sal.replace(/\s+/g, " ").trim() : "not stated"}. Apply direct with the employer.`;
+}
+
+/** Meta description for a job page — unique per listing. */
+export function jobMetaDescription(job) {
   const plain = stripHtml(job.clean_description || job.description);
-  const shownSalary = displaySalary(job); const salary = shownSalary ? ` Salary: ${shownSalary.replace(/\s+/g, " ").trim()}.` : "";
-  const lead = jobIsClosed(job)
-    ? `Closed: this remote ${job.title} role at ${job.company}${loc ? ` (${loc})` : ""} is no longer accepting applications. Browse similar live remote jobs on Eplicant.`
-    : `${job.company} is hiring a remote ${job.title}${loc ? ` (${loc})` : ""}.${salary} Search free; members unlock the apply link and contacts.`;
+  const lead = `${jobLeadLine(job)} Search free; members unlock the apply link and contacts.`;
   return clampDescription(plain ? `${lead} ${plain}` : `${lead} Read the full role before you apply.`);
 }
 

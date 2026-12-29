@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applicantCountries, applyQueryToMeta, buildMeta, canonicalCountry,
-  isOfficeRequired, jobMetaDescription, jobPostingJsonLd, jobTitleTag, websiteJsonLd,
+  isOfficeRequired, jobLeadLine, jobMetaDescription, jobPostingJsonLd, jobTitleTag, websiteJsonLd,
 } from "@/lib/seo";
 import { STATIC_ROUTES } from "@/lib/routes";
 import { blogEntries, handleRequest, hubEvidenceHtml, llmsResponse, validLastmod } from "../../functions/_middleware.js";
@@ -25,6 +25,18 @@ describe("CTR titles/meta", () => {
     expect(d).toContain("United States");
     expect(d).toContain("$100K-$140K");
     expect(d).toContain("members unlock the apply link");
+  });
+  it("title carries salary and lead line states eligibility/salary/apply direct (2026-12-29)", () => {
+    const j = { ...job, title: "Data Analyst", salary: "$100K-$140K" };
+    expect(jobTitleTag(j)).toContain("$100K-$140K");
+    expect(jobTitleTag(j)).toContain("United States");
+    expect(jobLeadLine(j)).toBe("Remote Data Analyst at Acme — open to United States. Salary: $100K-$140K. Apply direct with the employer.");
+    expect(jobLeadLine({ ...job, location: "Remote" })).toContain("eligibility not stated");
+    expect(jobLeadLine({ ...job, location: "Remote" })).toContain("Salary: not stated");
+  });
+  it("segment routes registered indexable", () => {
+    for (const path of ["/remote-jobs-worldwide", "/remote-jobs-with-salary", "/remote-jobs-for-africans"])
+      expect(STATIC_ROUTES.find((r) => r.path === path)?.indexable, path).toBe(true);
   });
 });
 
