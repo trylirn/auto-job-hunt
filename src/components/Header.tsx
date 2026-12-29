@@ -54,7 +54,7 @@ export function Header() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { setOpen(false); menuBtn.current?.focus(); }
     };
-    const mq = window.matchMedia("(min-width: 768px)");
+    const mq = window.matchMedia("(min-width: 1280px)");
     const onMq = () => { if (mq.matches) setOpen(false); };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKey);
@@ -67,9 +67,9 @@ export function Header() {
   }, [open]);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    cn("relative inline-flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors duration-150 hover:bg-muted/70",
+    cn("relative inline-flex min-h-11 items-center rounded-lg px-3 text-[15px] xl:px-3.5 font-medium transition-colors duration-150 hover:bg-muted/70",
       isActive
-        ? "text-ink after:absolute after:inset-x-3 after:bottom-1 after:h-[3px] after:rounded-full after:bg-accent"
+        ? "text-ink after:absolute after:inset-x-3.5 after:bottom-1 after:h-[3px] after:rounded-full after:bg-accent"
         : "text-muted-foreground hover:text-ink");
 
   const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -80,17 +80,17 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
-      <div className="container relative flex h-14 items-center justify-between gap-2 sm:h-[60px] sm:gap-3">
-        <div className="flex min-w-0 items-center gap-4 lg:gap-6">
+      <div className="relative mx-auto flex h-14 w-full max-w-[1320px] items-center justify-between gap-3 px-4 sm:h-16 sm:gap-4 sm:px-6 lg:px-8 xl:gap-6">
+        <div className="flex min-w-0 items-center gap-5 xl:gap-8">
           <Logo />
-          <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex lg:gap-1">
+          <nav aria-label="Primary" className="hidden items-center gap-1 xl:flex xl:gap-2">
             {NAV.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={(s) => cn(linkClass(s), "desktopClass" in item && item.desktopClass)}>{item.label}</NavLink>
             ))}
           </nav>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <Button asChild className="hidden h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold sm:inline-flex sm:px-[18px] sm:text-[15px]">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3 xl:gap-3.5">
+          <Button asChild className="hidden h-11 whitespace-nowrap rounded-lg px-4 text-sm font-semibold sm:inline-flex sm:px-5 sm:text-[15px] xl:px-6">
             <Link to="/submit">Post job / List company</Link>
           </Button>
           <ThemeMenu />
@@ -99,7 +99,7 @@ export function Header() {
             aria-haspopup="true" aria-controls="mobile-nav-menu"
             aria-label={open ? "Close navigation menu" : "Open navigation menu"}
             onClick={() => setOpen((v) => !v)}
-            className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden",
+            className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:hidden",
               open && "bg-muted text-ink")}>
             {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </button>
@@ -107,7 +107,7 @@ export function Header() {
 
         {open && (
           <nav ref={menuRef} id="mobile-nav-menu" aria-label="Mobile"
-            className="absolute right-4 top-[calc(100%+0.5rem)] z-50 max-h-[calc(100dvh-5.5rem)] w-[min(20rem,calc(100vw-2rem))] origin-top-right overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-2 shadow-xl shadow-ink/10 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-150 sm:right-6 md:hidden">
+            className="absolute right-4 top-[calc(100%+0.5rem)] z-50 max-h-[calc(100dvh-5.5rem)] w-[min(20rem,calc(100vw-2rem))] origin-top-right overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-2 shadow-xl shadow-ink/10 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-150 sm:right-6 xl:hidden">
             <ul>
               {NAV.map((item) => (
                 <li key={item.to}>
