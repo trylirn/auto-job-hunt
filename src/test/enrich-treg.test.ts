@@ -150,7 +150,7 @@ describe("treg D1 overload + targeting (2026-12-28 retest)", () => {
       if (++n < 3) throw new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.");
       return "ok";
     }, { sleepFn: async (ms: number) => { delays.push(ms); } });
-    expect(out).toBe("ok"); expect(delays).toEqual([700, 1400]);
+    expect(out).toBe("ok"); expect(delays).toEqual([1200, 2400]);
     expect(isD1Overload(new Error("D1 DB is overloaded"))).toBe(true);
     let m = 0;
     await expect(withD1Retry(async () => { m++; throw new Error("nope"); },
