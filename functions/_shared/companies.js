@@ -91,7 +91,7 @@ export const COMPANIES_TABLE_SQL = `CREATE TABLE IF NOT EXISTS companies(
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`;
 
-const readyByDb = new WeakMap();
+let readyPromise = null;
 
 async function insertMissing(db, rows, source) {
   const clean = [];
@@ -125,14 +125,32 @@ async function optionalRows(db, sql) {
   try { return (await db.prepare(sql).all()).results ?? []; } catch { return []; }
 }
 
-/** Create + backfill/sync the permanent directory. Cached per isolate;
+/** Create + backfill/sync the permanent directory. Never deletes.
  * seedCompanies = [{company|name, slug?, company_logo?}] from bundled
- * enrichment/snapshot data the caller already has. Never deletes. */
+ * enrichment/snapshot data the caller already has.
+ *
+ * Cost emergency 2026-12-29: billing proved INSERT INTO companies ran
+ * 91.85M times in 7 days (~11M rows written/day). Root cause: the old
+ * memo was a WeakMap keyed by env.DB, whose object identity changes
+ * per request, so this full backfill (~25k upserts) re-ran on request
+ * after request. Now: module-level memo per isolate AND a DB-side
+ * marker so the backfill itself runs at most weekly across all
+ * isolates. New companies still arrive via worker fetch inserts and
+ * rememberCompany; this backfill only recovers history. */
 export function ensureCompanies(db, seedCompanies = []) {
   if (!db) return Promise.resolve();
-  if (!readyByDb.has(db)) {
-    readyByDb.set(db, (async () => {
+  if (!readyPromise) {
+    readyPromise = (async () => {
       await db.prepare(COMPANIES_TABLE_SQL).run();
+      try {
+        const marker = await db.prepare(
+          "SELECT completed_at FROM directory_backfill_state WHERE id = 1"
+        ).first();
+        if (marker?.completed_at &&
+            Date.now() - Date.parse(marker.completed_at) < 7 * 24 * 60 * 60 * 1000) {
+          return;
+        }
+      } catch { /* marker table absent: first backfill below creates it */ }
       // 1. Every job row still in D1, live or archived/expired (pending
       // unpaid user submissions excluded until paid).
       await insertMissing(db, await optionalRows(db,
@@ -180,9 +198,16 @@ export function ensureCompanies(db, seedCompanies = []) {
           `DELETE FROM companies WHERE slug IN (${chunk.map(() => "?").join(",")})`
         ).bind(...chunk).run();
       }
-    })().catch((e) => { readyByDb.delete(db); throw e; }));
+      await db.prepare(
+        "CREATE TABLE IF NOT EXISTS directory_backfill_state(id INTEGER PRIMARY KEY, completed_at TEXT NOT NULL)"
+      ).run();
+      await db.prepare(
+        `INSERT INTO directory_backfill_state(id, completed_at) VALUES(1, ?)
+         ON CONFLICT(id) DO UPDATE SET completed_at = excluded.completed_at`
+      ).bind(new Date().toISOString()).run();
+    })().catch((e) => { readyPromise = null; throw e; });
   }
-  return readyByDb.get(db);
+  return readyPromise;
 }
 
 /** Record one company as permanent (paid job/company listing publish). */

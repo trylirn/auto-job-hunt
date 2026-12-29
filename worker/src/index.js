@@ -79,11 +79,11 @@ function isJunkCompanyName(name){const v=String(name??"").trim();if(!v)return tr
  if(/^(test|testing|demo|sample|example|placeholder)( company| co| corp| inc| llc| account| employer| job| jobs| posting| post| posts)?$/.test(words))return true;
  if(/^(test|demo|sample)\d+$/.test(compact))return true;
  return /^(job posts?|jobs?|careers?|company|unknown|confidential|stealth|n\/?a|null|undefined)$/.test(words)}
-const companiesTableReady=new WeakMap();
+let companiesTableReady=null;
 async function rememberCompanies(db,rows,source="jobs"){
   try{
-    if(!companiesTableReady.has(db))companiesTableReady.set(db,db.prepare(`CREATE TABLE IF NOT EXISTS companies(slug TEXT PRIMARY KEY,name TEXT NOT NULL,company_logo TEXT,first_seen_at TEXT,last_seen_at TEXT,source TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run().catch(e=>{companiesTableReady.delete(db);throw e}));
-    await companiesTableReady.get(db);
+    if(!companiesTableReady)companiesTableReady=db.prepare(`CREATE TABLE IF NOT EXISTS companies(slug TEXT PRIMARY KEY,name TEXT NOT NULL,company_logo TEXT,first_seen_at TEXT,last_seen_at TEXT,source TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run().catch(e=>{companiesTableReady=null;throw e});
+    await companiesTableReady;
     const bySlug=new Map();
     for(const r of rows??[]){const name=String(r?.company??"").trim();if(!name||isJunkCompanyName(name))continue;
       const slug=companySlug(name);if(!bySlug.has(slug))bySlug.set(slug,{slug,name,logo:r.company_logo??null,last:r.last_seen_at??null});}
@@ -736,13 +736,13 @@ async function fetchBoardJobs(board, db) {
   }
 }
 
-const registrySchemaReady=new WeakMap();
+let registrySchemaReady=null;
 /** Self-heal registry schema (migration 0013) so deploy order cannot break fetch.
  * Memoized per isolate: ~12 DDL statements per slice x 16 slices/hour was
  * pure waste once the schema exists (2026-12-29 cost audit). */
 function ensureRegistrySchema(db) {
-  if(!registrySchemaReady.has(db))registrySchemaReady.set(db,ensureRegistrySchemaOnce(db).catch(e=>{registrySchemaReady.delete(db);throw e}));
-  return registrySchemaReady.get(db);
+  if(!registrySchemaReady)registrySchemaReady=ensureRegistrySchemaOnce(db).catch(e=>{registrySchemaReady=null;throw e});
+  return registrySchemaReady;
 }
 async function ensureRegistrySchemaOnce(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS ats_boards (
@@ -1207,7 +1207,8 @@ async function archiveExpired(env) {
 
 async function cleanupOld(env) {
   const db = env.DB;
-  await syncCompaniesFromJobs(db);
+  // No syncCompaniesFromJobs here: archive task already syncs daily;
+  // running the full company upsert twice a day was pure waste.
   const nowIso = new Date().toISOString();
   // Archive/delete step of the lifecycle: only jobs marked closed at
   // least CLOSED_RETENTION_DAYS (5) ago are deleted. Live jobs are
