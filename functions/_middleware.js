@@ -227,7 +227,7 @@ async function listJobs(env, { page = 1, location, titleAny, limit = PAGE_SIZE, 
 async function getJob(env, column, value) {
   // One retry: D1 errors under parallel crawler fetches are transient,
   // and the snapshot (2026-12-16) cannot tell a live job from a gone one.
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       return await db(env)
         .prepare(`SELECT ${JOB_COLS} FROM jobs WHERE ${column} = ? LIMIT 1`)
@@ -241,7 +241,7 @@ async function getJob(env, column, value) {
           .prepare(`SELECT ${JOB_COLS.replace("closed_at,", "")} FROM jobs WHERE ${column} = ? LIMIT 1`)
           .bind(value)
           .first();
-      } catch { /* retry / snapshot below */ }
+      } catch { if (attempt < 2) await new Promise((r) => setTimeout(r, 300 * (attempt + 1))); }
     }
   }
   return snapJobs().find((j) => j[column] === value) ||
@@ -290,19 +290,24 @@ async function getSimilarJobs(env, job) {
 }
 
 async function getPost(env, slug) {
-  try {
-    const row = await db(env)
-      .prepare(`SELECT ${POST_COLS} FROM posts WHERE slug = ? LIMIT 1`)
-      .bind(slug)
-      .first();
-    // Quota quirk (2026-12-16): a slug miss reads 0 rows and succeeds
-    // even when existing-row reads throw, so guide fallback slugs linked
-    // from the fallback blog index/sitemap must resolve on a miss too.
-    return row ?? staticPost(slug);
-  } catch {
-    // D1 quota/outage: serve the static guide-as-post fallback.
-    return staticPost(slug);
+  // Retry + DB_UNAVAILABLE (2026-12-29 4xx audit): a D1 error under
+  // parallel crawler load used to fall through to staticPost(slug)=null
+  // and serve a FALSE 404 for live posts linked from llms/sitemap.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const row = await db(env)
+        .prepare(`SELECT ${POST_COLS} FROM posts WHERE slug = ? LIMIT 1`)
+        .bind(slug)
+        .first();
+      // Quota quirk (2026-12-16): a slug miss reads 0 rows and succeeds
+      // even when existing-row reads throw, so guide fallback slugs linked
+      // from the fallback blog index/sitemap must resolve on a miss too.
+      return row ?? staticPost(slug);
+    } catch {
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
+    }
   }
+  return staticPost(slug) || DB_UNAVAILABLE;
 }
 
 async function listPosts(env, limit = 50) {
@@ -726,15 +731,28 @@ async function getCompanyBySlug(env, slug) {
   // and, when D1 errored under parallel ChatGPT-User fetches, fell back to
   // the static snapshot and 404ed real companies linked from llms.txt and
   // sitemap-companies.xml (2026-12-26). Only a never-seen slug is 404.
-  try {
-    const row = await db(env)
-      .prepare("SELECT slug,name,company_logo,last_seen_at FROM companies WHERE slug = ? LIMIT 1")
-      .bind(slug).first();
-    if (row && !isJunkCompanyName(row.name)) {
-      return { company: row.name, logo: row.company_logo, latest: row.last_seen_at || null };
+  let directError = false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const row = await db(env)
+        .prepare("SELECT slug,name,company_logo,last_seen_at FROM companies WHERE slug = ? LIMIT 1")
+        .bind(slug).first();
+      if (row && !isJunkCompanyName(row.name)) {
+        return { company: row.name, logo: row.company_logo, latest: row.last_seen_at || null };
+      }
+      if (row) return null; // junk placeholder row: not an employer page
+      directError = false; break; // clean miss: jobs fallback below
+    } catch (e) {
+      // Pre-migration DB without companies table: jobs fallback is correct.
+      if (/no such table/i.test(String(e?.message || e))) { directError = false; break; }
+      directError = true;
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
     }
-    if (row) return null; // junk placeholder row: not an employer page
-  } catch { /* companies table missing/unavailable: jobs fallback below */ }
+  }
+  // D1 error is not a directory miss: the GROUP BY-all-companies fallback
+  // below amplifies the overload that caused the error (2026-12-29 audit:
+  // 18/180 llms links 503 under parallel load, mostly company pages).
+  if (directError) return DB_UNAVAILABLE;
   try {
     // Directory miss (new company not yet synced, or table unavailable):
     // match the slug against distinct employer names on job rows.
@@ -1973,6 +1991,7 @@ ${sectionsHtml(PAGE_CONTENT.BLOG_INDEX_GUIDE)}`);
       return { kind: "redirect", to: `/guides/${parts[1].toLowerCase()}` };
     }
     const post = await getPost(env, parts[1]);
+    if (post === DB_UNAVAILABLE) return { kind: "unavailable", path };
     if (!post || !post.published_at || post.published_at > new Date().toISOString()) {
       return notFound(path); // draft / scheduled posts are not public yet
     }
@@ -2608,7 +2627,10 @@ export async function jobEntries(env, chunk = 1) {
   const out = [];
   for (let offset = (chunk - 1) * SITEMAP_CHUNK;
        offset < chunk * SITEMAP_CHUNK; offset += BATCH) {
-    const { results } = await db(env)
+    let results;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        ({ results } = await db(env)
       .prepare(
         `SELECT id, slug, title, company, location, posted_at, created_at,
                 is_featured, featured_until,
@@ -2620,7 +2642,13 @@ export async function jobEntries(env, chunk = 1) {
          ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
       )
       .bind(Math.min(BATCH, chunk * SITEMAP_CHUNK - offset), offset)
-      .all();
+      .all());
+        break;
+      } catch (e) {
+        if (attempt >= 2) throw e;
+        await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+      }
+    }
     for (const j of results ?? []) {
       const key = jobDuplicateKey(j);
       const featured = j.is_featured === 1 && j.featured_until &&
