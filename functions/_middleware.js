@@ -169,7 +169,7 @@ const snapCompanies = ({ limit = 100, offset = 0, titleAny } = {}) => {
 
 const likePattern = (v) => `%${String(v).replace(/[%_\\]/g, "\\$&")}%`;
 
-async function listJobs(env, { page = 1, location, titleAny, salaryStated = false, limit = PAGE_SIZE, withRows = true, withCount = true, light = false } = {}) {
+async function listJobs(env, { page = 1, location, titleAny, salaryStated = false, limit = PAGE_SIZE, withRows = true, withCount = true, light = false, knownTotal = null } = {}) {
   // Retry like getJob: hub pages turn a snapshot fallback into 503, and a
   // single attempt under parallel ChatGPT-User fetches 503ed ~50% of
   // llms.txt hub links on 2026-12-30 (all 200 on sequential recheck).
@@ -207,9 +207,13 @@ async function listJobs(env, { page = 1, location, titleAny, salaryStated = fals
        LIMIT ? OFFSET ?`
     )
     .bind(...args, limit, (page - 1) * limit);
-  if (!withCount) {
+  if (!withCount || knownTotal != null) {
+    // knownTotal comes from the shared cached counts scan (strict, so never
+    // the stale snapshot): rows-only query can stop at LIMIT instead of
+    // window-scanning every match to count them.
     const rowsRes = await rowsStmt.all();
     const rows = rowsRes.results ?? [];
+    if (knownTotal != null) return { rows, total: knownTotal, totalPages: Math.max(1, Math.ceil(knownTotal / limit)), countUpdatedAt: null };
     return { rows, total: rows.length, totalPages: 1 };
   }
   // One scan, not two: count+rows batch evaluated the PRIMARY_JOB_SQL
@@ -546,8 +550,8 @@ async function liveTitleLocationRows(env, { strict = false } = {}) {
   catch (e) { if (strict) throw e; return snapJobs(); }
   finally { countsPromise = null; }
 }
-async function derivedCounts(env, key, compute) {
-  const rows = await liveTitleLocationRows(env);
+async function derivedCounts(env, key, compute, { strict = false } = {}) {
+  const rows = await liveTitleLocationRows(env, { strict });
   if (countsCache?.rows === rows) {
     if (!countsCache.derived.has(key)) countsCache.derived.set(key, compute(rows));
     return countsCache.derived.get(key);
@@ -575,20 +579,20 @@ async function hubJobCounts(env, { strict = false } = {}) {
 }
 
 /** Live combo counts (bot bodies/sitemap only, both edge-cached). */
-async function comboCounts(env) {
-  return derivedCounts(env, "combos", comboCountsFromRows);
+async function comboCounts(env, opts) {
+  return derivedCounts(env, "combos", comboCountsFromRows, opts);
 }
 
 /** Category job counts from the same cached scan (titleTerms, matching
  * llmsCategoryCountryLines), for gating homepage category links. */
-async function categoryJobCounts(env) {
+async function categoryJobCounts(env, opts) {
   return derivedCounts(env, "categories", (rows) => {
     const titles = (rows ?? []).map((r) => String(r.title ?? "").toLowerCase());
     return new Map(REMOTE_CATEGORIES.map((c) => [
       c.slug, titles.filter((title) =>
         c.titleTerms.some((term) => title.includes(term.toLowerCase()))).length,
     ]));
-  });
+  }, opts);
 }
 
 /** Indexable combos as {cat, hub, n}, biggest first, optionally filtered. */
@@ -631,8 +635,8 @@ export function levelSkillCountsFromRows(rows) {
 /** Live level/skill counts, one title pass (bot bodies/sitemap only, both
  * edge-cached). Primary copies only, matching the listing query, so the
  * sitemap gate never disagrees with the page's own count. */
-async function levelSkillCounts(env) {
-  return derivedCounts(env, "level-skills", levelSkillCountsFromRows);
+async function levelSkillCounts(env, opts) {
+  return derivedCounts(env, "level-skills", levelSkillCountsFromRows, opts);
 }
 
 /** Indexable level/skill hubs as {kind, hub, n, path}, biggest first. */
@@ -1672,7 +1676,8 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
       const hub = hubBySlug.get(slug);
       if (!hub) return { kind: "redirect", to: LEGACY_CITY_REDIRECTS[slug] || "/jobs/in" };
       const hubPath = `/jobs/in/${hub.slug}`;
-      const data = await listJobs(env, { page, location: hub.locationQuery, withRows: true, light: true });
+      const knownTotal = await hubJobCounts(env, { strict: true }).then((m) => m.get(hub.slug) ?? null).catch(() => null);
+      const data = await listJobs(env, { page, location: hub.locationQuery, withRows: true, light: true, knownTotal });
       if (data.snapshot) return { kind: "unavailable", path };
       if (page > data.totalPages) return notFound(path);
       const meta = withPager(buildMeta({
@@ -1799,7 +1804,8 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
       const hub = bySlug.get(parts[2].toLowerCase());
       if (!hub) return notFound(path);
       const hubPath = kind === "level" ? levelPath(hub.slug) : skillPath(hub.slug);
-      const data = await listJobs(env, { page, titleAny: hub.titleTerms, withRows: true, light: true });
+      const knownTotal = await levelSkillCounts(env, { strict: true }).then((m) => m.get(`${kind}:${hub.slug}`) ?? null).catch(() => null);
+      const data = await listJobs(env, { page, titleAny: hub.titleTerms, withRows: true, light: true, knownTotal });
       if (data.snapshot) return { kind: "unavailable", path };
       if (page > data.totalPages) return notFound(path);
       const heading = levelSkillHeading(data.total, hub);
@@ -1882,7 +1888,8 @@ ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap: counts, seed: `${kind}
         return { kind: "redirect", to: hub ? `/jobs/in/${hub.slug}` : `/remote-jobs/${cat.slug}` };
       }
       const cPath = comboPath(cat.slug, hub.slug);
-      const data = await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: true, light: true });
+      const knownTotal = await comboCounts(env, { strict: true }).then((m) => m.get(`${cat.slug}|${hub.slug}`) ?? 0).catch(() => null);
+      const data = await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: true, light: true, knownTotal });
       if (data.snapshot) return { kind: "unavailable", path };
       if (page > data.totalPages) return notFound(path);
       const label = categoryShortLabel(cat);
@@ -1963,7 +1970,8 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
     const catPath = `/remote-jobs/${cat.slug}`;
     // Count up front: thin category hubs (< HUB_MIN_JOBS) are noindex, same
     // rule as country/company hubs, and out-of-range pages 404.
-    const data = await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true, light: true });
+    const knownTotal = await categoryJobCounts(env, { strict: true }).then((m) => m.get(cat.slug) ?? null).catch(() => null);
+    const data = await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true, light: true, knownTotal });
     if (data.snapshot) return { kind: "unavailable", path };
     if (page > data.totalPages) return notFound(path);
     return {

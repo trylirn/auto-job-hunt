@@ -147,8 +147,8 @@ import { handleRequest, avoidEmailProtection, llmsResponse, SITEMAP_CHUNK } from
 
 const shell = `<!doctype html><html><head><!--seo-head--><title>Generic</title><!--/seo-head--></head><body><div id="root"></div><a href="mailto:trylirn@gmail.com">trylirn@gmail.com</a></body></html>`;
 function mockContext(path: string, ua = "Mozilla/5.0", jobRow: Record<string, unknown> | null = null) {
-  const rows = Array.from({ length: 30 }, (_, i) => ({
-    id: String(i), slug: `product-manager-${i}-abcd1234`, title: "Product Manager",
+  const rows = Array.from({ length: 567 }, (_, i) => ({
+    id: String(i), slug: `product-manager-${i}-abcd1234`, title: "Product Manager Python",
     company: "Acme", location: "Canada", salary: "$100k", posted_at: "2026-12-24",
   }));
   const statement = (sql: string, args: unknown[] = []) => ({
