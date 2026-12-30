@@ -100,7 +100,7 @@ async function rememberCompanies(db,rows,source="jobs"){
          ON CONFLICT(slug) DO UPDATE SET company_logo=COALESCE(companies.company_logo,excluded.company_logo),
          last_seen_at=MAX(COALESCE(companies.last_seen_at,''),COALESCE(excluded.last_seen_at,''))
          WHERE (companies.company_logo IS NULL AND excluded.company_logo IS NOT NULL)
-            OR COALESCE(companies.last_seen_at,'') < datetime(COALESCE(excluded.last_seen_at,''),'-1 day')`
+            OR COALESCE(companies.last_seen_at,'') < datetime(COALESCE(excluded.last_seen_at,''),'-6 days')`
       ).bind(c.slug,c.name,c.logo,c.last,source)));
   }catch(e){console.warn("rememberCompanies failed:",e?.message||e)}
 }
@@ -906,7 +906,12 @@ async function fetchSlice(env, sliceIndex) {
       known.clear(); lookupOk = false;
     }
     const fresh = publishable.filter((j) => !known.has(String(j.external_id)));
-    const staleCutoff = Date.parse(nowIso) - 24 * 60 * 60 * 1000;
+    // Cost audit 2026-12-30 ($57.61 metered): last_seen only feeds the
+    // 7-day stale-archive rule, and the slowest board tier refetches
+    // every 48h, so refreshing at 72h (was 24h) still lands well inside
+    // 7 days while cutting kept-row UPDATEs (each rewrites ~18 index
+    // rows on jobs) by roughly two thirds.
+    const staleCutoff = Date.parse(nowIso) - 72 * 60 * 60 * 1000;
     const refresh = publishable.filter((j) => {
       if (!lookupOk) return true;
       const r = known.get(String(j.external_id));
@@ -1058,7 +1063,11 @@ async function fetchSlice(env, sliceIndex) {
   await flushResults();
   console.log(`Done: ${inserted} new, ${processed} processed, ${skipped} skipped (of ${fetched} fetched, ${boardsOk} boards ok, ${boardsFailed} failed)`);
 
-  const collapse = await collapsePass(db, 50);
+  // Cost audit 2026-12-30: collapse was running in all 16 hourly
+  // slices plus after every Buffer post; duplicates do not need
+  // 52 passes/day. Once per hourly fetch (slice 0) + daily archive
+  // pass is enough; publish() already collapses within a board.
+  const collapse = sliceIndex === 0 ? await collapsePass(db, 200) : { skipped: "hourly slice 0 only" };
   let indexnow = [];
   if (newJobUrls.length || closedUrls.length) {
     indexnow = await submitIndexNow([...newJobUrls.slice(0, 1000), ...closedUrls.slice(0, 1000), "https://eplicant.com/remote-jobs"]);
@@ -1283,7 +1292,7 @@ async function runTask(env, task, sliceIndex, options = {}) {
       let collapse = null;
       if (!options.dryRun) {
         try {
-          collapse = await collapsePass(env.DB, 100);
+          collapse = { skipped: "collapse runs hourly in fetch slice 0 + daily archive (cost audit 2026-12-30)" };
         } catch (e) {
           collapse = { error: e?.message || String(e) };
           console.warn("collapsePass after Buffer post failed (non-fatal):", collapse.error);
@@ -1453,7 +1462,7 @@ export default {
           crons: ["0 * * * *", "17 3 * * *", "2,42 0,2,4,6,8,10,12,14,16,18,20,22 * * *", "22 1,3,5,7,9,11,13,15,17,19,21,23 * * *", "0 12 * * *"],
           // Deploy marker: bump when Buffer behaviour changes so the
           // live Worker version can be verified from /health.
-          buffer_version: "2026-12-30-buffer-cron-slot-fix",
+          buffer_version: "2026-12-30-buffer-cron-slot-fix-overdue-net",
           buffer,
         },
         ok ? 200 : 503
@@ -1550,6 +1559,12 @@ export default {
           }
         }
       } else {
+        // Safety net: if Buffer cron triggers are missing/mismatched in
+        // Cloudflare, hourly fetch still posts when overdue (>50 min).
+        try {
+          const last = await env.DB.prepare("SELECT MAX(posted_at) p FROM job_social_posts WHERE platform='linkedin' AND status='sent'").first();
+          if (!last?.p || Date.now() - Date.parse(last.p) > 50*60*1000) await runTask(env, "buffer");
+        } catch(e) { console.error("Buffer overdue check failed:", e?.message||e); }
         // "0 * * * *": claim due boards across all slices sequentially.
         const runId = crypto.randomUUID();
         console.log(`Hourly fetch ${runId}: running all ${SLICES} slices sequentially`);
