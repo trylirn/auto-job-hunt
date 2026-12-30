@@ -170,6 +170,10 @@ const snapCompanies = ({ limit = 100, offset = 0, titleAny } = {}) => {
 const likePattern = (v) => `%${String(v).replace(/[%_\\]/g, "\\$&")}%`;
 
 async function listJobs(env, { page = 1, location, titleAny, salaryStated = false, limit = PAGE_SIZE, withRows = true, withCount = true, light = false } = {}) {
+  // Retry like getJob: hub pages turn a snapshot fallback into 503, and a
+  // single attempt under parallel ChatGPT-User fetches 503ed ~50% of
+  // llms.txt hub links on 2026-12-30 (all 200 on sequential recheck).
+  for (let attempt = 0; attempt < 3; attempt++) {
   try {
   // Unexpired too: closed/expired jobs leave live lists/counts immediately
   // (their page stays up, bannered Closed + noindex, for 20 days).
@@ -218,11 +222,13 @@ async function listJobs(env, { page = 1, location, titleAny, salaryStated = fals
       countRes.results?.[0]?.count_created_at || null,
   };
   } catch {
+    if (attempt < 2) { await new Promise((r) => setTimeout(r, 300 * (attempt + 1))); continue; }
     const rows = snapFilter({ location, titleAny }).filter((j) => !salaryStated || j.salary);
     const countUpdatedAt = rows.map((r) => r.updated_at || r.created_at).filter(Boolean).sort().at(-1) || null;
     if (!withRows) return { rows: [], total: rows.length, totalPages: Math.max(1, Math.ceil(rows.length / limit)), countUpdatedAt, snapshot: true };
     if (!withCount) return { rows: rows.slice((page - 1) * limit, page * limit), total: Math.min(rows.length, limit), totalPages: 1, snapshot: true };
     return { ...snapPage(rows, page, limit), countUpdatedAt, snapshot: true };
+  }
   }
 }
 
@@ -329,11 +335,33 @@ async function listPosts(env, limit = 50) {
 }
 
 /** Companies with live jobs, most openings first. Slug derived in JS. */
+export function companiesFromRows(rows, { limit = 100, offset = 0, titleAny, location } = {}) {
+  const map = new Map();
+  for (const j of rows ?? []) {
+    if (!j.company || isJunkCompanyName(j.company)) continue;
+    if (titleAny?.length && !titleAny.some((t) => String(j.title ?? "").toLowerCase().includes(t.toLowerCase()))) continue;
+    if (location && !hubLocationMatches(location, j.location)) continue;
+    const c = map.get(j.company) || { company: j.company, company_logo: j.company_logo || null, n: 0, latest: null };
+    c.n++;
+    const d = j.posted_at || j.created_at;
+    if (d && (!c.latest || d > c.latest)) c.latest = d;
+    map.set(j.company, c);
+  }
+  return [...map.values()].sort((a, b) => b.n - a.n || a.company.localeCompare(b.company)).slice(offset, offset + limit);
+}
+
 async function listCompanies(env, { limit = 100, offset = 0, titleAny, location, permanent = false } = {}) {
+  // Non-permanent lists derive from the shared cached title/location scan:
+  // the old GROUP BY + PRIMARY_JOB_SQL self-join per hub body amplified D1
+  // overload, and an undefined `salaryStated` reference (2026-12-29) made
+  // every call throw into the stale Dec-16 snapshot instead.
+  if (!permanent) {
+    try { return companiesFromRows(await liveTitleLocationRows(env), { limit, offset, titleAny, location }); }
+    catch { return snapCompanies({ limit, offset, titleAny }); }
+  }
   try {
   const where = [LIVE_SQL, NOT_EXPIRED_SQL, PRIMARY_JOB_SQL];
   const args = [];
-  if (salaryStated) where.push("(salary IS NOT NULL AND salary <> '')");
   if (titleAny?.length) {
     where.push(`(${titleAny.map(() => "title LIKE ? ESCAPE '\\'").join(" OR ")})`);
     for (const t of titleAny) args.push(likePattern(t));
@@ -460,7 +488,7 @@ async function liveTitleLocationRows(env, { strict = false } = {}) {
   }
   countsPromise = (async () => {
     const { results } = await db(env)
-      .prepare(`SELECT title, location, posted_at, created_at, updated_at FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
+      .prepare(`SELECT title, location, company, posted_at, created_at, updated_at FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
       .all();
     const rows = results ?? [];
     countsCache = { at: Date.now(), rows, derived: new Map() };
@@ -1599,7 +1627,7 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
       const hub = hubBySlug.get(slug);
       if (!hub) return { kind: "redirect", to: LEGACY_CITY_REDIRECTS[slug] || "/jobs/in" };
       const hubPath = `/jobs/in/${hub.slug}`;
-      const data = await listJobs(env, { page, location: hub.locationQuery, withRows: true });
+      const data = await listJobs(env, { page, location: hub.locationQuery, withRows: true, light: true });
       if (data.snapshot) return { kind: "unavailable", path };
       if (page > data.totalPages) return notFound(path);
       const meta = withPager(buildMeta({
@@ -1726,7 +1754,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
       const hub = bySlug.get(parts[2].toLowerCase());
       if (!hub) return notFound(path);
       const hubPath = kind === "level" ? levelPath(hub.slug) : skillPath(hub.slug);
-      const data = await listJobs(env, { page, titleAny: hub.titleTerms, withRows: true });
+      const data = await listJobs(env, { page, titleAny: hub.titleTerms, withRows: true, light: true });
       if (data.snapshot) return { kind: "unavailable", path };
       if (page > data.totalPages) return notFound(path);
       const heading = levelSkillHeading(data.total, hub);
@@ -1765,7 +1793,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
         body: async () => {
           const rows = data.rows.length
             ? data.rows
-            : (await listJobs(env, { page, titleAny: hub.titleTerms, withRows: true })).rows;
+            : (await listJobs(env, { page, titleAny: hub.titleTerms, withRows: true, light: true })).rows;
           const topCompanies = await listCompanies(env, { limit: 12, titleAny: hub.titleTerms }).catch(() => []);
           const counts = await levelSkillCounts(env).catch(() => new Map());
           const [hubCounts, comboMap] = await Promise.all([
@@ -1809,7 +1837,7 @@ ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap: counts, seed: `${kind}
         return { kind: "redirect", to: hub ? `/jobs/in/${hub.slug}` : `/remote-jobs/${cat.slug}` };
       }
       const cPath = comboPath(cat.slug, hub.slug);
-      const data = await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: true });
+      const data = await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: true, light: true });
       if (data.snapshot) return { kind: "unavailable", path };
       if (page > data.totalPages) return notFound(path);
       const label = categoryShortLabel(cat);
@@ -1857,7 +1885,7 @@ ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap: counts, seed: `${kind}
         body: async () => {
           const rows = data.rows.length
             ? data.rows
-            : (await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: true })).rows;
+            : (await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: true, light: true })).rows;
           const topCompanies = await listCompanies(env, { limit: 12, titleAny: cat.titleTerms, location: hub.locationQuery }).catch(() => []);
           const counts = await comboCounts(env).catch(() => new Map());
           const levelSkillMap = await levelSkillCounts(env).catch(() => new Map());
@@ -1890,7 +1918,7 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
     const catPath = `/remote-jobs/${cat.slug}`;
     // Count up front: thin category hubs (< HUB_MIN_JOBS) are noindex, same
     // rule as country/company hubs, and out-of-range pages 404.
-    const data = await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true });
+    const data = await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true, light: true });
     if (data.snapshot) return { kind: "unavailable", path };
     if (page > data.totalPages) return notFound(path);
     return {
@@ -1918,7 +1946,7 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
       body: async () => {
         const rows = data.rows.length
           ? data.rows
-          : (await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true })).rows;
+          : (await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true, light: true })).rows;
         const topCompanies = await listCompanies(env, { limit: 12, titleAny: cat.titleTerms }).catch(() => []);
         const comboMap = await comboCounts(env).catch(() => new Map());
         const combos = curatedCombos(comboMap, { catSlug: cat.slug, limit: 12 });
@@ -3674,14 +3702,15 @@ export async function onRequest(context) {
     // unsuccessful-requests bucket. Jobs refresh hourly; closed-job
     // banner lag <=30 min is acceptable, sitemap stays hourly-fresh.
     : path.startsWith("/job/") ? 1800
-    : path === "/" || path === "/answers" || prerenderPath ||
+    : prerenderPath ? 900
+    : path === "/" || path === "/answers" ||
       path === "/remote-jobs-worldwide" || path === "/remote-jobs-with-salary" ||
       CONTINENTS.some((c) => c.path === path) ? 300 : 1800;
   const variant = generated ? "gen" : prerenderPath ? "ssr"
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v39-weekly-audit-2026-12-30/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v40-chatgpt-4xx-2026-12-30/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);

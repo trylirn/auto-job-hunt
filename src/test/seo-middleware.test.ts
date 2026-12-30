@@ -1,4 +1,4 @@
-import { sitemapIndex, robotsResponse, llmsCategoryCountryLines, isGone, isClosedWithinRetention, CLOSED_RETENTION_DAYS, pageShell, pager, companyLinksHtml, companyNameHtml, jobEntries } from "../../functions/_middleware.js";
+import { sitemapIndex, robotsResponse, llmsCategoryCountryLines, isGone, isClosedWithinRetention, CLOSED_RETENTION_DAYS, pageShell, pager, companyLinksHtml, companyNameHtml, jobEntries, companiesFromRows } from "../../functions/_middleware.js";
 import { readFileSync } from "node:fs";
 import { HUB_MIN_JOBS, COMBO_MIN_JOBS, LEVEL_SKILL_MIN_JOBS } from "../../functions/_shared/seo.js";
 import { describe, expect, it } from "vitest";
@@ -439,5 +439,19 @@ describe("sitemap index chunk regression (2026-12-29)", () => {
     expect(companies).toContain("Loading the live company directory");
     const compare = readFileSync("src/pages/Compare.tsx", "utf8");
     expect(compare).not.toContain("stats?.hiring_companies ?? 0");
+  });
+});
+
+describe("companiesFromRows (2026-12-30 crawler 503 audit)", () => {
+  it("counts primary rows per company with title/location filters, no extra D1 query", () => {
+    const rows = [
+      { company: "Acme", title: "Product Manager", location: "Canada", posted_at: "2026-12-20" },
+      { company: "Acme", title: "Designer", location: "Canada", posted_at: "2026-12-21" },
+      { company: "Beta", title: "Product Lead", location: "Germany", posted_at: "2026-12-19" },
+    ];
+    expect(companiesFromRows(rows as never, {})).toMatchObject([{ company: "Acme", n: 2 }, { company: "Beta", n: 1 }]);
+    expect(companiesFromRows(rows as never, { titleAny: ["product"] })).toMatchObject([{ company: "Acme", n: 1 }, { company: "Beta", n: 1 }]);
+    const mw = readFileSync("functions/_middleware.js", "utf8");
+    expect(mw.split("if (salaryStated) where.push").length - 1).toBe(1); // only in listJobs, where it is a parameter
   });
 });
