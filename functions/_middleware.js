@@ -212,14 +212,38 @@ async function listJobs(env, { page = 1, location, titleAny, salaryStated = fals
     const rows = rowsRes.results ?? [];
     return { rows, total: rows.length, totalPages: 1 };
   }
-  const [countRes, rowsRes] = await db(env).batch([countStmt, rowsStmt]);
-  const total = countRes.results?.[0]?.n ?? 0;
+  // One scan, not two: count+rows batch evaluated the PRIMARY_JOB_SQL
+  // self-join twice per hub page and saturated D1 under parallel crawler
+  // fetches (hubs were 63 of 78 remaining 503s, 2026-12-30). Window
+  // aggregates carry the total on each row; only an empty page (past the
+  // end, or a test double without the column) pays the separate count.
+  const winStmt = db(env)
+    .prepare(
+      `SELECT ${light ? LIST_COLS_LIGHT : LIST_COLS},
+              COUNT(*) OVER() AS _total,
+              MAX(updated_at) OVER() AS _count_updated_at,
+              MAX(created_at) OVER() AS _count_created_at
+       FROM jobs WHERE ${whereSql}
+       ORDER BY is_featured DESC, posted_at IS NULL ASC, posted_at DESC, id ASC
+       LIMIT ? OFFSET ?`
+    )
+    .bind(...args, limit, (page - 1) * limit);
+  const rowsRes = await winStmt.all();
+  const rows = rowsRes.results ?? [];
+  if (rows.length && rows[0]._total != null) {
+    const total = rows[0]._total;
+    return {
+      rows, total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      countUpdatedAt: rows[0]._count_updated_at || rows[0]._count_created_at || null,
+    };
+  }
+  const countRow = await countStmt.first();
+  const total = countRow?.n ?? 0;
   return {
-    rows: rowsRes.results ?? [],
-    total,
+    rows, total,
     totalPages: Math.max(1, Math.ceil(total / limit)),
-    countUpdatedAt: countRes.results?.[0]?.count_updated_at ||
-      countRes.results?.[0]?.count_created_at || null,
+    countUpdatedAt: countRow?.count_updated_at || countRow?.count_created_at || null,
   };
   } catch {
     if (attempt < 2) { await new Promise((r) => setTimeout(r, 300 * (attempt + 1))); continue; }
