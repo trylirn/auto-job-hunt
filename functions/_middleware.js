@@ -512,7 +512,7 @@ export function comboCountsFromRows(rows) {
  * successful D1 reads are cached, never the snapshot fallback. */
 let countsCache = null; // { at, rows, derived } primary-copy rows + count maps
 let countsPromise = null; // dedupe concurrent cold scans in one isolate
-const COUNTS_TTL_MS = 10 * 60 * 1000; // 2026-12-29: fewer full scans = fewer D1 503/unsuccessful crawler fetches
+const COUNTS_TTL_MS = 30 * 60 * 1000; // jobs refresh ~2h; 10m expiry rescanned 53k rows mid-crawl and 503ed hubs (2026-12-30)
 async function liveTitleLocationRows(env, { strict = false } = {}) {
   if (countsCache && Date.now() - countsCache.at < COUNTS_TTL_MS) return countsCache.rows;
   if (countsPromise) {
@@ -541,7 +541,7 @@ async function liveTitleLocationRows(env, { strict = false } = {}) {
     countsCache = { at: Date.now(), rows, derived: new Map() };
     if (typeof caches !== "undefined" && rows.length) {
       await caches.default.put(cacheKey, new Response(JSON.stringify(rows), {
-        headers: { "content-type": "application/json", "cdn-cache-control": "public, s-maxage=600" },
+        headers: { "content-type": "application/json", "cdn-cache-control": "public, s-maxage=1800" },
       })).catch(() => {});
     }
     return rows;
