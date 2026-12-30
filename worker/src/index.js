@@ -1453,7 +1453,7 @@ export default {
           crons: ["0 * * * *", "17 3 * * *", "2,42 0,2,4,6,8,10,12,14,16,18,20,22 * * *", "22 1,3,5,7,9,11,13,15,17,19,21,23 * * *", "0 12 * * *"],
           // Deploy marker: bump when Buffer behaviour changes so the
           // live Worker version can be verified from /health.
-          buffer_version: "2026-12-30-buffer-diagnostics",
+          buffer_version: "2026-12-30-buffer-cron-slot-fix",
           buffer,
         },
         ok ? 200 : 503
@@ -1529,7 +1529,10 @@ export default {
 
   async scheduled(event, env, _ctx) {
     try {
-      if (event.cron === "2,42 0,2,4,6,8,10,12,14,16,18,20,22 * * *" || event.cron === "22 1,3,5,7,9,11,13,15,17,19,21,23 * * *") {
+      const now = new Date(event.scheduledTime || Date.now());
+      const isBufferSlot = (now.getUTCHours() % 2 === 0 && [2,42].includes(now.getUTCMinutes())) || (now.getUTCHours() % 2 === 1 && now.getUTCMinutes() === 22);
+      console.log(`Scheduled trigger cron=${event.cron} time=${now.toISOString()} bufferSlot=${isBufferSlot}`);
+      if (isBufferSlot) {
         // Newest unposted job -> Buffer/LinkedIn. Fail-closed without
         // BUFFER_ACCESS_TOKEN (runTask logs the error, nothing posts).
         await runTask(env, "buffer");
