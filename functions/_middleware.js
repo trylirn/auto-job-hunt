@@ -413,7 +413,9 @@ async function listCompanies(env, { limit = 100, offset = 0, titleAny, location,
  * Same rows the React calculator reads via /api/salary (newest 1,000
  * salary-stating live listings), so crawler and human figures agree.
  * Snapshot fallback when D1 is unavailable. Never throws. */
+let salaryCache = null;
 async function salaryBenchmarks(env) {
+  if (salaryCache && Date.now() - salaryCache.at < 10 * 60 * 1000) return salaryCache.value;
   try {
     const { results } = await db(env)
       .prepare(
@@ -423,7 +425,9 @@ async function salaryBenchmarks(env) {
          ORDER BY created_at DESC LIMIT 1000`
       )
       .all();
-    return computeBenchmarks(results ?? []);
+    const value = computeBenchmarks(results ?? []);
+    salaryCache = { at: Date.now(), value };
+    return value;
   } catch {
     return computeBenchmarks(snapJobs());
   }
@@ -487,11 +491,31 @@ async function liveTitleLocationRows(env, { strict = false } = {}) {
     try { return await countsPromise; } catch (e) { if (strict) throw e; return snapJobs(); }
   }
   countsPromise = (async () => {
+    // Shared Cache API copy: per-isolate memoisation alone meant every new
+    // isolate under parallel crawler load re-ran the 53k-row primary-copy
+    // scan, saturating D1 so even indexed slug lookups 503ed (2026-12-30:
+    // 90/192 llms links 503 at 8-parallel, all 200 sequentially).
+    const cacheKey = new Request("https://cache.eplicant.internal/counts-rows-v1");
+    if (typeof caches !== "undefined") {
+      const hit = await caches.default.match(cacheKey).catch(() => null);
+      if (hit) {
+        const rows = await hit.json().catch(() => null);
+        if (Array.isArray(rows) && rows.length) {
+          countsCache = { at: Date.now(), rows, derived: new Map() };
+          return rows;
+        }
+      }
+    }
     const { results } = await db(env)
       .prepare(`SELECT title, location, company, posted_at, created_at, updated_at FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}`)
       .all();
     const rows = results ?? [];
     countsCache = { at: Date.now(), rows, derived: new Map() };
+    if (typeof caches !== "undefined" && rows.length) {
+      await caches.default.put(cacheKey, new Response(JSON.stringify(rows), {
+        headers: { "content-type": "application/json", "cdn-cache-control": "public, s-maxage=600" },
+      })).catch(() => {});
+    }
     return rows;
   })();
   try { return await countsPromise; }
@@ -634,12 +658,9 @@ async function companyJobCounts(env) {
     return companyCountsCache.counts;
   }
   try {
-    const { results } = await db(env)
-      .prepare(`SELECT company, COUNT(*) AS n FROM jobs
-                WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL} AND ${PRIMARY_JOB_SQL}
-                GROUP BY company`)
-      .all();
-    const counts = new Map((results ?? []).map((r) => [r.company, r.n]));
+    // From the shared cached scan, not another GROUP BY self-join per page.
+    const rows = await liveTitleLocationRows(env);
+    const counts = new Map(companiesFromRows(rows, { limit: 100000 }).map((c) => [c.company, c.n]));
     companyCountsCache = { at: Date.now(), counts };
     return counts;
   } catch {
