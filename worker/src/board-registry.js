@@ -107,8 +107,18 @@ export function boardResultStatement(db, board, { ok, status = null, error = nul
       `UPDATE ats_boards SET last_success_at = ?, last_http_status = ?, last_error = NULL,
          consecutive_failures = 0, jobs_seen_last = ?, remote_jobs_last = ?, inserted_last = ?,
          tier = ?, fetch_interval_minutes = ?, updated_at = ?
-       WHERE id = ?`
-    ).bind(nowIso, status, seen, remote, inserted, tier, interval, nowIso, board.id);
+       WHERE id = ?
+        -- Cost audit 2026-12-30: skip the write when nothing material
+        -- changed (same tier/interval/counts, no failures to clear)
+        -- and last_success is under 6 days old. Claim already pushed
+        -- next_fetch_at, so scheduling is unaffected.
+        AND (tier IS NOT ? OR fetch_interval_minutes IS NOT ?
+             OR jobs_seen_last IS NOT ? OR remote_jobs_last IS NOT ?
+             OR consecutive_failures <> 0 OR last_error IS NOT NULL
+             OR last_success_at IS NULL
+             OR datetime(last_success_at) < datetime(?, '-6 days'))`
+    ).bind(nowIso, status, seen, remote, inserted, tier, interval, nowIso, board.id,
+           tier, interval, seen, remote, nowIso);
   }
   // Exponential-ish backoff; 404/410 boards eventually marked dead.
   const failures = (board.consecutive_failures ?? 0) + 1;
