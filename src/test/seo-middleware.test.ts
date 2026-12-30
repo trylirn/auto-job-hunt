@@ -98,7 +98,8 @@ describe("server-rendered footer", () => {
     expect(footer).toContain('class="featured-marquee"');
     expect(footer).toContain("featured-marquee-track");
     expect(footer).toContain("animation-play-state:paused");
-    expect(footer.match(/Featured on/g)?.length).toBeGreaterThan(6);
+    expect(footer.match(/rel="dofollow"/g)).toHaveLength(6);
+    expect(footer.match(/rel="nofollow"/g)).toHaveLength(18);
   });
 });
 

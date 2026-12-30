@@ -8,6 +8,7 @@ import { formatLocation } from "@/lib/locationLabel";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { displaySalary, jobEligibilityLabel } from "@/lib/seo";
 import { jobCategoryLabel } from "@/lib/jobCategory";
+import { humanizeJobType } from "@/lib/jobType";
 
 interface JobListItemProps {
   job: Job;
@@ -59,7 +60,7 @@ export function JobListItem({ job }: JobListItemProps) {
         )}
         {job.job_type && (
           <Badge variant="outline" className="text-xs">
-            {job.job_type}
+            {humanizeJobType(job.job_type)}
           </Badge>
         )}
       </div>

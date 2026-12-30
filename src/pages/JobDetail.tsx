@@ -17,6 +17,7 @@ import { SimilarJobs } from "@/components/SimilarJobs";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { EligibilityBadge, eligibilityOfJob, relativePosted, sourceLabel } from "@/components/JobRow";
 import { jobCategory, jobCategoryLabel } from "@/lib/jobCategory";
+import { humanizeJobType } from "@/lib/jobType";
 import { renderDescriptionHtml } from "@/lib/sanitize";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import type { Job } from "@/types/job";
@@ -203,7 +204,7 @@ const JobDetail = () => {
     ...(variantLocations.length > 1
       ? [{ label: "Hiring in", value: variantLocations.join(", ") }]
       : []),
-    { label: "Employment type", value: job.job_type || "Not stated" },
+    { label: "Employment type", value: humanizeJobType(job.job_type) || "Not stated" },
     ...(categoryLabel ? [{ label: "Category", value: category ? <Link to={`/remote-jobs/${category.slug}`} className="text-primary hover:underline">{categoryLabel}</Link> : categoryLabel }] : []),
     { label: "Salary", value: shownSalary
       ? <span className="tabular-nums">{shownSalary} <span className="text-muted-foreground">(stated by employer)</span></span>
@@ -232,7 +233,7 @@ const JobDetail = () => {
       ? "Remote · eligibility not stated by the employer. Do not assume this role is open worldwide; confirm on the employer's application page."
       : `${eligibility.label} — as stated by the employer. Confirm on the employer's application page before applying.` },
     { label: "Category", value: category ? <Link to={`/remote-jobs/${category.slug}`} className="font-medium text-primary hover:underline">{categoryLabel}</Link> : categoryLabel || "Not stated by employer" },
-    { label: "Job type", value: job.job_type || job.employment_type || "Not stated by employer" },
+    { label: "Job type", value: humanizeJobType(job.job_type || job.employment_type) || "Not stated by employer" },
     { label: "Salary", value: shownSalary
       ? `${shownSalary} (stated by employer)`
       : "Not stated by employer — no salary figure is published for this role." },
@@ -319,7 +320,7 @@ const JobDetail = () => {
                   <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">Closed</span>
                 )}
                 <EligibilityBadge job={job} />
-                {job.job_type && <span className="chip">{job.job_type}</span>}
+                {job.job_type && <span className="chip">{humanizeJobType(job.job_type)}</span>}
                 {categoryLabel && <span className="chip">{categoryLabel}</span>}
                 {shownSalary && <span className="chip tabular-nums">{shownSalary}</span>}
                 {posted && job.posted_at && (

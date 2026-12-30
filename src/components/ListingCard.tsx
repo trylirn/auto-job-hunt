@@ -9,6 +9,7 @@ import { stripSourceAttribution } from "@/lib/sanitize";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { displaySalary, jobEligibilityLabel } from "@/lib/seo";
 import { jobCategoryLabel } from "@/lib/jobCategory";
+import { humanizeJobType } from "@/lib/jobType";
 
 
 /** Strip markup and residual promo boilerplate from preview text. */
@@ -138,7 +139,7 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
             )}
             {job.job_type && (
               <li className="border border-rule px-2 py-0.5 text-[11px] uppercase tracking-wide text-muted-foreground">
-                {job.job_type}
+                {humanizeJobType(job.job_type)}
               </li>
             )}
             {category && <li className="border border-rule px-2 py-0.5 text-[11px] uppercase tracking-wide text-muted-foreground">{category}</li>}

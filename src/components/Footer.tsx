@@ -98,18 +98,25 @@ export function Footer() {
             <div className="featured-marquee-track">
               {[0, 1].map((half) => (
                 <div key={half} className="featured-marquee-group" aria-hidden={half === 1 || undefined}>
-                  {[...BADGES, ...BADGES].map((b, i) => (
+                  {[...BADGES, ...BADGES].map((b, i) => {
+                    // Marquee repeats badges for the loop; only the first
+                    // set is a real (dofollow, focusable) link so crawlers
+                    // do not see 24 duplicate directory links per page.
+                    const duplicate = half === 1 || i >= BADGES.length;
+                    return (
                     <a
                       key={`${half}-${i}-${b.href}`}
                       href={b.href}
                       target="_blank"
-                      rel="dofollow"
-                      tabIndex={half === 1 ? -1 : undefined}
+                      rel={duplicate ? "nofollow" : "dofollow"}
+                      tabIndex={duplicate ? -1 : undefined}
+                      aria-hidden={duplicate || undefined}
                       className="inline-flex min-h-11 shrink-0 items-center"
                     >
-                      <img src={b.src} alt={half === 1 ? "" : b.alt} height={40} loading="lazy" className="h-10 w-auto max-w-none" />
+                      <img src={b.src} alt={duplicate ? "" : b.alt} height={40} loading="lazy" className="h-10 w-auto max-w-none" />
                     </a>
-                  ))}
+                    );
+                  })}
                 </div>
               ))}
             </div>

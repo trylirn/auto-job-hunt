@@ -23,6 +23,10 @@ describe("Footer", () => {
     // Each half repeats the six badges so the loop fills wide screens.
     expect(groups?.[0].querySelectorAll("a")).toHaveLength(12);
     expect(groups?.[1].querySelectorAll('a[tabindex="-1"]')).toHaveLength(12);
-    expect(screen.getAllByAltText(/Featured on/)).toHaveLength(12);
+    // Only the first badge set is a real link; marquee duplicates are
+    // nofollow, unfocusable and alt-free.
+    expect(screen.getAllByAltText(/Featured on/)).toHaveLength(6);
+    expect(marquee?.querySelectorAll('a[rel="dofollow"]')).toHaveLength(6);
+    expect(marquee?.querySelectorAll('a[rel="nofollow"]')).toHaveLength(18);
   });
 });

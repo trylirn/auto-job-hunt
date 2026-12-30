@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { isWorldwideLocation } from "@/lib/locationMatch";
 import { displaySalary, jobEligibilityLabel } from "@/lib/seo";
 import { jobCategoryLabel } from "@/lib/jobCategory";
+import { humanizeJobType } from "@/lib/jobType";
 
 export const isWorldwide = isWorldwideLocation;
 
@@ -106,7 +107,7 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted-foreground">
             <span className="break-words font-medium text-ink-2">{job.company}</span>
             <EligibilityBadge job={job} />
-            {job.job_type && <span>{job.job_type}</span>}
+            {job.job_type && <span>{humanizeJobType(job.job_type)}</span>}
             {shownSalary && <span className="font-medium tabular-nums text-ink-2">{shownSalary}</span>}
             {posted && job.posted_at && (
               <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()} className="sm:hidden">
