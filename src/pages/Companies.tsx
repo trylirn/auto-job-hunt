@@ -60,7 +60,7 @@ export const Companies = () => {
     (!letter || c.company.trim().toUpperCase().startsWith(letter))
   );
   const meta = buildMeta({
-    title: data?.total ? `${data.total.toLocaleString("en-US")} Companies Hiring Remotely \u2014 ${monthYearLabel()}` : "Companies Hiring Remotely",
+    title: data?.total ? `${data.total.toLocaleString("en-US")} Companies That Hire Remotely \u2014 ${monthYearLabel()}` : "Companies That Hire Remotely",
     description: "The permanent directory of companies that have hired remotely on Eplicant: hiring companies first, how many roles each has open right now, and which are open worldwide. Companies stay listed when they are not hiring. Search free.",
     path: "/companies",
     // Indexable directory hub. Never noindex while loading: Google's

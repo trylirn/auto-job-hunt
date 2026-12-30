@@ -52,9 +52,9 @@ const Terms = () => (
       <H2>3. Free and Member Features</H2>
       <p>
         Searching and browsing are free, and there is no fee per application. Free features
-        include searching every listing, full job descriptions with eligibility labels, company
-        profiles, founder and hiring-manager names and titles where we publish them, and our
-        weekly newsletter. Optional paid membership additionally unlocks the direct apply link
+        include searching every listing, job previews with eligibility labels, company
+        profiles, founder and hiring-manager names and titles where we publish them, 5 AI resume
+        checks with a free account, and our weekly newsletter. Optional paid membership additionally unlocks full job descriptions, the direct apply link
         on every listing, founder and HR contact details where available (see section 6), and
         unlimited AI resume checks (see section 7). Features may change over time; material
         reductions to a paid plan during a paid period will be handled fairly, for example by

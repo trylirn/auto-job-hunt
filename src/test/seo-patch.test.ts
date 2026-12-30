@@ -4,7 +4,7 @@ import {
   isOfficeRequired, jobLeadLine, jobMetaDescription, jobPostingJsonLd, jobTitleTag, websiteJsonLd,
 } from "@/lib/seo";
 import { STATIC_ROUTES } from "@/lib/routes";
-import { blogEntries, handleRequest, hubEvidenceHtml, llmsResponse, validLastmod } from "../../functions/_middleware.js";
+import { blogEntries, eventDetailPage, handleRequest, hubEvidenceHtml, llmsResponse, validLastmod } from "../../functions/_middleware.js";
 
 const job = {
   id: "1", title: "Dev", company: "Acme", location: "Remote - United States",
@@ -189,17 +189,15 @@ describe("sitemap lastmod + blog fallback", () => {
     });
     expect(res.status).toBe(503);
   });
-  it("sitemap index keeps pages lastmod (guide date) when D1 is down", async () => {
+  it("sitemap index 503s when D1 is down rather than truncating job chunks", async () => {
+    // 2026-12-29 audit: falling back to 1 chunk edge-cached a truncated
+    // index (~5k of ~52k jobs) for an hour. Retryable 503 is safer.
     const env = { DB: { prepare: () => { throw new Error("quota"); } } };
     const res = await handleRequest({
       request: new Request("https://eplicant.com/sitemap.xml"),
       env, next: async () => new Response("next"),
     });
-    expect(res.status).toBe(200);
-    const body = await res.text();
-    expect(body).toMatch(/sitemap-pages\.xml<\/loc><lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
-    expect(body).toContain("sitemap-categories.xml");
-    expect(body).toContain("sitemap-companies.xml");
+    expect(res.status).toBe(503);
   });
   it("sitemap-pages keeps /tools and guides when D1 is down", async () => {
     const env = { DB: { prepare: () => { throw new Error("quota"); } } };
@@ -234,13 +232,40 @@ describe("sitemap lastmod + blog fallback", () => {
 });
 
 describe("llms + SearchAction", () => {
-  it("llms.txt links pricing and resume check", async () => {
+  it("llms.txt links resume check and carries no pricing (AEO rule)", async () => {
     const env = { DB: { prepare: () => { throw new Error("quota"); } } };
     const body = await (await llmsResponse(env, false)).text();
-    expect(body).toContain("https://eplicant.com/pricing");
+    expect(body).not.toContain("https://eplicant.com/pricing");
     expect(body).toContain("https://eplicant.com/resume-check");
+    expect(body).toContain("5 free checks");
   });
   it("WebSite schema has no SearchAction", () => {
     expect(JSON.stringify(websiteJsonLd)).not.toContain("SearchAction");
+  });
+});
+
+describe("weekly audit 2026-12-30 redirects + event meta", () => {
+  const env = { DB: { prepare: () => { throw new Error("quota"); } } };
+  const get = (path: string) => handleRequest({
+    request: new Request(`https://eplicant.com${path}`),
+    env, next: async () => new Response("next"),
+  });
+  it("/account redirects to /profile, welcome post to /about", async () => {
+    expect((await get("/account")).headers.get("location")).toContain("/profile");
+    expect((await get("/blog/welcome-to-eplicant")).headers.get("location")).toContain("/about");
+  });
+  it("uppercase job slug 301s to lowercase instead of 410", async () => {
+    const res = await get("/job/STAFF-ENGINEER-02991335");
+    expect(res.status).toBe(301);
+    expect(res.headers.get("location")).toContain("/job/staff-engineer-02991335");
+  });
+  it("event meta has no 'virtual virtual' and uses a human date", () => {
+    const page = eventDetailPage({
+      id: "x", title: "Veterans Career Fair", organizer: "Org", category: "Virtual career fair",
+      format: "virtual", start_date: "2027-01-13", end_date: "2027-01-13",
+      url: "https://example.com", description: "d", ticket_cost: "free",
+    });
+    expect(page.meta.description).not.toContain("virtual virtual");
+    expect(page.meta.title).toContain("13 Jan 2027");
   });
 });

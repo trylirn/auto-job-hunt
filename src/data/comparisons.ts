@@ -58,12 +58,12 @@ export const BUYER_FAQS: BuyerFaq[] = [
   {
     question: "Is Eplicant free to search?",
     answer:
-      "Yes. Searching, browsing full job descriptions, eligibility labels and company profiles are free, and there is no fee per application. Membership unlocks every apply link, contacts where available and unlimited AI resume checks.",
+      "Yes. Searching, job previews, eligibility labels and company profiles are free, a free account includes 5 AI resume checks, and there is no fee per application. Membership unlocks full descriptions, every apply link, contacts where available and unlimited AI resume checks.",
   },
   {
     question: "Is Eplicant free to use?",
     answer:
-      "Searching Eplicant is free, including full job descriptions, eligibility labels and company profiles. The apply link on each listing, founder and HR contacts where available, and unlimited AI resume checks are members-only — except employer-paid featured jobs, which are free for everyone for 30 days.",
+      "Searching Eplicant is free, including job previews, eligibility labels and company profiles, and a free account includes 5 AI resume checks. Full descriptions, the apply link on each listing, founder and HR contacts where available, and unlimited AI resume checks are members-only — except employer-paid featured jobs, which are free for everyone for 30 days.",
   },
   {
     question: "What does Eplicant membership unlock?",
@@ -88,7 +88,7 @@ export const BUYER_FAQS: BuyerFaq[] = [
   {
     question: "Where do Eplicant's jobs come from, and do I apply through Eplicant?",
     answer:
-      "Jobs come from employers' own hiring systems, and you apply on the employer's own application page — Eplicant never collects your application. Listings are rechecked against employer feeds and removed when a role disappears, so closed jobs do not linger.",
+      "Jobs come from employers' own hiring systems, and you apply on the employer's own application page — Eplicant never collects your application. Listings are rechecked against employer feeds; a role that disappears leaves live lists at once and its page is marked Closed before removal.",
   },
   {
     question: "Who should not pay for Eplicant?",
@@ -111,7 +111,7 @@ export const DIRECT_ANSWER_FAQS: BuyerFaq[] = [
   {
     question: "How can I find fully remote jobs that I am actually eligible to apply for from my country?",
     answer:
-      "Start with eligibility, not the job title: open Eplicant's jobs-by-country pages for the country you can work from, then check the who-can-apply label on every listing before you invest in an application. A role is labelled worldwide only when the employer stated it is open anywhere; otherwise the label names the region or countries the employer stated, or says eligibility not stated when the employer only wrote remote. Searching and reading full listings are free, and you should still confirm your country on the employer's application page, because employers sometimes narrow a location list after publishing.",
+      "Start with eligibility, not the job title: open Eplicant's jobs-by-country pages for the country you can work from, then check the who-can-apply label on every listing before you invest in an application. A role is labelled worldwide only when the employer stated it is open anywhere; otherwise the label names the region or countries the employer stated, or says eligibility not stated when the employer only wrote remote. Searching and reading listing previews are free, and you should still confirm your country on the employer's application page, because employers sometimes narrow a location list after publishing.",
   },
   {
     question: "How can I find the HR or founder contact for a company that is hiring remotely?",
@@ -121,7 +121,7 @@ export const DIRECT_ANSWER_FAQS: BuyerFaq[] = [
   {
     question: "How can I check whether my resume matches a remote job description before I apply?",
     answer:
-      "Use Eplicant's AI resume check before you apply: upload your resume as a PDF or text file, pick a live Eplicant job or paste any job description, and you get a match score, matched and missing keywords, gaps, priority fixes and rewritten bullets. Checks are unlimited for members and free for everyone against an employer-paid featured job during its featured period, and your resume is processed for the check only and is not stored on Eplicant.",
+      "Use Eplicant's AI resume check before you apply: upload your resume as a PDF or text file, pick a live Eplicant job or paste any job description, and you get a match score, matched and missing keywords, gaps, priority fixes and rewritten bullets. A free account includes 5 checks, checks are unlimited for members, and checking against an employer-paid featured job is free for everyone during its featured period, and your resume is processed for the check only and is not stored on Eplicant.",
   },
   {
     question: "How do I apply for a remote job once I find one that fits where I live?",
@@ -172,7 +172,7 @@ export const COMPETITORS: Competitor[] = [
       "You are happy paying a subscription for full access after a free preview.",
     ],
     pickEplicant: [
-      "You want to search and read full listings free before paying anything.",
+      "You want to search every listing and check eligibility free before paying anything.",
       "Your first question is \"can I, where I live, actually apply?\" — every role is labelled by eligibility.",
       "You want a short 7-day pass, founder and HR contacts where available, and unlimited AI resume checks in the same membership.",
     ],
@@ -195,7 +195,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Can I search Eplicant free, unlike Remotive's preview?",
         answer:
-          "Yes — searching, full job descriptions, eligibility labels and company profiles on Eplicant are free, with no preview limit. Membership only unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks.",
+          "Searching, job previews, eligibility labels and company profiles on Eplicant are free, and a free account includes 5 AI resume checks. Membership unlocks full descriptions, apply links, founder and HR contacts where available, and unlimited AI resume checks.",
       },
       {
         question: "Which is better for jobs open to my country, Eplicant or Remotive?",

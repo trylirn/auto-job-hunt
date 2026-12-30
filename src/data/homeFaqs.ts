@@ -10,12 +10,12 @@ export const HOME_FAQS: { question: string; answer: string }[] = [
   {
     question: "Where do the jobs come from?",
     answer:
-      "From employers' own hiring systems — Greenhouse, Lever, Ashby, Breezy, Workable, Recruitee, SmartRecruiters, Personio, Teamtailor and other employer hiring systems. We regularly check those feeds, add new roles as they appear, and remove roles that disappear, so closed jobs don't linger.",
+      "From employers' own hiring systems — Greenhouse, Lever, Ashby, Breezy, Workable, Recruitee, SmartRecruiters, Personio, Teamtailor and other employer hiring systems. We regularly check those feeds, add new roles as they appear. A role that disappears leaves live lists and counts at once; its page stays briefly with a clear Closed label and similar live jobs, then is removed.",
   },
   {
     question: "Do I apply through Eplicant?",
     answer:
-      "No. Searching Eplicant is free. Members unlock the apply link, founder & HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks; the Apply button then takes you to the employer's own application page, where you apply directly. There is no fee per application, and Eplicant never collects your application.",
+      "No. Searching Eplicant is free. A free account includes 5 AI resume checks. Members unlock the apply link, founder & HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks; the Apply button then takes you to the employer's own application page, where you apply directly. There is no fee per application, and Eplicant never collects your application.",
   },
   {
     question: "Why does a job say “eligibility not stated”?",
@@ -25,7 +25,7 @@ export const HOME_FAQS: { question: string; answer: string }[] = [
   {
     question: "How fresh are the listings?",
     answer:
-      "Each listing shows when it was added, and the board regularly checks employer feeds. When a role vanishes from the employer's feed, it is removed from Eplicant.",
+      "Each listing shows when it was added, and the board regularly checks employer feeds. When a role vanishes from the employer's feed, it leaves live lists immediately and its page is marked Closed before removal.",
   },
   {
     question: "Can I post a job?",

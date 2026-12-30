@@ -151,7 +151,7 @@ export default function RemoteLevelSkillPage({ kind }: { kind: Kind }) {
     ...hub.faqs,
     {
       question: "How do I apply?",
-      answer: "Searching and reading every listing is free. Members unlock the direct apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
+      answer: "Searching and reading listing previews is free, and a free account includes 5 AI resume checks. Members unlock full descriptions, the direct apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
     },
   ];
   const meta = buildMeta({

@@ -48,7 +48,7 @@ export default function EventDetail() {
   const related = all.filter((e) => e.id !== event.id &&
     (e.category === event.category || e.format === event.format)).slice(0, 3);
   const description = `${event.title} — ${dateLabel(event)}, ${locationLabel(event)}. ` +
-    `${formatLabel(event.format)} ${event.category.toLowerCase()} by ${event.organizer}. ` +
+    `${event.category.toLowerCase().startsWith(event.format.toLowerCase()) ? event.category : `${formatLabel(event.format)} ${event.category.toLowerCase()}`} by ${event.organizer}. ` +
     `${ticketCostLabel(event)}${event.audience ? ` for ${event.audience.toLowerCase()}` : ""}. ` +
     `Details, ticket cost and the official registration link on Eplicant.`;
   const schema = [{

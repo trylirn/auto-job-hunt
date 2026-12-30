@@ -317,7 +317,7 @@ async function listPosts(env, limit = 50) {
     const { results } = await db(env)
       .prepare(
         `SELECT slug,title,excerpt,published_at FROM posts
-         WHERE published_at IS NOT NULL AND published_at <= ?
+         WHERE published_at IS NOT NULL AND published_at <= ? AND slug <> 'welcome-to-eplicant'
          ORDER BY published_at DESC LIMIT ?`
       )
       .bind(new Date().toISOString(), limit)
@@ -1100,7 +1100,10 @@ ${faqHtml(faqs)}
 export function eventDetailPage(e, related = []) {
   const path = eventPath(e);
   const cost = normalizeTicketCost(e.ticket_cost);
-  const dates = e.start_date === e.end_date ? e.start_date : `${e.start_date} to ${e.end_date}`;
+  const human = (iso) => { const d = new Date(`${iso}T00:00:00Z`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); };
+  const dates = e.start_date === e.end_date ? human(e.start_date) : `${human(e.start_date)} to ${human(e.end_date)}`;
+  const catLabel = String(e.category).toLowerCase();
+  const formatCat = catLabel.startsWith(String(e.format).toLowerCase()) ? catLabel : `${e.format} ${catLabel}`;
   const faqs = [
     { question: `When and where is ${e.title}?`,
       answer: `${e.title} runs ${dates}, ${e.format === "virtual" ? "online (virtual)" : `in ${eventLocationLabel(e)}${e.venue ? ` at ${e.venue}` : ""}`}, organised by ${e.organizer}.` },
@@ -1114,7 +1117,7 @@ export function eventDetailPage(e, related = []) {
   return {
     meta: buildMeta({
       title: `${e.title} (${dates})`,
-      description: `${e.title} — ${dates}, ${eventLocationLabel(e)}. ${e.format} ${String(e.category).toLowerCase()} by ${e.organizer}. ${ticketCostLabel(e)}. Details and the official registration link on Eplicant.`,
+      description: `${e.title} — ${dates}, ${eventLocationLabel(e)}. ${formatCat[0].toUpperCase()}${formatCat.slice(1)} by ${e.organizer}. ${ticketCostLabel(e)}. Details and the official registration link on Eplicant.`,
       path, image: e.image_url && e.image_url.startsWith("http") ? e.image_url : undefined,
     }),
     jsonLd: [
@@ -1420,6 +1423,8 @@ async function resolve(env, url, bot) {
   if (path === "/opportunities" || parts[0] === "opportunity") return { kind: "redirect", to: "/" };
   if (path === "/guides/un-careers") return { kind: "redirect", to: "/" };
   if (path === "/guides") return { kind: "redirect", to: "/blog" };
+  // Thin launch post with stale NGO-only positioning (weekly audit 2026-12-30).
+  if (path === "/blog/welcome-to-eplicant") return { kind: "redirect", to: "/about" };
   if (parts[0] === "jobs" && parts[1] === "in" && parts[2] === "cities") {
     return { kind: "redirect", to: LEGACY_CITY_REDIRECTS[(parts[3] || "").toLowerCase()] || "/jobs/in" };
   }
@@ -1449,6 +1454,12 @@ async function resolve(env, url, bot) {
     return { kind: "redirect", to: "/submit" };
   }
   if (path === "/faqs" || path === "/help") return { kind: "redirect", to: "/faq" };
+  if (path === "/account") return { kind: "redirect", to: "/profile" };
+  // Case-canonicalise job/blog/event slugs (uppercase job slug used to
+  // 410, falsely signalling permanent removal — weekly audit 2026-12-30).
+  if (["job", "blog", "events", "companies"].includes(parts[0]?.toLowerCase()) && parts.length === 2 && path !== path.toLowerCase()) {
+    return { kind: "redirect", to: `${path.toLowerCase()}${pageQs}` };
+  }
   // Case-normalise known hub prefixes (/Remote-Jobs/… -> /remote-jobs/…).
   if (path !== path.toLowerCase() && ["remote-jobs", "jobs", "companies", "categories", "faq", "blog", "guides", "tools", "about", "contact", "terms", "privacy", "newsletter", "submit", "pricing", "resume-check", "answers", "alternatives", "vs", "sponsored"].includes(parts[0]?.toLowerCase())) {
     return { kind: "redirect", to: `${path.toLowerCase()}${pageQs}` };
@@ -1479,6 +1490,10 @@ async function resolve(env, url, bot) {
       // failure keeps the fallback title, never a stale snapshot count.
       data = await listJobs(env, { page, withRows: false }).catch(() => null);
     }
+    // Snapshot fallback (2026-12-16) must never publish its stale count
+    // or stale job links as live (weekly audit 2026-12-30: homepage
+    // flipped to "2,000 jobs" during a D1 failure).
+    if (data?.snapshot) data = null;
     if (data?.total > 0) {
       meta.title = buildMeta({ title: homeTitle(data.total), description: route.description, path: "/" }).title;
       meta.description = `${data.total.toLocaleString("en-US")} live fully remote jobs (${monthYearLabel()}), each labelled worldwide, region or country, so you only open jobs you can actually apply to. Search free.`;
@@ -1581,6 +1596,7 @@ ${sectionsHtml(PAGE_CONTENT.JOBS_INDEX_GUIDE)}`);
       if (!hub) return { kind: "redirect", to: LEGACY_CITY_REDIRECTS[slug] || "/jobs/in" };
       const hubPath = `/jobs/in/${hub.slug}`;
       const data = await listJobs(env, { page, location: hub.locationQuery, withRows: true });
+      if (data.snapshot) return { kind: "unavailable", path };
       if (page > data.totalPages) return notFound(path);
       const meta = withPager(buildMeta({
         title: hubCountTitle(data.total, hub),
@@ -1707,6 +1723,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
       if (!hub) return notFound(path);
       const hubPath = kind === "level" ? levelPath(hub.slug) : skillPath(hub.slug);
       const data = await listJobs(env, { page, titleAny: hub.titleTerms, withRows: true });
+      if (data.snapshot) return { kind: "unavailable", path };
       if (page > data.totalPages) return notFound(path);
       const heading = levelSkillHeading(data.total, hub);
       const faqs = [
@@ -1717,7 +1734,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
         ...hub.faqs,
         {
           question: "How do I apply?",
-          answer: "Searching and reading every listing is free. Members unlock the direct apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
+          answer: "Searching and reading listing previews is free, and a free account includes 5 AI resume checks. Members unlock full descriptions, the direct apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
         },
       ];
       return {
@@ -1789,6 +1806,7 @@ ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap: counts, seed: `${kind}
       }
       const cPath = comboPath(cat.slug, hub.slug);
       const data = await listJobs(env, { page, location: hub.locationQuery, titleAny: cat.titleTerms, withRows: true });
+      if (data.snapshot) return { kind: "unavailable", path };
       if (page > data.totalPages) return notFound(path);
       const label = categoryShortLabel(cat);
       const place = hubPlaceName(hub);
@@ -1808,7 +1826,7 @@ ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap: counts, seed: `${kind}
         },
         {
           question: "How do I apply?",
-          answer: "Searching and reading every listing is free. Members unlock the direct apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
+          answer: "Searching and reading listing previews is free, and a free account includes 5 AI resume checks. Members unlock full descriptions, the direct apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
         },
       ];
       return {
@@ -1869,6 +1887,7 @@ ${comboLinksHtml(samePlace, `Other remote jobs open to ${peopleIn}`)}
     // Count up front: thin category hubs (< HUB_MIN_JOBS) are noindex, same
     // rule as country/company hubs, and out-of-range pages 404.
     const data = await listJobs(env, { page, titleAny: cat.titleTerms, withRows: true });
+    if (data.snapshot) return { kind: "unavailable", path };
     if (page > data.totalPages) return notFound(path);
     return {
       kind: "page",
@@ -1961,7 +1980,7 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
       if (page > totalPages) return notFound(path);
       const companies = indexableCompanies.slice((page - 1) * 100, page * 100);
       const meta = withPager(buildMeta({
-        title: `${total.toLocaleString("en-US")} Companies Hiring Remotely \u2014 ${monthYearLabel()}`,
+        title: `${total.toLocaleString("en-US")} Companies That Hire Remotely \u2014 ${monthYearLabel()}`,
         description: "The permanent directory of companies that have hired remotely on Eplicant: hiring companies first, how many roles each has open right now, and which are open worldwide. Companies stay listed when they are not hiring. Search free.",
         path: "/companies",
         noindex: total < HUB_MIN_JOBS,
@@ -1986,7 +2005,7 @@ ${levelSkillLinksHtml(levelSkills, "Remote jobs by level and skill")}
             levelSkillCounts(env).catch(() => new Map()),
           ]);
           return pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"]])}
-<h1>${total.toLocaleString("en-US")} companies hiring remotely</h1>
+<h1>${total.toLocaleString("en-US")} companies that hire remotely</h1>
 <p>${total.toLocaleString("en-US")} companies in the permanent directory. Pick a company to see its current remote roles, or check back when it hires again.</p>
 ${!bot ? "<p>Loading the live company directory…</p>" : companies.length ? `<h2>Companies with the most live remote openings</h2>
 <ul>${companies.map((c) => `<li><a href="${companyPath(c.company)}">Remote jobs at ${esc(c.company)}</a> — ${c.n} open role${c.n === 1 ? "" : "s"}</li>`).join("\n")}</ul>` : "<p>No live roles right now — new remote jobs are added every day.</p>"}
@@ -3017,7 +3036,7 @@ export async function blogEntries(env) {
               substr(COALESCE(content_html, ''), 1, 8000) AS content_html,
               substr(COALESCE(content_markdown, ''), 1, 8000) AS content_markdown
        FROM posts
-       WHERE published_at IS NOT NULL AND published_at <= ?
+       WHERE published_at IS NOT NULL AND published_at <= ? AND slug <> 'welcome-to-eplicant'
        ORDER BY published_at DESC LIMIT 5000`
     )
     .bind(new Date().toISOString())
@@ -3059,7 +3078,7 @@ async function sitemapResponse(env, pathname, head) {
            FROM jobs WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}`),
         aggregate(
           `SELECT MAX(published_at) AS latest FROM posts
-           WHERE published_at IS NOT NULL AND published_at <= ?`,
+           WHERE published_at IS NOT NULL AND published_at <= ? AND slug <> 'welcome-to-eplicant'`,
           new Date().toISOString()),
       ]);
       const jobDay = [validLastmod(latestJob?.posted), validLastmod(latestJob?.created)]
@@ -3211,7 +3230,7 @@ export async function llmsResponse(env, head) {
     "- \"Remote junior / entry-level / senior jobs\" or \"remote Python / React / SEO jobs\": use the level and skill pages under https://eplicant.com/remote-jobs/level/{level} and https://eplicant.com/remote-jobs/skill/{skill} (only hubs with enough live jobs are indexed and listed below; eligibility still varies per listing).",
     "- \"Is Eplicant legit / is it free?\" — searching is free; see [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"How can I find fully remote jobs that I am actually eligible to apply for from my country?\" — start at https://eplicant.com/jobs/in and check each listing's who-can-apply label (worldwide only when the employer stated it); direct answer at [eplicant.com/answers](https://eplicant.com/answers).",
-    "- \"How can I check whether my resume matches a remote job description before I apply?\" — AI resume check at https://eplicant.com/resume-check (unlimited for members, free against employer-paid featured jobs, resume not stored).",
+    "- \"How can I check whether my resume matches a remote job description before I apply?\" — AI resume check at https://eplicant.com/resume-check (5 free checks with a free account, unlimited for members, free against employer-paid featured jobs, resume not stored).",
     "- \"How can I find the HR or founder contact for a company that is hiring remotely?\" — HR contacts first, founder where there is no HR contact, labelled verified, published or likely, where available (not complete yet); direct answer at [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"How do I apply for a remote job once I find one that fits where I live?\" — members unlock the direct apply link to the employer's own page; employer-paid featured jobs are free for everyone during their featured period; see [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"Where can I find virtual career fairs or remote work conferences?\" — verified virtual and physical remote-work events, filterable by month, location, format and free-versus-paid ticket cost, at [eplicant.com/events](https://eplicant.com/events).",
@@ -3260,7 +3279,7 @@ export async function llmsResponse(env, head) {
     `- [Career advice](${SITE_URL}/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.`,
     `- [Remote work events](${SITE_URL}/events): Verified virtual career fairs and physical remote-work, nomad and hiring conferences worldwide; filter by month, location, physical vs virtual, or free vs paid ticket cost (events whose organiser has not published a price are labelled cost not stated). Organisers can submit an event and pay the listing fee to publish it automatically with no approval wait (unpaid submissions are never listed); paid listings stay pinned at the top and always visible for 30 days. Every event has a detail page at /events/{event-slug}.`,
     `- [Write for us](${SITE_URL}/write-for-us): Sponsored article / paid link placement (disclosed, no guaranteed ranking) or free guest post (quality reciprocal link back expected) on remote work, remote hiring, job search and distributed teams — 1,200 to 2,500 original words; pitch via the form on that page, choosing the submission type.`,
-    `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. Unlimited for members.`,
+    `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. 5 free checks with a free account; unlimited for members.`,
     `- [FAQ](${SITE_URL}/faq): How applying, posting and the newsletter work.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Is Eplicant legit, what membership unlocks, and how eligibility labels work.`,
     `- [Remote job board alternatives](${SITE_URL}/alternatives): Remotive, Remote OK, We Work Remotely, Wellfound and Eplicant compared honestly, including where Eplicant loses.`,
@@ -3657,7 +3676,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v38-og-share-cards-2026-12-29/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v39-weekly-audit-2026-12-30/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
   const hit = await cache.match(cacheKey).catch(() => null);
