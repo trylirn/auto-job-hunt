@@ -17,9 +17,10 @@
 //   17 3 * * *    mark expired / non-remote / stale jobs closed, then
 //                 delete jobs closed 5+ days ago (job-lifecycle.js)
 //   Buffer crons  post the newest unposted job to Buffer/LinkedIn every
-//                 40 minutes (Isaac 2026-12-29): :02/:42 in even UTC
-//                 hours, :22 in odd UTC hours — a true 40-minute gap,
-//                 offset from the hourly :00 fetch. src/buffer.js; needs
+//                 40 minutes (Isaac 2026-12-29): :12/:52 in even UTC
+//                 hours, :32 in odd UTC hours — a true 40-minute gap,
+//                 offset from the hourly :00 fetch-slice burst (the
+//                 old :02 slot collided with slice 0 hammering D1). src/buffer.js; needs
 //                 BUFFER_ACCESS_TOKEN secret, migration 0003 dedupe table
 //
 // Manual runs: POST /run?task=fetch|archive|cleanup|all[&slice=0..7] with
@@ -1247,6 +1248,7 @@ async function cleanupOld(env) {
 
 async function logRun(env, entry) {
   if (!env.DB) return;
+  for (let attempt = 0; attempt < 4; attempt++) {
   try {
     await env.DB.prepare(
       `INSERT INTO automation_runs
@@ -1265,10 +1267,19 @@ async function logRun(env, entry) {
         entry.error ? String(entry.error).slice(0, 1000) : null
       )
       .run();
+    return;
   } catch (e) {
+    // D1 overload ate the run log itself on 2026-12-29/30 (health kept
+    // showing the last logged run for a day): retry with backoff.
+    if (/overloaded|database is locked|too many resources/i.test(String(e?.message || e)) && attempt < 3) {
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+      continue;
+    }
     // Table may not exist yet (migration 0002 not applied) — logging is
     // best-effort and must never fail the actual automation.
     console.warn("automation_runs log failed:", e?.message || e);
+    return;
+  }
   }
 }
 
@@ -1459,10 +1470,10 @@ export default {
           db,
           time: new Date().toISOString(),
           tasks: ["fetch", "archive", "cleanup", "buffer", "daily-digest", "all"],
-          crons: ["0 * * * *", "17 3 * * *", "2,42 0,2,4,6,8,10,12,14,16,18,20,22 * * *", "22 1,3,5,7,9,11,13,15,17,19,21,23 * * *", "0 12 * * *"],
+          crons: ["0 * * * *", "17 3 * * *", "12,52 0,2,4,6,8,10,12,14,16,18,20,22 * * *", "32 1,3,5,7,9,11,13,15,17,19,21,23 * * *", "0 12 * * *"],
           // Deploy marker: bump when Buffer behaviour changes so the
           // live Worker version can be verified from /health.
-          buffer_version: "2026-12-30-buffer-cron-slot-fix-overdue-net",
+          buffer_version: "2026-12-30-buffer-candidate-cache-d1-retry",
           buffer,
         },
         ok ? 200 : 503
@@ -1539,7 +1550,7 @@ export default {
   async scheduled(event, env, _ctx) {
     try {
       const now = new Date(event.scheduledTime || Date.now());
-      const isBufferSlot = (now.getUTCHours() % 2 === 0 && [2,42].includes(now.getUTCMinutes())) || (now.getUTCHours() % 2 === 1 && now.getUTCMinutes() === 22);
+      const isBufferSlot = (now.getUTCHours() % 2 === 0 && [12,52].includes(now.getUTCMinutes())) || (now.getUTCHours() % 2 === 1 && now.getUTCMinutes() === 32);
       console.log(`Scheduled trigger cron=${event.cron} time=${now.toISOString()} bufferSlot=${isBufferSlot}`);
       if (isBufferSlot) {
         // Newest unposted job -> Buffer/LinkedIn. Fail-closed without

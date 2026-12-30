@@ -137,22 +137,166 @@ export const BUFFER_SELECTION_SQL = `SELECT j.id, j.title, j.company, j.location
           datetime(j.created_at) DESC
         LIMIT 1`;
 
-async function nextUnpostedJob(db) {
-  // D1 overload (503s seen 2026-12-29) must not silently eat a
-  // 40-minute slot: retry the selection a few times with backoff.
+// ---------------------------------------------------------------------------
+// D1 overload resilience (2026-12-30: Buffer slots died on "D1 DB is
+// overloaded" while hourly fetch slices + crawlers saturated D1; last
+// successful send 2026-12-29 09:45 UTC). The heavy selection above scans
+// and sorts the whole jobs table, so it no longer runs every slot: it
+// seeds a tiny candidate cache (buffer_candidates, ~60 rows) only when
+// the cache runs low, and each slot picks from that cache with indexed
+// point lookups. Buffer is thereby decoupled from the fetch slices —
+// a slot needs a handful of tiny D1 operations, each retried with
+// exponential backoff + jitter when D1 reports overload.
+// ---------------------------------------------------------------------------
+
+export function isD1Overload(e) {
+  return /overloaded|database is locked|sqlite_busy|too many resources|temporarily unavailable/i
+    .test(String(e?.message || e || ""));
+}
+
+const defaultSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export async function withD1Retry(fn, { attempts = 5, baseMs = 1000, sleepImpl = defaultSleep } = {}) {
   let lastError;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     try {
-      return await db
-        .prepare(BUFFER_SELECTION_SQL)
-        .bind(BUFFER_PLATFORM, BUFFER_PLATFORM)
-        .first();
+      return await fn();
     } catch (e) {
       lastError = e;
-      if (attempt < 2) await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+      if (!isD1Overload(e) || attempt === attempts - 1) throw e;
+      const delay = baseMs * 2 ** attempt + Math.floor(Math.random() * 500);
+      console.warn(`D1 overloaded, retry ${attempt + 1}/${attempts - 1} in ${delay}ms`);
+      await sleepImpl(delay);
     }
   }
   throw lastError;
+}
+
+export const BUFFER_CANDIDATE_SEED_SQL = BUFFER_SELECTION_SQL.replace("LIMIT 1", "LIMIT 60");
+const CANDIDATE_LOW_WATER = 20;
+
+let candidateTableReady = null;
+function ensureCandidateTable(db, sleepImpl) {
+  if (!candidateTableReady) {
+    candidateTableReady = (async () => {
+      await withD1Retry(() => db.prepare(
+        `CREATE TABLE IF NOT EXISTS buffer_candidates (
+           job_id TEXT PRIMARY KEY, title TEXT, company TEXT, location TEXT,
+           category TEXT, slug TEXT, salary TEXT, created_at TEXT,
+           posted_at TEXT, effective_at TEXT, queued_at TEXT NOT NULL)`
+      ).run(), { sleepImpl });
+      await withD1Retry(() => db.prepare(
+        "CREATE INDEX IF NOT EXISTS buffer_candidates_effective ON buffer_candidates (effective_at DESC)"
+      ).run(), { sleepImpl });
+    })().catch((e) => { candidateTableReady = null; throw e; });
+  }
+  return candidateTableReady;
+}
+
+async function cachedCandidates(db, sleepImpl) {
+  await ensureCandidateTable(db, sleepImpl);
+  // Prune stale rows (tiny table) so the cache never serves old jobs.
+  await withD1Retry(() => db.prepare(
+    `DELETE FROM buffer_candidates
+      WHERE datetime(effective_at) < datetime('now', '-7 days')
+         OR datetime(created_at) < datetime('now', '-7 days')`
+  ).run(), { sleepImpl }).catch(() => null);
+  const { results } = await withD1Retry(() => db.prepare(
+    `SELECT job_id AS id, title, company, location, category, slug, salary,
+            created_at, posted_at, effective_at
+       FROM buffer_candidates
+      WHERE datetime(effective_at) >= datetime('now', '-7 days')
+        AND datetime(created_at) >= datetime('now', '-7 days')
+      ORDER BY CASE WHEN datetime(effective_at) >= datetime('now', '-48 hours')
+                    THEN 0 ELSE 1 END,
+               datetime(effective_at) DESC,
+               datetime(created_at) DESC
+      LIMIT 10`
+  ).all(), { sleepImpl });
+  return results ?? [];
+}
+
+async function seedCandidates(db, sleepImpl) {
+  const { results } = await withD1Retry(
+    () => db.prepare(BUFFER_CANDIDATE_SEED_SQL)
+      .bind(BUFFER_PLATFORM, BUFFER_PLATFORM).all(),
+    { attempts: 4, baseMs: 2000, sleepImpl }
+  );
+  const rows = results ?? [];
+  if (!rows.length) return 0;
+  const now = new Date().toISOString();
+  for (let i = 0; i < rows.length; i += 50) {
+    const chunk = rows.slice(i, i + 50);
+    await withD1Retry(() => db.batch(chunk.map((j) => db.prepare(
+      `INSERT OR IGNORE INTO buffer_candidates
+         (job_id, title, company, location, category, slug, salary,
+          created_at, posted_at, effective_at, queued_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(j.id, j.title, j.company, j.location, j.category, j.slug,
+           j.salary, j.created_at, j.posted_at,
+           j.posted_at || j.created_at, now))), { sleepImpl });
+  }
+  console.log(`Buffer candidate cache seeded: ${rows.length} jobs`);
+  return rows.length;
+}
+
+/**
+ * Candidates for this slot: cache first, always. The heavy seed query
+ * runs before posting only when the cache is empty; replenishment
+ * when merely low happens after the post (see postNextJobToBuffer),
+ * so D1 overload during seeding can never eat a slot that had a
+ * postable candidate.
+ */
+async function nextCandidates(db, sleepImpl) {
+  let candidates = await cachedCandidates(db, sleepImpl);
+  if (!candidates.length) {
+    await seedCandidates(db, sleepImpl);
+    candidates = await cachedCandidates(db, sleepImpl);
+  }
+  return candidates;
+}
+
+async function deleteCandidate(db, jobId, sleepImpl) {
+  // Best-effort: a leftover row is re-verified (and dropped) next slot.
+  await withD1Retry(
+    () => db.prepare("DELETE FROM buffer_candidates WHERE job_id = ?").bind(jobId).run(),
+    { attempts: 3, sleepImpl }
+  ).catch(() => null);
+}
+
+/** Cheap point-lookup re-check that a cached candidate is still postable. */
+async function candidateStillEligible(db, job, sleepImpl) {
+  const row = await withD1Retry(() => db.prepare(
+    `SELECT j.archived_at, j.listing_type, j.source, j.apply_before_date,
+            p.status AS post_status, p.attempts AS post_attempts
+       FROM jobs j
+       LEFT JOIN job_social_posts p
+         ON p.job_id = j.id AND p.platform = ?
+      WHERE j.id = ?`
+  ).bind(BUFFER_PLATFORM, job.id).first(), { sleepImpl });
+  if (!row || row.archived_at !== null || row.listing_type !== "job") return false;
+  if (row.source === "seed") return false;
+  if (row.apply_before_date &&
+      Date.parse(row.apply_before_date) < Date.now() - 24 * 60 * 60 * 1000) return false;
+  if (row.post_status && !(row.post_status === "failed" && row.post_attempts < 3)) return false;
+  const dup = await withD1Retry(() => db.prepare(
+    `SELECT 1 AS dup FROM jobs j2
+       JOIN job_social_posts p2 ON p2.job_id = j2.id
+      WHERE j2.company = ? AND j2.title = ? AND j2.id <> ?
+        AND p2.platform = ? AND p2.status = 'sent'
+        AND datetime(p2.posted_at) >= datetime('now', '-7 days')
+      LIMIT 1`
+  ).bind(job.company, job.title, job.id, BUFFER_PLATFORM).first(), { sleepImpl });
+  return !dup;
+}
+
+async function nextUnpostedJob(db, sleepImpl) {
+  // Dry-run / fallback path only: heavy selection with backoff.
+  return withD1Retry(
+    () => db.prepare(BUFFER_SELECTION_SQL)
+      .bind(BUFFER_PLATFORM, BUFFER_PLATFORM).first(),
+    { sleepImpl }
+  );
 }
 
 /**
@@ -160,9 +304,9 @@ async function nextUnpostedJob(db) {
  * post: insert a pending row, or flip a previous failed row back to
  * pending. Returns false when another run already claimed/sent it.
  */
-async function claimJob(db, job, channelId) {
+async function claimJob(db, job, channelId, sleepImpl) {
   const now = new Date().toISOString();
-  const r = await db
+  const r = await withD1Retry(() => db
     .prepare(
       `INSERT INTO job_social_posts
          (id, job_id, platform, channel_id, status, attempts, created_at, updated_at)
@@ -176,13 +320,13 @@ async function claimJob(db, job, channelId) {
        WHERE job_social_posts.status = 'failed'`
     )
     .bind(crypto.randomUUID(), job.id, BUFFER_PLATFORM, channelId, now, now)
-    .run();
+    .run(), { attempts: 4, sleepImpl });
   return (r?.meta?.changes ?? 0) > 0;
 }
 
-async function recordResult(db, jobId, { ok, externalId = null, error = null }) {
+async function recordResult(db, jobId, { ok, externalId = null, error = null }, sleepImpl) {
   const now = new Date().toISOString();
-  await db
+  await withD1Retry(() => db
     .prepare(
       `UPDATE job_social_posts
           SET status = ?, external_post_id = ?, error = ?,
@@ -198,7 +342,7 @@ async function recordResult(db, jobId, { ok, externalId = null, error = null }) 
       jobId,
       BUFFER_PLATFORM
     )
-    .run();
+    .run(), { attempts: 6, sleepImpl });
 }
 
 async function publishToBuffer(token, channelId, text, fetchImpl) {
@@ -247,7 +391,7 @@ async function publishToBuffer(token, channelId, text, fetchImpl) {
  * Post the newest unposted job to Buffer/LinkedIn. Fail-closed: without
  * BUFFER_ACCESS_TOKEN nothing is claimed or posted (dry runs only preview).
  */
-export async function postNextJobToBuffer(env, { dryRun = false, fetchImpl = fetch } = {}) {
+export async function postNextJobToBuffer(env, { dryRun = false, fetchImpl = fetch, sleepImpl = defaultSleep } = {}) {
   if (!env.DB) throw new Error("Database not configured");
   const channelId = env.BUFFER_LINKEDIN_CHANNEL_ID || BUFFER_LINKEDIN_CHANNEL_ID;
   const token = env.BUFFER_ACCESS_TOKEN;
@@ -257,42 +401,69 @@ export async function postNextJobToBuffer(env, { dryRun = false, fetchImpl = fet
       "BUFFER_ACCESS_TOKEN secret not configured — Buffer posting is disabled (fail-closed)"
     );
   }
-  const job = await nextUnpostedJob(env.DB);
-  if (!job) {
-    return { success: true, task: "buffer", posted: 0, reason: "all_posted" };
-  }
-  const message = buildBufferMessage(job);
 
   if (dryRun) {
+    const candidates = await cachedCandidates(env.DB, sleepImpl).catch(() => []);
+    const job = candidates[0] ?? (await nextUnpostedJob(env.DB, sleepImpl));
+    if (!job) return { success: true, task: "buffer", posted: 0, reason: "all_posted" };
     return {
       success: true,
       task: "buffer",
       dry_run: true,
       channel_id: channelId,
       job: { id: job.id, title: job.title, company: job.company },
-      preview: message,
+      preview: buildBufferMessage(job),
     };
   }
-  if (!(await claimJob(env.DB, job, channelId))) {
-    return { success: true, task: "buffer", posted: 0, reason: "already_claimed" };
+
+  let candidates = await nextCandidates(env.DB, sleepImpl);
+  if (!candidates.length) {
+    return { success: true, task: "buffer", posted: 0, reason: "all_posted" };
   }
 
-  const out = await publishToBuffer(token, channelId, message, fetchImpl);
-  await recordResult(env.DB, job.id, {
-    ok: out.ok,
-    externalId: out.id ?? null,
-    error: out.error ?? null,
-  });
-  if (!out.ok) throw new Error(out.error);
+  for (let pass = 0; pass < 2; pass++) {
+    for (const job of candidates) {
+      if (!(await candidateStillEligible(env.DB, job, sleepImpl))) {
+        await deleteCandidate(env.DB, job.id, sleepImpl);
+        continue;
+      }
+      if (!(await claimJob(env.DB, job, channelId, sleepImpl))) {
+        await deleteCandidate(env.DB, job.id, sleepImpl);
+        continue;
+      }
+      const out = await publishToBuffer(token, channelId, buildBufferMessage(job), fetchImpl);
+      await recordResult(env.DB, job.id, {
+        ok: out.ok,
+        externalId: out.id ?? null,
+        error: out.error ?? null,
+      }, sleepImpl);
+      await deleteCandidate(env.DB, job.id, sleepImpl);
+      if (!out.ok) throw new Error(out.error);
 
-  console.log(`Buffer LinkedIn: posted "${job.title}" at ${job.company} (${out.id})`);
-  return {
-    success: true,
-    task: "buffer",
-    posted: 1,
-    channel_id: channelId,
-    job: { id: job.id, title: job.title, company: job.company },
-    buffer_post_id: out.id,
-    buffer_status: out.status,
-  };
+      console.log(`Buffer LinkedIn: posted "${job.title}" at ${job.company} (${out.id})`);
+      // Replenish a low cache after posting; best-effort, never fails
+      // a slot that already posted.
+      if (candidates.length < CANDIDATE_LOW_WATER) {
+        await seedCandidates(env.DB, sleepImpl).catch((e) =>
+          console.warn("Buffer candidate replenish failed (non-fatal):", e?.message || e));
+      }
+      return {
+        success: true,
+        task: "buffer",
+        posted: 1,
+        channel_id: channelId,
+        job: { id: job.id, title: job.title, company: job.company },
+        buffer_post_id: out.id,
+        buffer_status: out.status,
+        candidate_cache: candidates.length,
+      };
+    }
+    // Every cached candidate was claimed/ineligible: seed once, retry.
+    if (pass === 0) {
+      await seedCandidates(env.DB, sleepImpl);
+      candidates = await cachedCandidates(env.DB, sleepImpl);
+      if (!candidates.length) break;
+    }
+  }
+  return { success: true, task: "buffer", posted: 0, reason: "all_candidates_claimed_or_ineligible" };
 }
