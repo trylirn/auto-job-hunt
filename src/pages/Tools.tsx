@@ -62,6 +62,7 @@ export default function Tools() {
         url: "https://eplicant.com/tools",
         creator: { "@type": "Organization", name: "Eplicant", url: "https://eplicant.com" },
         variableMeasured: "Annual salary (USD)",
+        license: "https://creativecommons.org/licenses/by/4.0/",
         isAccessibleForFree: true,
       }]} />
 

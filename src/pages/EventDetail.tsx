@@ -65,10 +65,12 @@ export default function EventDetail() {
           address: { "@type": "PostalAddress", addressLocality: event.city,
             addressRegion: event.state || undefined, addressCountry: event.country } },
     organizer: { "@type": "Organization", name: event.organizer },
+    performer: { "@type": "Organization", name: event.organizer },
     ...(cost !== "unknown" ? { isAccessibleForFree: cost === "free" } : {}),
+    ...(cost === "free" ? { offers: { "@type": "Offer", url: event.url, price: 0, priceCurrency: "USD", availability: "https://schema.org/InStock" } } : {}),
     description: event.description, url: `${SITE_URL}${path}`,
     sameAs: event.url,
-    ...(event.image_url && event.image_url.startsWith("http") ? { image: event.image_url } : {}),
+    image: event.image_url && event.image_url.startsWith("http") ? event.image_url : `${SITE_URL}/og/og-2026-12-29-events.png`,
   }, {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: [

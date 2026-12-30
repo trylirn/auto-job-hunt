@@ -213,9 +213,11 @@ export default function Events() {
               address: { "@type": "PostalAddress", addressLocality: e.city,
                 addressRegion: e.state || undefined, addressCountry: e.country } },
         organizer: { "@type": "Organization", name: e.organizer },
+        performer: { "@type": "Organization", name: e.organizer },
         ...(ticketCostOf(e) !== "unknown" ? { isAccessibleForFree: ticketCostOf(e) === "free" } : {}),
+        ...(ticketCostOf(e) === "free" ? { offers: { "@type": "Offer", url: e.url, price: 0, priceCurrency: "USD", availability: "https://schema.org/InStock" } } : {}),
         description: e.description, url: `https://eplicant.com${eventPath(e)}`, sameAs: e.url,
-        ...(e.image_url && e.image_url.startsWith("http") ? { image: e.image_url } : {}),
+        image: e.image_url && e.image_url.startsWith("http") ? e.image_url : "https://eplicant.com/og/og-2026-12-29-events.png",
       },
     })),
   }, {

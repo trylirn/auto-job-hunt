@@ -426,7 +426,7 @@ export function StatisticsPage() {
     <Shell crumbs={[["/", "Home"], ["/statistics", "Statistics"]]}>
       <Seo {...meta} jsonLd={[
         organizationJsonLd, websiteJsonLd,
-        { "@context": "https://schema.org", "@type": "Dataset", name: "Eplicant live remote job statistics", description: "Counts of live fully remote jobs by who can apply (worldwide, region, named countries), by field, and companies hiring, counted from Eplicant listings.", url: "https://eplicant.com/statistics", creator: { "@type": "Organization", name: "Eplicant", url: "https://eplicant.com" }, dateModified: today, isAccessibleForFree: true },
+        { "@context": "https://schema.org", "@type": "Dataset", name: "Eplicant live remote job statistics", description: "Counts of live fully remote jobs by who can apply (worldwide, region, named countries), by field, and companies hiring, counted from Eplicant listings.", url: "https://eplicant.com/statistics", creator: { "@type": "Organization", name: "Eplicant", url: "https://eplicant.com" }, dateModified: today, license: "https://creativecommons.org/licenses/by/4.0/", isAccessibleForFree: true },
         faqJsonLd(STATISTICS_FAQS),
         breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Statistics", path: "/statistics" }]),
       ]} />
