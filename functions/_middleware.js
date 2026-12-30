@@ -3073,12 +3073,17 @@ export async function jobEntries(env, chunk = 1) {
   const BATCH = 1000;
   const seen = new Set();
   const out = [];
+  // Keyset after the first batch: OFFSET re-walked ~50k rows per batch on
+  // the last chunk and sitemap-jobs-11.xml 503ed at ~9s (2026-12-30).
+  let cursor = null; // { created_at, id } of last row fetched
   for (let offset = (chunk - 1) * SITEMAP_CHUNK;
        offset < chunk * SITEMAP_CHUNK; offset += BATCH) {
     let results;
     for (let attempt = 0; ; attempt++) {
       try {
-        ({ results } = await db(env)
+        const keyset = cursor
+          ? " AND (created_at > ? OR (created_at = ? AND id > ?))" : "";
+        const stmt = db(env)
       .prepare(
         `SELECT id, slug, title, company, location, posted_at, created_at,
                 is_featured, featured_until,
@@ -3086,16 +3091,23 @@ export async function jobEntries(env, chunk = 1) {
                             THEN clean_description ELSE COALESCE(description, '') END,
                        1, 1600) AS clean_description
          FROM jobs
-         WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}
-         ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
-      )
-      .bind(Math.min(BATCH, chunk * SITEMAP_CHUNK - offset), offset)
-      .all());
+         WHERE ${LIVE_SQL} AND ${NOT_EXPIRED_SQL}${keyset}
+         ORDER BY created_at ASC, id ASC LIMIT ?${cursor ? "" : " OFFSET ?"}`
+      );
+        ({ results } = await (cursor
+          ? stmt.bind(cursor.created_at, cursor.created_at, cursor.id,
+              Math.min(BATCH, chunk * SITEMAP_CHUNK - offset))
+          : stmt.bind(Math.min(BATCH, chunk * SITEMAP_CHUNK - offset), offset)
+        ).all());
         break;
       } catch (e) {
         if (attempt >= 2) throw e;
         await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
       }
+    }
+    if ((results ?? []).length) {
+      const last = results[results.length - 1];
+      cursor = last.created_at ? { created_at: last.created_at, id: last.id } : null;
     }
     for (const j of results ?? []) {
       const key = jobDuplicateKey(j);
