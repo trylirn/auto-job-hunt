@@ -1,4 +1,5 @@
 import { COUNTRY_HUBS, REMOTE_CATEGORIES } from '../_shared/seo-data.js';
+import { uniqueJobSlug } from '../_shared/job-slug.js';
 import { REGION_HUB_SLUGS } from '../_shared/seo.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
@@ -177,7 +178,7 @@ async function handler({request,env,params}){
   if(!gumroadListingEnabled(env,'job'))return J({error:'Job posting checkout is not configured yet'},503);
   const sc=normalizeSubmissionContacts(d.contacts);if(sc.error)return J({error:sc.error},400);
   await ensureListingSchema(env);
-  const id=crypto.randomUUID(),slug=(d.title+'-'+d.company).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+id.slice(0,6),u=await user(request,env);
+  const id=crypto.randomUUID(),slug=await uniqueJobSlug(env.DB,d.title,d.company),u=await user(request,env);
   // Optional company website (no logo upload): the listing mark is that
   // site's favicon, same as paid company listings. Invalid/absent -> null
   // and the client falls back to initials; never guess from the name here.

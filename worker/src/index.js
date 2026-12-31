@@ -36,6 +36,7 @@ import {
   BREEZY_COMPANIES,
 } from "./ats-companies.js";
 import { postNextJobToBuffer } from "./buffer.js";
+import { resolveJobSlugs } from "../../functions/_shared/job-slug.js";
 import { runDailyDigest } from "./daily-digest.js";
 import { NEW_ATS_FETCHERS } from "./ats-adapters.js";
 import {
@@ -187,19 +188,6 @@ function atsCompanyLogo(slug) {
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
 }
 
-/** "Senior Programme Officer!" + id -> "senior-programme-officer-<id8>" */
-function jobSlug(title, id) {
-  const base =
-    String(title || "job")
-      .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 80)
-      .replace(/-+$/g, "") || "job";
-  return `${base}-${id.slice(0, 8)}`;
-}
 
 // ---------------------------------------------------------------------------
 // HTML -> readable plain text (ported from fetch-jobs)
@@ -689,9 +677,8 @@ const INSERT_SQL = `INSERT OR IGNORE INTO jobs
    apply_variants)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'job', ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
-function insertStatement(db, job, nowIso) {
+function insertStatement(db, job, nowIso, slug) {
   const id = crypto.randomUUID();
-  const slug = jobSlug(job.title, id);
   const stmt = db.prepare(INSERT_SQL).bind(
     id,
     String(job.title).trim(),
@@ -929,7 +916,8 @@ async function fetchSlice(env, sliceIndex) {
 
     for (let i = 0; i < fresh.length; i += INSERT_BATCH) {
       const batch = fresh.slice(i, i + INSERT_BATCH);
-      const rows = batch.map((j) => insertStatement(db, j, nowIso));
+      const slugs = await resolveJobSlugs(db, batch);
+      const rows = batch.map((j, idx) => insertStatement(db, j, nowIso, slugs[idx]));
       try {
         const results = await db.batch(rows.map((r) => r.stmt));
         results.forEach((r, idx) => {
