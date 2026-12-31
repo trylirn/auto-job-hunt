@@ -49,16 +49,15 @@ const Terms = () => (
         Terms in your jurisdiction.
       </p>
 
-      <H2>3. Free and Member Features</H2>
+      <H2>3. Free Features and Paid Extras</H2>
       <p>
-        Searching and browsing are free, and there is no fee per application. Free features
-        include searching every listing, job previews with eligibility labels, company
-        profiles, founder and hiring-manager names and titles where we publish them, 5 AI resume
-        checks with a free account, and our weekly newsletter. Optional paid membership additionally unlocks full job descriptions, the direct apply link
-        on every listing, founder and HR contact details where available (see section 6), and
-        unlimited AI resume checks (see section 7). Features may change over time; material
-        reductions to a paid plan during a paid period will be handled fairly, for example by
-        extending access or refunding the affected period.
+        Searching, browsing and applying are free for everyone, and there is no fee per
+        application. Free features include searching every listing, full job descriptions with
+        eligibility labels, the direct apply link on every listing, company profiles, founder
+        and HR contact details where available (see section 6), 5 AI resume checks with a free
+        account, and our weekly newsletter. The only paid job-seeker extra is AI resume checks
+        beyond the 5 free ones: a one-time $6 pass for unlimited checks for 7 days (see
+        sections 5 and 7). Employers may pay for featured job, company and event listings.
       </p>
 
       <H2>4. Listings: Accuracy and Availability</H2>
@@ -73,38 +72,35 @@ const Terms = () => (
         us via the <a href="/contact" className="text-primary">contact page</a>.
       </p>
 
-      <H2>5. Membership, Billing, Cancellation and Refunds</H2>
+      <H2>5. Resume-Check Pass, Billing, Cancellation and Refunds</H2>
       <p>
-        Membership is sold and billed through Gumroad in USD: a $6 one-time 7-day pass (which
-        does not auto-renew), $20 per month, or $40 per 3 months, as shown at checkout. Use the
-        same email address at checkout and on your Eplicant account so access can be granted to
-        the right account. Monthly and 3-monthly plans renew automatically at the then-current
-        price until cancelled. You can cancel at any time from the "Subscription &amp;
-        unsubscribe" section of your Eplicant account page or through Gumroad; cancellation
-        stops the next renewal and access normally continues until the end of the period you
-        have already paid for.
+        The resume-check pass is sold and billed through Gumroad in USD: a $6 one-time payment
+        for unlimited AI resume checks for 7 days, which does not auto-renew. Jobs, apply
+        links and contacts are free and are not part of the pass. Use the same email address
+        at checkout and on your Eplicant account so access can be granted to the right account.
+        Existing paid memberships bought before 31 December 2026 keep unlimited resume checks
+        until the end of the period already paid for; no new memberships are sold.
       </p>
       <p>
-        Membership is digital access that begins as soon as payment confirms. Because of that,
+        The pass is digital access that begins as soon as payment confirms. Because of that,
         payments are generally non-refundable once access has been granted, and cancelling does
         not refund the current period. This does not affect your statutory rights, and we will
         put right genuine billing errors, duplicate charges, or paid access that we failed to
         provide and cannot restore. Refund requests, taxes and payment processing are also
         subject to Gumroad's terms. Contact us promptly at{" "}
         <a href="mailto:trylirn@gmail.com" className="text-primary">trylirn@gmail.com</a>{" "}
-        about any billing problem. Membership never guarantees interviews, replies from
+        about any billing problem. The pass never guarantees interviews, replies from
         employers, or employment.
       </p>
 
       <H2>6. Founder and HR Contacts</H2>
       <p>
-        Where available, members may see researched founder and HR contact details (email
+        Where available, everyone may see researched founder and HR contact details, free of charge, (email
         and/or LinkedIn), "published" (listed on the company's own website), "verified" (the mail server accepted the
         address and the domain is not catch-all) or "likely" (worked out from the company's email
         pattern and not confirmed — it may bounce or reach the wrong person). Contacts are rolling out in batches, coverage is not complete, and
         details may be unavailable, incomplete or out of date. We do not guarantee a contact for
-        any particular company or person, so please do not purchase membership expecting
-        contacts for every company. Contact details are provided for legitimate, individual
+        any particular company or person, so contacts may not exist for every company. Contact details are provided for legitimate, individual
         job-search outreach only. You must not spam, harass, scrape, resell, publish or
         bulk-mail them, and you must respect any request not to be contacted. If your details
         appear on Eplicant and you want them corrected or removed, email{" "}
@@ -113,7 +109,7 @@ const Terms = () => (
 
       <H2>7. AI Resume Checks</H2>
       <p>
-        Members can upload a CV (PDF or text) on a job page or the resume-check page and receive
+        Anyone with a free account can upload a CV for 5 free checks; a $6 pass then gives unlimited checks for 7 days. You can upload a CV (PDF or text) on a job page or the resume-check page and receive
         AI-generated feedback comparing it with a job description. Feedback is guidance only:
         it may be wrong or incomplete, it is not career, legal or immigration advice, and it
         does not guarantee interviews or employment. Only upload a CV you are entitled to

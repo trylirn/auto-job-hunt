@@ -20,11 +20,12 @@ describe("CTR titles/meta", () => {
       expect(meta.description.length, r.path).toBeLessThanOrEqual(155);
     }
   });
-  it("job meta leads with eligibility, salary and the member benefit", () => {
+  it("job meta leads with eligibility, salary and the free apply link", () => {
     const d = jobMetaDescription({ ...job, salary: "$100K-$140K" });
     expect(d).toContain("United States");
     expect(d).toContain("$100K-$140K");
-    expect(d).toContain("members unlock the apply link");
+    expect(d).toContain("Search free; the apply link and contacts are free for"); // clamped at 155 chars
+    expect(d).not.toContain("members unlock");
   });
   it("title carries salary and lead line states eligibility/salary/apply direct (2026-12-29)", () => {
     const j = { ...job, title: "Data Analyst", salary: "$100K-$140K" };

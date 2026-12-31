@@ -76,14 +76,14 @@ const Privacy = () => (
           the listing details and a contact email to administer the listing. The contact email
           is not shown publicly unless provided as the application address. Employers may
           optionally provide founder or HR contact details (name, title, email and LinkedIn);
-          these are stored for review and may be shown to members. Only share details you are
+          these are stored for review and may be shown publicly on company and job pages. Only share details you are
           authorised to share.
         </li>
       </ul>
       <H3>Business-contact information about other people</H3>
       <p>
         Company profiles may show founder and hiring-manager names and titles, which are free
-        to view. For members, we may also show researched business contact details (email
+        to view. We may also show researched business contact details, free for everyone, (email
         and/or LinkedIn) "published" (listed on the company's own website), "verified" (the mail server accepted the
         address and the domain is not catch-all) or "likely" (worked out from the company's email
         pattern and not confirmed — it may be wrong). These come from public
@@ -124,7 +124,7 @@ const Privacy = () => (
       <ul>
         <li>To operate, maintain, secure and improve the Service, including search, company
           profiles, eligibility labels and listing refresh.</li>
-        <li>To provide accounts, membership access, billing status, "Subscription &amp;
+        <li>To provide accounts, resume-check pass access, billing status, "Subscription &amp;
           unsubscribe" controls, sponsored placement, and support.</li>
         <li>To send the weekly newsletter and occasional product updates to subscribers who
           have opted in, and to honour unsubscribes.</li>
@@ -145,7 +145,7 @@ const Privacy = () => (
       <H2>4. Legal Bases for Processing</H2>
       <p>
         Where the GDPR or a similar law applies, we rely on: <strong>contract</strong>{" "}
-        (accounts, membership, sponsored placement and resume checks you request); your{" "}
+        (accounts, resume-check passes, sponsored placement and resume checks you request); your{" "}
         <strong>consent</strong> (newsletter subscriptions and optional details an employer
         chooses to share, which you may withdraw at any time); our{" "}
         <strong>legitimate interests</strong> in operating, securing and improving the Service,
@@ -158,7 +158,7 @@ const Privacy = () => (
 
       <H2>5. Resume Checks</H2>
       <p>
-        Resume checks are a member feature. You upload a CV file; the text is extracted and
+        Resume checks: 5 free with a free account, then a one-time $6 pass for unlimited checks for 7 days. You upload a CV file; the text is extracted and
         sent with the job description to our server, which processes it in memory to produce
         feedback on the page. Your resume and the job description are{" "}
         <strong>not stored on Eplicant</strong> — not in our database and not in our logs —
@@ -179,7 +179,7 @@ const Privacy = () => (
         <li><strong>Cloudflare</strong> — website hosting (Pages), database (D1), security and
           delivery infrastructure.</li>
         <li><strong>Clerk</strong> — account sign-in (Google or email) and account security.</li>
-        <li><strong>Gumroad</strong> — membership and featured-listing checkout, billing,
+        <li><strong>Gumroad</strong> — resume-check pass and featured-listing checkout, billing,
           receipts, renewals and subscription management.</li>
         <li><strong>Plunk</strong> — our hosted newsletter provider: subscriber email
           addresses and subscription status are synced to Plunk so it can send the weekly

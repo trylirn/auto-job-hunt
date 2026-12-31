@@ -1,16 +1,15 @@
-// Membership gating: apply links + founder contacts are members-only,
-// EXCEPT a paid $25 featured job: for its 30 featured days the apply
-// link, founder/HR contacts and resume check are free for everyone
-// (Isaac, 2026-12-23) — the employer paid, applicants don't.
-// Free tier keeps search, titles, eligibility, the first part of each
-// description and company profiles (free-hooks.js, Isaac 2026-12-29).
+// Paywall removed (Isaac, 2026-12-31): full job descriptions, apply
+// links and founder/HR contacts are free for everyone, signed in or
+// not. Membership code stays dormant (existing $6 pass holders keep
+// unlimited resume checks for their paid period; resume check is the
+// only paid job-seeker product: 5 free checks, then $6 one-time).
+// Closed jobs still show no apply link to anyone.
 // Membership payments: Gumroad (USD checkout; pricing buttons link to
 // GUMROAD_PRODUCT_URL, grants arrive via the /api/gumroad/ping webhook).
 // Sponsored listings remain Paystack: USD when PAYSTACK_CURRENCY=USD
 // (only if the Paystack account has USD enabled), otherwise NGN
 // converted at PAYSTACK_USD_NGN_RATE, with per-item NGN overrides
 // PAYSTACK_PRICE_<KEY>_NGN (major units).
-import { previewDescription } from './free-hooks.js';
 export const PLANS = {
   pass: { days: 7, usd: 6, one_time: true },
   month: { days: 30, usd: 20 },
@@ -93,33 +92,12 @@ export function gateJob(job, isMember, now = Date.now()) {
     };
   }
   const freeForAll = isPaidFeaturedFree(job, now);
-  if (isMember || freeForAll)
-    return { ...rest, members_only: false, free_for_all: freeForAll, description_truncated: false };
-  return {
-    ...rest,
-    apply_url: null,
-    url: null,
-    external_id: null,
-    // Collapsed per-country duplicates: eligibility labels stay
-    // public, each direct apply link is members-only like apply_url.
-    apply_variants: Array.isArray(job.apply_variants)
-      ? job.apply_variants.map((v) => ({ location: v.location ?? null, url: null }))
-      : job.apply_variants ?? null,
-    description: previewDescription(job.description).text,
-    clean_description: previewDescription(job.clean_description || job.description).text,
-    description_truncated: previewDescription(job.clean_description || job.description).truncated,
-    members_only: true,
-    free_for_all: false,
-  };
+  return { ...rest, members_only: false, free_for_all: freeForAll, description_truncated: false };
 }
 
-/** Founder/hiring-manager name/title stay public; email + LinkedIn members-only. */
+/** Contacts free for everyone (paywall removed 2026-12-31). */
 export function gateFounders(founders, isMember) {
-  return (founders || []).map((f) =>
-    isMember
-      ? { ...f }
-      : { ...f, email: null, email_label: null, linkedin_url: null, contact_locked: true },
-  );
+  return (founders || []).map((f) => ({ ...f, contact_locked: false }));
 }
 export const gateContacts = gateFounders;
 

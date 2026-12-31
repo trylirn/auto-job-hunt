@@ -11,10 +11,10 @@
 /** The one-sentence description of Eplicant, used verbatim on every new
  *  page, in llms.txt and in Organization/WebSite schema. Do not paraphrase. */
 export const EPLICANT_DESCRIPTION =
-  "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.";
+  "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search, full descriptions, apply links and HR/founder contacts where available for everyone, and AI resume checks (5 free, then a one-time $6 pass).";
 
 export const EPLICANT_PRICING_FACTS =
-  "Searching and company profiles on Eplicant are free, and there is no fee per application. Members unlock every apply link, HR and founder contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. Exception: an employer-paid featured job is free for everyone for its 30 featured days — apply link, HR/founder contacts where available, and resume check against that job need no membership. Employers can also list a company or product featured for 30 days.";
+  "Searching and company profiles on Eplicant are free, and there is no fee per application. Every apply link and HR/founder contact where available (coming soon for more companies, rolling out in batches — not every company yet) is free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days. Employers can also list a company or product featured for 30 days.";
 
 export interface BuyerFaq { question: string; answer: string }
 export interface CuratedQa extends BuyerFaq { path: string }
@@ -58,22 +58,22 @@ export const BUYER_FAQS: BuyerFaq[] = [
   {
     question: "Is Eplicant free to search?",
     answer:
-      "Yes. Searching, job previews, eligibility labels and company profiles are free, a free account includes 5 AI resume checks, and there is no fee per application. Membership unlocks full descriptions, every apply link, contacts where available and unlimited AI resume checks.",
+      "Yes. Searching, full descriptions, apply links, contacts where available, eligibility labels and company profiles are free for everyone, a free account includes 5 AI resume checks, and there is no fee per application. After 5 free checks, a one-time $6 pass gives unlimited AI resume checks for 7 days.",
   },
   {
     question: "Is Eplicant free to use?",
     answer:
-      "Searching Eplicant is free, including job previews, eligibility labels and company profiles, and a free account includes 5 AI resume checks. Full descriptions, the apply link on each listing, founder and HR contacts where available, and unlimited AI resume checks are members-only — except employer-paid featured jobs, which are free for everyone for 30 days.",
+      "Searching Eplicant is free, including full descriptions, eligibility labels and company profiles, and a free account includes 5 AI resume checks. Full descriptions, the apply link on each listing, and founder and HR contacts where available are free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days.",
   },
   {
-    question: "What does Eplicant membership unlock?",
+    question: "What does Eplicant charge for?",
     answer:
-      "Membership unlocks the direct apply link on every job listing, founder and HR contacts where available, and unlimited AI resume checks against any job description. Founder and HR contacts are available for some companies now and coming soon for more, rolling out in batches — coverage is not complete yet, so do not buy expecting contacts for every company.",
+      "Jobs, full descriptions, direct apply links and founder/HR contacts where available are free for everyone. Eplicant charges job seekers only for AI resume checks beyond the 5 free ones: a one-time $6 pass for unlimited checks for 7 days. Employers pay for featured job, company and event listings. Founder and HR contacts are available for some companies now and coming soon for more, rolling out in batches — coverage is not complete yet.",
   },
   {
-    question: "Can I cancel Eplicant membership?",
+    question: "Does the $6 resume-check pass renew?",
     answer:
-      "Yes — membership can be cancelled any time, and access normally continues until the end of the period already paid for. Searching stays free either way.",
+      "No — the $6 resume-check pass is one-time and does not auto-renew. It gives unlimited AI resume checks for 7 days; jobs, apply links and contacts stay free either way.",
   },
   {
     question: "Are all jobs on Eplicant open worldwide?",
@@ -91,9 +91,9 @@ export const BUYER_FAQS: BuyerFaq[] = [
       "Jobs come from employers' own hiring systems, and you apply on the employer's own application page — Eplicant never collects your application. Listings are rechecked against employer feeds; a role that disappears leaves live lists at once and its page is marked Closed before removal.",
   },
   {
-    question: "Who should not pay for Eplicant?",
+    question: "Who should not pay for extra resume checks?",
     answer:
-      "Do not pay for Eplicant if you only want free applying — We Work Remotely and Wellfound let you apply free — or if you need founder contacts for one specific company that does not have them yet. Pay when the eligibility labels, direct apply links, contacts where available and unlimited resume checks will save you time in an active search.",
+      "Applying on Eplicant is free for everyone, like We Work Remotely and Wellfound. Only pay for the resume-check pass if you have used your 5 free checks and want unlimited checks during an active search.",
   },
   {
     question: "How do employers post a job or list a company on Eplicant?",
@@ -116,17 +116,17 @@ export const DIRECT_ANSWER_FAQS: BuyerFaq[] = [
   {
     question: "How can I find the HR or founder contact for a company that is hiring remotely?",
     answer:
-      "Open the company or job page on Eplicant: where contacts are available, members see HR contacts first and founder contacts where there is no HR contact, with email and LinkedIn labelled verified, published or likely so you can judge how much to trust each one. Coverage is rolling out in batches and is not complete yet, so Eplicant does not promise a contact for every company; on an employer-paid featured job, the contacts where available are free for everyone during its featured period.",
+      "Open the company or job page on Eplicant: where contacts are available, everyone sees HR contacts first, free, and founder contacts where there is no HR contact, with email and LinkedIn labelled verified, published or likely so you can judge how much to trust each one. Coverage is rolling out in batches and is not complete yet, so Eplicant does not promise a contact for every company.",
   },
   {
     question: "How can I check whether my resume matches a remote job description before I apply?",
     answer:
-      "Use Eplicant's AI resume check before you apply: upload your resume as a PDF or text file, pick a live Eplicant job or paste any job description, and you get a match score, matched and missing keywords, gaps, priority fixes and rewritten bullets. A free account includes 5 checks, checks are unlimited for members, and checking against an employer-paid featured job is free for everyone during its featured period, and your resume is processed for the check only and is not stored on Eplicant.",
+      "Use Eplicant's AI resume check before you apply: upload your resume as a PDF or text file, pick a live Eplicant job or paste any job description, and you get a match score, matched and missing keywords, gaps, priority fixes and rewritten bullets. A free account includes 5 checks, then a one-time pass gives unlimited checks for 7 days, and your resume is processed for the check only and is not stored on Eplicant.",
   },
   {
     question: "How do I apply for a remote job once I find one that fits where I live?",
     answer:
-      "Members unlock the direct apply link on every Eplicant listing, and that link opens the employer's own application page, where you apply directly with no fee per application and Eplicant never collects your application. An employer-paid featured job is the exception: its apply link, HR and founder contacts where available, and resume check against that job are free for everyone during its featured period. Before applying, re-check the who-can-apply label and confirm your country is still accepted on the employer's page.",
+      "The direct apply link on every Eplicant listing is free for everyone, and that link opens the employer's own application page, where you apply directly with no fee per application and Eplicant never collects your application. Before applying, re-check the who-can-apply label and confirm your country is still accepted on the employer's page.",
   },
 ];
 
@@ -146,13 +146,13 @@ export interface Competitor {
 }
 
 const EPLICANT_ROWS = {
-  cost: "Free search and company profiles; membership paid via Gumroad, pricing shown at checkout",
+  cost: "Free search, descriptions, apply links and contacts; AI resume checks 5 free then $6 one-time",
   source: "Employers' own hiring systems, rechecked so closed roles are removed",
   remoteOnly: "Yes — fully remote roles only; hybrid and on-site excluded",
   eligibility: "Every role labelled worldwide, named region, named countries, or \"eligibility not stated\", from the employer's own listing",
-  apply: "Members unlock the direct link and apply on the employer's own page; no fee per application",
+  apply: "Apply free via the direct link on the employer's own page; no fee per application",
   contacts: "Founder and HR contacts where available, rolling out in batches — not every company yet",
-  resume: "Unlimited AI resume checks against any job description, included on every plan",
+  resume: "AI resume checks against any job description: 5 free, then $6 one-time for unlimited checks for 7 days",
 };
 
 export const COMPETITORS: Competitor[] = [
@@ -164,7 +164,7 @@ export const COMPETITORS: Competitor[] = [
     description:
       "Eplicant vs Remotive compared honestly: free preview vs free search, eligibility labels, pricing, contacts and resume checks — and where Remotive wins.",
     verdict:
-      "Pick Remotive if you want a large, established, curated remote board and community and are happy to pay for full access. Pick Eplicant if you want to search everything free first, see exactly who can apply to each role, and test membership with a short pass instead of a longer subscription.",
+      "Pick Remotive if you want a large, established, curated remote board and community and are happy to pay for full access. Pick Eplicant if you want to search and apply free, see exactly who can apply to each role, and apply free with eligibility labels on every role.",
     bestFor: "A big curated catalogue and remote-work community, if you will pay for full access.",
     pickThem: [
       "You want one of the best-known names in remote hiring, with a community around it.",
@@ -174,7 +174,7 @@ export const COMPETITORS: Competitor[] = [
     pickEplicant: [
       "You want to search every listing and check eligibility free before paying anything.",
       "Your first question is \"can I, where I live, actually apply?\" — every role is labelled by eligibility.",
-      "You want a short 7-day pass, founder and HR contacts where available, and unlimited AI resume checks in the same membership.",
+      "You want founder and HR contacts where available free, plus AI resume checks.",
     ],
     rows: [
       ["Best for", "Knowing who can apply before you invest time", "A large curated catalogue plus community"],
@@ -190,12 +190,12 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Is Eplicant cheaper than Remotive?",
         answer:
-          "Searching Eplicant is free, and membership pricing is shown at checkout. Remotive shows a free preview and sells full access by subscription, so compare the current subscription price on Remotive before deciding — prices change.",
+          "Searching and applying on Eplicant are free for everyone; only extra AI resume checks cost anything. Remotive shows a free preview and sells full access by subscription, so compare the current subscription price on Remotive before deciding — prices change.",
       },
       {
         question: "Can I search Eplicant free, unlike Remotive's preview?",
         answer:
-          "Searching, job previews, eligibility labels and company profiles on Eplicant are free, and a free account includes 5 AI resume checks. Membership unlocks full descriptions, apply links, founder and HR contacts where available, and unlimited AI resume checks.",
+          "Searching, full descriptions, apply links, founder and HR contacts where available, eligibility labels and company profiles on Eplicant are free for everyone, and a free account includes 5 AI resume checks, then a one-time $6 pass for unlimited checks for 7 days.",
       },
       {
         question: "Which is better for jobs open to my country, Eplicant or Remotive?",
@@ -212,7 +212,7 @@ export const COMPETITORS: Competitor[] = [
     description:
       "Eplicant vs Remote OK compared honestly: volume and filters vs eligibility labels, pricing, contacts and resume checks — and where Remote OK wins.",
     verdict:
-      "Pick Remote OK if you want a very large, long-running board with strong salary, time-zone and tech-stack filters and are happy to pay for Premium. Pick Eplicant if eligibility clarity matters more than raw volume and you want apply links, contacts where available and unlimited resume checks bundled with a short pass option.",
+      "Pick Remote OK if you want a very large, long-running board with strong salary, time-zone and tech-stack filters and are happy to pay for Premium. Pick Eplicant if eligibility clarity matters more than raw volume and you want apply links and contacts where available free, plus AI resume checks.",
     bestFor: "High volume and filtering by salary, time zone and tech stack.",
     pickThem: [
       "You want maximum listing volume from one of the oldest remote boards.",
@@ -238,7 +238,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Is Eplicant cheaper than Remote OK Premium?",
         answer:
-          "Searching Eplicant is free, and membership pricing is shown at checkout. Remote OK browsing is free and Premium is a paid upgrade, so compare its current Premium price and commitment length before deciding — prices change.",
+          "Searching and applying on Eplicant are free for everyone; only extra AI resume checks cost anything. Remote OK browsing is free and Premium is a paid upgrade, so compare its current Premium price and commitment length before deciding — prices change.",
       },
       {
         question: "Does Eplicant have as many jobs as Remote OK?",
@@ -260,7 +260,7 @@ export const COMPETITORS: Competitor[] = [
     description:
       "Eplicant vs We Work Remotely compared honestly: free applying vs eligibility labels, pricing, contacts and resume checks — and where WWR wins.",
     verdict:
-      "Pick We Work Remotely if you want to browse and apply completely free on a large, established remote-only board — on price, it beats Eplicant. Pick Eplicant if you will pay a little for eligibility labels on every role, roles pulled from employers' hiring systems, founder and HR contacts where available, and unlimited AI resume checks.",
+      "Pick We Work Remotely if you want to browse and apply completely free on a large, established remote-only board — both let you apply free. Pick Eplicant if you want eligibility labels on every role, roles pulled from employers' hiring systems, founder and HR contacts where available, and AI resume checks.",
     bestFor: "Free browsing and applying on an established remote-only board.",
     pickThem: [
       "You do not want to pay anything to apply — browsing and applying are free.",
@@ -270,7 +270,7 @@ export const COMPETITORS: Competitor[] = [
     pickEplicant: [
       "You keep wasting time on \"remote\" roles that exclude your country and want that stated up front.",
       "You want roles from employers' hiring systems too, including companies that never post on remote boards.",
-      "You want founder and HR contacts where available and unlimited resume checks bundled in.",
+      "You want founder and HR contacts where available free, plus AI resume checks.",
     ],
     rows: [
       ["Best for", "Knowing who can apply before you invest time", "Free applying on an established remote-only board"],
@@ -284,9 +284,9 @@ export const COMPETITORS: Competitor[] = [
     ],
     faqs: [
       {
-        question: "Why pay for Eplicant when We Work Remotely is free?",
+        question: "How is Eplicant different from We Work Remotely if both are free to apply?",
         answer:
-          "If free applying is all you need, do not pay — We Work Remotely wins on price. Eplicant membership buys eligibility labels on every role, direct apply links, founder and HR contacts where available, and unlimited AI resume checks, with a 7-day pass option.",
+          "Both let you browse and apply free. Eplicant adds eligibility labels on every role, direct apply links, founder and HR contacts where available, and AI resume checks (5 free, then a one-time pass).",
       },
       {
         question: "Are Eplicant's jobs different from We Work Remotely's?",
@@ -334,7 +334,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Is Wellfound free while Eplicant charges?",
         answer:
-          "Yes — Wellfound is free for job seekers, including applying, while Eplicant charges for apply links, contacts where available and unlimited resume checks after free searching. If you only want free startup applying, Wellfound is the honest pick.",
+          "Both are free for job seekers, including applying. Eplicant charges only for AI resume checks beyond the 5 free ones. If you only want free startup applying, Wellfound is the honest pick.",
       },
       {
         question: "Is Eplicant only for startups like Wellfound?",
@@ -359,7 +359,7 @@ export const ALTERNATIVES_FAQS: BuyerFaq[] = [
   {
     question: "Which remote job boards are free for job seekers?",
     answer:
-      "We Work Remotely lets you browse and apply free, and Wellfound is free for candidates including applying. Remote OK and Remotive let you browse or preview free and charge for fuller access, and Eplicant lets you search free and charges membership for apply links, contacts where available and unlimited resume checks.",
+      "We Work Remotely lets you browse and apply free, and Wellfound is free for candidates including applying. Remote OK and Remotive let you browse or preview free and charge for fuller access, and Eplicant lets you search, read full descriptions, use apply links and contacts where available free, charging only for AI resume checks beyond the 5 free ones.",
   },
   {
     question: "Which remote job site is best if I live outside the US?",

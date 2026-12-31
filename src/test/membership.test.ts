@@ -2,15 +2,17 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS shared module
 import { gateJob, gateFounders, paystackCharge, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, parseGumroadPing, gumroadPlan, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, gumroadListingCheckoutUrl, gumroadListingEvent, isPaidFeaturedFree, isOwnerAccess, ownerAccessSummary } from "../../functions/_shared/membership.js";
 
-describe("membership gating", () => {
-  it("strips apply links for non-members, keeps for members", () => {
+describe("paywall removed 2026-12-31: jobs and contacts free for everyone", () => {
+  it("apply links and full description free signed-out and signed-in", () => {
     const job = { title: "x", apply_url: "https://a.co/apply", url: "https://a.co", external_id: "1", description: '<a href="https://a.co/apply">Apply</a>', clean_description: null };
     const free = gateJob(job, false);
-    expect(free.apply_url).toBeNull(); expect(free.url).toBeNull();
-    expect(free.description).not.toContain("a.co");
+    expect(free.members_only).toBe(false);
+    expect(free.description_truncated).toBe(false);
+    expect(free.apply_url).toBe("https://a.co/apply"); expect(free.url).toBe("https://a.co");
+    expect(free.description).toContain("a.co");
     expect(gateJob(job, true).apply_url).toBe("https://a.co/apply");
   });
-  it("paid $25 featured job is free for all until featured_until, then re-gates", () => {
+  it("paid $25 featured job flagged free_for_all until featured_until; expiry does not re-gate", () => {
     const future = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 19).replace("T", " ");
     const job = { title: "x", apply_url: "https://a.co/apply", url: "https://a.co", external_id: "1",
       description: '<a href="https://a.co/apply">Apply</a>', clean_description: null,
@@ -23,7 +25,8 @@ describe("membership gating", () => {
     expect(free.description).toContain("a.co");
     expect(free.payment_status).toBeUndefined();
     expect(isPaidFeaturedFree(job)).toBe(true);
-    // Expired, unpaid-featured, paid-unfeatured and refunded all stay gated.
+    // Expired, unpaid-featured, paid-unfeatured and refunded lose only the
+    // featured flag: with the paywall gone the job itself stays free.
     for (const variant of [
       { ...job, featured_until: "2020-01-01 00:00:00" },
       { ...job, payment_status: "pending" },
@@ -33,14 +36,13 @@ describe("membership gating", () => {
     ]) {
       const gated = gateJob(variant, false);
       expect(gated.free_for_all).toBe(false);
-      expect(gated.members_only).toBe(true);
-      expect(gated.apply_url).toBeNull();
+      expect(gated.members_only).toBe(false);
+      expect(gated.apply_url).toBe("https://a.co/apply");
     }
   });
-  it("locks founder email/linkedin for non-members", () => {
+  it("founder email/linkedin free signed-out, label kept", () => {
     const f = [{ name: "Ada", email: "ada@co.com", email_label: "verified", linkedin_url: "https://linkedin.com/in/ada" }];
-    expect(gateFounders(f, false)[0].email).toBeNull();
-    expect(gateFounders(f, false)[0].linkedin_url).toBeNull();
+    expect(gateFounders(f, false)[0]).toMatchObject({ email: "ada@co.com", email_label: "verified", linkedin_url: "https://linkedin.com/in/ada", contact_locked: false });
     expect(gateFounders(f, true)[0].email).toBe("ada@co.com");
   });
   it("charges USD only when enabled, else NGN via rate or override", () => {

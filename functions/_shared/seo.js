@@ -432,10 +432,8 @@ export function jobPostingJsonLd(job, opts = {}) {
     datePosted,
     ...(validThrough ? { validThrough } : {}),
     url: `${SITE_URL}${opts.canonicalPath || jobPath(job)}`,
-    // Honest paywall markup: preview is free, full post is members-only
-    // (paid featured jobs pass accessibleForFree=true).
-    isAccessibleForFree: opts.accessibleForFree === true,
-    ...(opts.accessibleForFree === true ? {} : { hasPart: { "@type": "WebPageElement", isAccessibleForFree: false, cssSelector: ".job-description-locked" } }),
+    // Paywall removed 2026-12-31: full post free for everyone.
+    isAccessibleForFree: opts.accessibleForFree !== false,
   };
 
   const officeRequired = isOfficeRequired(`${job.location ?? ""} ${plainDescription}`);
@@ -616,7 +614,7 @@ export function jobLeadLine(job) {
 /** Meta description for a job page — unique per listing. */
 export function jobMetaDescription(job) {
   const plain = stripHtml(job.clean_description || job.description);
-  const lead = `${jobLeadLine(job)} Search free; members unlock the apply link and contacts.`;
+  const lead = `${jobLeadLine(job)} Search free; the apply link and contacts are free for everyone.`;
   return clampDescription(plain ? `${lead} ${plain}` : `${lead} Read the full role before you apply.`);
 }
 

@@ -155,7 +155,7 @@ export const organizationJsonLd = {
     url: `${SITE_URL}/contact`,
   },
   description:
-    "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.",
+    "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search, full descriptions, apply links and HR/founder contacts where available for everyone, and AI resume checks (5 free, then a one-time $6 pass).",
 };
 
 export const websiteJsonLd = {
@@ -164,7 +164,7 @@ export const websiteJsonLd = {
   name: SITE_NAME,
   url: SITE_URL,
   description:
-    "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, HR and founder contacts where available, and unlimited AI resume checks.",
+    "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search, full descriptions, apply links and HR/founder contacts where available for everyone, and AI resume checks (5 free, then a one-time $6 pass).",
 };
 
 export interface Crumb {
@@ -768,7 +768,7 @@ export function jobLeadLine(job: JobSeoInput): string {
 /** Meta description for a job page — unique per listing. */
 export function jobMetaDescription(job: JobSeoInput): string {
   const plain = stripHtml(job.clean_description || job.description);
-  const lead = `${jobLeadLine(job)} Search free; members unlock the apply link and contacts.`;
+  const lead = `${jobLeadLine(job)} Search free; the apply link and contacts are free for everyone.`;
   return clampDescription(plain ? `${lead} ${plain}` : `${lead} Read the full role before you apply.`);
 }
 

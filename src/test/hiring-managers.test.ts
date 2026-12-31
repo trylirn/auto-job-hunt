@@ -25,9 +25,9 @@ describe("hiring manager extraction", () => {
     expect(out).toHaveLength(1);
     expect(out[0].name).toContain("Marisa");
   });
-  it("gates hiring-manager email/LinkedIn for non-members", () => {
+  it("hiring-manager email/LinkedIn free signed-out (paywall removed 2026-12-31)", () => {
     const h = [{ name: "Hana", title: "Head of Talent", email: "hana@acme.com", email_label: "published", linkedin_url: "https://linkedin.com/in/hana" }];
-    expect(gateContacts(h, false)[0]).toMatchObject({ email: null, linkedin_url: null, contact_locked: true, name: "Hana" });
+    expect(gateContacts(h, false)[0]).toMatchObject({ email: "hana@acme.com", email_label: "published", linkedin_url: "https://linkedin.com/in/hana", contact_locked: false, name: "Hana" });
     expect(gateContacts(h, true)[0].email).toBe("hana@acme.com");
   });
 });

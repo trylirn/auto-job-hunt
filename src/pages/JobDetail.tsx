@@ -249,7 +249,7 @@ const JobDetail = () => {
     { label: "How to apply", value: closed
       ? "Applications are closed — there is no apply link for this role. See the similar live jobs on this page instead."
       : job.members_only
-        ? "Apply directly with the employer — Eplicant does not collect your application. Members unlock the direct apply link to the employer's hiring system."
+        ? "Apply directly with the employer — Eplicant does not collect your application. The direct apply link is free for everyone."
         : job.free_for_all
           ? "Apply directly with the employer via the apply link on this page — Eplicant does not collect your application. This job is featured by the employer, so the apply link is free for everyone."
           : applyUrl
@@ -354,7 +354,7 @@ const JobDetail = () => {
                 <>
                   <ApplyButton locked={job.members_only} applyUrl={applyUrl} isEmailApply={isEmailApply} onApply={handleApply} className="w-full" />
                   <p className="mt-2 text-left text-xs leading-relaxed text-muted-foreground">
-                    {job.members_only ? "Members get the apply link + founder & HR contacts where available (coming soon for more companies, rolling out in batches)" : job.free_for_all ? "Free to apply — the employer paid to feature this job, so the apply link, contacts and resume check are free for everyone." : isEmailApply && applyEmail
+                    {job.free_for_all ? "Free to apply — the employer paid to feature this job." : "Free to apply — full description, apply link and contacts are free for everyone, no membership needed."} {isEmailApply && applyEmail
                       ? <>Send your application to <a href={applyUrl!} className="font-medium text-primary underline underline-offset-2">{applyEmail}</a></>
                       : "Apply on the employer's site"}
                   </p>

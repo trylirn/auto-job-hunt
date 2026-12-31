@@ -18,21 +18,32 @@ import { MEMBER_BENEFITS } from "@/lib/memberBenefits";
 // @ts-expect-error plain JS worker module
 import { buildBufferMessage } from "../../worker/src/buffer.js";
 
-describe("Pricing lists every locked benefit", () => {
-  it("shows all member benefits, free features and plan checklists", () => {
-    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Pricing /></MemoryRouter></QueryClientProvider>);
-    expect(screen.getByRole("heading", { name: "What membership unlocks" })).toBeInTheDocument();
+describe("Pricing: jobs free, $6 resume pass + employer listings (paywall removed 2026-12-31)", () => {
+  it("shows free benefits, the $6 pass and employer listings, never $20/$40 plans", () => {
+    const { container } = render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Pricing /></MemoryRouter></QueryClientProvider>);
+    expect(screen.getByRole("heading", { name: /Jobs are free for everyone/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Free for every job seeker" })).toBeInTheDocument();
     for (const b of MEMBER_BENEFITS) {
-      expect(screen.getAllByText(b.title).length).toBeGreaterThanOrEqual(3); // card + table + plan checklists
+      expect(screen.getAllByText(b.title).length).toBeGreaterThanOrEqual(2); // card + table + pass checklist
     }
     expect(screen.getByText(/Search and browse every remote job/)).toBeInTheDocument();
-    expect(screen.getAllByText("Members only")).toHaveLength(2);
-    expect(screen.getByText(/Members only · coming soon for more companies/)).toBeInTheDocument();
+    expect(screen.getByText(/Full job descriptions, apply links, HR\/founder contacts where available/)).toBeInTheDocument();
+    expect(screen.queryByText("Members only")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "What membership unlocks" })).not.toBeInTheDocument();
+    // The only job-seeker charge: 5 free checks, then $6 one-time / 7 days.
+    expect(screen.getByRole("heading", { name: "Resume check pass" })).toBeInTheDocument();
+    expect(screen.getAllByText(/one-time \$6 pass for unlimited checks for 7 days/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("5 free, then $6 one-time")).toBeInTheDocument();
+    // Employer listings unchanged.
+    expect(screen.getByRole("heading", { name: "Featured job — $25" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Company listing — $49" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Event listing — $25" })).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\$(20|40)\b/);
   });
 });
 
 describe("Resume check CTA on job pages", () => {
-  it("locked preview for non-members links to pricing", () => {
+  it("resume-pass preview links to pricing for the $6 unlimited pass", () => {
     render(<MemoryRouter><ResumeCheckCta jobSlug="abc" locked /></MemoryRouter>);
     expect(screen.getByRole("heading", { name: "Check my resume against this job" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Unlock unlimited resume checks/ }))

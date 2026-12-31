@@ -47,13 +47,15 @@ describe("job description formatting", () => {
     expect(html).not.toContain("onclick");
     expect(html).not.toContain("javascript:");
   });
-  it("strips links for non-members in render and gate", () => {
+  it("keeps links in the full description for everyone; stripLinks render option still strips", () => {
     const html = sanitizeHtml("Apply at https://x.co/a or [here](https://x.co/b)", { stripLinks: true });
     expect(html).not.toContain("x.co");
     const job = { description: "see https://x.co/a [apply](https://x.co/b)", clean_description: '<a href="https://x.co/c">Apply</a>' };
-    const free = gateJob(job, false);
-    expect(free.description).not.toContain("x.co");
-    expect(free.clean_description).not.toContain("x.co");
+    const free = gateJob(job, false); // signed out: paywall removed 2026-12-31
+    expect(free.members_only).toBe(false);
+    expect(free.description_truncated).toBe(false);
+    expect(free.description).toContain("https://x.co/a");
+    expect(free.clean_description).toContain("https://x.co/c");
   });
   it("escapes plain-text angle brackets", () => {
     expect(formatPlainDescription("Use <b>tags</b> & entities")).toContain("&lt;b&gt;");

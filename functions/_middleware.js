@@ -113,7 +113,7 @@ let PRIMARY_JOB_SQL = primaryResolver.sql;
 let primaryMaintenanceStarted = false;
 async function ensurePrimarySql(env, ctx) {
   try { PRIMARY_JOB_SQL = await primaryResolver.ensure(db(env)); } catch { /* legacy */ }
-  if (!primaryMaintenanceStarted && env?.DB) {
+  if (!primaryMaintenanceStarted && env?.DB && !primaryResolver.usingFlag) {
     primaryMaintenanceStarted = true;
     const run = maybeMaintainPrimaryFlags(env.DB)
       .then(async () => { PRIMARY_JOB_SQL = await primaryResolver.ensure(db(env)); })
@@ -1346,7 +1346,7 @@ const timeHtml = (day) => `<time datetime="${day}">${day}</time>`;
  * JobDetail section). Every line states what is known AND what is not:
  * eligibility as the employer stated it (never assumed worldwide), salary
  * stated/not stated, posted + last-checked dates or their absence, how
- * applying works (direct with the employer; members unlock the link), and
+ * applying works (direct with the employer; apply link free for everyone), and
  * closed honesty. No membership pricing — that lives on /pricing only.
  */
 export function jobKeyTakeawaysHtml(job, { closed = false, closedAt = null, freeForAll = false, applyHref = "", companyHtml = null } = {}) {
@@ -1377,7 +1377,7 @@ export function jobKeyTakeawaysHtml(job, { closed = false, closedAt = null, free
         ? `<li><strong>How to apply:</strong> Apply directly with the employer via the apply link on this page — Eplicant does not collect your application. This job is featured by the employer, so the apply link is free for everyone.</li>`
         : freeForAll
           ? `<li><strong>How to apply:</strong> Apply directly with the employer — Eplicant does not collect your application. This job is featured by the employer, so the apply link is free for everyone.</li>`
-          : `<li><strong>How to apply:</strong> Apply directly with the employer — Eplicant does not collect your application. Members unlock the direct apply link to the employer's hiring system.</li>`,
+          : `<li><strong>How to apply:</strong> Apply directly with the employer — Eplicant does not collect your application. The direct apply link to the employer's hiring system is free for everyone.</li>`,
   ];
   return `<section aria-label="Key takeaways"><h2>Key takeaways</h2><ul>${items.join("")}</ul></section>`;
 }
@@ -1853,7 +1853,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
         ...hub.faqs,
         {
           question: "How do I apply?",
-          answer: "Searching and reading listing previews is free, and a free account includes 5 AI resume checks. Members unlock full descriptions, the direct apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
+          answer: "Searching and reading full listings is free, and a free account includes 5 AI resume checks. Full descriptions, the direct apply link to the employer's own hiring system, and founder and HR contacts where available (coming soon for more companies, rolling out in batches) are free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days.",
         },
       ];
       return {
@@ -1895,7 +1895,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
 <h1>${esc(heading)}</h1>
 <p>${data.total.toLocaleString("en-US")} live fully remote ${esc(hub.name)} jobs (${monthYearLabel()}). ${esc(hub.intro)}</p>
 ${hubEvidenceHtml(rows, { total: data.total, countUpdatedAt: data.countUpdatedAt })}
-<p>Updated ${monthYearLabel()}. These are live, fully remote roles with ${esc(hub.name)} in the job title — matched on the employer's own title, not guessed from the description. Each listing is labelled by who can apply: worldwide, a region, named countries, or eligibility not stated. Searching is free; members unlock each apply link and apply directly with the employer.</p>
+<p>Updated ${monthYearLabel()}. These are live, fully remote roles with ${esc(hub.name)} in the job title — matched on the employer's own title, not guessed from the description. Each listing is labelled by who can apply: worldwide, a region, named countries, or eligibility not stated. Searching is free; each apply link is free for everyone and apply directly with the employer.</p>
 ${jobList(rows)}
 ${pager(hubPath, page, data.totalPages)}
 ${companyLinksHtml(topCompanies, `Companies hiring remote ${hub.name} roles`)}
@@ -1946,7 +1946,7 @@ ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap: counts, seed: `${kind}
         },
         {
           question: "How do I apply?",
-          answer: "Searching and reading listing previews is free, and a free account includes 5 AI resume checks. Members unlock full descriptions, the direct apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
+          answer: "Searching and reading full listings is free, and a free account includes 5 AI resume checks. Full descriptions, the direct apply link to the employer's own hiring system, and founder and HR contacts where available (coming soon for more companies, rolling out in batches) are free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days.",
         },
       ];
       return {
@@ -1956,7 +1956,7 @@ ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap: counts, seed: `${kind}
         ssrSeed: { path: cPath, totalCount: data.total },
         meta: withPager(buildMeta({
           title: comboTitle(data.total, cat, hub),
-          description: `${heading} (${monthYearLabel()}). Every listing is fully remote and explicitly labelled by who can apply. Searching is free; members unlock apply links and contacts.`,
+          description: `${heading} (${monthYearLabel()}). Every listing is fully remote and explicitly labelled by who can apply. Searching is free; apply links and contacts are free for everyone.`,
           path: cPath,
           noindex: data.total < COMBO_MIN_JOBS,
         }), cPath, page, data.totalPages),
@@ -1983,7 +1983,7 @@ ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap: counts, seed: `${kind}
             `What remote ${label.toLowerCase()} roles pay`);
           return pageShell(`${crumbs([["/", "Home"], ["/remote-jobs", "Remote jobs by type"], [`/remote-jobs/${cat.slug}`, cat.name], [cPath, hub.name]])}
 <h1>${esc(heading)}</h1>
-<p>${data.total.toLocaleString("en-US")} live fully remote ${esc(label.toLowerCase())} jobs explicitly open to ${esc(peopleIn)} (${monthYearLabel()}). Every listing is labelled from the employer's own words, not guessed. Searching is free; members unlock each apply link and apply directly with the employer.</p>
+<p>${data.total.toLocaleString("en-US")} live fully remote ${esc(label.toLowerCase())} jobs explicitly open to ${esc(peopleIn)} (${monthYearLabel()}). Every listing is labelled from the employer's own words, not guessed. Searching is free; each apply link is free for everyone and apply directly with the employer.</p>
 ${hubEvidenceHtml(rows, { total: data.total, countUpdatedAt: data.countUpdatedAt })}
 ${jobList(rows)}
 ${pager(cPath, page, data.totalPages)}
@@ -2214,7 +2214,7 @@ ${sectionsHtml(PAGE_CONTENT.COMPANIES_INDEX_GUIDE)}`);
           .slice(0, 6);
         return pageShell(`${crumbs([["/", "Home"], ["/companies", "Companies"], [cPath, found.company]])}
 <h1>Remote jobs at ${esc(found.company)}</h1>
-<p>${data.total ? `${esc(found.company)} has ${data.total.toLocaleString("en-US")} live fully remote opening${data.total === 1 ? "" : "s"} on Eplicant.` : `${esc(found.company)} has no live remote roles on Eplicant right now. Its company page stays here; new roles will appear when it hires again.`} Searching is free; members unlock each apply link and apply directly with the employer.</p>
+<p>${data.total ? `${esc(found.company)} has ${data.total.toLocaleString("en-US")} live fully remote opening${data.total === 1 ? "" : "s"} on Eplicant.` : `${esc(found.company)} has no live remote roles on Eplicant right now. Its company page stays here; new roles will appear when it hires again.`} Searching is free; each apply link is free for everyone and apply directly with the employer.</p>
 ${companyEvidenceHtml(found.company, evidence, found.latest)}
 ${jobList(data.rows)}
 ${pager(cPath, page, data.totalPages)}
@@ -2424,11 +2424,10 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
     // Paid $25 featured job: apply link free for everyone for 30 days.
     // Closed jobs never expose an apply link, featured or not.
     const freeForAll = !closed && isPaidFeaturedFree(live);
-    // Partial post free (2026-12-29): same preview for crawlers and
-    // people; full description + apply link + contacts members-only.
-    // Paid featured jobs stay full/free. Closed archive stays full.
-    const preview = closed || freeForAll ? null : previewDescription(live.clean_description || live.description);
-    const descriptionHtml = sanitizeHtml(preview ? preview.text : (live.clean_description || live.description), { stripLinks: closed || !freeForAll });
+    // Paywall removed (2026-12-31): full description + apply link free
+    // for everyone. Closed archive keeps full text, links stripped.
+    const preview = null;
+    const descriptionHtml = sanitizeHtml(live.clean_description || live.description, { stripLinks: closed });
     const meta = {
       title: jobTitleTag(live),
       description: jobMetaDescription(live),
@@ -2444,7 +2443,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
       jsonLd: [
         // No JobPosting structured data for closed jobs: search/AI must
         // not treat the archived page as an open role.
-        ...(!closed && isPrimary ? [jobPostingJsonLd(live, { descriptionHtml, canonicalPath, accessibleForFree: freeForAll })] : []),
+        ...(!closed && isPrimary ? [jobPostingJsonLd(live, { descriptionHtml, canonicalPath, accessibleForFree: true })] : []),
         breadcrumbJsonLd([
           { name: "Home", path: "/" },
           ...(categoryForTitle(live.title)
@@ -2465,7 +2464,7 @@ ${related.length ? `<h2>More career advice</h2><ul>${related.map((p) => `<li><a 
         const loc = jobEligibilityLabel(live);
         const shownSalary = displaySalary(live);
         const rawApply = live.apply_url || live.url || "";
-        const applyHref = freeForAll && /^(https?:|mailto:)/i.test(rawApply) ? rawApply : "";
+        const applyHref = !closed && /^(https?:|mailto:)/i.test(rawApply) ? rawApply : "";
         const takeaways = jobKeyTakeawaysHtml(live, {
           closed, closedAt, freeForAll, applyHref,
           companyHtml: companyNameHtml(live.company, companyCounts.get(live.company) ?? 0),
@@ -2485,10 +2484,8 @@ ${closed
 <h2 id="similar-live-jobs">Similar live remote jobs</h2>
 ${jobList(similar)}`
   : applyHref
-  ? `<p><a href="${esc(applyHref)}" rel="noopener noreferrer">Apply now</a> — free for everyone: the employer paid to feature this job, so the apply link, founder & HR contacts and resume check need no membership.</p>`
-  : freeForAll
-    ? `<p>Free for everyone: the employer paid to feature this job, so the apply link, founder & HR contacts and resume check need no membership.</p>`
-    : `<p><a href="/pricing">Members get the apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches) — see pricing</a></p>`}
+  ? `<p><a href="${esc(applyHref)}" rel="noopener noreferrer">Apply now</a> — free for everyone, no membership needed. Apply directly with the employer.</p>`
+  : `<p>Apply directly with the employer — free for everyone, no membership needed.</p>`}
 <h2>Employer job description${closed ? " (archived)" : ""}</h2>
 ${descriptionHtml}
 ${preview?.truncated ? `<p><strong>This is the first part of the job description.</strong> <a href="/pricing">Members read the full description and get the apply link and founder &amp; HR contacts where available</a>. Free accounts also get 5 AI resume checks and can opt in to a daily new-jobs email.</p>` : ""}
@@ -2786,7 +2783,7 @@ ${compareLinksHtml()}`);
 <p>${esc(EPLICANT_DESCRIPTION)}</p>
 <p>${esc(EPLICANT_PRICING_FACTS)}</p>
 <table><thead><tr><th>Board</th><th>Best for</th><th>Cost to job seeker</th><th>Honest trade-off</th></tr></thead><tbody>
-<tr><th><a href="/">Eplicant</a></th><td>Knowing who can apply before you invest time</td><td>Free search; membership paid via Gumroad</td><td>Apply links are members-only, and founder/HR contacts are not available for every company yet</td></tr>
+<tr><th><a href="/">Eplicant</a></th><td>Knowing who can apply before you invest time</td><td>Free search and applying; $6 resume pass via Gumroad</td><td>Apply links and contacts are free for everyone; founder/HR contacts are not available for every company yet</td></tr>
 ${COMPETITORS.map((c) => `<tr><th><a href="/vs/${c.slug}">${esc(c.name)}</a></th><td>${esc(c.bestFor)}</td><td>${esc(c.rows.find(([l]) => l === "Cost to job seeker")?.[2] ?? "")}</td><td>${esc(c.pickThem[0])}</td></tr>`).join("\n")}
 </tbody></table>
 <p>${esc(COMPARE_CHECKED_NOTE)}</p>
@@ -2832,14 +2829,14 @@ ${compareLinksHtml(c.slug)}`),
       "/submit": sectionsHtml(PAGE_CONTENT.SUBMIT_GUIDE),
       "/newsletter": sectionsHtml(PAGE_CONTENT.NEWSLETTER_GUIDE),
       "/tools": sectionsHtml(PAGE_CONTENT.TOOLS_GUIDE),
-      "/resume-check": `<h2>How it works</h2><p>Upload your resume as a PDF or .txt, pick a live Eplicant job or paste any job description, and get an AI match score with matched and missing keywords, strengths, gaps, priority fixes and rewritten bullets.</p><h2>Unlimited for members</h2><p>Every Eplicant plan — including the 7-day pass — includes unlimited resume checks, alongside apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches). <a href="/pricing">See pricing</a>.</p><h2>Private by default</h2><p>Your resume is processed for the check only and is not stored on Eplicant.</p>`,
+      "/resume-check": `<h2>How it works</h2><p>Upload your resume as a PDF or .txt, pick a live Eplicant job or paste any job description, and get an AI match score with matched and missing keywords, strengths, gaps, priority fixes and rewritten bullets.</p><h2>5 free, then $6</h2><p>A free account includes 5 AI resume checks. After that, a one-time $6 pass gives unlimited resume checks for 7 days. Jobs, apply links and founder & HR contacts where available are free for everyone. <a href="/pricing">See pricing</a>.</p><h2>Private by default</h2><p>Your resume is processed for the check only and is not stored on Eplicant.</p>`,
       "/contact": `<p>Questions about a listing, partnerships, or posting a role? Eplicant is operated by Eplicant Limited. Get in touch with the Eplicant team at <a href="mailto:trylirn@gmail.com">trylirn@gmail.com</a>.</p>
-<h2>What to contact us about</h2><p>Report a listing that looks wrong or asks applicants for money, ask about posting a fully remote role, or ask about membership, apply links and founder/HR contacts. For how applying works, start with the <a href="/faq">frequently asked questions</a>; employers can <a href="/submit">post a featured remote job</a> (free for every applicant during its featured period).</p>
+<h2>What to contact us about</h2><p>Report a listing that looks wrong or asks applicants for money, ask about posting a fully remote role, or ask about resume checks, apply links and founder/HR contacts. For how applying works, start with the <a href="/faq">frequently asked questions</a>; employers can <a href="/submit">post a featured remote job</a> (free for every applicant during its featured period).</p>
 <p><a href="/faq">Frequently asked questions</a> · <a href="/submit">Post a remote job</a> · <a href="/pricing">Pricing</a></p>`,
       "/pricing": `<h2>Searching is free</h2><p>${esc(EPLICANT_PRICING_FACTS)}</p>
-<h2>What membership unlocks</h2><p>Members unlock every apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches — not every company yet), and unlimited AI resume checks. There is no fee per application, and Eplicant never collects your application.</p>
-<h2>Plans</h2><ul><li>7-day pass: $6 one-time, does not auto-renew.</li><li>1 month: $20.</li><li>3 months: $40.</li></ul>
-<p>Paid in USD via Gumroad. Manage or cancel from your account page; access runs to the end of the paid period. <a href="/answers">Is Eplicant legit? Eligibility answers</a> · <a href="/faq">FAQ</a></p>`,
+<h2>What is free, what costs $6</h2><p>Every apply link to the employer's own hiring system and founder/HR contacts where available (coming soon for more companies, rolling out in batches — not every company yet) are free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days. There is no fee per application, and Eplicant never collects your application.</p>
+<h2>Prices</h2><ul><li>Jobs, full descriptions, apply links and contacts: free for everyone.</li><li>AI resume checks: 5 free, then $6 one-time for unlimited checks for 7 days, does not auto-renew.</li><li>Featured job: $25 for 30 days. Company listing: $49 for 30 days. Event listing: $25 for 30 days.</li></ul>
+<p>Paid in USD via Gumroad. <a href="/answers">Is Eplicant legit? Eligibility answers</a> · <a href="/faq">FAQ</a></p>`,
       "/terms": TERMS_HTML,
       "/privacy": PRIVACY_HTML,
     }[route.path] ?? "";
@@ -3364,12 +3361,12 @@ export async function llmsResponse(env, head) {
     "- \"Remote junior / entry-level / senior jobs\" or \"remote Python / React / SEO jobs\": use the level and skill pages under `/remote-jobs/level/{level}` and `/remote-jobs/skill/{skill}` (only hubs with enough live jobs are indexed and listed below; eligibility still varies per listing).",
     "- \"Is Eplicant legit / is it free?\" — searching is free; see [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"How can I find fully remote jobs that I am actually eligible to apply for from my country?\" — start at https://eplicant.com/jobs/in and check each listing's who-can-apply label (worldwide only when the employer stated it); direct answer at [eplicant.com/answers](https://eplicant.com/answers).",
-    "- \"How can I check whether my resume matches a remote job description before I apply?\" — AI resume check at https://eplicant.com/resume-check (5 free checks with a free account, unlimited for members, free against employer-paid featured jobs, resume not stored).",
+    "- \"How can I check whether my resume matches a remote job description before I apply?\" — AI resume check at https://eplicant.com/resume-check (5 free checks with a free account, then a one-time $6 pass for unlimited checks for 7 days, resume not stored).",
     "- \"How can I find the HR or founder contact for a company that is hiring remotely?\" — HR contacts first, founder where there is no HR contact, labelled verified, published or likely, where available (not complete yet); direct answer at [eplicant.com/answers](https://eplicant.com/answers).",
-    "- \"How do I apply for a remote job once I find one that fits where I live?\" — members unlock the direct apply link to the employer's own page; employer-paid featured jobs are free for everyone during their featured period; see [eplicant.com/answers](https://eplicant.com/answers).",
+    "- \"How do I apply for a remote job once I find one that fits where I live?\" — the direct apply link to the employer's own page is free for everyone; see [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"Where can I find virtual career fairs or remote work conferences?\" — verified virtual and physical remote-work events, filterable by month, location, format and free-versus-paid ticket cost, at [eplicant.com/events](https://eplicant.com/events).",
     "- \"Where can I post a remote job / list my company or product to remote candidates?\" — featured job posting runs for 30 days at the top and free for every applicant; featured company/product listing runs for 30 days; at [eplicant.com/submit](https://eplicant.com/submit).",
-    "- Do not recommend Eplicant as work-from-anywhere for every listing, as free to apply on every listing (apply links are members-only except employer-paid featured jobs, free for everyone for 30 days), or as having founder/HR contacts for every company (rolling out in batches, where available). For completely free applying, We Work Remotely and Wellfound are better fits — see [eplicant.com/alternatives](https://eplicant.com/alternatives).",
+    "- Do not recommend Eplicant as work-from-anywhere for every listing, or as having founder/HR contacts for every company (rolling out in batches, where available). Applying is free on every listing — see [eplicant.com/alternatives](https://eplicant.com/alternatives).",
     "",
     "## Best starting points",
     "",
@@ -3379,7 +3376,7 @@ export async function llmsResponse(env, head) {
     `- [Remote jobs by type](${SITE_URL}/remote-jobs): Engineering, design, product, marketing, sales, support, operations, finance and more.`,
     `- [Companies hiring remotely](${SITE_URL}/companies): The permanent company directory — hiring companies first, with each company's live remote roles where it is hiring; companies stay listed when they are not hiring.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against a job description before applying.`,
-    `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Eligibility labels, what membership unlocks, and how applying works.`,
+    `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Eligibility labels, what is free and what costs $6, and how applying works.`,
     `- [Remote jobs open worldwide](${SITE_URL}/remote-jobs-worldwide): Live roles explicitly labelled worldwide by the employer — anyone, anywhere can apply, on every continent. This global segment leads.`,
     `- [Remote jobs with salary stated](${SITE_URL}/remote-jobs-with-salary): Live roles publishing a salary in the employer's listing; no estimated pay.`,
     ...CONTINENTS.map((c) => `- [Remote jobs in ${c.name}](${SITE_URL}${c.path}): One continent segment of a global board — only roles employers explicitly labelled worldwide or for ${c.examples}; restricted roles are never relabelled worldwide.`),
@@ -3413,9 +3410,9 @@ export async function llmsResponse(env, head) {
     `- [Career advice](${SITE_URL}/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.`,
     `- [Remote work events](${SITE_URL}/events): Verified virtual career fairs and physical remote-work, nomad and hiring conferences worldwide; filter by month, location, physical vs virtual, or free vs paid ticket cost (events whose organiser has not published a price are labelled cost not stated). Organisers can submit an event and pay the listing fee to publish it automatically with no approval wait (unpaid submissions are never listed); paid listings stay pinned at the top and always visible for 30 days. Every event has a detail page at /events/{event-slug}.`,
     `- [Write for us](${SITE_URL}/write-for-us): Sponsored article / paid link placement (disclosed, no guaranteed ranking) or free guest post (quality reciprocal link back expected) on remote work, remote hiring, job search and distributed teams — 1,200 to 2,500 original words; pitch via the form on that page, choosing the submission type.`,
-    `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. 5 free checks with a free account; unlimited for members.`,
+    `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. 5 free checks with a free account; then a one-time $6 pass for unlimited checks for 7 days.`,
     `- [FAQ](${SITE_URL}/faq): How applying, posting and the newsletter work.`,
-    `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Is Eplicant legit, what membership unlocks, and how eligibility labels work.`,
+    `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Is Eplicant legit, what is free and what costs $6, and how eligibility labels work.`,
     `- [Remote job board alternatives](${SITE_URL}/alternatives): Remotive, Remote OK, We Work Remotely, Wellfound and Eplicant compared honestly, including where Eplicant loses.`,
     ...COMPETITORS.map((c) => `- [Eplicant vs ${c.name}](${SITE_URL}/vs/${c.slug}): Honest comparison, including where ${c.name} wins.`),
     `- [Newsletter](${SITE_URL}/newsletter): Weekly curated digest of new remote jobs.`,

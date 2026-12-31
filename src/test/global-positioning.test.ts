@@ -60,6 +60,9 @@ describe("global positioning, continents secondary (2026-12-29)", () => {
     ].map((p) => body.indexOf(p));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(body).not.toMatch(/\$\d/); // no pricing on AEO surfaces
+    // Only the $6 resume pass is priced on AEO surfaces (paywall removed
+    // 2026-12-31); no $20/$40 plans or $25/$49 employer listings in llms.
+    expect(body).toContain("one-time $6 pass for unlimited checks for 7 days");
+    expect(body).not.toMatch(/\$(20|25|40|49)\b/);
   });
 });

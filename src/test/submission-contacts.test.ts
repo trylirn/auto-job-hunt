@@ -41,7 +41,9 @@ describe("contact rollout honesty", () => {
     const benefit = MEMBER_BENEFITS.find((b) => b.key === "founder-contacts")!;
     expect(benefit.title).toMatch(/rolling out in batches/);
     expect(benefit.detail).toMatch(/coming soon for more/);
-    expect(benefit.detail).toMatch(/do not buy membership expecting contacts for every company/);
-    expect(MEMBER_BENEFITS_LINE).toMatch(/where available.*coming soon.*rolling out in batches/);
+    expect(benefit.detail).toMatch(/contacts are free where available/);
+    expect(benefit.detail).not.toMatch(/buy membership/);
+    expect(MEMBER_BENEFITS_LINE).toMatch(/free for everyone/);
+    expect(MEMBER_BENEFITS_LINE).toMatch(/5 free, then a one-time \$6 pass for unlimited checks for 7 days/);
   });
 });

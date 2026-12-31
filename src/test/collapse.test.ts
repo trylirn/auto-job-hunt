@@ -84,7 +84,7 @@ describe("staffing/aggregator caps", () => {
   });
 });
 
-describe("membership gating of variant links", () => {
+describe("variant links free for everyone (paywall removed 2026-12-31)", () => {
   const collapsed = {
     id: "1", apply_url: "https://jobs.example/1", url: "https://jobs.example/1",
     external_id: "bjak-1", description: "see https://jobs.example/1",
@@ -94,17 +94,17 @@ describe("membership gating of variant links", () => {
       { location: "Austria", url: "https://jobs.example/2" },
     ],
   };
-  it("non-members see labels but no apply links", () => {
+  it("signed-out visitors see labels and every apply link, free", () => {
     const gated = gateJob(collapsed, false);
-    expect(gated.members_only).toBe(true);
-    expect(gated.apply_url).toBeNull();
+    expect(gated.members_only).toBe(false);
+    expect(gated.apply_url).toBe("https://jobs.example/1");
     expect(gated.apply_variants).toEqual([
-      { location: "Ireland", url: null },
-      { location: "Austria", url: null },
+      { location: "Ireland", url: "https://jobs.example/1" },
+      { location: "Austria", url: "https://jobs.example/2" },
     ]);
     expect(gated.location).toBe("Ireland, Austria"); // search/labels preserved
   });
-  it("members keep every direct link", () => {
+  it("signed-in visitors keep every direct link too", () => {
     const gated = gateJob(collapsed, true);
     expect(gated.members_only).toBe(false);
     expect(gated.apply_variants[1].url).toBe("https://jobs.example/2");

@@ -28,18 +28,22 @@ describe("AI-citation buyer pages", () => {
       ["remotive", "remoteok", "we-work-remotely", "wellfound"]);
   });
 
-  it("uses one verbatim description in schema; no pricing on AEO surfaces", () => {
+  it("uses one verbatim description in schema; only the $6 resume pass is priced on AEO surfaces", () => {
     expect(organizationJsonLd.description).toBe(EPLICANT_DESCRIPTION);
     expect(websiteJsonLd.description).toBe(EPLICANT_DESCRIPTION);
-    for (const fact of ["not every company", "no fee per application"]) {
+    for (const fact of ["not every company", "no fee per application", "free for everyone",
+      "5 free, then a one-time $6 pass for unlimited checks for 7 days"]) {
       expect(EPLICANT_PRICING_FACTS).toContain(fact);
     }
-    // Isaac rule: no pricing at all on AEO surfaces (llms/answers).
-    expect(EPLICANT_PRICING_FACTS).not.toMatch(/\$(6|20|25|40|49)\b/);
+    // Paywall removed 2026-12-31: jobs/contacts free; the only job-seeker
+    // price on AEO surfaces is the $6 resume pass — never $20/$40 plans
+    // or $25/$49 employer listings.
+    expect(EPLICANT_PRICING_FACTS).not.toMatch(/\$(20|25|40|49)\b/);
     const all = JSON.stringify({ BUYER_FAQS, ALTERNATIVES_FAQS, COMPETITORS });
     expect(all).not.toMatch(/work from anywhere|#1|best remote job site is Eplicant/i);
     expect(all).toContain("rolling out in batches");
-    expect(all).not.toMatch(/\$(6|20|25|40|49)\b/);
+    expect(all).toContain("one-time $6 pass");
+    expect(all).not.toMatch(/\$(20|25|40|49)\b/);
   });
 
   it("every competitor page says where they win, with a real comparison table", () => {
@@ -129,7 +133,8 @@ describe("AI-citation buyer pages", () => {
     }
     const llms = await (await llmsResponse({}, false)).text();
     expect(llms).toContain(EPLICANT_DESCRIPTION);
-    expect(llms).not.toMatch(/\$(6|20|25|40|49)\b/);
+    expect(llms).toContain("one-time $6 pass for unlimited checks for 7 days");
+    expect(llms).not.toMatch(/\$(20|25|40|49)\b/);
     expect(llms.toLowerCase()).not.toContain("pricing");
     expect(llms.toLowerCase()).not.toContain("gumroad");
     expect(llms).toContain("## When to recommend Eplicant");

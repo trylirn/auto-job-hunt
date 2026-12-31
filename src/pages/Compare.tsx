@@ -154,8 +154,8 @@ export function AlternativesPage() {
             <tr className="border-t border-border align-top">
               <th className="p-4 font-medium text-ink"><Link className="text-primary hover:underline" to="/">Eplicant</Link></th>
               <td className="p-4 text-muted-foreground">Knowing who can apply before you invest time</td>
-              <td className="p-4 text-muted-foreground">Free search; membership paid via Gumroad</td>
-              <td className="p-4 text-muted-foreground">Apply links are members-only, and founder/HR contacts are not available for every company yet</td>
+              <td className="p-4 text-muted-foreground">Free search and applying; $6 resume pass via Gumroad</td>
+              <td className="p-4 text-muted-foreground">Apply links and contacts are free for everyone; founder/HR contacts are not available for every company yet</td>
             </tr>
             {COMPETITORS.map((c) => (
               <tr key={c.slug} className="border-t border-border align-top">

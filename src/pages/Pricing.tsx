@@ -20,9 +20,7 @@ import {
 
 const BENEFIT_ICONS = { "apply-links": Link2, "founder-contacts": Users, "resume-checks": FileSearch } as const;
 const PLANS = [
-  { key: "pass", label: "7-day pass", price: "$6", per: "one-time", blurb: "Full access for 7 days. No auto-renew — when it ends, subscribe monthly or buy another $6 pass.", cta: "Get the 7-day pass", note: "One-time payment in USD via Gumroad. Does not renew." },
-  { key: "month", label: "1 month", price: "$20", per: "/ month", blurb: "Our most popular length for a full search.", cta: "Choose 1 month", featured: true },
-  { key: "quarter", label: "3 months", price: "$40", per: "/ 3 months", blurb: "Best value if your search may take a while.", cta: "Choose 3 months" },
+  { key: "pass", label: "Resume check pass", price: "$6", per: "one-time", blurb: "5 AI resume checks are free with a free account. After that, one $6 payment gives unlimited AI resume checks for 7 days. Jobs, descriptions, apply links and contacts are free for everyone — no membership.", cta: "Get unlimited resume checks — $6", featured: true, note: "One-time payment in USD via Gumroad. Does not renew." },
 ];
 
 export const LockCta = ({ what = "apply link", className = "" }: { what?: string; className?: string }) => (
@@ -140,8 +138,8 @@ const Pricing = () => {
     overlayCheckoutUrl(data?.plans?.[plan]?.checkout_url, me?.email);
 
   const meta = buildMeta({
-    title: "Pricing — Apply Links, Founder & HR Contacts (Rolling Out) and Resume Checks",
-    description: "Searching Eplicant is free. Members get every apply link, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and unlimited AI resume checks, from a $6 7-day pass.",
+    title: "Pricing — Jobs Free for Everyone, $6 Resume Checks, Employer Listings",
+    description: "Every job, full description, apply link and HR/founder contact on Eplicant is free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days. Employers: featured job $25, company listing $49, event $25.",
     path: "/pricing",
   });
   const confirming = (pending || paidReturn) && !me?.member && !timedOut;
@@ -152,36 +150,36 @@ const Pricing = () => {
         <div className="container py-14 md:py-20">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-[#F17821]">Pricing</p>
           <h1 className="mt-4 max-w-3xl font-sans font-extrabold tracking-tight text-[clamp(2rem,4vw,3.2rem)] leading-[1.05]">
-            Unlock apply links and unlimited AI resume checks — founder & HR contacts rolling out in batches
+            Jobs are free for everyone. Pay only for extra resume checks or employer listings.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-            Browse and search Eplicant free. Membership opens the direct application link on every listing and includes unlimited AI resume checks against any job description. Founder & HR contacts are available for some companies now and coming soon for more, rolling out in batches — coverage is not complete yet, so please do not buy expecting contacts for every company.
+            Full job descriptions, direct apply links and founder & HR contacts where available are free for everyone — no membership, no account needed to apply. The only job-seeker charge is AI resume checks beyond the 5 free ones: a one-time $6 pass for unlimited checks for 7 days.
           </p>
           {paidReturn && me?.member && (
             <p className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-700" role="status">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-              Payment confirmed — you're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""}. Apply links, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and unlimited resume checks are unlocked.
+              Payment confirmed — your resume-check pass is active{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""}. Unlimited AI resume checks are unlocked for 7 days. Jobs and apply links were already free.
             </p>
           )}
           {confirming && (
             <p className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange-700" role="status">
               <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden="true" />
-              Confirming your payment with Gumroad — this page updates automatically once your membership activates. Keep this tab open.
+              Confirming your payment with Gumroad — this page updates automatically once your pass activates. Keep this tab open.
             </p>
           )}
           {timedOut && !me?.member && (
             <p className="mt-5 max-w-xl rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange-700" role="status">
-              Still confirming. If you paid with a different email than your Eplicant account, sign in with that email — membership is granted to the checkout email. Otherwise refresh this page in a minute.
+              Still confirming. If you paid with a different email than your Eplicant account, sign in with that email — the pass is granted to the checkout email. Otherwise refresh this page in a minute.
             </p>
           )}
           {me?.member && !paidReturn && (
             <p className="mt-5 inline-block rounded-full bg-orange-50 px-4 py-2 text-sm text-orange-700">
               {me.owner_access
                 ? "Owner access — permanent full access, no subscription needed. Checkout below still works for testing payments."
-                : <>You're a member{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — apply links, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and <Link className="font-semibold underline" to="/resume-check">unlimited AI resume checks</Link> are unlocked.</>}
+                : <>Your resume-check pass is active{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""} — <Link className="font-semibold underline" to="/resume-check">unlimited AI resume checks</Link> are unlocked. Jobs and apply links are free for everyone.</>}
             </p>
           )}
-          <h2 className="mt-12 text-2xl font-extrabold tracking-tight">What membership unlocks</h2>
+          <h2 className="mt-12 text-2xl font-extrabold tracking-tight">Free for every job seeker</h2>
           <div className="mt-5 grid max-w-5xl gap-5 md:grid-cols-3">
             {MEMBER_BENEFITS.map((b) => {
               const Icon = BENEFIT_ICONS[b.key];
@@ -190,24 +188,26 @@ const Pricing = () => {
                   <span className="inline-flex rounded-2xl bg-orange-50 p-3 text-[#F17821]"><Icon className="h-6 w-6" aria-hidden="true" /></span>
                   <h3 className="mt-4 font-bold">{b.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{b.detail}</p>
-                  <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-orange-700"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> {b.key === "founder-contacts" ? "Members only · coming soon for more companies" : "Members only"}</p>
+                  <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-orange-700"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> {b.key === "resume-checks" ? "5 free, then $6 one-time" : "Free for everyone"}</p>
                 </article>
               );
             })}
           </div>
           <div className="mt-8 max-w-5xl overflow-x-auto rounded-3xl border border-border bg-card">
             <table className="w-full text-left text-sm">
-              <thead><tr className="bg-muted/60"><th className="p-4 font-semibold">Feature</th><th className="p-4 font-semibold">Free</th><th className="p-4 font-semibold">Member</th></tr></thead>
+              <thead><tr className="bg-muted/60"><th className="p-4 font-semibold">Feature</th><th className="p-4 font-semibold">Free</th><th className="p-4 font-semibold">With $6 resume pass</th></tr></thead>
               <tbody>
                 {FREE_FEATURES.map((f) => (
                   <tr key={f} className="border-t border-border"><td className="p-4">{f}</td>
                     <td className="p-4"><Check className="h-4 w-4 text-green-700" aria-label="Included free" /></td>
-                    <td className="p-4"><Check className="h-4 w-4 text-green-700" aria-label="Included for members" /></td></tr>
+                    <td className="p-4"><Check className="h-4 w-4 text-green-700" aria-label="Included" /></td></tr>
                 ))}
                 {MEMBER_BENEFITS.map((b) => (
                   <tr key={b.key} className="border-t border-border"><td className="p-4 font-medium">{b.title}</td>
-                    <td className="p-4"><X className="h-4 w-4 text-muted-foreground" aria-label="Locked on free" /></td>
-                    <td className="p-4"><Check className="h-4 w-4 text-green-700" aria-label="Unlocked for members" /></td></tr>
+                    <td className="p-4">{b.key === "resume-checks"
+                      ? <span className="text-sm text-muted-foreground">5 free checks</span>
+                      : <Check className="h-4 w-4 text-green-700" aria-label="Included free" />}</td>
+                    <td className="p-4"><Check className="h-4 w-4 text-green-700" aria-label="Included" /></td></tr>
                 ))}
               </tbody>
             </table>
@@ -226,9 +226,8 @@ const Pricing = () => {
                     <span className="ml-2 text-muted-foreground">{p.per}</span></p>
                   <p className="mt-4 text-muted-foreground">{p.blurb}</p>
                   <ul className="mt-4 flex-1 space-y-2 text-sm text-ink-2">
-                    {MEMBER_BENEFITS.map((b) => (
-                      <li key={b.key} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#F17821]" aria-hidden="true" />{b.title}</li>
-                    ))}
+                    <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#F17821]" aria-hidden="true" />Unlimited AI resume checks for 7 days</li>
+                    <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#F17821]" aria-hidden="true" />Jobs, apply links and contacts stay free for everyone</li>
                   </ul>
                   {enabled ? (
                       <a href={checkoutUrl(p.key) || "/login"}
@@ -246,10 +245,23 @@ const Pricing = () => {
               );
             })}
           </div>
+          <div className="mt-12 grid max-w-5xl gap-5 md:grid-cols-3">
+            {[
+              { title: "Featured job — $25", body: "Pin a job at the top for 30 days, fully visible to everyone.", href: "/submit", cta: "Feature a job" },
+              { title: "Company listing — $49", body: "Featured company profile for 30 days.", href: "/submit", cta: "List your company" },
+              { title: "Event listing — $25", body: "Pin a remote-work event on /events for 30 days.", href: "/events", cta: "List an event" },
+            ].map((c) => (
+              <article key={c.title} className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+                <h2 className="font-bold">{c.title}</h2>
+                <p className="mt-2 text-sm text-muted-foreground">{c.body}</p>
+                <Link className="mt-4 inline-flex min-h-11 items-center font-semibold text-[#F17821] hover:underline" to={c.href}>{c.cta}</Link>
+              </article>
+            ))}
+          </div>
           <div className="mt-12 max-w-5xl rounded-3xl border border-border bg-card p-6">
             <h2 className="text-xl font-extrabold tracking-tight">Not sure Eplicant is the right board?</h2>
-            <p className="mt-2 text-muted-foreground">Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search and company profiles, and membership that unlocks apply links, founder and HR contacts where available, and unlimited AI resume checks.</p>
-            <p className="mt-2 text-muted-foreground">Some boards let you apply free, and we say so plainly in our comparisons:</p>
+            <p className="mt-2 text-muted-foreground">Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search, full descriptions, apply links and founder/HR contacts where available for everyone.</p>
+            <p className="mt-2 text-muted-foreground">Applying on Eplicant is free; comparisons with other boards:</p>
             <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
               <li><Link className="inline-flex min-h-11 items-center font-medium text-[#F17821] hover:underline" to="/answers">Is Eplicant legit? Eligibility answers</Link></li>
               <li><Link className="inline-flex min-h-11 items-center font-medium text-[#F17821] hover:underline" to="/alternatives">Alternatives compared</Link></li>
@@ -261,8 +273,8 @@ const Pricing = () => {
           </div>
           <p className="mt-8 text-sm text-muted-foreground">
             {!me
-              ? <>No account needed to buy — membership is granted to your checkout email. After paying, <Link className="underline" to="/login">sign in with that same email</Link> and access unlocks.</>
-              : "Checkout opens here via Gumroad in USD. Your membership activates on this account as soon as payment confirms, and this page brings you back automatically."}
+              ? <>No account needed to buy the resume pass — it is granted to your checkout email. After paying, <Link className="underline" to="/login">sign in with that same email</Link> and unlimited resume checks unlock for 7 days.</>
+              : "Checkout opens here via Gumroad in USD. Your resume-check pass activates on this account as soon as payment confirms, and this page brings you back automatically."}
           </p>
         </div>
       </section>

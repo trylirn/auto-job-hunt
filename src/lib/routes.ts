@@ -82,7 +82,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/faq",
     title: "Remote Jobs FAQ: Eligibility & Applying",
     description:
-      "How Eplicant works: eligibility labels, where jobs come from, what members unlock, and how employers post a featured remote job or list a company.",
+      "How Eplicant works: eligibility labels, where jobs come from, what is free and what costs $6, and how employers post a featured remote job or list a company.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.4,
@@ -127,7 +127,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/pricing",
     title: "Pricing: Apply Links, Contacts & Resume Checks",
     description:
-      "Searching Eplicant is free. Members get every apply link, founder & HR contacts where available (coming soon for more companies, rolling out in batches) and unlimited AI resume checks, from a $6 7-day pass.",
+      "Searching Eplicant is free. Every apply link and founder & HR contact where available is free for everyone. AI resume checks: 5 free, then a one-time $6 pass.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.7,
@@ -145,7 +145,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/answers",
     title: "Is Eplicant Legit? Eligibility, Contacts & Membership Answers",
     description:
-      "Direct answers: is Eplicant legit, what membership unlocks, and how eligibility labels work.",
+      "Direct answers: is Eplicant legit, what is free and what costs $6, and how eligibility labels work.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.6,

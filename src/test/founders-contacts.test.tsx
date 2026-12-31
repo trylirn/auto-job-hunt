@@ -15,51 +15,58 @@ const show = (company: CompanySummary) =>
   render(<MemoryRouter><FoundersContacts company={company} name="Acme" /></MemoryRouter>);
 
 describe("HR contacts panel (HR first, founder fallback)", () => {
-  it("non-member sees business contacts, founder names and a locked preview, never the real contacts", () => {
-    show({ ...base, founders: [{ name: "Ada Founder", title: "CEO", email: null, linkedin_url: null, contact_locked: true }] });
+  it("signed-out visitor sees business contacts and real founder contacts free, no lock CTA", () => {
+    show({ ...base, member: false, founders: [{ name: "Ada Founder", title: "CEO",
+      email: "ada@acme.com", email_label: "verified",
+      linkedin_url: "https://linkedin.com/in/ada", contact_locked: false }] });
     expect(screen.getByRole("heading", { name: /HR contacts/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Company website/ })).toHaveAttribute("href", "https://acme.com");
     expect(screen.getByRole("link", { name: /Company LinkedIn/ })).toHaveAttribute("href", "https://linkedin.com/company/acme");
     expect(screen.getByRole("link", { name: /Careers page/ })).toBeInTheDocument();
     expect(screen.getByText("Ada Founder")).toBeInTheDocument();
-    expect(screen.getByText("Members only")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Unlock the HR contacts where available/ })).toHaveAttribute("href", "/pricing");
-    expect(screen.queryByRole("link", { name: /LinkedIn profile/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Free for everyone")).toBeInTheDocument();
+    expect(screen.getByText(/free for everyone where available — no membership needed/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /ada@acme\.com/ })).toHaveAttribute("href", "mailto:ada@acme.com");
+    expect(screen.getByRole("link", { name: /LinkedIn profile/ })).toHaveAttribute("href", "https://linkedin.com/in/ada");
+    expect(screen.queryByText("Members only")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Unlock the HR contacts/ })).not.toBeInTheDocument();
   });
 
-  it("member/owner sees unlocked founder LinkedIn and email with label", () => {
+  it("signed-in member/owner sees the same free founder LinkedIn and email with label", () => {
     show({ ...base, member: true, founders: [{ name: "Ada Founder", title: "CEO",
       email: "ada@acme.com", email_label: "verified",
       linkedin_url: "https://linkedin.com/in/ada" }] });
-    expect(screen.getByText("Unlocked")).toBeInTheDocument();
+    expect(screen.getByText("Free for everyone")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /LinkedIn profile/ })).toHaveAttribute("href", "https://linkedin.com/in/ada");
     expect(screen.getByRole("link", { name: /ada@acme\.com/ })).toHaveAttribute("href", "mailto:ada@acme.com");
     expect(screen.getAllByText("Verified").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByRole("link", { name: /Unlock the HR contacts where available/ })).not.toBeInTheDocument();
   });
 
-  it("paid featured job context: contacts free for non-members, no lock CTA", () => {
+  it("paid featured job context: contacts free signed-out, no lock CTA", () => {
     show({ ...base, member: false, free_for_all: true,
       founders: [{ name: "Ada Founder", title: "CEO", email: "ada@acme.com",
         linkedin_url: "https://linkedin.com/in/ada" }],
       hiring_managers: [{ name: "Hana Hiring", title: "Head of Talent", email: "hana@acme.com",
         linkedin_url: "https://linkedin.com/in/hana" }] });
-    expect(screen.getByText("Free on this job")).toBeInTheDocument();
+    expect(screen.getByText("Free for everyone")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /hana@acme\.com/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /ada@acme\.com/ })).not.toBeInTheDocument();
     expect(screen.queryByText("Members only")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Unlock the HR contacts/ })).not.toBeInTheDocument();
   });
 
-  it("HR shown instead of founders when both exist, gated the same way", () => {
-    const { unmount } = show({ ...base,
-      founders: [{ name: "Ada Founder", title: "CEO", email: null, linkedin_url: null, contact_locked: true }],
-      hiring_managers: [{ name: "Hana Hiring", title: "Head of Talent", email: null, linkedin_url: null, contact_locked: true }] });
+  it("HR shown instead of founders when both exist, free signed-out", () => {
+    const { unmount } = show({ ...base, member: false,
+      founders: [{ name: "Ada Founder", title: "CEO", email: "ada@acme.com", linkedin_url: "https://linkedin.com/in/ada", contact_locked: false }],
+      hiring_managers: [{ name: "Hana Hiring", title: "Head of Talent", email: "hana@acme.com", email_label: "published", linkedin_url: "https://linkedin.com/in/hana", contact_locked: false }] });
     expect(screen.getByRole("heading", { name: "HR / people team" })).toBeInTheDocument();
     expect(screen.queryByText("Ada Founder")).not.toBeInTheDocument();
     expect(screen.getByText("Hana Hiring")).toBeInTheDocument();
     expect(screen.getByText("Head of Talent")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /hana@/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /hana@acme\.com/ })).toHaveAttribute("href", "mailto:hana@acme.com");
+    expect(screen.queryByText("Members only")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Unlock the HR contacts/ })).not.toBeInTheDocument();
     unmount();
     show({ ...base, member: true, hiring_managers: [{ name: "Hana Hiring", title: "Head of Talent",
       email: "hana@acme.com", email_label: "published", linkedin_url: "https://linkedin.com/in/hana" }] });
@@ -81,10 +88,13 @@ describe("HR contacts panel (HR first, founder fallback)", () => {
     expect(screen.getByText("Email not listed yet")).toBeInTheDocument();
   });
 
-  it("company with no enrichment still shows the panel (locked preview / not-added note)", () => {
-    const { unmount } = show({ ...base, website_url: null, linkedin_url: null, careers_url: null, city: null, country: null });
+  it("company with no enrichment still shows the panel (free, not-added note, no lock CTA)", () => {
+    const { unmount } = show({ ...base, member: false, website_url: null, linkedin_url: null, careers_url: null, city: null, country: null });
     expect(screen.getByRole("heading", { name: /HR contacts/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Unlock the HR contacts where available/ })).toBeInTheDocument();
+    expect(screen.getByText("Free for everyone")).toBeInTheDocument();
+    expect(screen.getAllByText(/are coming soon — contacts are rolling out in batches/)).toHaveLength(1);
+    expect(screen.queryByText("Members only")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Unlock the HR contacts/ })).not.toBeInTheDocument();
     unmount();
     show({ ...base, member: true, founders: [] });
     expect(screen.getAllByText(/are coming soon — contacts are rolling out in batches/)).toHaveLength(1);

@@ -105,7 +105,7 @@ export default function ResumeCheck() {
 
   const meta = buildMeta({
     title: "AI Resume Check — 5 Free, Unlimited for Members",
-    description: "Check your resume against any job description with AI: match score, missing keywords, gaps and rewritten bullets. 5 free checks with a free account; unlimited for members.",
+    description: "Check your resume against any job description with AI: match score, missing keywords, gaps and rewritten bullets. 5 free checks with a free account; then a one-time $6 pass gives unlimited checks for 7 days.",
     path: "/resume-check",
   });
 
@@ -138,7 +138,7 @@ export default function ResumeCheck() {
               <Lock className="h-6 w-6 text-[#F17821]" aria-hidden="true" />
               <h2 className="mt-3 text-xl font-bold">Free account: 5 resume checks</h2>
               <p className="mt-2 text-muted-foreground">
-                Create a free account for 5 AI resume checks. Members get unlimited checks
+                Create a free account for 5 AI resume checks. Then a one-time $6 pass gives unlimited checks for 7 days
                 alongside full job descriptions, apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches).
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
@@ -221,8 +221,8 @@ export default function ResumeCheck() {
                 </button>
                 <span className="ml-3 text-sm text-muted-foreground">
                   {me?.member ? "Unlimited — edit and re-run as often as you like."
-                    : allowance ? `${allowance.remaining} of ${allowance.limit} free checks left — members get unlimited.`
-                    : "Free accounts get 5 checks — members get unlimited."}
+                    : allowance ? `${allowance.remaining} of ${allowance.limit} free checks left — after that, a one-time $6 pass gives unlimited checks for 7 days.`
+                    : "Free accounts get 5 checks — then a one-time $6 pass gives unlimited checks for 7 days."}
                 </span>
               </div>
 

@@ -65,7 +65,7 @@ const RESUME = "Operations lead with CRM, onboarding and analytics experience. "
 describe("Gumroad featured listings end-to-end (simulated pings)", () => {
   let jobId, jobSlug;
 
-  it("creates a pending $25 job with a Gumroad checkout URL; apply link gated pre-payment", async () => {
+  it("creates a pending $25 job with a Gumroad checkout URL; apply link free even pre-payment", async () => {
     const r = await call("jobs", { method: "POST", body: JSON.stringify(jobBody("Acme")) });
     expect(r.status).toBe(201);
     jobId = r.body.id; jobSlug = r.body.slug;
@@ -75,10 +75,12 @@ describe("Gumroad featured listings end-to-end (simulated pings)", () => {
     expect(u.searchParams.get("listing_type")).toBe("job");
     expect(u.searchParams.get("listing_id")).toBe(jobId);
 
+    // Paywall removed 2026-12-31: not featured yet, but the job and its
+    // apply link are already free for everyone signed out.
     const before = await call(`jobs/${jobSlug}`);
-    expect(before.body.members_only).toBe(true);
+    expect(before.body.members_only).toBe(false);
     expect(before.body.free_for_all).toBe(false);
-    expect(before.body.apply_url).toBeNull();
+    expect(before.body.apply_url).toBe("https://acme.com/apply");
   });
 
   it("ignores a wrong-price ping, then publishes + ungates on the $25 sale ping", async () => {
@@ -97,7 +99,7 @@ describe("Gumroad featured listings end-to-end (simulated pings)", () => {
     const days = (Date.parse(row.featured_until.replace(" ", "T") + "Z") - Date.now()) / 864e5;
     expect(days).toBeGreaterThan(29); expect(days).toBeLessThan(31);
 
-    // Anonymous: apply link free, no membership, payment_status not leaked.
+    // Anonymous: apply link free, featured flag set, payment_status not leaked.
     const after = await call(`jobs/${jobSlug}`);
     expect(after.body.free_for_all).toBe(true);
     expect(after.body.members_only).toBe(false);
@@ -110,17 +112,22 @@ describe("Gumroad featured listings end-to-end (simulated pings)", () => {
     expect(dup.body).toMatchObject({ ok: true, duplicate: true });
   });
 
-  it("unlocks founder/HR contacts free in the paid job context only", async () => {
+  it("founder/HR contacts free signed-out in the paid job context; plain page locks nothing", async () => {
     const ctx = await call(`companies/acme?job=${jobSlug}`);
     expect(ctx.body.company.free_for_all).toBe(true);
     expect(ctx.body.company.founders[0]).toMatchObject({ name: "Ada Founder", email: "ada@acme.com" });
     expect(ctx.body.company.hiring_managers[0]).toMatchObject({ name: "Hana Hiring", email: "hana@acme.com" });
-    expect(ctx.body.company.founders[0].contact_locked).toBeUndefined();
+    expect(ctx.body.company.founders[0].contact_locked).toBe(false);
 
+    // Plain company page: no featured flag, and nothing is locked.
+    // (Employer-supplied submission contacts are merged only in the job
+    // context above; Acme has no profile contacts, so both lists are
+    // empty here rather than locked previews.)
     const plain = await call("companies/acme");
     expect(plain.body.company.free_for_all).toBe(false);
-    expect(JSON.stringify(plain.body)).not.toContain("ada@acme.com");
-    expect(JSON.stringify(plain.body)).not.toContain("hana@acme.com");
+    expect(plain.body.company.founders).toEqual([]);
+    expect(plain.body.company.hiring_managers).toEqual([]);
+    expect(JSON.stringify(plain.body)).not.toContain('"contact_locked":true');
   });
 
   it("resume check against the paid job is free anonymously; other checks still gated", async () => {
@@ -158,12 +165,12 @@ describe("Gumroad featured listings end-to-end (simulated pings)", () => {
     expect((await call("sponsored")).body.listings).toHaveLength(0);
   });
 
-  it("expiry re-gates the job; refund archives it", async () => {
+  it("expiry ends the featured flag but the job stays free; refund archives it", async () => {
     sqlite.prepare("UPDATE jobs SET featured_until=datetime('now','-1 day') WHERE id=?").run(jobId);
     const expired = await call(`jobs/${jobSlug}`);
     expect(expired.body.free_for_all).toBe(false);
-    expect(expired.body.members_only).toBe(true);
-    expect(expired.body.apply_url).toBeNull();
+    expect(expired.body.members_only).toBe(false);
+    expect(expired.body.apply_url).toBe("https://acme.com/apply");
 
     const refund = await ping({ price: "2500", sale_id: "sale-job-1", resource_name: "refund", refunded: "true",
       "url_params[listing_type]": "job", "url_params[listing_id]": jobId });

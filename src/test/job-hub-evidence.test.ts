@@ -23,7 +23,8 @@ describe("job Key takeaways (SSR)", () => {
     expect(html).toContain('<time datetime="2026-12-24">2026-12-24</time>');
     expect(html).toContain("No deadline stated by employer");
     expect(html).toContain("Apply directly with the employer");
-    expect(html).toContain("Members unlock the direct apply link");
+    expect(html).toContain("The direct apply link to the employer's hiring system is free for everyone.");
+    expect(html).not.toContain("Members unlock");
     // No pricing on this AEO surface.
     expect(html).not.toMatch(/\$\d+\s*(\/|per|month)/i);
   });

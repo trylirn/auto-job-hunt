@@ -151,7 +151,7 @@ export default function RemoteLevelSkillPage({ kind }: { kind: Kind }) {
     ...hub.faqs,
     {
       question: "How do I apply?",
-      answer: "Searching and reading listing previews is free, and a free account includes 5 AI resume checks. Members unlock full descriptions, the direct apply link to the employer's own hiring system, founder and HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks.",
+      answer: "Searching and reading full listings is free, and a free account includes 5 AI resume checks. Full descriptions, the direct apply link to the employer's own hiring system, and founder and HR contacts where available (coming soon for more companies, rolling out in batches) are free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days.",
     },
   ];
   const meta = buildMeta({
@@ -193,7 +193,7 @@ export default function RemoteLevelSkillPage({ kind }: { kind: Kind }) {
           Updated {monthYearLabel()}. Live, fully remote roles with {hub.name} in the job
           title — matched on the employer's own title, not guessed from the description.
           Each listing is labelled by who can apply: worldwide, a region, named countries,
-          or eligibility not stated. Searching is free; members unlock each apply link.
+          or eligibility not stated. Searching is free; each apply link is free for everyone.
         </p>
 
         <div className="mt-8">

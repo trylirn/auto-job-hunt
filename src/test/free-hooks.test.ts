@@ -6,14 +6,15 @@ import { gateJob } from "../../functions/_shared/membership.js";
 
 const long = "<p>" + "Build remote products with a distributed team. ".repeat(80) + "</p><p>SECRET_TAIL apply at https://example.com/apply</p>";
 
-describe("free hooks: partial posts", () => {
-  it("truncates long descriptions for non-members, full for members", () => {
+describe("free hooks: full posts free for everyone (paywall removed 2026-12-31)", () => {
+  it("full long description and apply link free signed-out and signed-in", () => {
     const job = { title: "x", apply_url: "https://a.co/apply", url: null, external_id: "1", description: long, clean_description: long };
     const free = gateJob(job, false);
-    expect(free.description_truncated).toBe(true);
-    expect(free.description).not.toContain("SECRET_TAIL");
-    expect(free.description).not.toContain("example.com");
-    expect(free.apply_url).toBeNull();
+    expect(free.members_only).toBe(false);
+    expect(free.description_truncated).toBe(false);
+    expect(free.description).toContain("SECRET_TAIL");
+    expect(free.description).toContain("example.com");
+    expect(free.apply_url).toBe("https://a.co/apply");
     const member = gateJob(job, true);
     expect(member.description).toContain("SECRET_TAIL");
     expect(member.description_truncated).toBe(false);
@@ -24,7 +25,7 @@ describe("free hooks: partial posts", () => {
 });
 
 describe("free hooks: 5 resume checks", () => {
-  it("counts down to zero, members unlimited", () => {
+  it("counts down 5 free to zero, $6 pass holders unlimited", () => {
     expect(FREE_RESUME_CHECKS).toBe(5);
     expect(resumeAllowance(0, false)).toMatchObject({ remaining: 5, limit: 5 });
     expect(resumeAllowance(5, false).remaining).toBe(0);

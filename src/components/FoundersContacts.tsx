@@ -95,7 +95,7 @@ export function FoundersContacts({ company, name, compact = false }: {
   const founders = company?.founders ?? [];
   const hiringManagers = company?.hiring_managers ?? [];
   const freeForAll = !!company?.free_for_all;
-  const locked = !freeForAll && ([...founders, ...hiringManagers].some((f) => f.contact_locked) || company?.member === false);
+  const locked = false; // paywall removed 2026-12-31: contacts free for everyone
   const business = [
     company?.website_url && { label: "Company website", href: company.website_url, Icon: Globe },
     company?.linkedin_url && { label: "Company LinkedIn", href: company.linkedin_url, Icon: Linkedin },
@@ -113,16 +113,12 @@ export function FoundersContacts({ company, name, compact = false }: {
             HR contacts
           </h2>
           <p className="mt-1 text-sm text-ink-2">
-            {locked
-              ? `HR contacts at ${name} are members-only where available. Contacts are coming soon for more companies, rolling out in batches.`
-              : freeForAll
-                ? `HR contacts at ${name} are free for everyone on this featured job, where available — no membership needed.`
-                : `HR contacts at ${name}, unlocked for you where available. More companies are coming soon as contacts roll out in batches.`}
+            {`HR contacts at ${name} are free for everyone where available — no membership needed. More companies are coming soon as contacts roll out in batches.`}
           </p>
         </div>
         {company === undefined ? null : locked
           ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B35]/15 px-3 py-1 text-xs font-bold text-orange-700"><Lock className="h-3.5 w-3.5" aria-hidden="true" />Members only</span>
-          : <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{freeForAll ? "Free on this job" : "Unlocked"}</span>}
+          : <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{"Free for everyone"}</span>}
       </div>
 
       {(business.length > 0 || place) && (

@@ -40,11 +40,11 @@ const Login = () => {
 
   return (
     <Layout>
-      <Seo title="Sign in — Eplicant" description="Sign in to Eplicant to unlock apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches)." canonical="https://eplicant.com/login" noindex />
+      <Seo title="Sign in — Eplicant" description="Sign in to Eplicant for free AI resume checks and saved jobs. Jobs, apply links and contacts are free for everyone." canonical="https://eplicant.com/login" noindex />
       <div className="container max-w-md py-14">
         <h1 className="text-3xl font-bold text-ink">{mode === "register" ? "Create your account" : "Welcome back"}</h1>
         <p className="mt-2 text-[15px] text-muted-foreground">
-          Use the same email you'll pay with, so your membership unlocks apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches) instantly.
+          Use the same email you'll pay with, so your apply links and founder & HR contacts where available are free for everyone instantly.
         </p>
         {clerk ? (
           <div className="mt-7 [&_.cl-card]:shadow-none [&_.cl-card]:border [&_.cl-card]:border-border">
