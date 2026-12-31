@@ -88,7 +88,11 @@ describe("materialised is_primary flag", () => {
     expect(await r1.ensure(noCol.db)).toBe(LEGACY_PRIMARY_SQL);
     const withCol = makeDb(true);
     const r2 = createPrimarySqlResolver();
-    expect(await r2.ensure(withCol.db)).toBe(FLAG_PRIMARY_SQL);
+    // Column alone is not enough: backfill must have completed.
+    expect(await r2.ensure(withCol.db)).toBe(LEGACY_PRIMARY_SQL);
+    await maybeMaintainPrimaryFlags(withCol.db);
+    const r3 = createPrimarySqlResolver();
+    expect(await r3.ensure(withCol.db)).toBe(FLAG_PRIMARY_SQL);
   });
 
   it("locked trigger runs once, then skips within 6h", async () => {

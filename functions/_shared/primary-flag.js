@@ -47,9 +47,17 @@ export function createPrimarySqlResolver() {
         lastProbeAt = Date.now();
         probe = (async () => {
           try {
-            await db.prepare("SELECT is_primary FROM jobs LIMIT 1").first();
-            sql = FLAG_PRIMARY_SQL;
-          } catch { /* column absent or D1 busy: stay on legacy */ }
+            // Switch only after a maintenance run COMPLETED the backfill:
+            // column alone means duplicates still default to primary=1
+            // and counts inflate (live 2026-12-31: 56,025 vs 55,043).
+            const done = await db.prepare(
+              "SELECT completed_at FROM primary_flag_state WHERE id = 1"
+            ).first();
+            if (done?.completed_at) {
+              await db.prepare("SELECT is_primary FROM jobs LIMIT 1").first();
+              sql = FLAG_PRIMARY_SQL;
+            }
+          } catch { /* column/state absent or D1 busy: stay on legacy */ }
           probe = null;
         })();
       }
@@ -121,9 +129,11 @@ export async function maintainPrimaryFlags(db, { batch = 5000, maxBatches = 4 } 
     const p = await db.prepare(promoteSql).run();
     const dc = d?.meta?.changes ?? 0, pc = p?.meta?.changes ?? 0;
     demoted += dc; promoted += pc;
-    if (dc < batch && pc < batch) break;
+    if (dc < batch && pc < batch) {
+      return { demoted, promoted, written: demoted + promoted, complete: true };
+    }
   }
-  return { demoted, promoted, written: demoted + promoted };
+  return { demoted, promoted, written: demoted + promoted, complete: false };
 }
 
 // Locked, throttled maintenance trigger for read paths: lets the flag
@@ -144,8 +154,16 @@ export async function maybeMaintainPrimaryFlags(db) {
   ).run();
   if (!(claim?.meta?.changes > 0)) return { skipped: true, written: 0 };
   const res = await maintainPrimaryFlags(db, { batch: 5000, maxBatches: 20 });
-  await db.prepare(
-    "UPDATE primary_flag_state SET completed_at = CURRENT_TIMESTAMP WHERE id = 1"
-  ).run();
+  if (res.complete) {
+    await db.prepare(
+      "UPDATE primary_flag_state SET completed_at = CURRENT_TIMESTAMP WHERE id = 1"
+    ).run();
+  } else {
+    // Release the lock so the next isolate continues the backfill now,
+    // not after the 30-minute crash-reclaim window.
+    await db.prepare(
+      "UPDATE primary_flag_state SET started_at = NULL WHERE id = 1"
+    ).run();
+  }
   return { skipped: false, ...res };
 }
