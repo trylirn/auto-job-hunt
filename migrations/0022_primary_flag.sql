@@ -21,3 +21,4 @@ CREATE INDEX IF NOT EXISTS job_social_posts_job_platform
   ON job_social_posts (job_id, platform, status);
 CREATE INDEX IF NOT EXISTS jobs_lower_company_title
   ON jobs (lower(company), lower(title));
+CREATE INDEX IF NOT EXISTS jobs_primary_featured ON jobs(is_primary, archived_at, is_featured DESC, posted_at DESC);
