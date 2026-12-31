@@ -253,7 +253,8 @@ describe("ChatGPT read fixes", () => {
       ["/job/{slug}", "/"], ["/companies/{company-slug}", "/companies"],
       ["/remote-jobs/{category}/in/{country}", "/remote-jobs"],
       ["/remote-jobs/level/{level}", "/remote-jobs"],
-      ["/jobs/in/{country}", "/jobs/in"],
+      ["/jobs/in/{country}", "/jobs/in"], ["/events/{event-slug}", "/events"],
+      ["/EVENTS", "/events"], ["/ACCOUNT", "/account"], ["/Write-For-Us", "/write-for-us"],
     ]) {
       const res = await handleRequest(mockContext(path, "ChatGPT-User/1.0"));
       expect(res.status).toBe(301);
@@ -367,6 +368,9 @@ describe("AEO audit gaps (combo first line, llms thresholds, static fallbacks)",
       expect(llms.toLowerCase()).not.toContain("pricing");
       expect(llms.toLowerCase()).not.toContain("gumroad");
       expect(llms).not.toMatch(/\$\d/);
+      // Pattern URLs must not be fetchable absolute URLs (crawlers fetched
+      // /job/{slug} literally, 2026-12-31 audit).
+      expect(llms).not.toMatch(/https:\/\/eplicant\.com\/[^\s]*\{/);
     }
   });
 });
