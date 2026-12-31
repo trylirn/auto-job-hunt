@@ -127,7 +127,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
     path: "/pricing",
     title: "Pricing: Apply Links, Contacts & Resume Checks",
     description:
-      "Searching Eplicant is free. Every apply link and founder & HR contact where available is free for everyone. AI resume checks: 5 free, then a one-time $6 pass.",
+      "Searching Eplicant is free. Every apply link and founder & HR contact where available is free for everyone. AI resume checks: 2 free, then a one-time $6 pass.",
     indexable: true,
     changefreq: "monthly",
     priority: 0.7,

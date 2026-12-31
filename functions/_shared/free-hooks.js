@@ -1,9 +1,9 @@
 // Free-account hooks (Isaac 2026-12-29, RemJobs-style): partial job
-// posts, 5 free resume checks, opt-in daily new-jobs email.
+// posts, 2 free resume checks, opt-in daily new-jobs email.
 // Members: full description + apply link + contacts + unlimited checks.
 // Paid featured jobs stay free for everyone (membership.js).
 
-export const FREE_RESUME_CHECKS = 5;
+export const FREE_RESUME_CHECKS = 2;
 export const PREVIEW_CHARS = 1400;
 
 const stripTags = (s) => String(s || "")

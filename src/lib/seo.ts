@@ -155,7 +155,7 @@ export const organizationJsonLd = {
     url: `${SITE_URL}/contact`,
   },
   description:
-    "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search, full descriptions, apply links and HR/founder contacts where available for everyone, and AI resume checks (5 free, then a one-time $6 pass).",
+    "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search, full descriptions, apply links and HR/founder contacts where available for everyone, and AI resume checks (2 free, then a one-time $6 pass).",
 };
 
 export const websiteJsonLd = {
@@ -164,7 +164,7 @@ export const websiteJsonLd = {
   name: SITE_NAME,
   url: SITE_URL,
   description:
-    "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search, full descriptions, apply links and HR/founder contacts where available for everyone, and AI resume checks (5 free, then a one-time $6 pass).",
+    "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search, full descriptions, apply links and HR/founder contacts where available for everyone, and AI resume checks (2 free, then a one-time $6 pass).",
 };
 
 export interface Crumb {

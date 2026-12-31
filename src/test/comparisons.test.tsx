@@ -32,7 +32,7 @@ describe("AI-citation buyer pages", () => {
     expect(organizationJsonLd.description).toBe(EPLICANT_DESCRIPTION);
     expect(websiteJsonLd.description).toBe(EPLICANT_DESCRIPTION);
     for (const fact of ["not every company", "no fee per application", "free for everyone",
-      "5 free, then a one-time $6 pass for unlimited checks for 7 days"]) {
+      "2 free, then a one-time $6 pass for unlimited checks for 30 days"]) {
       expect(EPLICANT_PRICING_FACTS).toContain(fact);
     }
     // Paywall removed 2026-12-31: jobs/contacts free; the only job-seeker
@@ -133,7 +133,7 @@ describe("AI-citation buyer pages", () => {
     }
     const llms = await (await llmsResponse({}, false)).text();
     expect(llms).toContain(EPLICANT_DESCRIPTION);
-    expect(llms).toContain("one-time $6 pass for unlimited checks for 7 days");
+    expect(llms).toContain("one-time $6 pass for unlimited checks for 30 days");
     expect(llms).not.toMatch(/\$(20|25|40|49)\b/);
     expect(llms.toLowerCase()).not.toContain("pricing");
     expect(llms.toLowerCase()).not.toContain("gumroad");

@@ -411,7 +411,7 @@ const JobDetail = () => {
                   <strong className="text-ink">This is the first part of the job description.</strong>{" "}
                   Members read the full description and get the apply link and founder &amp; HR contacts where available.{" "}
                   <a className="font-semibold text-primary underline" href="/pricing">See membership</a>
-                  {" "}— free accounts also get 5 AI resume checks and can opt in to a daily new-jobs email.
+                  {" "}— free accounts also get 2 AI resume checks and can opt in to a daily new-jobs email.
                 </div>
               )}
               </>

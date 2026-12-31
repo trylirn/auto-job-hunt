@@ -30,10 +30,10 @@ describe("Pricing: jobs free, $6 resume pass + employer listings (paywall remove
     expect(screen.getByText(/Full job descriptions, apply links, HR\/founder contacts where available/)).toBeInTheDocument();
     expect(screen.queryByText("Members only")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "What membership unlocks" })).not.toBeInTheDocument();
-    // The only job-seeker charge: 5 free checks, then $6 one-time / 7 days.
+    // The only job-seeker charge: 2 free checks, then $6 one-time / 30 days.
     expect(screen.getByRole("heading", { name: "Resume check pass" })).toBeInTheDocument();
-    expect(screen.getAllByText(/one-time \$6 pass for unlimited checks for 7 days/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("5 free, then $6 one-time")).toBeInTheDocument();
+    expect(screen.getAllByText(/one-time \$6 pass for unlimited checks for 30 days/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("2 free, then $6 one-time")).toBeInTheDocument();
     // Employer listings unchanged.
     expect(screen.getByRole("heading", { name: "Featured job — $25" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Company listing — $49" })).toBeInTheDocument();

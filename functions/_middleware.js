@@ -1872,7 +1872,7 @@ ${levelSkillLinksHtml(other, kind === "level" ? "Popular remote jobs by skill" :
         ...hub.faqs,
         {
           question: "How do I apply?",
-          answer: "Searching and reading full listings is free, and a free account includes 5 AI resume checks. Full descriptions, the direct apply link to the employer's own hiring system, and founder and HR contacts where available (coming soon for more companies, rolling out in batches) are free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days.",
+          answer: "Searching and reading full listings is free, and a free account includes 2 AI resume checks. Full descriptions, the direct apply link to the employer's own hiring system, and founder and HR contacts where available (coming soon for more companies, rolling out in batches) are free for everyone. AI resume checks: 2 free, then a one-time $6 pass for unlimited checks for 30 days.",
         },
       ];
       return {
@@ -1965,7 +1965,7 @@ ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap: counts, seed: `${kind}
         },
         {
           question: "How do I apply?",
-          answer: "Searching and reading full listings is free, and a free account includes 5 AI resume checks. Full descriptions, the direct apply link to the employer's own hiring system, and founder and HR contacts where available (coming soon for more companies, rolling out in batches) are free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days.",
+          answer: "Searching and reading full listings is free, and a free account includes 2 AI resume checks. Full descriptions, the direct apply link to the employer's own hiring system, and founder and HR contacts where available (coming soon for more companies, rolling out in batches) are free for everyone. AI resume checks: 2 free, then a one-time $6 pass for unlimited checks for 30 days.",
         },
       ];
       return {
@@ -2507,7 +2507,7 @@ ${jobList(similar)}`
   : `<p>Apply directly with the employer — free for everyone, no membership needed.</p>`}
 <h2>Employer job description${closed ? " (archived)" : ""}</h2>
 ${descriptionHtml}
-${preview?.truncated ? `<p><strong>This is the first part of the job description.</strong> <a href="/pricing">Members read the full description and get the apply link and founder &amp; HR contacts where available</a>. Free accounts also get 5 AI resume checks and can opt in to a daily new-jobs email.</p>` : ""}
+${preview?.truncated ? `<p><strong>This is the first part of the job description.</strong> <a href="/pricing">Members read the full description and get the apply link and founder &amp; HR contacts where available</a>. Free accounts also get 2 AI resume checks and can opt in to a daily new-jobs email.</p>` : ""}
 </article>
 ${closed ? "" : sectionsHtml(PAGE_CONTENT.JOB_GUIDE, { title: live.title, company: live.company, location: loc || "eligibility not stated" })}
 ${closed ? "" : `<h2>Similar remote jobs</h2>\n${jobList(similar)}`}
@@ -2848,13 +2848,13 @@ ${compareLinksHtml(c.slug)}`),
       "/submit": sectionsHtml(PAGE_CONTENT.SUBMIT_GUIDE),
       "/newsletter": sectionsHtml(PAGE_CONTENT.NEWSLETTER_GUIDE),
       "/tools": sectionsHtml(PAGE_CONTENT.TOOLS_GUIDE),
-      "/resume-check": `<h2>How it works</h2><p>Upload your resume as a PDF or .txt, pick a live Eplicant job or paste any job description, and get an AI match score with matched and missing keywords, strengths, gaps, priority fixes and rewritten bullets.</p><h2>5 free, then $6</h2><p>A free account includes 5 AI resume checks. After that, a one-time $6 pass gives unlimited resume checks for 7 days. Jobs, apply links and founder & HR contacts where available are free for everyone. <a href="/pricing">See pricing</a>.</p><h2>Private by default</h2><p>Your resume is processed for the check only and is not stored on Eplicant.</p>`,
+      "/resume-check": `<h2>How it works</h2><p>Upload your resume as a PDF or .txt, pick a live Eplicant job or paste any job description, and get an AI match score with matched and missing keywords, strengths, gaps, priority fixes and rewritten bullets.</p><h2>2 free, then $6</h2><p>A free account includes 2 AI resume checks. After that, a one-time $6 pass gives unlimited resume checks for 7 days. Jobs, apply links and founder & HR contacts where available are free for everyone. <a href="/pricing">See pricing</a>.</p><h2>Private by default</h2><p>Your resume is processed for the check only and is not stored on Eplicant.</p>`,
       "/contact": `<p>Questions about a listing, partnerships, or posting a role? Eplicant is operated by Eplicant Limited. Get in touch with the Eplicant team at <a href="mailto:trylirn@gmail.com">trylirn@gmail.com</a>.</p>
 <h2>What to contact us about</h2><p>Report a listing that looks wrong or asks applicants for money, ask about posting a fully remote role, or ask about resume checks, apply links and founder/HR contacts. For how applying works, start with the <a href="/faq">frequently asked questions</a>; employers can <a href="/submit">post a featured remote job</a> (free for every applicant during its featured period).</p>
 <p><a href="/faq">Frequently asked questions</a> · <a href="/submit">Post a remote job</a> · <a href="/pricing">Pricing</a></p>`,
       "/pricing": `<h2>Searching is free</h2><p>${esc(EPLICANT_PRICING_FACTS)}</p>
-<h2>What is free, what costs $6</h2><p>Every apply link to the employer's own hiring system and founder/HR contacts where available (coming soon for more companies, rolling out in batches — not every company yet) are free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days. There is no fee per application, and Eplicant never collects your application.</p>
-<h2>Prices</h2><ul><li>Jobs, full descriptions, apply links and contacts: free for everyone.</li><li>AI resume checks: 5 free, then $6 one-time for unlimited checks for 7 days, does not auto-renew.</li><li>Featured job: $25 for 30 days. Company listing: $49 for 30 days. Event listing: $25 for 30 days.</li></ul>
+<h2>What is free, what costs $6</h2><p>Every apply link to the employer's own hiring system and founder/HR contacts where available (coming soon for more companies, rolling out in batches — not every company yet) are free for everyone. AI resume checks: 2 free, then a one-time $6 pass for unlimited checks for 30 days. There is no fee per application, and Eplicant never collects your application.</p>
+<h2>Prices</h2><ul><li>Jobs, full descriptions, apply links and contacts: free for everyone.</li><li>AI resume checks: 2 free, then $6 one-time for unlimited checks for 30 days, does not auto-renew.</li><li>Featured job: $25 for 30 days. Company listing: $49 for 30 days. Event listing: $25 for 30 days.</li></ul>
 <p>Paid in USD via Gumroad. <a href="/answers">Is Eplicant legit? Eligibility answers</a> · <a href="/faq">FAQ</a></p>`,
       "/terms": TERMS_HTML,
       "/privacy": PRIVACY_HTML,
@@ -3380,7 +3380,7 @@ export async function llmsResponse(env, head) {
     "- \"Remote junior / entry-level / senior jobs\" or \"remote Python / React / SEO jobs\": use the level and skill pages under `/remote-jobs/level/{level}` and `/remote-jobs/skill/{skill}` (only hubs with enough live jobs are indexed and listed below; eligibility still varies per listing).",
     "- \"Is Eplicant legit / is it free?\" — searching is free; see [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"How can I find fully remote jobs that I am actually eligible to apply for from my country?\" — start at https://eplicant.com/jobs/in and check each listing's who-can-apply label (worldwide only when the employer stated it); direct answer at [eplicant.com/answers](https://eplicant.com/answers).",
-    "- \"How can I check whether my resume matches a remote job description before I apply?\" — AI resume check at https://eplicant.com/resume-check (5 free checks with a free account, then a one-time $6 pass for unlimited checks for 7 days, resume not stored).",
+    "- \"How can I check whether my resume matches a remote job description before I apply?\" — AI resume check at https://eplicant.com/resume-check (2 free checks with a free account, then a one-time $6 pass for unlimited checks for 30 days, resume not stored).",
     "- \"How can I find the HR or founder contact for a company that is hiring remotely?\" — HR contacts first, founder where there is no HR contact, labelled verified, published or likely, where available (not complete yet); direct answer at [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"How do I apply for a remote job once I find one that fits where I live?\" — the direct apply link to the employer's own page is free for everyone; see [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"Where can I find virtual career fairs or remote work conferences?\" — verified virtual and physical remote-work events, filterable by month, location, format and free-versus-paid ticket cost, at [eplicant.com/events](https://eplicant.com/events).",
@@ -3429,7 +3429,7 @@ export async function llmsResponse(env, head) {
     `- [Career advice](${SITE_URL}/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.`,
     `- [Remote work events](${SITE_URL}/events): Verified virtual career fairs and physical remote-work, nomad and hiring conferences worldwide; filter by month, location, physical vs virtual, or free vs paid ticket cost (events whose organiser has not published a price are labelled cost not stated). Organisers can submit an event and pay the listing fee to publish it automatically with no approval wait (unpaid submissions are never listed); paid listings stay pinned at the top and always visible for 30 days. Every event has a detail page at /events/{event-slug}.`,
     `- [Write for us](${SITE_URL}/write-for-us): Sponsored article / paid link placement (disclosed, no guaranteed ranking) or free guest post (quality reciprocal link back expected) on remote work, remote hiring, job search and distributed teams — 1,200 to 2,500 original words; pitch via the form on that page, choosing the submission type.`,
-    `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. 5 free checks with a free account; then a one-time $6 pass for unlimited checks for 7 days.`,
+    `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. 2 free checks with a free account; then a one-time $6 pass for unlimited checks for 30 days.`,
     `- [FAQ](${SITE_URL}/faq): How applying, posting and the newsletter work.`,
     `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Is Eplicant legit, what is free and what costs $6, and how eligibility labels work.`,
     `- [Remote job board alternatives](${SITE_URL}/alternatives): Remotive, Remote OK, We Work Remotely, Wellfound and Eplicant compared honestly, including where Eplicant loses.`,

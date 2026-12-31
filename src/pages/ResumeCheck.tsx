@@ -105,7 +105,7 @@ export default function ResumeCheck() {
 
   const meta = buildMeta({
     title: "AI Resume Check — 5 Free, Unlimited for Members",
-    description: "Check your resume against any job description with AI: match score, missing keywords, gaps and rewritten bullets. 5 free checks with a free account; then a one-time $6 pass gives unlimited checks for 7 days.",
+    description: "Check your resume against any job description with AI: match score, missing keywords, gaps and rewritten bullets. 2 free checks with a free account; then a one-time $6 pass gives unlimited checks for 30 days.",
     path: "/resume-check",
   });
 
@@ -116,7 +116,7 @@ export default function ResumeCheck() {
         <div className="container py-12 md:py-16">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-[#F17821]">Member tool</p>
           <h1 className="mt-3 max-w-3xl text-[clamp(2rem,4vw,3rem)] font-extrabold leading-[1.05] tracking-tight">
-            AI resume checks — 5 free
+            AI resume checks — 2 free
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
             Score your resume against any job description — a live Eplicant listing or one you
@@ -138,7 +138,7 @@ export default function ResumeCheck() {
               <Lock className="h-6 w-6 text-[#F17821]" aria-hidden="true" />
               <h2 className="mt-3 text-xl font-bold">Free account: 5 resume checks</h2>
               <p className="mt-2 text-muted-foreground">
-                Create a free account for 5 AI resume checks. Then a one-time $6 pass gives unlimited checks for 7 days
+                Create a free account for 2 AI resume checks. Then a one-time $6 pass gives unlimited checks for 30 days
                 alongside full job descriptions, apply links and founder & HR contacts where available (coming soon for more companies, rolling out in batches).
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
@@ -221,8 +221,8 @@ export default function ResumeCheck() {
                 </button>
                 <span className="ml-3 text-sm text-muted-foreground">
                   {me?.member ? "Unlimited — edit and re-run as often as you like."
-                    : allowance ? `${allowance.remaining} of ${allowance.limit} free checks left — after that, a one-time $6 pass gives unlimited checks for 7 days.`
-                    : "Free accounts get 5 checks — then a one-time $6 pass gives unlimited checks for 7 days."}
+                    : allowance ? `${allowance.remaining} of ${allowance.limit} free checks left — after that, a one-time $6 pass gives unlimited checks for 30 days.`
+                    : "Free accounts get 2 checks — then a one-time $6 pass gives unlimited checks for 30 days."}
                 </span>
               </div>
 

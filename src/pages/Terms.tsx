@@ -54,9 +54,9 @@ const Terms = () => (
         Searching, browsing and applying are free for everyone, and there is no fee per
         application. Free features include searching every listing, full job descriptions with
         eligibility labels, the direct apply link on every listing, company profiles, founder
-        and HR contact details where available (see section 6), 5 AI resume checks with a free
+        and HR contact details where available (see section 6), 2 AI resume checks with a free
         account, and our weekly newsletter. The only paid job-seeker extra is AI resume checks
-        beyond the 5 free ones: a one-time $6 pass for unlimited checks for 7 days (see
+        beyond the 2 free ones: a one-time $6 pass for unlimited checks for 30 days (see
         sections 5 and 7). Employers may pay for featured job, company and event listings.
       </p>
 
@@ -75,7 +75,7 @@ const Terms = () => (
       <H2>5. Resume-Check Pass, Billing, Cancellation and Refunds</H2>
       <p>
         The resume-check pass is sold and billed through Gumroad in USD: a $6 one-time payment
-        for unlimited AI resume checks for 7 days, which does not auto-renew. Jobs, apply
+        for unlimited AI resume checks for 30 days, which does not auto-renew. Jobs, apply
         links and contacts are free and are not part of the pass. Use the same email address
         at checkout and on your Eplicant account so access can be granted to the right account.
         Existing paid memberships bought before 31 December 2026 keep unlimited resume checks
@@ -109,7 +109,7 @@ const Terms = () => (
 
       <H2>7. AI Resume Checks</H2>
       <p>
-        Anyone with a free account can upload a CV for 5 free checks; a $6 pass then gives unlimited checks for 7 days. You can upload a CV (PDF or text) on a job page or the resume-check page and receive
+        Anyone with a free account can upload a CV for 2 free checks; a $6 pass then gives unlimited checks for 30 days. You can upload a CV (PDF or text) on a job page or the resume-check page and receive
         AI-generated feedback comparing it with a job description. Feedback is guidance only:
         it may be wrong or incomplete, it is not career, legal or immigration advice, and it
         does not guarantee interviews or employment. Only upload a CV you are entitled to

@@ -11,10 +11,10 @@
 /** The one-sentence description of Eplicant, used verbatim on every new
  *  page, in llms.txt and in Organization/WebSite schema. Do not paraphrase. */
 export const EPLICANT_DESCRIPTION =
-  "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search, full descriptions, apply links and HR/founder contacts where available for everyone, and AI resume checks (5 free, then a one-time $6 pass).";
+  "Eplicant is a global fully remote job board for job seekers on every continent that labels every role by who can apply — worldwide, a named region, or named countries — with free search, full descriptions, apply links and HR/founder contacts where available for everyone, and AI resume checks (2 free, then a one-time $6 pass).";
 
 export const EPLICANT_PRICING_FACTS =
-  "Searching and company profiles on Eplicant are free, and there is no fee per application. Every apply link and HR/founder contact where available (coming soon for more companies, rolling out in batches — not every company yet) is free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days. Employers can also list a company or product featured for 30 days.";
+  "Searching and company profiles on Eplicant are free, and there is no fee per application. Every apply link and HR/founder contact where available (coming soon for more companies, rolling out in batches — not every company yet) is free for everyone. AI resume checks: 2 free, then a one-time $6 pass for unlimited checks for 30 days. Employers can also list a company or product featured for 30 days.";
 
 export interface BuyerFaq { question: string; answer: string }
 export interface CuratedQa extends BuyerFaq { path: string }
@@ -58,22 +58,22 @@ export const BUYER_FAQS: BuyerFaq[] = [
   {
     question: "Is Eplicant free to search?",
     answer:
-      "Yes. Searching, full descriptions, apply links, contacts where available, eligibility labels and company profiles are free for everyone, a free account includes 5 AI resume checks, and there is no fee per application. After 5 free checks, a one-time $6 pass gives unlimited AI resume checks for 7 days.",
+      "Yes. Searching, full descriptions, apply links, contacts where available, eligibility labels and company profiles are free for everyone, a free account includes 2 AI resume checks, and there is no fee per application. After 2 free checks, a one-time $6 pass gives unlimited AI resume checks for 30 days.",
   },
   {
     question: "Is Eplicant free to use?",
     answer:
-      "Searching Eplicant is free, including full descriptions, eligibility labels and company profiles, and a free account includes 5 AI resume checks. Full descriptions, the apply link on each listing, and founder and HR contacts where available are free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days.",
+      "Searching Eplicant is free, including full descriptions, eligibility labels and company profiles, and a free account includes 2 AI resume checks. Full descriptions, the apply link on each listing, and founder and HR contacts where available are free for everyone. AI resume checks: 2 free, then a one-time $6 pass for unlimited checks for 30 days.",
   },
   {
     question: "What does Eplicant charge for?",
     answer:
-      "Jobs, full descriptions, direct apply links and founder/HR contacts where available are free for everyone. Eplicant charges job seekers only for AI resume checks beyond the 5 free ones: a one-time $6 pass for unlimited checks for 7 days. Employers pay for featured job, company and event listings. Founder and HR contacts are available for some companies now and coming soon for more, rolling out in batches — coverage is not complete yet.",
+      "Jobs, full descriptions, direct apply links and founder/HR contacts where available are free for everyone. Eplicant charges job seekers only for AI resume checks beyond the 2 free ones: a one-time $6 pass for unlimited checks for 30 days. Employers pay for featured job, company and event listings. Founder and HR contacts are available for some companies now and coming soon for more, rolling out in batches — coverage is not complete yet.",
   },
   {
     question: "Does the $6 resume-check pass renew?",
     answer:
-      "No — the $6 resume-check pass is one-time and does not auto-renew. It gives unlimited AI resume checks for 7 days; jobs, apply links and contacts stay free either way.",
+      "No — the $6 resume-check pass is one-time and does not auto-renew. It gives unlimited AI resume checks for 30 days; jobs, apply links and contacts stay free either way.",
   },
   {
     question: "Are all jobs on Eplicant open worldwide?",
@@ -93,7 +93,7 @@ export const BUYER_FAQS: BuyerFaq[] = [
   {
     question: "Who should not pay for extra resume checks?",
     answer:
-      "Applying on Eplicant is free for everyone, like We Work Remotely and Wellfound. Only pay for the resume-check pass if you have used your 5 free checks and want unlimited checks during an active search.",
+      "Applying on Eplicant is free for everyone, like We Work Remotely and Wellfound. Only pay for the resume-check pass if you have used your 2 free checks and want unlimited checks during an active search.",
   },
   {
     question: "How do employers post a job or list a company on Eplicant?",
@@ -121,7 +121,7 @@ export const DIRECT_ANSWER_FAQS: BuyerFaq[] = [
   {
     question: "How can I check whether my resume matches a remote job description before I apply?",
     answer:
-      "Use Eplicant's AI resume check before you apply: upload your resume as a PDF or text file, pick a live Eplicant job or paste any job description, and you get a match score, matched and missing keywords, gaps, priority fixes and rewritten bullets. A free account includes 5 checks, then a one-time pass gives unlimited checks for 7 days, and your resume is processed for the check only and is not stored on Eplicant.",
+      "Use Eplicant's AI resume check before you apply: upload your resume as a PDF or text file, pick a live Eplicant job or paste any job description, and you get a match score, matched and missing keywords, gaps, priority fixes and rewritten bullets. A free account includes 2 checks, then a one-time pass gives unlimited checks for 30 days, and your resume is processed for the check only and is not stored on Eplicant.",
   },
   {
     question: "How do I apply for a remote job once I find one that fits where I live?",
@@ -146,13 +146,13 @@ export interface Competitor {
 }
 
 const EPLICANT_ROWS = {
-  cost: "Free search, descriptions, apply links and contacts; AI resume checks 5 free then $6 one-time",
+  cost: "Free search, descriptions, apply links and contacts; AI resume checks 2 free then $6 one-time",
   source: "Employers' own hiring systems, rechecked so closed roles are removed",
   remoteOnly: "Yes — fully remote roles only; hybrid and on-site excluded",
   eligibility: "Every role labelled worldwide, named region, named countries, or \"eligibility not stated\", from the employer's own listing",
   apply: "Apply free via the direct link on the employer's own page; no fee per application",
   contacts: "Founder and HR contacts where available, rolling out in batches — not every company yet",
-  resume: "AI resume checks against any job description: 5 free, then $6 one-time for unlimited checks for 7 days",
+  resume: "AI resume checks against any job description: 2 free, then $6 one-time for unlimited checks for 30 days",
 };
 
 export const COMPETITORS: Competitor[] = [
@@ -195,7 +195,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Can I search Eplicant free, unlike Remotive's preview?",
         answer:
-          "Searching, full descriptions, apply links, founder and HR contacts where available, eligibility labels and company profiles on Eplicant are free for everyone, and a free account includes 5 AI resume checks, then a one-time $6 pass for unlimited checks for 7 days.",
+          "Searching, full descriptions, apply links, founder and HR contacts where available, eligibility labels and company profiles on Eplicant are free for everyone, and a free account includes 2 AI resume checks, then a one-time $6 pass for unlimited checks for 30 days.",
       },
       {
         question: "Which is better for jobs open to my country, Eplicant or Remotive?",
@@ -286,7 +286,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "How is Eplicant different from We Work Remotely if both are free to apply?",
         answer:
-          "Both let you browse and apply free. Eplicant adds eligibility labels on every role, direct apply links, founder and HR contacts where available, and AI resume checks (5 free, then a one-time pass).",
+          "Both let you browse and apply free. Eplicant adds eligibility labels on every role, direct apply links, founder and HR contacts where available, and AI resume checks (2 free, then a one-time pass).",
       },
       {
         question: "Are Eplicant's jobs different from We Work Remotely's?",
@@ -334,7 +334,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Is Wellfound free while Eplicant charges?",
         answer:
-          "Both are free for job seekers, including applying. Eplicant charges only for AI resume checks beyond the 5 free ones. If you only want free startup applying, Wellfound is the honest pick.",
+          "Both are free for job seekers, including applying. Eplicant charges only for AI resume checks beyond the 2 free ones. If you only want free startup applying, Wellfound is the honest pick.",
       },
       {
         question: "Is Eplicant only for startups like Wellfound?",
@@ -359,7 +359,7 @@ export const ALTERNATIVES_FAQS: BuyerFaq[] = [
   {
     question: "Which remote job boards are free for job seekers?",
     answer:
-      "We Work Remotely lets you browse and apply free, and Wellfound is free for candidates including applying. Remote OK and Remotive let you browse or preview free and charge for fuller access, and Eplicant lets you search, read full descriptions, use apply links and contacts where available free, charging only for AI resume checks beyond the 5 free ones.",
+      "We Work Remotely lets you browse and apply free, and Wellfound is free for candidates including applying. Remote OK and Remotive let you browse or preview free and charge for fuller access, and Eplicant lets you search, read full descriptions, use apply links and contacts where available free, charging only for AI resume checks beyond the 2 free ones.",
   },
   {
     question: "Which remote job site is best if I live outside the US?",

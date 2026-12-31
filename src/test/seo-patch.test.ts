@@ -238,7 +238,7 @@ describe("llms + SearchAction", () => {
     const body = await (await llmsResponse(env, false)).text();
     expect(body).not.toContain("https://eplicant.com/pricing");
     expect(body).toContain("https://eplicant.com/resume-check");
-    expect(body).toContain("5 free checks");
+    expect(body).toContain("2 free checks");
   });
   it("WebSite schema has no SearchAction", () => {
     expect(JSON.stringify(websiteJsonLd)).not.toContain("SearchAction");

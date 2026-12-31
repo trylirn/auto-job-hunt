@@ -599,15 +599,15 @@ async function handler({request,env,params}){
     job_description:stripHtml(jobRow.clean_description||jobRow.description||''),
     job_title:`${jobRow.title} at ${jobRow.company}`});
   }else if(mem.member||mem.user){v=validateInput(body)}
-  else return J({error:'Sign in for your 5 free resume checks',free_limit:FREE_RESUME_CHECKS},401,{'Cache-Control':'no-store'});
+  else return J({error:'Sign in for your 2 free resume checks',free_limit:FREE_RESUME_CHECKS},401,{'Cache-Control':'no-store'});
   if(v.error)return J({error:v.error},400,{'Cache-Control':'no-store'});
-  // Free account: 5 checks total, counted only on a completed check.
+  // Free account: 2 checks total, counted only on a completed check.
   let allowance=resumeAllowance(0,mem.member);
   if(!mem.member&&access!=='paid_job'){
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS resume_check_usage(email TEXT PRIMARY KEY,used INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
    const row=await env.DB.prepare("SELECT used FROM resume_check_usage WHERE email=?").bind(mem.user.email).first();
    allowance=resumeAllowance(row?.used||0,false);
-   if(allowance.remaining<=0)return J({error:`You have used your ${FREE_RESUME_CHECKS} free resume checks. A one-time $6 pass gives unlimited checks for 7 days.`,upgrade:'/pricing',...allowance},403,{'Cache-Control':'no-store'});
+   if(allowance.remaining<=0)return J({error:`You have used your ${FREE_RESUME_CHECKS} free resume checks. A one-time $6 pass gives unlimited checks for 30 days.`,upgrade:'/pricing',...allowance},403,{'Cache-Control':'no-store'});
   }
   let result;try{result=await aiCheck(env,v.resume,v.jd,v.jobTitle)}
   catch{result=heuristicCheck(v.resume,v.jd)}

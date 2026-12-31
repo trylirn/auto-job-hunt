@@ -15,14 +15,14 @@ export const MEMBER_BENEFITS = [
   {
     key: "resume-checks",
     title: "Unlimited AI resume checks",
-    detail: "Free accounts get 5 checks. A one-time $6 pass then gives unlimited checks for 7 days: match score, matched/missing keywords, gaps, priority fixes and rewritten bullets.",
+    detail: "Free accounts get 2 checks. A one-time $6 pass then gives unlimited checks for 30 days: match score, matched/missing keywords, gaps, priority fixes and rewritten bullets.",
   },
 ] as const;
 
 export const FREE_FEATURES = [
   "Search and browse every remote job",
   "Full job descriptions, apply links, HR/founder contacts where available, plus eligibility labels (who can actually apply)",
-  "5 free AI resume checks with a free account",
+  "2 free AI resume checks with a free account",
   "Opt-in daily new-jobs email (weekly newsletter stays separate)",
   "Company profiles, website, LinkedIn and careers pages",
   "Weekly newsletter",
@@ -30,4 +30,4 @@ export const FREE_FEATURES = [
 
 /** One-line benefits summary for marketing copy (LinkedIn/Medium/Substack). */
 export const MEMBER_BENEFITS_LINE =
-  "Every apply link and HR contact where available is free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days.";
+  "Every apply link and HR contact where available is free for everyone. AI resume checks: 2 free, then a one-time $6 pass for unlimited checks for 30 days.";

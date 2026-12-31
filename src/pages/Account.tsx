@@ -119,7 +119,7 @@ const Account = () => {
                 <>
                   <p className="mt-2 text-muted-foreground">
                     No active subscription on {me.email}, so there is nothing to unsubscribe from.
-                    Jobs, apply links and contacts are free for everyone. A one-time $6 pass gives unlimited AI resume checks for 7 days after your 5 free checks.
+                    Jobs, apply links and contacts are free for everyone. A one-time $6 pass gives unlimited AI resume checks for 30 days after your 2 free checks.
                     If you subscribed with a different email, manage that subscription on Gumroad.
                   </p>
                   <div className="mt-5 flex flex-wrap gap-3">

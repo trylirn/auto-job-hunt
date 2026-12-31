@@ -15,7 +15,7 @@ export const HOME_FAQS: { question: string; answer: string }[] = [
   {
     question: "Do I apply through Eplicant?",
     answer:
-      "No. Searching Eplicant is free. A free account includes 5 AI resume checks. The apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches) are free for everyone; AI resume checks are 5 free, then a one-time $6 pass for unlimited checks for 7 days; the Apply button then takes you to the employer's own application page, where you apply directly. There is no fee per application, and Eplicant never collects your application.",
+      "No. Searching Eplicant is free. A free account includes 2 AI resume checks. The apply link and founder & HR contacts where available (coming soon for more companies, rolling out in batches) are free for everyone; AI resume checks are 2 free, then a one-time $6 pass for unlimited checks for 30 days; the Apply button then takes you to the employer's own application page, where you apply directly. There is no fee per application, and Eplicant never collects your application.",
   },
   {
     question: "Why does a job say “eligibility not stated”?",

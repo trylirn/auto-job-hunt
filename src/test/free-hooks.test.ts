@@ -24,11 +24,11 @@ describe("free hooks: full posts free for everyone (paywall removed 2026-12-31)"
   });
 });
 
-describe("free hooks: 5 resume checks", () => {
-  it("counts down 5 free to zero, $6 pass holders unlimited", () => {
-    expect(FREE_RESUME_CHECKS).toBe(5);
-    expect(resumeAllowance(0, false)).toMatchObject({ remaining: 5, limit: 5 });
-    expect(resumeAllowance(5, false).remaining).toBe(0);
+describe("free hooks: 2 resume checks", () => {
+  it("counts down 2 free to zero, $6 pass holders unlimited", () => {
+    expect(FREE_RESUME_CHECKS).toBe(2);
+    expect(resumeAllowance(0, false)).toMatchObject({ remaining: 2, limit: 2 });
+    expect(resumeAllowance(2, false).remaining).toBe(0);
     expect(resumeAllowance(99, true)).toMatchObject({ unlimited: true, remaining: null });
   });
 });

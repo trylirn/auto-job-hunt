@@ -2,7 +2,7 @@
 // links and founder/HR contacts are free for everyone, signed in or
 // not. Membership code stays dormant (existing $6 pass holders keep
 // unlimited resume checks for their paid period; resume check is the
-// only paid job-seeker product: 5 free checks, then $6 one-time).
+// only paid job-seeker product: 2 free checks, then $6 one-time).
 // Closed jobs still show no apply link to anyone.
 // Membership payments: Gumroad (USD checkout; pricing buttons link to
 // GUMROAD_PRODUCT_URL, grants arrive via the /api/gumroad/ping webhook).
@@ -11,7 +11,7 @@
 // converted at PAYSTACK_USD_NGN_RATE, with per-item NGN overrides
 // PAYSTACK_PRICE_<KEY>_NGN (major units).
 export const PLANS = {
-  pass: { days: 7, usd: 6, one_time: true },
+  pass: { days: 30, usd: 6, one_time: true },
   month: { days: 30, usd: 20 },
   quarter: { days: 90, usd: 40 },
 };
@@ -274,7 +274,7 @@ const variantText = (data) => {
 /** Plan from variant/tier first, then exact USD price, recurrence, url_params. */
 export function gumroadPlan(data = {}) {
   const text = [variantText(data), data.product_name || ""].join(" ").toLowerCase();
-  if (/\b(pass|7[\s-]*days?|one[\s-]*time|weekly|1\s*week)\b/.test(text)) return "pass";
+  if (/\b(pass|resume|7[\s-]*days?|one[\s-]*time|weekly|1\s*week)\b/.test(text) || Number(data.price) === PLANS.pass.usd * 100) return "pass";
   if (/\b(quarter|3\s*months?|90\s*days?)\b/.test(text)) return "quarter";
   if (/\b(month|30\s*days?)\b/.test(text)) return "month";
   // Recurrence + our checkout hint beat price: discounts/tax change the

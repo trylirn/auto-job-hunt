@@ -159,7 +159,7 @@ export function FoundersContacts({ company, name, compact = false }: {
       {locked && company !== undefined && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <LockCta what="HR contacts where available" />
-          <span className="text-sm text-muted-foreground">From $6 for 7 days — apply links unlock too.</span>
+          <span className="text-sm text-muted-foreground">From $6 for 30 days — apply links unlock too.</span>
         </div>
       )}
       <p className="mt-3 text-[13px] text-muted-foreground">

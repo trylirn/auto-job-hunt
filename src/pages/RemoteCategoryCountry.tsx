@@ -59,7 +59,7 @@ export default function RemoteCategoryCountryPage() {
     },
     {
       question: "How do I apply?",
-      answer: "Searching and reading full listings is free, and a free account includes 5 AI resume checks. Full descriptions, the direct apply link to the employer's own hiring system, and founder and HR contacts where available (coming soon for more companies, rolling out in batches) are free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days.",
+      answer: "Searching and reading full listings is free, and a free account includes 2 AI resume checks. Full descriptions, the direct apply link to the employer's own hiring system, and founder and HR contacts where available (coming soon for more companies, rolling out in batches) are free for everyone. AI resume checks: 2 free, then a one-time $6 pass for unlimited checks for 30 days.",
     },
   ];
   const meta = buildMeta({

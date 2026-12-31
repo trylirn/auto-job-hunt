@@ -20,7 +20,7 @@ import {
 
 const BENEFIT_ICONS = { "apply-links": Link2, "founder-contacts": Users, "resume-checks": FileSearch } as const;
 const PLANS = [
-  { key: "pass", label: "Resume check pass", price: "$6", per: "one-time", blurb: "5 AI resume checks are free with a free account. After that, one $6 payment gives unlimited AI resume checks for 7 days. Jobs, descriptions, apply links and contacts are free for everyone — no membership.", cta: "Get unlimited resume checks — $6", featured: true, note: "One-time payment in USD via Gumroad. Does not renew." },
+  { key: "pass", label: "Resume check pass", price: "$6", per: "one-time", blurb: "2 AI resume checks are free with a free account. After that, one $6 payment gives unlimited AI resume checks for 30 days. Jobs, descriptions, apply links and contacts are free for everyone — no membership.", cta: "Get unlimited resume checks — $6", featured: true, note: "One-time payment in USD via Gumroad. Does not renew." },
 ];
 
 export const LockCta = ({ what = "apply link", className = "" }: { what?: string; className?: string }) => (
@@ -139,7 +139,7 @@ const Pricing = () => {
 
   const meta = buildMeta({
     title: "Pricing — Jobs Free for Everyone, $6 Resume Checks, Employer Listings",
-    description: "Every job, full description, apply link and HR/founder contact on Eplicant is free for everyone. AI resume checks: 5 free, then a one-time $6 pass for unlimited checks for 7 days. Employers: featured job $25, company listing $49, event $25.",
+    description: "Every job, full description, apply link and HR/founder contact on Eplicant is free for everyone. AI resume checks: 2 free, then a one-time $6 pass for unlimited checks for 30 days. Employers: featured job $25, company listing $49, event $25.",
     path: "/pricing",
   });
   const confirming = (pending || paidReturn) && !me?.member && !timedOut;
@@ -153,12 +153,12 @@ const Pricing = () => {
             Jobs are free for everyone. Pay only for extra resume checks or employer listings.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-            Full job descriptions, direct apply links and founder & HR contacts where available are free for everyone — no membership, no account needed to apply. The only job-seeker charge is AI resume checks beyond the 5 free ones: a one-time $6 pass for unlimited checks for 7 days.
+            Full job descriptions, direct apply links and founder & HR contacts where available are free for everyone — no membership, no account needed to apply. The only job-seeker charge is AI resume checks beyond the 2 free ones: a one-time $6 pass for unlimited checks for 30 days.
           </p>
           {paidReturn && me?.member && (
             <p className="mt-5 flex max-w-xl items-center gap-2 rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-700" role="status">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-              Payment confirmed — your resume-check pass is active{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""}. Unlimited AI resume checks are unlocked for 7 days. Jobs and apply links were already free.
+              Payment confirmed — your resume-check pass is active{me.current_period_end ? ` until ${me.current_period_end.slice(0, 10)}` : ""}. Unlimited AI resume checks are unlocked for 30 days. Jobs and apply links were already free.
             </p>
           )}
           {confirming && (
@@ -188,7 +188,7 @@ const Pricing = () => {
                   <span className="inline-flex rounded-2xl bg-orange-50 p-3 text-[#F17821]"><Icon className="h-6 w-6" aria-hidden="true" /></span>
                   <h3 className="mt-4 font-bold">{b.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{b.detail}</p>
-                  <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-orange-700"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> {b.key === "resume-checks" ? "5 free, then $6 one-time" : "Free for everyone"}</p>
+                  <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-orange-700"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> {b.key === "resume-checks" ? "2 free, then $6 one-time" : "Free for everyone"}</p>
                 </article>
               );
             })}
@@ -205,7 +205,7 @@ const Pricing = () => {
                 {MEMBER_BENEFITS.map((b) => (
                   <tr key={b.key} className="border-t border-border"><td className="p-4 font-medium">{b.title}</td>
                     <td className="p-4">{b.key === "resume-checks"
-                      ? <span className="text-sm text-muted-foreground">5 free checks</span>
+                      ? <span className="text-sm text-muted-foreground">2 free checks</span>
                       : <Check className="h-4 w-4 text-green-700" aria-label="Included free" />}</td>
                     <td className="p-4"><Check className="h-4 w-4 text-green-700" aria-label="Included" /></td></tr>
                 ))}
@@ -226,7 +226,7 @@ const Pricing = () => {
                     <span className="ml-2 text-muted-foreground">{p.per}</span></p>
                   <p className="mt-4 text-muted-foreground">{p.blurb}</p>
                   <ul className="mt-4 flex-1 space-y-2 text-sm text-ink-2">
-                    <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#F17821]" aria-hidden="true" />Unlimited AI resume checks for 7 days</li>
+                    <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#F17821]" aria-hidden="true" />Unlimited AI resume checks for 30 days</li>
                     <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#F17821]" aria-hidden="true" />Jobs, apply links and contacts stay free for everyone</li>
                   </ul>
                   {enabled ? (
@@ -273,7 +273,7 @@ const Pricing = () => {
           </div>
           <p className="mt-8 text-sm text-muted-foreground">
             {!me
-              ? <>No account needed to buy the resume pass — it is granted to your checkout email. After paying, <Link className="underline" to="/login">sign in with that same email</Link> and unlimited resume checks unlock for 7 days.</>
+              ? <>No account needed to buy the resume pass — it is granted to your checkout email. After paying, <Link className="underline" to="/login">sign in with that same email</Link> and unlimited resume checks unlock for 30 days.</>
               : "Checkout opens here via Gumroad in USD. Your resume-check pass activates on this account as soon as payment confirms, and this page brings you back automatically."}
           </p>
         </div>

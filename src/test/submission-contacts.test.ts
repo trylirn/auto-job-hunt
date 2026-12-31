@@ -44,6 +44,6 @@ describe("contact rollout honesty", () => {
     expect(benefit.detail).toMatch(/contacts are free where available/);
     expect(benefit.detail).not.toMatch(/buy membership/);
     expect(MEMBER_BENEFITS_LINE).toMatch(/free for everyone/);
-    expect(MEMBER_BENEFITS_LINE).toMatch(/5 free, then a one-time \$6 pass for unlimited checks for 7 days/);
+    expect(MEMBER_BENEFITS_LINE).toMatch(/2 free, then a one-time \$6 pass for unlimited checks for 30 days/);
   });
 });

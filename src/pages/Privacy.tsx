@@ -158,7 +158,7 @@ const Privacy = () => (
 
       <H2>5. Resume Checks</H2>
       <p>
-        Resume checks: 5 free with a free account, then a one-time $6 pass for unlimited checks for 7 days. You upload a CV file; the text is extracted and
+        Resume checks: 2 free with a free account, then a one-time $6 pass for unlimited checks for 30 days. You upload a CV file; the text is extracted and
         sent with the job description to our server, which processes it in memory to produce
         feedback on the page. Your resume and the job description are{" "}
         <strong>not stored on Eplicant</strong> — not in our database and not in our logs —
