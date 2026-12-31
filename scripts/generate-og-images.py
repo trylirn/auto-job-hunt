@@ -23,7 +23,7 @@ import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "public", "og")
-DATE_TAG = "2026-12-29"
+DATE_TAG = "2026-12-31"
 CHECKED = "Counts checked 29 December 2026"
 
 W, H = 1200, 630

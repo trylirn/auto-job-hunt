@@ -16,8 +16,10 @@ export const SITE_LOGO = `${SITE_URL}/logo.png`;
 
 /** Branded 1200x630 share cards (public/og/, scripts/generate-og-images.py).
  * The date in the filename cache-busts social platforms when cards change.
+ * Bumped 2026-12-31: X kept serving its cached logo-only card for the
+ * homepage, so new image URLs force a fresh card fetch on future shares.
  * Keep in sync with functions/_shared/seo.js. */
-export const OG_IMAGE_VERSION = "2026-12-29";
+export const OG_IMAGE_VERSION = "2026-12-31";
 const ogCard = (slug: string) => `${SITE_URL}/og/og-${OG_IMAGE_VERSION}-${slug}.png`;
 export const OG_DEFAULT_IMAGE = ogCard("default");
 

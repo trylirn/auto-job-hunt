@@ -27,7 +27,7 @@ const CASES: [string, string][] = [
 describe("OG share cards", () => {
   it("maps every section to its branded card, client and server in sync", () => {
     for (const [path, slug] of CASES) {
-      const expected = `https://eplicant.com/og/og-2026-12-29-${slug}.png`;
+      const expected = `https://eplicant.com/og/og-2026-12-31-${slug}.png`;
       expect(ogImageForPath(path), path).toBe(expected);
       expect(ogImageForPathServer(path), path).toBe(expected);
       expect(isOgCardImage(expected)).toBe(true);
@@ -36,11 +36,11 @@ describe("OG share cards", () => {
 
   it("buildMeta defaults to the section card, never the bare logo", () => {
     expect(buildMeta({ title: "T", description: "D", path: "/events" }).image)
-      .toContain("og-2026-12-29-events.png");
+      .toContain("og-2026-12-31-events.png");
     expect(buildMeta({ title: "T", description: "D", path: "/", image: SITE_LOGO }).image)
-      .toContain("og-2026-12-29-default.png");
+      .toContain("og-2026-12-31-default.png");
     expect(buildMetaServer({ title: "T", description: "D", path: "/pricing" }).image)
-      .toContain("og-2026-12-29-pricing.png");
+      .toContain("og-2026-12-31-pricing.png");
     // A real cover image still wins.
     expect(buildMeta({ title: "T", description: "D", path: "/blog/x", image: "https://cdn.example/cover.jpg" }).image)
       .toBe("https://cdn.example/cover.jpg");
@@ -49,7 +49,7 @@ describe("OG share cards", () => {
   it("every mapped card exists in public/og as a 1200x630 PNG", () => {
     const slugs = [...new Set(CASES.map(([, s]) => s))];
     for (const slug of slugs) {
-      const file = `public/og/og-2026-12-29-${slug}.png`;
+      const file = `public/og/og-2026-12-31-${slug}.png`;
       expect(existsSync(file), file).toBe(true);
       const buf = readFileSync(file);
       expect(buf.subarray(1, 4).toString()).toBe("PNG");
@@ -63,7 +63,7 @@ describe("OG share cards", () => {
     // so every share card pointed at a missing image.
     const next = async () => new Response("asset", { status: 200 });
     const ok = await handleRequest({
-      request: new Request("https://eplicant.com/og/og-2026-12-29-default.png"),
+      request: new Request("https://eplicant.com/og/og-2026-12-31-default.png"),
       env: {}, next,
     });
     expect(ok.status).toBe(200);
@@ -76,7 +76,7 @@ describe("OG share cards", () => {
 
   it("index.html fallback head points at the default card with dimensions", () => {
     const html = readFileSync("index.html", "utf8");
-    expect(html).toContain('property="og:image" content="https://eplicant.com/og/og-2026-12-29-default.png"');
+    expect(html).toContain('property="og:image" content="https://eplicant.com/og/og-2026-12-31-default.png"');
     expect(html).toContain('property="og:image:width" content="1200"');
     expect(html).toContain('property="og:image:height" content="630"');
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
