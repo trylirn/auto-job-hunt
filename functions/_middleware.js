@@ -559,12 +559,31 @@ async function liveTitleLocationRows(env, { strict = false } = {}) {
   finally { countsPromise = null; }
 }
 async function derivedCounts(env, key, compute, { strict = false } = {}) {
+  // Small derived-counts cache first: the raw title/location scan returns
+  // ~55k rows to the worker and its multi-MB Cache API copy often misses,
+  // so parallel hub fetches re-ran the scan and saturated D1 (503s,
+  // 2026-12-31). Derived maps are a few KB and cache reliably.
+  const cacheKey = typeof caches !== "undefined"
+    ? new Request(`https://cache.eplicant.internal/counts-derived-v1-${key}`) : null;
+  if (cacheKey && !strict) {
+    const hit = await caches.default.match(cacheKey).catch(() => null);
+    if (hit) {
+      const entries = await hit.json().catch(() => null);
+      if (Array.isArray(entries) && entries.length) return new Map(entries);
+    }
+  }
   const rows = await liveTitleLocationRows(env, { strict });
+  let result;
   if (countsCache?.rows === rows) {
     if (!countsCache.derived.has(key)) countsCache.derived.set(key, compute(rows));
-    return countsCache.derived.get(key);
+    result = countsCache.derived.get(key);
+  } else result = compute(rows);
+  if (cacheKey && result instanceof Map && result.size) {
+    await caches.default.put(cacheKey, new Response(JSON.stringify([...result]), {
+      headers: { "content-type": "application/json", "cdn-cache-control": "public, s-maxage=1800" },
+    })).catch(() => {});
   }
-  return compute(rows);
+  return result;
 }
 
 /** Primary-copy job count per country/region hub.
