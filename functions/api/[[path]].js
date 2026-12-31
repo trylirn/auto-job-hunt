@@ -18,13 +18,20 @@ import { handlePitchRequest } from '../_shared/write-for-us-pitch.js';
 import { companySlug, countDirectoryCompanies, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
 import { validateEventSubmission, decodeEventImage, publicEvent, EVENT_TICKET_COSTS, normalizeTicketCost } from '../_shared/events.js';
 import { companyEvidenceFromRows, isJunkCompanyName } from '../_shared/company-evidence.js';
+import { createPrimarySqlResolver, maybeMaintainPrimaryFlags } from '../_shared/primary-flag.js';
 const seedCompanies=()=>Object.values(enrichment.companies||{}).map(c=>({company:c.company}));
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
 const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills),apply_variants:parse(r.apply_variants)});
 const post=r=>r&&({...r,tags:parse(r.tags),citations:parse(r.citations)});
 const COLS="id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,closed_at,skills,employment_type,is_featured,featured_until,apply_variants,payment_status";
-const PRIMARY_SQL="((is_featured=1 AND featured_until>CURRENT_TIMESTAMP) OR NOT EXISTS (SELECT 1 FROM jobs older WHERE older.company=jobs.company AND older.title=jobs.title AND older.archived_at IS NULL AND (older.source IS NULL OR older.source NOT IN ('himalayas','seed')) AND (older.listing_type IS NULL OR older.listing_type<>'opportunity') AND (older.apply_before_date IS NULL OR older.apply_before_date>=date('now')) AND (older.created_at<jobs.created_at OR (older.created_at=jobs.created_at AND older.id<jobs.id))))";
+const primaryResolver=createPrimarySqlResolver();
+let PRIMARY_SQL=primaryResolver.sql;
+let primaryMaintenanceStarted=false;
+async function ensurePrimarySql(env){try{PRIMARY_SQL=await primaryResolver.ensure(env.DB)}catch{}
+ if(!primaryMaintenanceStarted&&env.DB){primaryMaintenanceStarted=true;
+  maybeMaintainPrimaryFlags(env.DB).then(async()=>{PRIMARY_SQL=await primaryResolver.ensure(env.DB)}).catch(()=>{primaryMaintenanceStarted=false})}
+ return PRIMARY_SQL}
 const esc=s=>String(s).replace(/[%_\\]/g,'\\$&');
 async function hash(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
 const b64=a=>btoa(String.fromCharCode(...a)); const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -139,6 +146,7 @@ async function handler({request,env,params}){
  // it runs before (and independently of) the database gate below.
  if(p==='write-for-us/pitch'&&m==='POST')return handlePitchRequest(request,env);
  if(!env.DB)return fallback(p,m,q)||J({error:'Database not configured'},503);
+ await ensurePrimarySql(env);
  if(p==='jobs'||p.startsWith('jobs/')||p==='companies'||p.startsWith('companies/')){await ensureVariantsColumn(env);
   // Best-effort only: a D1 quota failure here must not block the
   // snapshot fallback inside handler's try/catch.
@@ -843,9 +851,9 @@ async function handler({request,env,params}){
  * scans exhausted the free-tier 5M rows-read/day. Jobs refresh every 2h,
  * so 5-15 min TTLs lose nothing. Auth/application endpoints never cache. */
 const CACHE_TTL = [
-  [/^jobs$/, 300], [/^jobs\//, 1800], [/^companies$/, 900], [/^companies\//, 900],
+  [/^jobs$/, 900], [/^jobs\//, 1800], [/^companies$/, 1800], [/^companies\//, 1800],
   [/^categories$/, 900], [/^category-counts$/, 900], [/^hub-counts$/, 900], [/^combo-counts$/, 900],
-  [/^stats$/, 300], [/^locations$/, 3600], [/^salary$/, 3600],
+  [/^stats$/, 900], [/^locations$/, 3600], [/^salary$/, 3600],
   [/^sponsored$/, 300], [/^posts$/, 900], [/^posts\//, 1800], [/^newsletter$/, 900],
 ];
 export async function onRequest(context) {

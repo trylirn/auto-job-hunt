@@ -37,6 +37,7 @@ import {
 } from "./ats-companies.js";
 import { postNextJobToBuffer } from "./buffer.js";
 import { resolveJobSlugs } from "../../functions/_shared/job-slug.js";
+import { maintainPrimaryFlags } from "../../functions/_shared/primary-flag.js";
 import { runDailyDigest } from "./daily-digest.js";
 import { NEW_ATS_FETCHERS } from "./ats-adapters.js";
 import {
@@ -1279,6 +1280,7 @@ async function runTask(env, task, sliceIndex, options = {}) {
     else if (task === "archive") result = await archiveExpired(env);
     else if (task === "cleanup") result = await cleanupOld(env);
     else if (task === "daily-digest") result = await runDailyDigest(env);
+    else if (task === "primary-flags") result = await maintainPrimaryFlags(env.DB, { maxBatches: 20 });
     else if (task === "buffer") {
       // Post FIRST, collapse after (best-effort). Previously the heavy
       // collapsePass (GROUP BY over all live jobs + description
@@ -1557,6 +1559,10 @@ export default {
             console.error(`Scheduled ${task} failed:`, e?.message || e);
           }
         }
+        try {
+          const pf = await maintainPrimaryFlags(env.DB);
+          console.log(`Primary-flag maintenance (archive): demoted=${pf.demoted} promoted=${pf.promoted} written=${pf.written}`);
+        } catch (e) { console.error("Primary-flag maintenance failed (non-fatal):", e?.message || e); }
       } else {
         // Safety net: if Buffer cron triggers are missing/mismatched in
         // Cloudflare, hourly fetch still posts when overdue (>50 min).
@@ -1569,6 +1575,15 @@ export default {
         console.log(`Hourly fetch ${runId}: running all ${SLICES} slices sequentially`);
         const summary = await runAllFetchSlices(env, runId);
         console.log(`Fetch ${runId} done: ${summary.inserted} inserted`, JSON.stringify(summary.slices));
+        // Materialised is_primary maintenance (diff-only writes, batch
+        // capped): demote fresh duplicates, promote next copy after
+        // archive/expiry. Non-fatal: read paths fall back to legacy SQL
+        // until the column exists, and a stale flag only affects which
+        // duplicate copy hubs link for up to an hour.
+        try {
+          const pf = await maintainPrimaryFlags(env.DB);
+          console.log(`Primary-flag maintenance: demoted=${pf.demoted} promoted=${pf.promoted} written=${pf.written}`);
+        } catch (e) { console.error("Primary-flag maintenance failed (non-fatal):", e?.message || e); }
       }
     } catch (e) {
       console.error(`Scheduled ${event.cron} failed:`, e?.message || e);

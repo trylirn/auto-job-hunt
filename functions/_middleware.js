@@ -38,6 +38,7 @@ import {
   PAGE_CONTENT, BUYER_FAQS, DIRECT_ANSWER_FAQS, CURATED_QA, ALTERNATIVES_FAQS,
   COMPETITORS, EPLICANT_DESCRIPTION, EPLICANT_PRICING_FACTS, WRITE_FOR_US, CONTINENTS,
 } from "./_shared/seo-data.js";
+import { createPrimarySqlResolver, maybeMaintainPrimaryFlags } from "./_shared/primary-flag.js";
 import { esc, safeJson, sanitizeHtml, markdownToHtml, stripHtml } from "./_shared/html.js";
 import { JOBS_SNAPSHOT } from "./_shared/jobs-snapshot.js";
 import { staticPostsList, staticPost } from "./_shared/posts-fallback.js";
@@ -105,15 +106,22 @@ const LIVE_SQL =
 const NOT_EXPIRED_SQL = "(apply_before_date IS NULL OR apply_before_date >= date('now'))";
 // Primary copy only (oldest live copy of same company+title): duplicate copies
 // canonicalise to it, so hubs/similar lists must link the primary, not copies.
-const PRIMARY_JOB_SQL = `((is_featured = 1 AND featured_until > CURRENT_TIMESTAMP) OR NOT EXISTS (
-  SELECT 1 FROM jobs older
-  WHERE older.company = jobs.company AND older.title = jobs.title
-    AND (older.archived_at IS NULL AND (older.source IS NULL OR older.source NOT IN ('himalayas', 'seed'))
-         AND (older.listing_type IS NULL OR older.listing_type <> 'opportunity'))
-    AND (older.apply_before_date IS NULL OR older.apply_before_date >= date('now'))
-    AND (older.created_at < jobs.created_at
-         OR (older.created_at = jobs.created_at AND older.id < jobs.id))
-))`;
+// Materialised jobs.is_primary flag once present (primary-flag.js); legacy
+// NOT EXISTS self-join until the worker/migration adds the column.
+const primaryResolver = createPrimarySqlResolver();
+let PRIMARY_JOB_SQL = primaryResolver.sql;
+let primaryMaintenanceStarted = false;
+async function ensurePrimarySql(env, ctx) {
+  try { PRIMARY_JOB_SQL = await primaryResolver.ensure(db(env)); } catch { /* legacy */ }
+  if (!primaryMaintenanceStarted && env?.DB) {
+    primaryMaintenanceStarted = true;
+    const run = maybeMaintainPrimaryFlags(env.DB)
+      .then(async () => { PRIMARY_JOB_SQL = await primaryResolver.ensure(db(env)); })
+      .catch(() => { primaryMaintenanceStarted = false; });
+    if (ctx?.waitUntil) ctx.waitUntil(run);
+  }
+  return PRIMARY_JOB_SQL;
+}
 
 const JOB_COLS =
   "id,slug,title,company,company_logo,location,is_remote,job_type,employment_type," +
@@ -523,7 +531,7 @@ async function liveTitleLocationRows(env, { strict = false } = {}) {
     // isolate under parallel crawler load re-ran the 53k-row primary-copy
     // scan, saturating D1 so even indexed slug lookups 503ed (2026-12-30:
     // 90/192 llms links 503 at 8-parallel, all 200 sequentially).
-    const cacheKey = new Request("https://cache.eplicant.internal/counts-rows-v1");
+    const cacheKey = new Request("https://cache.eplicant.internal/counts-rows-v2");
     if (typeof caches !== "undefined") {
       const hit = await caches.default.match(cacheKey).catch(() => null);
       if (hit) {
@@ -541,7 +549,7 @@ async function liveTitleLocationRows(env, { strict = false } = {}) {
     countsCache = { at: Date.now(), rows, derived: new Map() };
     if (typeof caches !== "undefined" && rows.length) {
       await caches.default.put(cacheKey, new Response(JSON.stringify(rows), {
-        headers: { "content-type": "application/json", "cdn-cache-control": "public, s-maxage=1800" },
+        headers: { "content-type": "application/json", "cdn-cache-control": "public, s-maxage=3600" },
       })).catch(() => {});
     }
     return rows;
@@ -3591,6 +3599,7 @@ export function avoidEmailProtection(html) {
 }
 
 export async function handleRequest(context) {
+  await ensurePrimarySql(context.env, context);
   const { request, env } = context;
   const url = new URL(request.url);
   const path = url.pathname;
