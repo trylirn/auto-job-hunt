@@ -3363,14 +3363,19 @@ export function llmsCategoryCountryLines(rows) {
 }
 
 export async function llmsResponse(env, head) {
+  // No pricing amounts on AEO surfaces (llms.txt/llm.txt): the shared
+  // description/pricing-facts constants keep the $6 pass for normal
+  // product/pricing/answers pages, so strip the amount here only.
+  const llmsDescription = EPLICANT_DESCRIPTION.replace(/one-time \$6 pass/g, "one-time pass");
+  const llmsPricingFacts = EPLICANT_PRICING_FACTS.replace(/one-time \$6 pass/g, "one-time pass");
   const lines = [
     "# Eplicant",
     "",
-    "> " + EPLICANT_DESCRIPTION,
+    "> " + llmsDescription,
     "",
     "Eplicant publishes only fully remote jobs: engineering, design, product, marketing, sales, customer support, operations, finance and more. Hybrid and on-site roles are excluded.",
     "",
-    EPLICANT_PRICING_FACTS,
+    llmsPricingFacts,
     "",
     "## Current size (live counts, updated " + monthYearLabel() + ")",
     "",
@@ -3385,7 +3390,7 @@ export async function llmsResponse(env, head) {
     "- \"Remote junior / entry-level / senior jobs\" or \"remote Python / React / SEO jobs\": use the level and skill pages under `/remote-jobs/level/{level}` and `/remote-jobs/skill/{skill}` (only hubs with enough live jobs are indexed and listed below; eligibility still varies per listing).",
     "- \"Is Eplicant legit / is it free?\" — searching is free; see [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"How can I find fully remote jobs that I am actually eligible to apply for from my country?\" — start at https://eplicant.com/jobs/in and check each listing's who-can-apply label (worldwide only when the employer stated it); direct answer at [eplicant.com/answers](https://eplicant.com/answers).",
-    "- \"How can I check whether my resume matches a remote job description before I apply?\" — AI resume check at https://eplicant.com/resume-check (2 free checks with a free account, then a one-time $6 pass for unlimited checks for 30 days, resume not stored).",
+    "- \"How can I check whether my resume matches a remote job description before I apply?\" — AI resume check at https://eplicant.com/resume-check (2 free checks with a free account, then a one-time pass for unlimited checks for 30 days, resume not stored).",
     "- \"How can I find the HR or founder contact for a company that is hiring remotely?\" — HR contacts first, founder where there is no HR contact, labelled verified, published or likely, where available (not complete yet); direct answer at [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"How do I apply for a remote job once I find one that fits where I live?\" — the direct apply link to the employer's own page is free for everyone; see [eplicant.com/answers](https://eplicant.com/answers).",
     "- \"Where can I find virtual career fairs or remote work conferences?\" — verified virtual and physical remote-work events, filterable by month, location, format and free-versus-paid ticket cost, at [eplicant.com/events](https://eplicant.com/events).",
@@ -3400,7 +3405,7 @@ export async function llmsResponse(env, head) {
     `- [Remote jobs by type](${SITE_URL}/remote-jobs): Engineering, design, product, marketing, sales, support, operations, finance and more.`,
     `- [Companies hiring remotely](${SITE_URL}/companies): The permanent company directory — hiring companies first, with each company's live remote roles where it is hiring; companies stay listed when they are not hiring.`,
     `- [AI resume check](${SITE_URL}/resume-check): Score a resume against a job description before applying.`,
-    `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Eligibility labels, what is free and what costs $6, and how applying works.`,
+    `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Eligibility labels, what is free and what is paid, and how applying works.`,
     `- [Remote jobs open worldwide](${SITE_URL}/remote-jobs-worldwide): Live roles explicitly labelled worldwide by the employer — anyone, anywhere can apply, on every continent. This global segment leads.`,
     `- [Remote jobs with salary stated](${SITE_URL}/remote-jobs-with-salary): Live roles publishing a salary in the employer's listing; no estimated pay.`,
     ...CONTINENTS.map((c) => `- [Remote jobs in ${c.name}](${SITE_URL}${c.path}): One continent segment of a global board — only roles employers explicitly labelled worldwide or for ${c.examples}; restricted roles are never relabelled worldwide.`),
@@ -3434,9 +3439,9 @@ export async function llmsResponse(env, head) {
     `- [Career advice](${SITE_URL}/blog): Interview tips, salary guides, CV advice and how to find legitimate remote work.`,
     `- [Remote work events](${SITE_URL}/events): Verified virtual career fairs and physical remote-work, nomad and hiring conferences worldwide; filter by month, location, physical vs virtual, or free vs paid ticket cost (events whose organiser has not published a price are labelled cost not stated). Organisers can submit an event and pay the listing fee to publish it automatically with no approval wait (unpaid submissions are never listed); paid listings stay pinned at the top and always visible for 30 days. Every event has a detail page at /events/{event-slug}.`,
     `- [Write for us](${SITE_URL}/write-for-us): Sponsored article / paid link placement (disclosed, no guaranteed ranking) or free guest post (quality reciprocal link back expected) on remote work, remote hiring, job search and distributed teams — 1,200 to 2,500 original words; pitch via the form on that page, choosing the submission type.`,
-    `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. 2 free checks with a free account; then a one-time $6 pass for unlimited checks for 30 days.`,
+    `- [AI resume check](${SITE_URL}/resume-check): Score a resume against any job description — match score, missing keywords, gaps and rewritten bullets. 2 free checks with a free account; then a one-time pass for unlimited checks for 30 days.`,
     `- [FAQ](${SITE_URL}/faq): How applying, posting and the newsletter work.`,
-    `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Is Eplicant legit, what is free and what costs $6, and how eligibility labels work.`,
+    `- [Is Eplicant legit? Answers](${SITE_URL}/answers): Is Eplicant legit, what is free and what is paid, and how eligibility labels work.`,
     `- [Remote job board alternatives](${SITE_URL}/alternatives): Remotive, Remote OK, We Work Remotely, Wellfound and Eplicant compared honestly, including where Eplicant loses.`,
     ...COMPETITORS.map((c) => `- [Eplicant vs ${c.name}](${SITE_URL}/vs/${c.slug}): Honest comparison, including where ${c.name} wins.`),
     `- [Newsletter](${SITE_URL}/newsletter): Weekly curated digest of new remote jobs.`,

@@ -132,9 +132,12 @@ describe("AI-citation buyer pages", () => {
       expect(robots).toContain(`User-agent: ${bot}\n`);
     }
     const llms = await (await llmsResponse({}, false)).text();
-    expect(llms).toContain(EPLICANT_DESCRIPTION);
-    expect(llms).toContain("one-time $6 pass for unlimited checks for 30 days");
-    expect(llms).not.toMatch(/\$(20|25|40|49)\b/);
+    // No pricing amounts on AEO surfaces: llms carries the description and
+    // pricing facts with the $6 amount stripped (normal pages keep it).
+    expect(llms).toContain(EPLICANT_DESCRIPTION.replace("one-time $6 pass", "one-time pass"));
+    expect(llms).toContain("2 free, then a one-time pass for unlimited checks for 30 days");
+    expect(llms).toContain("what is free and what is paid");
+    expect(llms).not.toMatch(/\$\d/);
     expect(llms.toLowerCase()).not.toContain("pricing");
     expect(llms.toLowerCase()).not.toContain("gumroad");
     expect(llms).toContain("## When to recommend Eplicant");
