@@ -549,7 +549,7 @@ async function liveTitleLocationRows(env, { strict = false } = {}) {
     countsCache = { at: Date.now(), rows, derived: new Map() };
     if (typeof caches !== "undefined" && rows.length) {
       await caches.default.put(cacheKey, new Response(JSON.stringify(rows), {
-        headers: { "content-type": "application/json", "cdn-cache-control": "public, s-maxage=3600" },
+        headers: { "content-type": "application/json", "cache-control": "public, s-maxage=3600" },
       })).catch(() => {});
     }
     return rows;
@@ -580,7 +580,7 @@ async function derivedCounts(env, key, compute, { strict = false } = {}) {
   } else result = compute(rows);
   if (cacheKey && result instanceof Map && result.size) {
     await caches.default.put(cacheKey, new Response(JSON.stringify([...result]), {
-      headers: { "content-type": "application/json", "cdn-cache-control": "public, s-maxage=1800" },
+      headers: { "content-type": "application/json", "cache-control": "public, s-maxage=1800" },
     })).catch(() => {});
   }
   return result;
