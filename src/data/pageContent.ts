@@ -277,15 +277,15 @@ export const ABOUT_SECTIONS: ContentSection[] = [
     ],
   },
   {
-    heading: "Membership, contacts and resume checks",
+    heading: "Contacts and resume checks",
     paragraphs: [
-      "Searching and browsing Eplicant are free. Optional membership, paid through Gumroad, unlocks the direct apply link on every listing and unlimited AI resume checks against job descriptions. Founder & HR contacts are available for some companies now and coming soon for more, rolling out in batches; where available, members can see the email and LinkedIn details we have researched, labelled verified, published or likely. Coverage is not complete yet, contacts can change, and membership does not guarantee a contact for any particular company — please do not buy it on that basis. Accounts are handled through Clerk (Google or email sign-in). Resume checks use AI to compare your uploaded CV with a job description and give you feedback in the second person; your resume is processed for the check and is not stored on Eplicant. Employers posting a job may optionally share founder or HR contact details for review; sharing is never required to post.",
+      "Searching and browsing Eplicant are free, and so are full descriptions, the direct apply link on every listing, and founder & HR contacts where available. Founder & HR contacts are available for some companies now and coming soon for more, rolling out in batches, labelled verified, published or likely; coverage is not complete yet and contacts can change, so no contact is promised for any particular company. AI resume checks include 2 free checks with a free account, then a one-time pass for unlimited checks for 30 days. Accounts are handled through Clerk (Google or email sign-in). Resume checks use AI to compare your uploaded CV with a job description and give you feedback in the second person; your resume is processed for the check and is not stored on Eplicant. Employers posting a job may optionally share founder or HR contact details for review; sharing is never required to post.",
     ],
   },
   {
     heading: "What Eplicant is not",
     paragraphs: [
-      "Eplicant is not a recruitment agency — we don't screen, shortlist or place candidates, and we are not the employer for any role listed. Searching is free; apply links are free for everyone, founder & HR contacts where available (coming soon for more companies, rolling out in batches), and unlimited AI resume checks, with no fee per application. We don't collect your application: Apply always goes to the employer's own site. If a listing ever asks you for money, it isn't from us and it almost certainly isn't from a real employer. Report it from the listing page and walk away. Spotted a broken listing, a company we should cover, or something we could do better? We read everything sent through the contact page.",
+      "Eplicant is not a recruitment agency — we don't screen, shortlist or place candidates, and we are not the employer for any role listed. Searching is free; apply links and founder & HR contacts where available are free for everyone (contacts coming soon for more companies, rolling out in batches), with no fee per application. We don't collect your application: Apply always goes to the employer's own site. If a listing ever asks you for money, it isn't from us and it almost certainly isn't from a real employer. Report it from the listing page and walk away. Spotted a broken listing, a company we should cover, or something we could do better? We read everything sent through the contact page.",
     ],
   },
 ];

@@ -2311,6 +2311,7 @@ ${guide.sections
       }`
   )
   .join("\n")}
+${guide.sources?.length ? `<h2>Sources</h2><ul>${guide.sources.map((s) => `<li><a href="${esc(s.url)}" rel="noopener noreferrer" target="_blank">${esc(s.label)}</a></li>`).join("")}</ul>` : ""}
 ${faqHtml(guide.faqs ?? [])}
 </article>
 ${moneyHubLinksHtml({ hubCounts, comboMap, levelSkillMap, seed: `guide:${guide.slug}`, maxCombos: 4 }, "Put it into practice: live remote jobs")}

@@ -22,8 +22,8 @@ import { GUIDES as SSR_GUIDES } from "../../functions/_shared/seo-data.js";
 const STRONG = ["remote-job-interview-tips", "remote-salary-guide"];
 
 describe("guide AIO data (takeaways, FAQs, updated)", () => {
-  it("covers all 6 guides with takeaways, FAQs and a valid updated date", () => {
-    expect(GUIDES).toHaveLength(6);
+  it("covers all 7 guides with takeaways, FAQs and a valid updated date", () => {
+    expect(GUIDES).toHaveLength(7);
     for (const guide of GUIDES) {
       expect(guide.takeaways.length, guide.slug).toBeGreaterThanOrEqual(5);
       expect(guide.faqs.length, guide.slug).toBeGreaterThanOrEqual(5);
@@ -85,7 +85,7 @@ describe("guide page (React)", () => {
       }
       const time = container.querySelector(`time[dateTime="${guide.updated}"]`);
       expect(time).toBeTruthy();
-      expect(time!.textContent).toContain("2026");
+      expect(time!.textContent).toContain(guide.updated.slice(0, 4));
 
       const jsonLd = (seoProps.current?.jsonLd ?? []) as Record<string, unknown>[];
       const article = jsonLd.find((entry) => entry["@type"] === "Article");

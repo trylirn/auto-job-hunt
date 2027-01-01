@@ -418,7 +418,7 @@ export function StatisticsPage() {
     <> — Source: Eplicant live listings, {year} — <Link className="font-medium text-primary hover:underline" to={href}>{label}</Link></>
   );
   const meta = buildMeta({
-    title: "Remote Work Statistics 2026: Who Can Apply",
+    title: "Remote Work Statistics 2027: Who Can Apply",
     description: "Live remote work statistics from Eplicant's own listings: how many fully remote jobs are open worldwide, by country and by field, and how many companies are hiring. Dated, with methodology.",
     path: "/statistics",
   });
@@ -454,6 +454,11 @@ export function StatisticsPage() {
         {STAT_CATEGORIES.map(([slug, name]) => (
           <li key={slug}><strong className="text-ink">{num(cats[slug])} live remote {name.toLowerCase()} jobs</strong> (matched from job titles; a role can match more than one field){src(`/remote-jobs/${slug}`, `remote ${name.toLowerCase()} jobs`)}.</li>
         ))}
+      </ul>
+      <h2 className="mt-8 text-xl font-bold text-ink">How many companies are hiring remotely?</h2>
+      <ul className="mt-3 space-y-1 text-[15px] leading-relaxed text-muted-foreground">
+        <li><strong className="text-ink">{num(stats?.hiring_companies)} of {num(stats?.companies)} directory companies ({stats ? pct(stats.hiring_companies ?? 0, stats.companies ?? 0) : "…"}) have at least one live remote role</strong>{src("/companies", "companies hiring remotely")}.</li>
+        <li><strong className="text-ink">{stats?.jobs && stats?.hiring_companies ? (stats.jobs / stats.hiring_companies).toFixed(1) : "…"} live roles per hiring company on average</strong> (mean; a few large employers post hundreds of roles, most post a handful){src("/companies", "companies hiring remotely")}.</li>
       </ul>
       <h2 className="mt-8 text-xl font-bold text-ink">How are these numbers counted?</h2>
       <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">

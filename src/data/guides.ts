@@ -23,6 +23,8 @@ export interface Guide {
   /** ISO date (YYYY-MM-DD) the guide content was last reviewed. */
   updated: string;
   sections: GuideSection[];
+  /** External sources cited in the guide, rendered as clickable links. */
+  sources?: { label: string; url: string }[];
   related: { label: string; to: string }[];
 }
 
@@ -679,6 +681,113 @@ export const GUIDES: Guide[] = [
       { label: "Remote jobs by country you can work from", to: "/jobs/in" },
       { label: "How to find a legitimate remote job", to: "/guides/find-legitimate-remote-jobs" },
       { label: "How to read remote job location rules", to: "/blog/how-to-read-remote-job-location-rules" },
+    ],
+  },
+  {
+    slug: "contractor-vs-employee-remote-job",
+    title: "Contractor or employee? How remote hiring models change the offer",
+    metaTitle: "Contractor vs Employee in Remote Jobs: What Changes",
+    metaDescription:
+      "Direct employee, contractor or employer of record: how each remote hiring model changes pay, tax, benefits, job security and which countries a role can cover.",
+    intro:
+      "Two remote offers with the same headline pay can be worth very different amounts once you look at how you would be hired. A direct employee, an independent contractor and an employee hired through an employer of record may do identical work for the same team, yet differ in who withholds tax, who funds leave and health cover, how easily the arrangement can end, and which countries the company can hire in at all. This guide explains the three models in plain terms, what to compare before you accept, and the questions that reveal which model a listing really means.",
+    takeaways: [
+      "The hiring model is part of the offer: employee, contractor and employer-of-record arrangements change tax, benefits, security and country eligibility, not just paperwork.",
+      "Employees usually have tax withheld and receive statutory leave and protections where they live; contractors invoice for their work and fund their own tax, leave and cover.",
+      "An employer of record legally employs you in your country on the hiring company's behalf, while that company directs your day-to-day work.",
+      "The label in a contract is not the whole story: tax and employment authorities look at control, integration and the real relationship, not only the title chosen.",
+      "Compare contractor and employee offers on total value after tax, unpaid leave, equipment, insurance and payment terms, never on headline pay alone.",
+      "Ask before you accept: who is my legal employer, where am I taxed, what leave and notice apply, and in which currency and how often am I paid?",
+    ],
+    faqs: [
+      {
+        question: "What is the difference between a remote employee and a remote contractor?",
+        answer:
+          "An employee works under an employment contract, is usually paid through payroll with tax withheld, and receives the leave, notice and protections that apply where they live. A contractor is engaged to deliver work, normally invoices for it, and handles their own tax, pension, health cover and unpaid time off. The day-to-day work can look identical; the legal and financial wrapper around it is what differs.",
+      },
+      {
+        question: "What does an employer of record do?",
+        answer:
+          "An employer of record is a third-party provider that becomes your legal employer in your country on behalf of the company you actually work for. It issues the local employment contract, runs payroll and tax withholding, and administers statutory benefits, while the hiring company sets your goals and manages your work. Companies use this model to employ people in countries where they have no legal entity of their own.",
+      },
+      {
+        question: "Why does the hiring model decide which countries a remote job covers?",
+        answer:
+          "Because employment is a legal relationship in the country where you live. A direct employer generally needs an entity or employer registration there, an employer of record can cover countries where it already operates, and contracting can sometimes reach further because you are engaged as a business rather than employed. That is why the same company may list one role for named countries as an employee role and another, wider role for contractors.",
+      },
+      {
+        question: "Is a higher contractor rate always better than a lower salary?",
+        answer:
+          "Not necessarily. A contractor rate has to cover income tax and social contributions you pay yourself, leave you take unpaid, health and pension costs, equipment, insurance, gaps between engagements and the risk of late payment. Only after subtracting those does a contractor figure compare fairly with a salary that comes with paid leave and employer contributions. Many people find the two are closer than the headline numbers suggest.",
+      },
+      {
+        question: "Can a company call me a contractor while treating me like an employee?",
+        answer:
+          "It happens, and the label alone does not settle your status. Authorities such as the United States Internal Revenue Service examine behavioural control, financial control and the relationship of the parties, while United Kingdom guidance stresses that an engager cannot simply choose the status it prefers. Fixed hours, a manager directing how you work, exclusivity and integration into the team all point toward employment, whatever the contract calls you. If that is your situation, take local advice before signing.",
+      },
+      {
+        question: "What should I ask before accepting a remote offer?",
+        answer:
+          "Ask who your legal employer is, in which country you will be taxed and paid, which currency and pay frequency apply, what paid leave, sick leave and notice period you get, who provides equipment, and what happens if the engagement ends early. For contractor roles, also ask about invoice terms, payment timing, exclusivity and whether you may work for other clients. Get the answers in the written contract, not only in a call.",
+      },
+    ],
+    updated: "2027-01-01",
+    sections: [
+      {
+        heading: "Three ways a remote company can hire you",
+        paragraphs: [
+          "As a direct employee, the company itself is your employer. It runs payroll where you live, withholds tax and social contributions, and owes you the statutory minimums of that country: paid holiday, sick leave rules, notice periods and protection against unlawful deductions, with the exact list varying by place. This model usually requires the company to have a legal entity or employer registration in your country, which is why direct-employee roles often name a short list of countries.",
+          "As a contractor, you are engaged as an independent business, even if you are one person. You invoice for your work, register for tax where required, and fund your own leave, pension, health cover and equipment unless the contract says otherwise. In exchange, contracting can be faster to start and can sometimes cover countries where the company could not employ you directly. It also usually means less security: engagements can end on shorter notice, and there is no employer standing between you and a late or missing payment.",
+          "Through an employer of record, a specialist provider becomes your legal employer in your country while the hiring company directs your work. The provider issues a locally compliant contract, runs payroll and administers benefits; the company you interview with sets goals, reviews performance and decides whether the role continues. For you, the experience should feel like employment, with payslips and statutory leave. The detail to check is that the provider genuinely operates in your country and that the contract you sign matches what the hiring company promised.",
+        ],
+      },
+      {
+        heading: "Why the label on the contract is not the whole story",
+        paragraphs: [
+          "Employment status is decided by the real relationship, not by the word a company prefers. The United States Internal Revenue Service groups the evidence into behavioural control (who directs what you do and how), financial control (who bears expenses, provides tools and carries the chance of profit or loss) and the relationship of the parties (contracts, benefits and permanency). United Kingdom guidance makes the same point from the rights side: employees, workers and self-employed people hold different rights, and an engager cannot decide status based on what it would like that status to be.",
+          "For a job seeker, the practical lesson is to read the working reality, not only the title. Set hours, a line manager approving leave, company equipment, a ban on other clients and a place in the team chart all look like employment. Deliverable-based work, your own tools, several clients and control over your schedule look like contracting. A mismatch is not automatically a reason to walk away, but it is a reason to ask questions and, where the stakes are high, to take advice in your own country before you rely on the arrangement.",
+        ],
+      },
+      {
+        heading: "Compare the whole offer, not the headline figure",
+        paragraphs: [
+          "Headline pay is where misleading comparisons start. Before choosing between an employee offer and a contractor offer, work through the same checklist for both:",
+        ],
+        list: [
+          "Tax and social contributions: withheld by an employer, or calculated and paid by you, possibly in instalments through the year.",
+          "Paid time off: statutory and company leave as an employee, or days you fund yourself as a contractor.",
+          "Health cover, pension and insurance: provided, subsidised or entirely your own cost.",
+          "Equipment and workspace: supplied, reimbursed through a budget, or bought from your rate.",
+          "Security: notice period, probation terms and what happens if the project or funding ends early.",
+          "Payment mechanics: monthly payroll, or invoices paid a set number of days after issue, in a currency that may move against you.",
+          "Exclusivity and freedom: whether you may take other clients, and who owns the work you produce.",
+        ],
+      },
+      {
+        heading: "How the model shapes eligibility on a job board",
+        paragraphs: [
+          "This is also why eligibility labels differ between listings from the same company. A role open to employees in three named countries may sit beside a contractor role open much more widely, because the legal setup behind each is different. Neither label is a trick; they describe different offers. When you browse, read the employment type and the who-can-apply label together, and treat a worldwide contractor role and a single-country employee role as the different propositions they are.",
+          "Eplicant labels every role by who can apply, from the employer's own listing, precisely because remote does not settle this question. If a listing does not state the hiring model, the application form and careers page often reveal it, and one short question to the recruiter settles the rest. Knowing the model before you invest in a full application saves the common disappointment of reaching the offer stage and discovering a wrapper you would not have accepted.",
+        ],
+      },
+      {
+        heading: "Questions to ask, and when to ask them",
+        paragraphs: [
+          "You do not need a legal interrogation at first interview. Three questions, asked once the process is serious, cover most of the ground: who would be my legal employer, in which country would I be taxed and paid, and what leave, notice and equipment come with the role? For contractor roles add invoice terms, payment timing and whether other clients are allowed. A company that hires remotely at any scale answers these routinely; vagueness here is information in itself.",
+          "Whatever the answers, insist that the written contract matches them: legal employer, country of tax residence assumed, currency, pay frequency, leave, notice, equipment and intellectual property. Verbal promises about converting a contractor role to employment later, or adding benefits after probation, are worth little unless they are written down with a date or trigger. This guide is general information about how hiring models work, not legal or tax advice for your situation; where a decision is large, a short consultation with a local adviser is money well spent.",
+        ],
+      },
+    ],
+    sources: [
+      { label: "Internal Revenue Service: Independent contractor vs employee (Topic No. 762)", url: "https://www.irs.gov/taxtopics/tc762" },
+      { label: "GOV.UK: Employment status and rights, support for individuals", url: "https://www.gov.uk/government/publications/employment-status-and-employment-rights/employment-status-and-rights-support-for-individuals" },
+      { label: "ADP: What is an employer of record?", url: "https://www.adp.com/resources/articles-and-insights/articles/e/employer-of-record" },
+    ],
+    related: [
+      { label: "Check whether a remote job is open to your country", to: "/guides/check-remote-job-open-to-your-country" },
+      { label: "Remote salary guide", to: "/guides/remote-salary-guide" },
+      { label: "Remote jobs by country you can work from", to: "/jobs/in" },
+      { label: "Browse remote jobs", to: "/" },
     ],
   },
 ];

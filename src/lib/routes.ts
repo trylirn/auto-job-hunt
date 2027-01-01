@@ -152,7 +152,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
   },
   {
     path: "/statistics",
-    title: "Remote Work Statistics 2026: Who Can Apply",
+    title: "Remote Work Statistics 2027: Who Can Apply",
     description:
       "Live remote work statistics from Eplicant's own listings: how many fully remote jobs are open worldwide, by country and by field, and how many companies are hiring. Dated, with methodology.",
     indexable: true,

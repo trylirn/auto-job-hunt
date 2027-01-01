@@ -82,6 +82,17 @@ const GuidePage = () => {
           ))}
         </div>
 
+        {guide.sources && guide.sources.length > 0 && (
+          <section className="mt-10 border-t border-rule pt-6">
+            <h2 className="font-display text-xl">Sources</h2>
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm">
+              {guide.sources.map((s) => (
+                <li key={s.url}><a className="text-primary underline underline-offset-2" href={s.url} rel="noopener noreferrer" target="_blank">{s.label}</a></li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="mt-10 border-t border-rule pt-6">
           <h2 className="font-display text-2xl">Frequently asked questions</h2>
           <div className="mt-4 space-y-5">
