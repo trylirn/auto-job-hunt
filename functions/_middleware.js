@@ -3831,7 +3831,9 @@ export async function onRequest(context) {
     // unsuccessful-requests bucket. Jobs refresh hourly; closed-job
     // banner lag <=30 min is acceptable, sitemap stays hourly-fresh.
     : path.startsWith("/job/") ? 1800
-    : prerenderPath ? 900
+    // Hubs 30 min, not 15 (2027-01-01): country hubs were every parallel
+    // 503; jobs refresh ~2h so count lag stays small, regeneration halves.
+    : prerenderPath ? 1800
     : path === "/" || path === "/answers" ||
       path === "/remote-jobs-worldwide" || path === "/remote-jobs-with-salary" ||
       CONTINENTS.some((c) => c.path === path) ? 300 : 1800;
@@ -3851,24 +3853,45 @@ export async function onRequest(context) {
     `https://cache.eplicant.internal/v42-stale/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   const cache = caches.default;
+  // Stored copies need an explicit Cache-Control s-maxage: the served
+  // response carries max-age=0/must-revalidate for browsers, and copies
+  // stored with that header are immediately stale in the Cache API, so
+  // parallel crawler fetches kept regenerating hubs and 503ing despite
+  // the stale-if-error copy (2027-01-01 audit: 6/96 parallel 503, all
+  // country hubs warmed minutes earlier). Serve-time headers are
+  // rewritten back to max-age=0 so browsers still revalidate.
+  const serveCached = (cached) => {
+    const h = new Headers(cached.headers);
+    h.set("cache-control", "public, max-age=0, must-revalidate");
+    h.set("cdn-cache-control", `public, s-maxage=${ttl}, stale-while-revalidate=${ttl * 2}`);
+    return new Response(cached.body, { status: 200, headers: h });
+  };
   const hit = await cache.match(cacheKey).catch(() => null);
-  if (hit) return hit;
-  const res = await handleRequest(context);
+  if (hit) return serveCached(hit);
+  let res = await handleRequest(context);
   if (res.status === 503) {
     const stale = await cache.match(staleKey).catch(() => null);
-    if (stale) return stale;
-    return res;
+    if (stale) return serveCached(stale);
+    // One retry: D1 overload under parallel crawler bursts is transient
+    // (sequential retry of the same URL succeeds), and a 200 a second
+    // later beats a 503 in the crawler's unsuccessful-requests bucket.
+    await new Promise((r) => setTimeout(r, 750));
+    res = await handleRequest(context);
+    if (res.status === 503) return res;
   }
   if (res.status !== 200) return res;
   const headers = new Headers(res.headers);
   headers.set("cdn-cache-control", `public, s-maxage=${ttl}, stale-while-revalidate=${ttl * 2}`);
   const out = new Response(res.body, { status: res.status, headers });
+  const storeHeaders = new Headers(headers);
+  storeHeaders.set("cache-control", `public, s-maxage=${ttl}`);
+  const storeOut = new Response(out.clone().body, { status: 200, headers: storeHeaders });
   const staleHeaders = new Headers(res.headers);
+  staleHeaders.set("cache-control", "public, s-maxage=86400");
   staleHeaders.set("cdn-cache-control", "public, s-maxage=86400");
   const staleOut = new Response(out.clone().body, { status: 200, headers: staleHeaders });
-  // Cache API honours s-maxage on the stored response.
   const put = Promise.all([
-    cache.put(cacheKey, out.clone()).catch(() => {}),
+    cache.put(cacheKey, storeOut).catch(() => {}),
     cache.put(staleKey, staleOut).catch(() => {}),
   ]);
   if (context.waitUntil) context.waitUntil(put); else await put;
