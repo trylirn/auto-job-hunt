@@ -3123,7 +3123,11 @@ export async function jobEntries(env, chunk = 1) {
   // Indexability is decided in JS from a 1,600-char description prefix:
   // a markup-heavy description whose prefix strips to under 1,200 plain
   // chars is left out of the sitemap; its page stays indexable/linked.
-  const BATCH = 1000;
+  // 2,500, not 1,000 (2027-01-01 audit): five sequential D1 round trips
+  // per chunk made cold generation 4-6s and chunks 10-12 503ed under
+  // sequential crawler fetches; two batches halve the round trips at
+  // ~4MB max per query (2,500 x 1,600-char prefix).
+  const BATCH = 2500;
   const seen = new Set();
   const out = [];
   // Keyset after the first batch: OFFSET re-walked ~50k rows per batch on
@@ -3653,9 +3657,10 @@ export async function handleRequest(context) {
   }
   if (path.includes("{") || path.includes("}") || /%7[bd]/i.test(path)) {
     const seg = path.split("/").filter(Boolean)[0]?.toLowerCase();
-    const to = seg === "companies" ? "/companies"
+    const to = seg === "companies" || seg === "company" ? "/companies"
       : seg === "remote-jobs" ? "/remote-jobs"
       : seg === "events" ? "/events"
+      : seg === "blog" ? "/blog"
       : seg === "jobs" ? "/jobs/in" : "/";
     return redirect301(`${to}${url.search}`);
   }
@@ -3814,9 +3819,13 @@ export async function onRequest(context) {
   // Hub bodies carry live counts/dates: 5-minute TTL, not 30, so the
   // prerendered count does not lag the API/React count by half an hour.
   // llms.txt carries the live count: 5-min TTL like homepage/stats, not
-  // the 1h sitemap TTL, so counts agree during ingestion movement.
+  // the sitemap TTL, so counts agree during ingestion movement.
+  // Sitemaps 2h, not 1h (2027-01-01 audit): cold job-chunk generation
+  // takes 4-6s of D1 scans and chunks 10-12 503ed sequentially; jobs
+  // refresh ~2h, so a 2h sitemap loses nothing and halves regeneration
+  // (and D1 rows read) versus hourly.
   const ttl = path === "/llms.txt" || path === "/llm.txt" ? 300
-    : generated ? 3600
+    : generated ? 7200
     // Job pages 30 min (2026-12-29): 5-min TTL meant most ChatGPT-User
     // fetches paid full D1 scans (avg 4.2s, ~3% 503 sampled) = the
     // unsuccessful-requests bucket. Jobs refresh hourly; closed-job
@@ -3830,7 +3839,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v42-chatgpt-4xx-audit-2026-12-31/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v43-chatgpt-4xx-audit-2027-01-01/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   // Stale-if-error copy (24h): parallel ChatGPT-User fetches still 503ed
   // ~27% of llms hub links at 16-parallel on 2026-12-31 when D1 saturated,

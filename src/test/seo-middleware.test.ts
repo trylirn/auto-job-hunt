@@ -404,6 +404,15 @@ describe("D1 failure never becomes a false 404/410 (2026-12-28 audit)", () => {
     }
   });
 
+  it("literal llms.txt URL-pattern placeholders redirect to their section", async () => {
+    for (const [path, location] of [["/job/{slug}", "/"], ["/company/{slug}", "/companies"],
+      ["/remote-jobs/{category}/in/{country}", "/remote-jobs"], ["/jobs/in/{country}", "/jobs/in"]]) {
+      const res = await handleRequest(mockContext(path, "ChatGPT-User/1.0"));
+      expect(res.status).toBe(301);
+      expect(res.headers.get("location")).toBe(location);
+    }
+  });
+
   it("jobs sitemap chunks stay small enough to generate reliably", () => {
     expect(SITEMAP_CHUNK).toBeLessThanOrEqual(5000);
   });
