@@ -323,9 +323,9 @@
      "name": "Christy Lake",
      "title": "Chief Administrative Officer (People & Legal)",
      "linkedin_url": "https://www.linkedin.com/in/christy-lake-740304",
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research (2026-12-23)"
+     "email": "christy@twilio.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research (2026-12-23); likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -845,9 +845,18 @@
      "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jessica Davis",
+     "title": "Head of People Operations, Hopper Technology Solutions (HTS)",
+     "linkedin_url": null,
+     "email": "jessica@hopper.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Noon AI Talent 100 post 2026-08-25 names Jessica R. Davis as Head of People Operations at HTS (Hopper Technology Solutions); Hopper Aug 2026 job posting confirms the Head of People Operations & Workforce Technology role. Former Technical Recruitment Manager Kamil Eladas left Oct 2026 and was rejecte; likely: first pattern from published addresses on company website"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:20:07.036Z"
+   "enriched_at": "2027-01-01T16:21:56.539Z"
   },
   "a-place-for-mom": {
    "company": "A Place for Mom",
@@ -5187,14 +5196,23 @@
    "company": "Jobs for Humanity",
    "website_url": "https://jobsforhumanity.com/",
    "linkedin_url": "https://www.linkedin.com/company/jobs-for-humanity-global",
-   "careers_url": "https://www.jobsforhumanity.com/jobs/employer",
+   "careers_url": "https://www.jobsforhumanity.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Roy Baladi",
+     "title": "Founder",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "public search 2027-01-01: Small founder-led platform (11-50 employees per Dec 2026 profile snippets); Entrepreneur Middle East/LEAP 2026 snippet names Roy Baladi as founder of Jobs for Humanity. No named HR/people leader found.; likely: firstname pattern (small company/founder, not confirmed)"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:14:47.687Z"
+   "enriched_at": "2027-01-01T16:25:01.460Z"
   },
   "cohere": {
    "company": "Cohere",
@@ -5513,7 +5531,7 @@
   },
   "d2b": {
    "company": "D2B",
-   "website_url": null,
+   "website_url": "https://d2b-.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -5522,7 +5540,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:24:28.154Z"
+   "enriched_at": "2027-01-01T16:12:37.775Z"
   },
   "nagarro": {
    "company": "Nagarro",
@@ -6147,7 +6165,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:23:21.865Z"
+   "enriched_at": "2027-01-01T16:22:01.902Z"
   },
   "helprise": {
    "company": "Helprise",
@@ -6191,7 +6209,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:23:56.089Z"
+   "enriched_at": "2027-01-01T16:23:13.417Z"
   },
   "cruxclimate": {
    "company": "Cruxclimate",
@@ -6434,7 +6452,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:30:27.619Z"
+   "enriched_at": "2027-01-01T16:11:51.959Z"
   },
   "lilt-production": {
    "company": "Lilt Production",
@@ -6636,7 +6654,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:23:53.959Z"
+   "enriched_at": "2027-01-01T16:12:05.895Z"
   },
   "equip": {
    "company": "Equip",
@@ -6843,7 +6861,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:42:20.353Z"
+   "enriched_at": "2027-01-01T16:22:31.887Z"
   },
   "matx": {
    "company": "Matx",
@@ -6856,7 +6874,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:27:21.435Z"
+   "enriched_at": "2027-01-01T16:24:00.471Z"
   },
   "acumatica": {
    "company": "Acumatica",
@@ -7012,9 +7030,18 @@
      "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Dalida Ye",
+     "title": "Interim VP of Talent",
+     "linkedin_url": null,
+     "email": "dalida.ye@higgsfieldai.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Multiple LinkedIn post snippets from Nov-Dec 2026 (26-38 days before 1 Jan 2027 search) name Dalida Ye as Interim VP of Talent at Higgsfield AI, while Head of People roles were advertised May-Aug 2026. No exact LinkedIn /in/ URL or published personal email found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:27:16.580Z"
+   "enriched_at": "2027-01-01T16:23:47.255Z"
   },
   "livekit": {
    "company": "Livekit",
@@ -7027,7 +7054,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:27:06.698Z"
+   "enriched_at": "2027-01-01T16:23:29.011Z"
   },
   "msx-international": {
    "company": "MSX International",
@@ -7071,7 +7098,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:27:31.039Z"
+   "enriched_at": "2027-01-01T16:26:19.824Z"
   },
   "netboxlabs": {
    "company": "Netboxlabs",
@@ -7130,14 +7157,14 @@
      "name": "Gabriel Benmergui",
      "title": "Founder",
      "linkedin_url": null,
-     "email": "gabriel@silver.com",
-     "email_label": "likely",
+     "email": "gabriel@silver.dev",
+     "email_label": "published",
      "source": "likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:30:15.837Z"
+   "enriched_at": "2027-01-01T16:25:27.432Z"
   },
   "tiger-analytics-inc": {
    "company": "Tiger Analytics Inc.",
@@ -7438,9 +7465,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Stacey Chin",
+     "title": "VP of People",
+     "linkedin_url": null,
+     "email": "stacey.chin@brightwheel.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Multiple Wiza directory listings, latest updated 2026-06-09, consistently list Stacey Chin as VP of People at Brightwheel. Directory source; no company leadership page or qualifying LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:30:26.668Z"
+   "enriched_at": "2027-01-01T16:24:41.182Z"
   },
   "chainalysis-careers": {
    "company": "Chainalysis Careers",
@@ -7948,7 +7984,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T10:35:36.789Z"
+   "enriched_at": "2027-01-01T16:12:05.175Z"
   },
   "virtasant": {
    "company": "Virtasant",
@@ -8173,15 +8209,24 @@
     {
      "name": "Gilles Martin",
      "title": "Founder",
-     "source": "likely: firstname pattern (small company/founder, not confirmed)",
+     "source": "wikidata",
      "linkedin_url": null,
      "email": "gilles@eurofins.com",
      "email_label": "likely"
     }
    ],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Priti Nagi",
+     "title": "Head of HR",
+     "linkedin_url": null,
+     "email": "priti.nagi@eurofins.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: LinkedIn event post snippet for HR Conclave 2026 lists 'Priti Nagi (Head of HR, Eurofins)' among speakers, indicating a current 2026 HR leadership role (regional scope unspecified). A separate listing naming Sandra Hoeylaerts as CHRO was rejected as unverified/conflicting, as snippets place her at T; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T10:49:47.952Z"
+   "enriched_at": "2027-01-01T16:12:20.135Z"
   },
   "limitless-agency": {
    "company": "Limitless Agency",
@@ -8902,7 +8947,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T10:44:25.981Z"
+   "enriched_at": "2027-01-01T16:11:53.163Z"
   },
   "irth-solutions": {
    "company": "Irth Solutions",
@@ -8948,9 +8993,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Kelsey McQueen",
+     "title": "VP of People & Culture",
+     "linkedin_url": null,
+     "email": "kelsey.mcqueen@fuku.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: NexGen HR Summit 2026 panelist material dated 15 Sep 2026 names Kelsey McQueen as VP of People & Culture at Fuku. No exact LinkedIn /in/ URL or published personal email found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T10:44:03.468Z"
+   "enriched_at": "2027-01-01T16:23:39.129Z"
   },
   "nexthink": {
    "company": "Nexthink",
@@ -9012,11 +9066,11 @@
   "openrouter": {
    "company": "Openrouter",
    "website_url": "https://openrouter.com/",
-   "linkedin_url": null,
-   "careers_url": null,
-   "office_address": null,
-   "city": null,
-   "country": null,
+   "linkedin_url": "https://www.linkedin.com/company/104068329",
+   "careers_url": "https://openrouter.ai/careers",
+   "office_address": "169 Madison Avenue, New York, US",
+   "city": "New York",
+   "country": "US",
    "founders": [
     {
      "name": "Alex Atallah",
@@ -9029,7 +9083,7 @@
    ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T10:45:05.574Z"
+   "enriched_at": "2027-01-01T16:25:06.253Z"
   },
   "paxos": {
    "company": "Paxos",
@@ -9881,7 +9935,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T10:48:22.357Z"
+   "enriched_at": "2027-01-01T16:25:31.247Z"
   },
   "transfr": {
    "company": "Transfr",
@@ -10228,11 +10282,11 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T10:49:48.072Z"
+   "enriched_at": "2027-01-01T16:26:06.500Z"
   },
   "kruger-nearshore-llc-rekluti": {
    "company": "Kruger NearShore LLC - Rekluti",
-   "website_url": "https://easyapplyrekluti.com/",
+   "website_url": "https://easyapplyrimutee.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -10241,7 +10295,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T10:49:58.161Z"
+   "enriched_at": "2027-01-01T16:24:59.679Z"
   },
   "dandy": {
    "company": "Dandy",
@@ -10925,7 +10979,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:26:40.174Z"
+   "enriched_at": "2027-01-01T16:24:50.904Z"
   },
   "addi": {
    "company": "Addi",
@@ -13288,7 +13342,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:26:10.070Z"
+   "enriched_at": "2027-01-01T16:26:39.711Z"
   },
   "remote-talent-latam": {
    "company": "Remote Talent LATAM",
@@ -15046,7 +15100,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-28: Official AIR expert page (crawled Dec 2026): Lesley Sepanloo is chief human resources officer and senior vice president leading global recruitment, hiring, onboarding, retention, compensation/benefits and HR policy. https://www.air.org/experts/person/lesley-sepanloo; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Official AIR expert page (crawled Dec 2026): Lesley Sepanloo is chief human resources officer and senior vice president leading global recruitment, hiring, onboarding, retention, compensation/benefits and HR policy. https://www.air.org/experts/person/lesley-sepanloo; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -15107,7 +15161,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:19:56.646Z"
+   "enriched_at": "2027-01-01T16:22:08.570Z"
   },
   "clara": {
    "company": "Clara",
@@ -15118,9 +15172,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Carla Ochoa",
+     "title": "Global Head of People",
+     "linkedin_url": "https://www.linkedin.com/in/carla-ochoa-451a904",
+     "email": "carla.ochoa@clara.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: LinkedIn profile snippet (crawled ~26 days ago) titled 'Carla Ochoa - Clara' stating 'As a Global Head of People'; other snippets confirm Clara is the LatAm B2B fintech (~400 people), not other Claras. No published work email found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:20:06.382Z"
+   "enriched_at": "2027-01-01T16:12:09.627Z"
   },
   "generation": {
    "company": "Generation",
@@ -15133,7 +15196,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:20:06.463Z"
+   "enriched_at": "2027-01-01T16:21:54.035Z"
   },
   "databento": {
    "company": "Databento",
@@ -15144,9 +15207,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Casey Sharbaugh",
+     "title": "Head of People",
+     "linkedin_url": null,
+     "email": "casey.sharbaugh@databento.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Public LinkedIn post snippet 2026-04-19: Casey Sharbaugh starting at Databento as Head of People; Databento company post 2026-09-09 calls her 'our Head of People', with Dec 2026 activity still at Databento. No published personal email or exact LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:20:07.070Z"
+   "enriched_at": "2027-01-01T16:21:48.473Z"
   },
   "colab-software": {
    "company": "CoLab Software",
@@ -15157,35 +15229,44 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Katie Koleszar",
+     "title": "VP, People",
+     "linkedin_url": null,
+     "email": "katie.koleszar@colabsoftware.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Public LinkedIn post snippet 2026-09-21: Katie Koleszar's first day at CoLab as VP, People, corroborated same day by CEO Adam Keating; Nov 2026 post shows her hiring for CoLab Talent Acquisition. No published personal email or exact LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:20:19.128Z"
+   "enriched_at": "2027-01-01T16:22:11.009Z"
   },
   "affect": {
    "company": "Affect",
    "website_url": "https://joinaffect.com/",
    "linkedin_url": "https://www.linkedin.com/company/affect-therapeutics",
-   "careers_url": null,
+   "careers_url": "https://www.affect.com/?utm_source=joinaffect.com&utm_medium=direct&utm_campaign=domain",
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:20:37.126Z"
+   "enriched_at": "2027-01-01T16:11:57.213Z"
   },
   "rr-donnelley": {
    "company": "RR Donnelley",
    "website_url": "http://www.rrdonnelley.com/",
-   "linkedin_url": null,
-   "careers_url": null,
-   "office_address": null,
+   "linkedin_url": "https://www.linkedin.com/company/rr-donnelley",
+   "careers_url": "https://www.rrd.com/about/careers",
+   "office_address": "227 West Monroe Street, 5th Floor, Chicago, USA",
    "city": "Chicago",
-   "country": null,
+   "country": "USA",
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:21:08.112Z"
+   "enriched_at": "2027-01-01T16:25:17.374Z"
   },
   "interview-engineering": {
    "company": "Interview Engineering",
@@ -15207,11 +15288,20 @@
    "careers_url": "https://www.uforce.com/careers",
    "office_address": null,
    "city": "London",
-   "country": null,
+   "country": "Roman Empire",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Brett Casavant",
+     "title": "Head of Global Talent",
+     "linkedin_url": null,
+     "email": "brett.casavant@uforce.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Leadership-mapping LinkedIn post snippet published 2026-11-25 names Brett Casavant as Head of Global Talent; a Lead Recruiter with an /in/ URL was also found but the senior talent leader takes precedence, and no published work email was found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:23:15.600Z"
+   "enriched_at": "2027-01-01T16:26:57.132Z"
   },
   "prolific": {
    "company": "Prolific",
@@ -15224,7 +15314,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:23:20.235Z"
+   "enriched_at": "2027-01-01T16:24:11.172Z"
   },
   "disco": {
    "company": "DISCO",
@@ -15237,7 +15327,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:23:35.956Z"
+   "enriched_at": "2027-01-01T16:24:58.017Z"
   },
   "bybit": {
    "company": "Bybit",
@@ -15263,7 +15353,7 @@
    "founders": [],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:26:05.634Z"
+   "enriched_at": "2027-01-01T16:26:27.660Z"
   },
   "goglobal": {
    "company": "GoGlobal",
@@ -15394,15 +15484,24 @@
   "nortal": {
    "company": "Nortal",
    "website_url": "http://www.nortal.com/",
-   "linkedin_url": null,
-   "careers_url": null,
-   "office_address": null,
+   "linkedin_url": "https://www.linkedin.com/company/nortal",
+   "careers_url": "https://careers.nortal.com/",
+   "office_address": "Lõõtsa St 6c, Tallinn, EE",
    "city": "Tallinn",
-   "country": "Estonia",
+   "country": "EE",
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jenni Partanen",
+     "title": "– Head of People & Culture",
+     "linkedin_url": null,
+     "email": "jenni.partanen@nortal.com",
+     "email_label": "likely",
+     "source": "email pattern on company domain"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:28:21.463Z"
+   "enriched_at": "2027-01-01T16:26:19.205Z"
   },
   "telefonica-tech": {
    "company": "Telefonica Tech",
@@ -15487,9 +15586,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Janna Millette",
+     "title": "Senior Vice President, People Operations",
+     "linkedin_url": null,
+     "email": "janna.millette@correlationone.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Correlation One About Us page lists Janna Millette as Senior Vice President, People Operations, leading people operations and recruitment strategy; directory snippet gives Jan 2025-present in role. Masked directory emails not used; no published personal email or exact LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:41:17.997Z"
+   "enriched_at": "2027-01-01T16:22:14.042Z"
   },
   "risepoint-wd503-myworkdayjobs-com-risepoint": {
    "company": "Risepoint Wd503 Myworkdayjobs Com~Risepoint",
@@ -15512,10 +15620,19 @@
    "office_address": null,
    "city": null,
    "country": null,
-   "founders": [],
+   "founders": [
+    {
+     "name": "Jessica Gaulton",
+     "title": "Founder and Chief Executive Officer",
+     "linkedin_url": null,
+     "email": "jessica@familywell.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: FamilyWell Health was hiring its first Head of People in Sep 2026 (role still advertised Dec 2026), described as a small remote-first team, so no HR leader in post; Jul-Sep 2026 sources identify Dr Jessica Gaulton as founder and CEO. No published personal email or exact LinkedIn /in/ URL found.; likely: firstname pattern (small company/founder, not confirmed)"
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:41:32.556Z"
+   "enriched_at": "2027-01-01T16:22:31.708Z"
   },
   "iovance-biotherapeutics": {
    "company": "Iovance Biotherapeutics",
@@ -15526,9 +15643,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Tracy Winton",
+     "title": "Executive Vice President of Human Resources",
+     "linkedin_url": null,
+     "email": "tracy.winton@iovancebiotherapeutics.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Macroaxis executive listing updated 28 Dec 2026 names Tracy Winton as EVP of Human Resources at Iovance Biotherapeutics. No exact LinkedIn /in/ URL or published personal email found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:41:34.872Z"
+   "enriched_at": "2027-01-01T16:23:29.388Z"
   },
   "grt-us-holding": {
    "company": "GRT US Holding",
@@ -15539,22 +15665,40 @@
    "city": "Aachen",
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Leen Hofkens",
+     "title": "Head Global Human Resources",
+     "linkedin_url": null,
+     "email": "leen.hofkens@grunenthal.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Grünenthal's own leadership page (crawled <1 hour before 1 Jan 2027 search) lists Leen Hofkens as Head Global Human Resources. No exact LinkedIn /in/ URL or published personal email found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:41:45.186Z"
+   "enriched_at": "2027-01-01T16:23:31.225Z"
   },
   "cube-care": {
    "company": "Cube Care",
    "website_url": "https://cubecare.com/",
    "linkedin_url": "https://www.linkedin.com/company/cube-care-company",
-   "careers_url": "https://www.cubecare.com/company/careers/",
+   "careers_url": "https://www.cubecare.com/careers",
    "office_address": "3359 NW 154th Terrace, Miami Gardens, US",
    "city": "Miami Gardens",
    "country": "US",
-   "founders": [],
+   "founders": [
+    {
+     "name": "Susana Robledo",
+     "title": "Founder & CEO",
+     "linkedin_url": null,
+     "email": "susana@cubecare.com",
+     "email_label": "published",
+     "source": "public search 2027-01-01: 2025 Jackson Health System Small Business Week spotlight and 2026 Cube Care posts name Susana Robledo as Founder/CEO of the ~70-employee company; no HR leader found. Email published in VoyageMIA interview contact section (older interview, currency caveat)."
+    }
+   ],
    "hiring_managers": [],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:41:48.422Z"
+   "enriched_at": "2027-01-01T16:23:25.055Z"
   },
   "definitive-healthcare-us": {
    "company": "Definitive Healthcare, US",
@@ -15565,9 +15709,18 @@
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Jeannine Lombardi",
+     "title": "Chief Human Resources Officer",
+     "linkedin_url": null,
+     "email": "jeannine.lombardi@definitivehc.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: GlobeNewswire company release dated 2025-07-01 announced Jeannine Lombardi as new Chief Human Resource Officer effective 2025-07-01; HR Today reported the same appointment in June 2025.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-24T16:41:52.895Z"
+   "enriched_at": "2027-01-01T16:24:51.721Z"
   },
   "expedock": {
    "company": "Expedock",
@@ -15937,9 +16090,9 @@
      "name": "Melissa Newton",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "company website (https://www.olsson.com/leadership)"
+     "email": "melissa@olsson.com",
+     "email_label": "likely",
+     "source": "company website (https://www.olsson.com/leadership); likely: first pattern from published addresses on company website"
     }
    ],
    "source": "wikidata+company website",
@@ -17215,7 +17368,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-28: Satellite Office leadership page lists Izza Camacho as Global Human Resources Director overseeing all HR functions; Australian Fair Work Commission decision 2026-06-04 relied on evidence from 'Izza Camacho (Global Human Resources Director, Philippine Branch)'. No published work email or exact LinkedIn /in/ URL returned. https://www.staging4.satelliteoffice.com/about/ https://www.fwc.gov.au/documen; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Satellite Office leadership page lists Izza Camacho as Global Human Resources Director overseeing all HR functions; Australian Fair Work Commission decision 2026-06-04 relied on evidence from 'Izza Camacho (Global Human Resources Director, Philippine Branch)'. No published work email or exact LinkedIn /in/ URL returned. https://www.staging4.satelliteoffice.com/about/ https://www.fwc.gov.au/documen; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -17460,7 +17613,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-28: Helpware leadership page (crawled Dec 2026) lists 'Kristina Mascelli Chief People Officer' among C-level leaders https://helpware.com/cx/leadership . No published personal email or exact LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Helpware leadership page (crawled Dec 2026) lists 'Kristina Mascelli Chief People Officer' among C-level leaders https://helpware.com/cx/leadership . No published personal email or exact LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -17547,16 +17700,25 @@
   },
   "mdlz": {
    "company": "Mdlz",
-   "website_url": null,
+   "website_url": "https://mdlz.wd3.myworkdayjobs.com~external/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
    "city": null,
    "country": null,
    "founders": [],
-   "hiring_managers": [],
+   "hiring_managers": [
+    {
+     "name": "Stephanie Lilak",
+     "title": "Executive Vice President & Chief People Officer",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "public search 2027-01-01: MDLZ verified as Mondelēz International (Nasdaq: MDLZ); official Mondelēz management team page (crawled within 1 hour) lists Stephanie Lilak as EVP & Chief People Officer, corroborated by SEC officer listing Apr 2026 and Nov 2026 company post."
+    }
+   ],
    "source": "wikidata+company website",
-   "enriched_at": "2026-12-25T16:38:48.608Z"
+   "enriched_at": "2027-01-01T16:11:52.879Z"
   },
   "beyondtrust": {
    "company": "BeyondTrust",
@@ -17841,7 +18003,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-28: Entity verified as myriad360.com (not myriad.com). Current leadership page (crawled 2026-12-28): 'Monica Mehta - Chief People Officer' https://www.myriad360.com/leadership ; also Strategic CHRO 2025-10-03 'chief people officer for Myriad360' https://strategicchro360.com/dont-underestimate-the-power-of-trust/ . No published work email or exact LinkedIn /in/ URL found in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Entity verified as myriad360.com (not myriad.com). Current leadership page (crawled 2026-12-28): 'Monica Mehta - Chief People Officer' https://www.myriad360.com/leadership ; also Strategic CHRO 2025-10-03 'chief people officer for Myriad360' https://strategicchro360.com/dont-underestimate-the-power-of-trust/ . No published work email or exact LinkedIn /in/ URL found in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -18372,7 +18534,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-29: IRIS leaders page: Stephanie Kelly is Chief People Officer leading talent acquisition etc: https://www.iris.co.uk/about/leaders/stephanie-kelly/ ; quoted as CPO 2026-03-20: https://www.iris.co.uk/news/iris-software-group-named-one-of-the-uks-best-workplaces-for-the-sixth-consecutive-year/; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-29: IRIS leaders page: Stephanie Kelly is Chief People Officer leading talent acquisition etc: https://www.iris.co.uk/about/leaders/stephanie-kelly/ ; quoted as CPO 2026-03-20: https://www.iris.co.uk/news/iris-software-group-named-one-of-the-uks-best-workplaces-for-the-sixth-consecutive-year/; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -18735,7 +18897,7 @@
   },
   "eyt": {
    "company": "Eyt",
-   "website_url": null,
+   "website_url": "https://eyt.com/",
    "linkedin_url": null,
    "careers_url": null,
    "office_address": null,
@@ -18752,8 +18914,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.255Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:12:32.147Z"
   },
   "forbes-advisor": {
    "company": "Forbes Advisor",
@@ -18780,8 +18942,8 @@
   "g-p": {
    "company": "G-P",
    "website_url": "https://globalizationpartners.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/globalization-partners-international",
+   "careers_url": "https://www.globalizationpartners.com/careers/",
    "office_address": null,
    "city": null,
    "country": null,
@@ -18795,9 +18957,18 @@
      "source": "public search: As of April 2025 G-P leadership includes Nicole Sahin - Founder and Executive Chair. Former CPO Richa Gupta rejected (joining Jeppesen ForeFlight Jan 2026 / CloudBees CHRO); no current HR leader found. (https://www.highperformr.ai/company/globalization-partners-international); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.255Z"
+   "hiring_managers": [
+    {
+     "name": "Laura Maffucci",
+     "title": "VP and Head of HR",
+     "linkedin_url": null,
+     "email": "laura@globalizationpartners.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: G-P press material 2026-10-21 quotes Laura Maffucci, Head of HR, G-P; Nov 2026 coverage and 2026 podcast snippets call her VP and Head of HR at G-P. No published personal email or exact LinkedIn /in/ URL found.; likely: first pattern from published addresses on company website"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:22:07.065Z"
   },
   "lockwood": {
    "company": "Lockwood",
@@ -18846,8 +19017,8 @@
   "shopmy": {
    "company": "Shopmy",
    "website_url": "https://shopmy.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/shopmy-",
+   "careers_url": "https://shopmy.us/careers",
    "office_address": null,
    "city": null,
    "country": null,
@@ -18862,8 +19033,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.255Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:21:57.551Z"
   },
   "skyepoint-decisions": {
    "company": "SkyePoint Decisions",
@@ -18994,8 +19165,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.255Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:21:58.345Z"
   },
   "armada": {
    "company": "Armada",
@@ -19016,8 +19187,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.255Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:22:18.588Z"
   },
   "atwell-llc": {
    "company": "Atwell, LLC",
@@ -19044,7 +19215,7 @@
   "care-access": {
    "company": "Care Access",
    "website_url": "https://careaccess.com/",
-   "linkedin_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/careaccess",
    "careers_url": null,
    "office_address": null,
    "city": null,
@@ -19059,9 +19230,18 @@
      "source": "public search: No global HR/people leader on Care Access official leadership page; Oct 2026 BusinessWire release quotes 'Ahmad Namvargolian, CEO and Co-Founder of Care Access'. (https://www.businesswire.com/news/home/20261027925077/en/Walmart-and-Care-Access-Plan-Three-Additional-Clinical-Trial-Centers-to-Expand-Access-to-Medical-Research); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.255Z"
+   "hiring_managers": [
+    {
+     "name": "Courtney Nolde",
+     "title": "Director, People Operations & Technology",
+     "linkedin_url": null,
+     "email": "courtney.nolde@careaccess.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: ZoomInfo directory snippet crawled ~2026-11-20 lists Courtney Nolde as Director, People Operations & Technology at Care Access; Dec 2026 postings confirm an active People & Talent function but name no higher people leader.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:24:42.419Z"
   },
   "daylight-security": {
    "company": "Daylight Security",
@@ -19082,8 +19262,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.255Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:23:43.621Z"
   },
   "forbes": {
    "company": "Forbes",
@@ -19154,8 +19334,8 @@
   "navapbc": {
    "company": "Navapbc",
    "website_url": "https://navapbc.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/nava-pbc",
+   "careers_url": "https://www.navapbc.com/working-at-nava/careers-public-service",
    "office_address": null,
    "city": null,
    "country": null,
@@ -19163,15 +19343,15 @@
     {
      "name": "Rohan Bhobe",
      "title": "Chief Executive Officer & Co-Founder",
-     "linkedin_url": null,
+     "linkedin_url": "https://www.linkedin.com/in/rbhobe",
      "email": "rohan@navapbc.com",
      "email_label": "likely",
      "source": "public search: No current named people leader found (VP People Operations role open; prior VP People Mercy Chogugudza left 2024); Nava official site names 'Rohan Bhobe, Chief Executive Officer and Co-founder, Nava PBC' and Nov 2026 Nava news still calls h (https://www.navapbc.com/events/open-source-summit-2025); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.255Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:23:22.358Z"
   },
   "onhires": {
    "company": "Onhires",
@@ -19352,8 +19532,8 @@
   "cardahealth": {
    "company": "Cardahealth",
    "website_url": "https://cardahealth.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/carda-health",
+   "careers_url": "https://cardahealth.breezy.hr/",
    "office_address": null,
    "city": null,
    "country": null,
@@ -19368,8 +19548,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:23:23.126Z"
   },
   "growetalents": {
    "company": "Growetalents",
@@ -19595,7 +19775,7 @@
    "company": "Zaden Technologies, Inc.",
    "website_url": "https://zadentech.com/",
    "linkedin_url": null,
-   "careers_url": null,
+   "careers_url": "https://www.zadentech.com/about/careers",
    "office_address": null,
    "city": null,
    "country": null,
@@ -19610,8 +19790,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:21:45.789Z"
   },
   "8am": {
    "company": "8am",
@@ -19829,9 +20009,18 @@
      "source": "public search: Socket (socket.dev) Head of People & Talent named only as 'Lauren' in job posts, no surname published; founder fallback: Feross Aboukhadijeh, Founder & CEO, per Socket press release Apr 2025 and 2026 profiles. (https://socket.dev/blog/socket-acquires-coana-press-release); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "hiring_managers": [
+    {
+     "name": "Lauren Valencia",
+     "title": "Head of People & Talent",
+     "linkedin_url": "https://www.linkedin.com/in/lauren-valencia-34911a61/",
+     "email": "lauren.valencia@socket.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Her 18 Jul 2026 LinkedIn post snippet says she stepped into Head of People & Talent at Socket; Socket job-posting snippets dated 6 Oct and 7 Dec 2026 also name 'Lauren, Head of People & Talent' and give the exact /in/ URL. No published personal email found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:23:41.350Z"
   },
   "summittherapeutics": {
    "company": "Summittherapeutics",
@@ -19924,8 +20113,8 @@
   "anduril-industries": {
    "company": "Anduril Industries",
    "website_url": "https://andurilindustries.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/anduril",
+   "careers_url": "https://www.anduril.com/",
    "office_address": null,
    "city": null,
    "country": null,
@@ -19940,8 +20129,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:23:38.862Z"
   },
   "bythebayhealth": {
    "company": "Bythebayhealth",
@@ -20050,8 +20239,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:24:52.057Z"
   },
   "ixllearning": {
    "company": "Ixllearning",
@@ -20078,11 +20267,11 @@
   "lemonade": {
    "company": "Lemonade",
    "website_url": "https://lemonade.com/",
-   "linkedin_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/lemonade-inc-",
    "careers_url": null,
-   "office_address": null,
-   "city": null,
-   "country": null,
+   "office_address": "5 Crosby St. 3rd floor, New York, US",
+   "city": "New York",
+   "country": "US",
    "founders": [
     {
      "name": "Daniel Schreiber",
@@ -20094,8 +20283,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:24:00.973Z"
   },
   "meter": {
    "company": "Meter",
@@ -20203,9 +20392,18 @@
      "source": "public search: Radiant (portable nuclear) VP People role was open Jan 2026 and VP Talent Acquisition unnamed; founder fallback Doug Bernauer, Founder and CEO of Radiant. (https://www.sourcery.vc/p/radiant-ceo-doug-bernauer-on-portable); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "hiring_managers": [
+    {
+     "name": "Chad MacRae",
+     "title": "VP of Talent Acquisition",
+     "linkedin_url": null,
+     "email": "chad.macrae@radiant.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: LinkedIn post snippet dated 28 Aug 2025 announced Chad MacRae joining Radiant as VP of Talent Acquisition; Humantic profile snippet updated Oct 2026 still names him VP/Head of Talent at Radiant. Generic recruiting inbox not used; no exact /in/ URL or published personal email found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:24:16.921Z"
   },
   "reacher": {
    "company": "Reacher",
@@ -20298,8 +20496,8 @@
   "telemed2u": {
    "company": "Telemed2u",
    "website_url": "https://telemed2u.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/telemed2u",
+   "careers_url": "https://www.telemed2u.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
@@ -20314,8 +20512,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:24:40.474Z"
   },
   "uvation": {
    "company": "Uvation",
@@ -20358,8 +20556,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:24:35.000Z"
   },
   "zoominfo": {
    "company": "Zoominfo",
@@ -20518,8 +20716,8 @@
   "googlefiber": {
    "company": "Googlefiber",
    "website_url": "https://googlefiber.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/gfiber",
+   "careers_url": "https://gfiber.com/careers/",
    "office_address": null,
    "city": null,
    "country": null,
@@ -20534,8 +20732,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:23:54.746Z"
   },
   "hiddenlayer": {
    "company": "HiddenLayer",
@@ -20578,8 +20776,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:25:59.303Z"
   },
   "kindbridgecorporation": {
    "company": "Kindbridgecorporation",
@@ -20599,9 +20797,18 @@
      "source": "public search: No HR/people leader on Kindbridge leadership team; official Kindbridge team page and Aug 2026 company article name 'Daniel Umfleet, Founder & CEO' of Kindbridge Behavioral Health. (https://kindbridge.com/articles/six-years-in/); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "hiring_managers": [
+    {
+     "name": "Kaitlin Appleby",
+     "title": "Director, People Services",
+     "linkedin_url": null,
+     "email": "kaitlin.appleby@kindbridgecorporation.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: LinkedIn company-page snippet for Kindbridge Behavioral Health (11-50 employees), crawled ~2026-08/09, lists Kaitlin Appleby as Director People Services among key executives. No corroborating page or qualifying /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:24:56.600Z"
   },
   "knowbe4": {
    "company": "Knowbe4",
@@ -20738,8 +20945,8 @@
   "pacvue": {
    "company": "Pacvue",
    "website_url": "https://pacvue.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/pacvue",
+   "careers_url": "https://pacvue.com/about/careers/",
    "office_address": null,
    "city": null,
    "country": null,
@@ -20754,8 +20961,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:26:30.524Z"
   },
   "podium81": {
    "company": "Podium81",
@@ -20798,8 +21005,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:24:27.359Z"
   },
   "remotepeople": {
    "company": "Remotepeople",
@@ -20870,8 +21077,8 @@
   "vannevarlabs": {
    "company": "Vannevarlabs",
    "website_url": "https://vannevarlabs.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/vannevar-labs",
+   "careers_url": "https://vannevarlabs.com/careers/open-roles/",
    "office_address": null,
    "city": null,
    "country": null,
@@ -20886,8 +21093,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:11:57.505Z"
   },
   "weassist-io": {
    "company": "Weassist Io",
@@ -20908,8 +21115,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:25:18.203Z"
   },
   "wongnai-media-co-ltd": {
    "company": "Wongnai Media Co Ltd",
@@ -21024,11 +21231,11 @@
   "backpack-healthcare": {
    "company": "Backpack Healthcare",
    "website_url": "https://hellobackpack.com/",
-   "linkedin_url": null,
-   "careers_url": null,
-   "office_address": null,
-   "city": null,
-   "country": null,
+   "linkedin_url": "https://www.linkedin.com/company/backpackhealthcare",
+   "careers_url": "https://www.hellobackpack.com/careers",
+   "office_address": "6655 Santa Barbara Rd. Ste 8574, Elkridge, US",
+   "city": "Elkridge",
+   "country": "US",
    "founders": [
     {
      "name": "Hafeezah Muhammad",
@@ -21040,8 +21247,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:26:08.790Z"
   },
   "collective": {
    "company": "Collective",
@@ -21194,8 +21401,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:26:59.733Z"
   },
   "maymobility": {
    "company": "Maymobility",
@@ -21282,8 +21489,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:27:08.519Z"
   },
   "robotsandpencils": {
    "company": "Robotsandpencils",
@@ -21392,8 +21599,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:22:20.279Z"
   },
   "tuesday-health": {
    "company": "Tuesday Health",
@@ -21413,9 +21620,18 @@
      "source": "public search: PR Newswire release names Jim Wieland Founder and CEO of Tuesday Health; no named HR leader found. (https://www.prnewswire.com/news-releases/ladder-health-names-chief-medical-officer-adds-tuesday-health-ceo-to-board-302967314.html); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.258Z"
+   "hiring_managers": [
+    {
+     "name": "Patrick Forrest",
+     "title": "SVP of People",
+     "linkedin_url": null,
+     "email": null,
+     "email_label": null,
+     "source": "public search 2027-01-01: Leadership-update snippet (related item published 2026-12-14) lists Patrick Forrest as SVP of People; no exact /in/ URL or published work email in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:26:50.588Z"
   },
   "voleon": {
    "company": "Voleon",
@@ -21809,9 +22025,18 @@
      "source": "public search: Profile names Michael Patak Founder and CEO of Topstep (formerly TopstepTrader); no named HR leader found. (https://legalclarity.org/who-owns-topstep-founder-ownership-and-leadership/); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.259Z"
+   "hiring_managers": [
+    {
+     "name": "Rosalia DiBenedetto",
+     "title": "Head of People",
+     "linkedin_url": null,
+     "email": "rosalia.dibenedetto@topsteptrader.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Leadership listing read from Topstep's Our Team page on 2026-12-20 (via Dec 2026 company profile) lists Rosalia DiBenedetto as Head of People; no exact /in/ URL or published work email in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:26:59.342Z"
   },
   "vald": {
    "company": "Vald",
@@ -22388,8 +22613,8 @@
   "sevenai": {
    "company": "Sevenai",
    "website_url": "https://sevenai.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/seven-ai",
+   "careers_url": "https://7ai.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
@@ -22403,9 +22628,18 @@
      "source": "public search: Company team listing names Lior Div CEO & Co-Founder of Seven AI (7AI); HR operations role was a first dedicated hire. (https://firmhistory.com/company/sevenai/); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.259Z"
+   "hiring_managers": [
+    {
+     "name": "Paige Zaval",
+     "title": "Lead GTM Recruiter",
+     "linkedin_url": null,
+     "email": "paige.zaval@sevenai.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: 7AI company LinkedIn post snippet published 2026-04-07 welcomed Paige Zaval as Lead GTM Recruiter; no senior HR leader named and no exact /in/ URL or published work email in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:26:39.527Z"
   },
   "simspace-corporation": {
    "company": "Simspace Corporation",
@@ -23401,7 +23635,7 @@
    "company": "CEO Lawyer",
    "website_url": "https://ceo-lawyer.com/",
    "linkedin_url": null,
-   "careers_url": null,
+   "careers_url": "https://ceo-lawyer.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
@@ -23415,9 +23649,18 @@
      "source": "public search: Ali Awad Founder, CEO Lawyer; no named HR leader found (https://arabcon.org/speakers/); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.259Z"
+   "hiring_managers": [
+    {
+     "name": "Valeria Dapelo",
+     "title": "Administrative Director, Business Operations & Global Hiring Strategist",
+     "linkedin_url": null,
+     "email": "valeria.dapelo@ceo-lawyer.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Company Mastermind page for 2026-05-28 to 2026-05-30 event lists Valeria Dapelo in this role; 2026 company posts say she leads global hiring and culture, including a Nov 2026 bootcamp session on hiring/recruiting/retention.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:24:44.796Z"
   },
   "capital-technology-group": {
    "company": "Capital Technology Group",
@@ -23811,9 +24054,18 @@
      "source": "public search: Head of People & Talent listed by initials only; Pencil LinkedIn posts name Will Hanschell Co-Founder & CEO at Pencil (https://www.linkedin.com/posts/this-is-the-start-of-a-new-chapter-for-pencil-activity-7418972982569607168-41OD); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
-   "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.259Z"
+   "hiring_managers": [
+    {
+     "name": "Sophia Marzolini",
+     "title": "Senior Talent Partner",
+     "linkedin_url": null,
+     "email": "sophia.marzolini@pencil.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Company post published 2026-05-27 names Sophia Marzolini as Senior Talent Partner at Pencil (GenAI advertising platform, Brandtech Group, trypencil.com); Aug 2026 Talent Partner contract posting confirms active talent function. Other 'Pencil' entities rejected.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:25:14.883Z"
   },
   "pyrovio": {
    "company": "Pyrovio",
@@ -25028,8 +25280,8 @@
   "uptimeai": {
    "company": "Uptimeai",
    "website_url": "https://uptimeai.com/",
-   "linkedin_url": null,
-   "careers_url": null,
+   "linkedin_url": "https://www.linkedin.com/company/uptimeai-inc",
+   "careers_url": "https://www.linkedin.com/company/uptimeai-inc/jobs/",
    "office_address": null,
    "city": null,
    "country": null,
@@ -25044,8 +25296,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.259Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:27:07.947Z"
   },
   "waymark": {
    "company": "Waymark",
@@ -28109,7 +28361,7 @@
    "company": "Rehire",
    "website_url": "https://rehire.com/",
    "linkedin_url": null,
-   "careers_url": null,
+   "careers_url": "https://rehire.com/careers",
    "office_address": null,
    "city": null,
    "country": null,
@@ -28124,8 +28376,8 @@
     }
    ],
    "hiring_managers": [],
-   "source": "public search overnight batch 2026-12-25",
-   "enriched_at": "2026-12-25T22:46:34.260Z"
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:23:20.586Z"
   },
   "relaygraduateschoolofeducation": {
    "company": "Relaygraduateschoolofeducation",
@@ -31338,7 +31590,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-28: Sequoia Connect's own site (pages updated ~2026-12-22) names 'Tadeo Olivarría, Chief Growth & People Officer, Sequoia Connect LLC'. No published work email or exact LinkedIn /in/ URL returned. https://sequoia-connect.com/ai-workshop-for-hr-executives/ https://sequoia-connect.com/ai-workshop-for-hr-operations/; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Sequoia Connect's own site (pages updated ~2026-12-22) names 'Tadeo Olivarría, Chief Growth & People Officer, Sequoia Connect LLC'. No published work email or exact LinkedIn /in/ URL returned. https://sequoia-connect.com/ai-workshop-for-hr-executives/ https://sequoia-connect.com/ai-workshop-for-hr-operations/; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -31430,7 +31682,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-28: Official Snapscale leadership page (crawled 2026-12-27) lists Alicia Zimbalist in the executive team as Director of Talent & Onboarding. No published work email or exact LinkedIn /in/ URL returned. https://www.snapscale.com/about/leadership; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Official Snapscale leadership page (crawled 2026-12-27) lists Alicia Zimbalist in the executive team as Director of Talent & Onboarding. No published work email or exact LinkedIn /in/ URL returned. https://www.snapscale.com/about/leadership; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -31518,7 +31770,7 @@
      "linkedin_url": "https://www.linkedin.com/in/sigalgillmore",
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-28: Check Point leadership page (updated Dec 2026): 'Sigal Gillmore, Chief Human Resources Officer, oversees Check Point's global human resources management and operations' https://www.checkpoint.com/about-us/leadership/ ; LinkedIn profile result 'Sigal Gill More - Check Point Software' https://www.linkedin.com/in/sigalgillmore; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Check Point leadership page (updated Dec 2026): 'Sigal Gillmore, Chief Human Resources Officer, oversees Check Point's global human resources management and operations' https://www.checkpoint.com/about-us/leadership/ ; LinkedIn profile result 'Sigal Gill More - Check Point Software' https://www.linkedin.com/in/sigalgillmore; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -31663,7 +31915,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-28: Official DLB page (crawled Dec 2026): 'As CHRO of DLB Associates, Jason Shaffer leads the company's people strategy.' https://www.dlbassociates.com/publications.html; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Official DLB page (crawled Dec 2026): 'As CHRO of DLB Associates, Jason Shaffer leads the company's people strategy.' https://www.dlbassociates.com/publications.html; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -31729,7 +31981,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-28: 'Yulia Rudnitskaia is listed as the Chief Human Resources Officer (CHRO) at Triple Ten' in Top 10 CHRO Movements of November 2026 in EMEA https://cxotv.techplusmedia.com/news/emea/top-10-chro-movements-of-november-2026-in-emea ; appointment post snippet https://www.linkedin.com/posts/yourleadershipjourney_hrleadership-edtech-peoplestrategy-activity-7519791324728860673-P1UE ; no published work emai; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: 'Yulia Rudnitskaia is listed as the Chief Human Resources Officer (CHRO) at Triple Ten' in Top 10 CHRO Movements of November 2026 in EMEA https://cxotv.techplusmedia.com/news/emea/top-10-chro-movements-of-november-2026-in-emea ; appointment post snippet https://www.linkedin.com/posts/yourleadershipjourney_hrleadership-edtech-peoplestrategy-activity-7519791324728860673-P1UE ; no published work emai; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -31751,7 +32003,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-28: Official JT4 leadership page (crawled Dec 2026) lists 'Sandra Harrison, Vice President of Human Resources' https://www.jt4llc.com/who-we-are/leadership/ ; Dana Dorvit Talent Acquisition Specialist II lead could not be verified and no exact LinkedIn /in/ URL for Dana Dorvit or Sandra Harrison (JT4) was found in public search snippets; no published work email found; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Official JT4 leadership page (crawled Dec 2026) lists 'Sandra Harrison, Vice President of Human Resources' https://www.jt4llc.com/who-we-are/leadership/ ; Dana Dorvit Talent Acquisition Specialist II lead could not be verified and no exact LinkedIn /in/ URL for Dana Dorvit or Sandra Harrison (JT4) was found in public search snippets; no published work email found; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -31773,7 +32025,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-28: Official Ledgebrook About page (crawled 2026-12-28) lists 'Kelsey Brown, Talent Acquisition Manager, Operations' https://www.ledgebrook.com/about ; Ledgebrook welcome post 2026-12-07 names Kelsey Brown, CDR joining https://www.linkedin.com/posts/ledgebrook-insurance_a-warm-welcome-to-everyone-joining-ledgebrook-activity-7535750971943972864-RUfi ; no published work email or exact LinkedIn /in/ URL ; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-28: Official Ledgebrook About page (crawled 2026-12-28) lists 'Kelsey Brown, Talent Acquisition Manager, Operations' https://www.ledgebrook.com/about ; Ledgebrook welcome post 2026-12-07 names Kelsey Brown, CDR joining https://www.linkedin.com/posts/ledgebrook-insurance_a-warm-welcome-to-everyone-joining-ledgebrook-activity-7535750971943972864-RUfi ; no published work email or exact LinkedIn /in/ URL ; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -32716,7 +32968,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-29: Cornell Nolan School (2025-08-14) identifies Abigail Charpentier as Aramark SVP & Chief Human Resources Officer leading HR incl. talent acquisition: https://business.cornell.edu/nolan/2025/08/14/speaker-abigail-charpentier-95-senior-vice-president-chief-human-resource-officer/ ; 2026 Delaware Valley HR awards snippet calls her EVP & CHRO at Aramark and a Dec 2026 Aramark post shows her commenting as team member: https://www.linkedin.com/company/delaware-valley-hr-person-of-the-year ; https://www.linkedin.com/posts/aramark_over-the-weekend-members-of-our-salute-employee-activity-7540872476566872064-5hCJ . No published personal email or exact /in/ URL in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-29: Cornell Nolan School (2025-08-14) identifies Abigail Charpentier as Aramark SVP & Chief Human Resources Officer leading HR incl. talent acquisition: https://business.cornell.edu/nolan/2025/08/14/speaker-abigail-charpentier-95-senior-vice-president-chief-human-resource-officer/ ; 2026 Delaware Valley HR awards snippet calls her EVP & CHRO at Aramark and a Dec 2026 Aramark post shows her commenting as team member: https://www.linkedin.com/company/delaware-valley-hr-person-of-the-year ; https://www.linkedin.com/posts/aramark_over-the-weekend-members-of-our-salute-employee-activity-7540872476566872064-5hCJ . No published personal email or exact /in/ URL in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -32798,7 +33050,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-29: No named HR/people/talent leader found for small Cologne media/newsroom-software firm Convit GmbH (11-50 employees per directory); Convit's own site identifies Jochen Schon as 'Founder of Convit'. https://convit.de/en/find-content-ideas-easily-with-ai-based-monitoring-of-trends-and-news ; https://telescoped.com/company/convit-gmbh . No published personal email or exact /in/ URL in snippets (generic inbox not recorded).; likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-29: No named HR/people/talent leader found for small Cologne media/newsroom-software firm Convit GmbH (11-50 employees per directory); Convit's own site identifies Jochen Schon as 'Founder of Convit'. https://convit.de/en/find-content-ideas-easily-with-ai-based-monitoring-of-trends-and-news ; https://telescoped.com/company/convit-gmbh . No published personal email or exact /in/ URL in snippets (generic inbox not recorded).; likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -32890,7 +33142,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-29: MMS Holdings' own profile: as CFO, Evan Picard 'serves as the global head of the Accounting, Finance, Human Resources, and Talent Acquisition functions' with HR leadership/recruiting responsibility: https://mmsholdings.com/executive-leadership/evan-picard/ ; MMS JPM Healthcare Conference 2027 page (crawled Dec 2026) still lists him as CFO for Jan 2027 meetings: https://mmsholdings.com/mms-jpm/ . No published personal email or exact /in/ URL in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-29: MMS Holdings' own profile: as CFO, Evan Picard 'serves as the global head of the Accounting, Finance, Human Resources, and Talent Acquisition functions' with HR leadership/recruiting responsibility: https://mmsholdings.com/executive-leadership/evan-picard/ ; MMS JPM Healthcare Conference 2027 page (crawled Dec 2026) still lists him as CFO for Jan 2027 meetings: https://mmsholdings.com/mms-jpm/ . No published personal email or exact /in/ URL in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -32982,7 +33234,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-29: Heineken 2025 annual report executive team lists Yolanda Talamo as Chief People Officer: https://www.theheinekencompany.com/sites/heineken-corp/files/2026-02/2025_Heineken_NV_Annual_Report_Interactive_100226_FINAL.pdf ; KennedyFitch post 2026-09-14 calls her 'our CHRO at The HEINEKEN Company' and her Oct-Nov 2026 posts discuss Heineken people/results: https://www.linkedin.com/posts/kennedy-fitch_%F0%9D%97%A8%F0%9D%97%BD%F0%9D%97%B9%F0%9D%97%B6%F0%9D%97%B3%F0%9D%98%81%F0%9D%97%B6%F0%9D%97%B3%F0%9D%98%81%F0%9D%97%B5%F0%9D%97%B2-%F0%9D%98%84%F0%9D%97%BC%F0%9D%97%BF%F0%9D%97%B9%F0%9D%97%B1-%F0%9D%97%BC%F0%9D%97%B3-activity-7505217028975415298-W23y ; https://www.linkedin.com/posts/yolandatalamo_q3-2026-activity-7521828735734599680-kEvG . No published personal email or exact /in/ URL in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-29: Heineken 2025 annual report executive team lists Yolanda Talamo as Chief People Officer: https://www.theheinekencompany.com/sites/heineken-corp/files/2026-02/2025_Heineken_NV_Annual_Report_Interactive_100226_FINAL.pdf ; KennedyFitch post 2026-09-14 calls her 'our CHRO at The HEINEKEN Company' and her Oct-Nov 2026 posts discuss Heineken people/results: https://www.linkedin.com/posts/kennedy-fitch_%F0%9D%97%A8%F0%9D%97%BD%F0%9D%97%B9%F0%9D%97%B6%F0%9D%97%B3%F0%9D%98%81%F0%9D%97%B6%F0%9D%97%B3%F0%9D%98%81%F0%9D%97%B5%F0%9D%97%B2-%F0%9D%98%84%F0%9D%97%BC%F0%9D%97%BF%F0%9D%97%B9%F0%9D%97%B1-%F0%9D%97%BC%F0%9D%97%B3-activity-7505217028975415298-W23y ; https://www.linkedin.com/posts/yolandatalamo_q3-2026-activity-7521828735734599680-kEvG . No published personal email or exact /in/ URL in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -33037,9 +33289,9 @@
      "name": "Spyridoula Mastora",
      "title": "Principal Recruiter",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-29: Pertemps ERP LinkedIn post published 2026-11-02 congratulates Spyridoula Mastora on promotion to Principal Recruiter, integral part of its talent acquisition team. No published personal email or exact /in/ URL evidenced. https://www.linkedin.com/posts/pertemps-erp_please-join-us-in-congratulating-spyridoula-activity-7523018892756221953-6U1Z https://www.linkedin.com/company/pertemps-erp; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "email": "spyridoula.mastora@8165.com",
+     "email_label": "likely",
+     "source": "LinkedIn-first public research 2026-12-29: Pertemps ERP LinkedIn post published 2026-11-02 congratulates Spyridoula Mastora on promotion to Principal Recruiter, integral part of its talent acquisition team. No published personal email or exact /in/ URL evidenced. https://www.linkedin.com/posts/pertemps-erp_please-join-us-in-congratulating-spyridoula-activity-7523018892756221953-6U1Z https://www.linkedin.com/company/pertemps-erp; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -33095,7 +33347,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-29: Small Mexico nearshore recruitment/EOR firm (11-50 employees, founded 2022), no internal HR leader named; founder fallback. EOR directory lists CobaltoTalent founders as Francisco Javier Rodríguez de la Mora. https://employerofrecord.directory/countries/best-eor-mexico https://nearshoring.cobaltotalent.com/; likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-29: Small Mexico nearshore recruitment/EOR firm (11-50 employees, founded 2022), no internal HR leader named; founder fallback. EOR directory lists CobaltoTalent founders as Francisco Javier Rodríguez de la Mora. https://employerofrecord.directory/countries/best-eor-mexico https://nearshoring.cobaltotalent.com/; likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -33241,7 +33493,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-29: Company site comm-it.com (matches target logo domain) 2025-06-08 article: 'Lena Nedorez Mezamer, Commit's VP of HR': https://www.comm-it.com/post/i-is; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-29: Company site comm-it.com (matches target logo domain) 2025-06-08 article: 'Lena Nedorez Mezamer, Commit's VP of HR': https://www.comm-it.com/post/i-is; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -33275,7 +33527,7 @@
      "linkedin_url": "https://www.linkedin.com/in/wwakefield",
      "email": null,
      "email_label": null,
-     "source": "LinkedIn-first public research 2026-12-29: Small 11-50 employee company, no HR leader named; company article 2026-05-27 quotes 'Wes Wakefield, Founder of Pro Coffee Gear': https://procoffeegear.com/blogs/articles/pro-coffee-gear-partners-with-caye-to-launch-the-smart-x-in-the-us ; LinkedIn profile snippet 'Wes Wakefield - Pro Coffee Gear': [linkedin redacted]; likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed)"
+     "source": "LinkedIn-first public research 2026-12-29: Small 11-50 employee company, no HR leader named; company article 2026-05-27 quotes 'Wes Wakefield, Founder of Pro Coffee Gear': https://procoffeegear.com/blogs/articles/pro-coffee-gear-partners-with-caye-to-launch-the-smart-x-in-the-us ; LinkedIn profile snippet 'Wes Wakefield - Pro Coffee Gear': [linkedin redacted]; likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -33359,7 +33611,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -33745,7 +33997,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -33815,7 +34067,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -34008,7 +34260,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -34350,7 +34602,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -34370,9 +34622,9 @@
      "name": "Andrea Clayton",
      "title": "Chief People Officer",
      "linkedin_url": "https://www.linkedin.com/in/andrealclayton",
-     "email": null,
-     "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "email": "andrea.clayton@32605.com",
+     "email_label": "likely",
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -34464,7 +34716,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -34530,7 +34782,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -34552,7 +34804,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -34594,9 +34846,9 @@
      "name": "Jamie Wilson",
      "title": "Vice President Human Resources",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "email": "jamie.wilson@infocisionexternal.com",
+     "email_label": "likely",
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -34828,7 +35080,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -34850,7 +35102,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -34979,7 +35231,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -35024,7 +35276,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -35046,7 +35298,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "public search (LinkedIn-first) 2026-12-30; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -35333,9 +35585,9 @@
      "name": "Jennifer Prosperi",
      "title": "Senior Account Manager / Creative Recruiter",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "Public search (LinkedIn-first) 2026-12-31: icreatives franchise leadership team page (crawled 7 hours before search) lists Jennifer Prosperi as Senior Account Manager / Creative Recruiter under President/Founder Steven Cohen.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "email": "jennifer.prosperi@icreatives-.com",
+     "email_label": "likely",
+     "source": "Public search (LinkedIn-first) 2026-12-31: icreatives franchise leadership team page (crawled 7 hours before search) lists Jennifer Prosperi as Senior Account Manager / Creative Recruiter under President/Founder Steven Cohen.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -35416,9 +35668,9 @@
      "name": "Brian Bjelde",
      "title": "Senior Vice President, HR & Operations",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "Public search (LinkedIn-first) 2026-12-31: 2026 reporting identifies Brian Bjelde as SpaceX Senior Vice President, HR & Operations, and a June 2026 Reuters caption calls him SpaceX Vice President for Human Resources.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "email": "brian.bjelde@spacexglobal.com",
+     "email_label": "likely",
+     "source": "Public search (LinkedIn-first) 2026-12-31: 2026 reporting identifies Brian Bjelde as SpaceX Senior Vice President, HR & Operations, and a June 2026 Reuters caption calls him SpaceX Vice President for Human Resources.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -35529,9 +35781,9 @@
      "name": "Broc Langhaim",
      "title": "CEO & Co-Founder",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "Public search (LinkedIn-first) 2026-12-31: Hire Lago (hirelago.com, 2-10 employees, Workable board with 117 openings) leadership page lists Broc Langhaim as CEO & Co-Founder; no named HR leader, so founder fallback for a small company.; likely: firstname pattern (small company/founder, not confirmed)"
+     "email": "broc@lago-.com",
+     "email_label": "likely",
+     "source": "Public search (LinkedIn-first) 2026-12-31: Hire Lago (hirelago.com, 2-10 employees, Workable board with 117 openings) leadership page lists Broc Langhaim as CEO & Co-Founder; no named HR leader, so founder fallback for a small company.; likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -35622,9 +35874,9 @@
      "name": "Liz Rose",
      "title": "Chief People Officer, IMI plc",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "Public search (LinkedIn-first) 2026-12-31: IMI plc's official leadership page (crawled December 2026) lists Liz as Chief People Officer, having joined IMI in 2011; IMI's 2022 annual report names Liz Rose as Group Human Resources Director. IMI Precision Engineering is a division of IMI plc.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "email": "liz.rose@imiprecisionengineering.com",
+     "email_label": "likely",
+     "source": "Public search (LinkedIn-first) 2026-12-31: IMI plc's official leadership page (crawled December 2026) lists Liz as Chief People Officer, having joined IMI in 2011; IMI's 2022 annual report names Liz Rose as Group Human Resources Director. IMI Precision Engineering is a division of IMI plc.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -36047,9 +36299,9 @@
      "name": "Marjan Panah",
      "title": "Chief People Officer",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "Public search (LinkedIn-first) 2026-12-31: Official J.S. Held directory page snippet crawled 1 day before search states Marjan Panah is the Chief People Officer at J.S. Held with 25+ years HR experience. No published personal work email or exact LinkedIn /in/ URL evidenced in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "email": "marjan.panah@jsheldllc.com",
+     "email_label": "likely",
+     "source": "Public search (LinkedIn-first) 2026-12-31: Official J.S. Held directory page snippet crawled 1 day before search states Marjan Panah is the Chief People Officer at J.S. Held with 25+ years HR experience. No published personal work email or exact LinkedIn /in/ URL evidenced in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -36239,9 +36491,9 @@
      "name": "Scott Sherman",
      "title": "Vice President, Global Talent Acquisition, Digital HR & People Operations",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "Public search (LinkedIn-first) 2026-12-31: Article published 1 Dec 2026 names Scott Sherman as VP, Global Talent Acquisition, Digital HR and People Operations at QAD, in role since 2019; corroborated by directory snippets. Emails in snippets were masked/redacted and not reconstructed; no exact LinkedIn /in/ URL evidenced.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "email": "scott.sherman@qadinc.com",
+     "email_label": "likely",
+     "source": "Public search (LinkedIn-first) 2026-12-31: Article published 1 Dec 2026 names Scott Sherman as VP, Global Talent Acquisition, Digital HR and People Operations at QAD, in role since 2019; corroborated by directory snippets. Emails in snippets were masked/redacted and not reconstructed; no exact LinkedIn /in/ URL evidenced.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -36390,7 +36642,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "Public search (LinkedIn-first) 2026-12-31: WashingtonExec profile published 2025-10-21 lists Marissa Holdorf as Constellis Chief Human Resources Officer; a 2026 Chief Officer Awards finalist list includes her for Constellis in the CHRO/HR Executive category, and an Oct 2026 Constellis post quoted her in the chief human resources role. No published personal email or exact LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "Public search (LinkedIn-first) 2026-12-31: WashingtonExec profile published 2025-10-21 lists Marissa Holdorf as Constellis Chief Human Resources Officer; a 2026 Chief Officer Awards finalist list includes her for Constellis in the CHRO/HR Executive category, and an Oct 2026 Constellis post quoted her in the chief human resources role. No published personal email or exact LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -36582,7 +36834,7 @@
      "linkedin_url": null,
      "email": null,
      "email_label": null,
-     "source": "Public search (LinkedIn-first) 2026-12-31: Pentera official about/leadership page (crawled late Dec 2026) lists Tzurit Golan as Chief People Officer, corroborated by 2025-2026 leadership listings; Yael Ben Arie (Chief Product Officer, July 2026) was rejected as not the people leader. No published personal email or exact LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+     "source": "Public search (LinkedIn-first) 2026-12-31: Pentera official about/leadership page (crawled late Dec 2026) lists Tzurit Golan as Chief People Officer, corroborated by 2025-2026 leadership listings; Yael Ben Arie (Chief Product Officer, July 2026) was rejected as not the people leader. No published personal email or exact LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed); likely: firstname.lastname pattern for mid-size company (not confirmed)"
     }
    ],
    "source": "wikidata+company website",
@@ -36719,9 +36971,9 @@
      "name": "Navin Kandula",
      "title": "President & CEO",
      "linkedin_url": null,
-     "email": null,
-     "email_label": null,
-     "source": "Public search (LinkedIn-first) 2026-12-31: 3Core Systems, Inc. is a small ERP/SAP SuccessFactors consulting and staffing firm (about 11-50 people in public sources) with no named internal HR/people leader found; named advisers covered client-facing HR transformation, not internal HR. CEO fallback used: company team page lists Navin Kandula as President & CEO, and a May 2026 company post names him in its SAP leadership team. No published personal work email or exact LinkedIn profile evidenced.; likely: firstname pattern (small company/founder, not confirmed)"
+     "email": "navin@zohorecruit.com",
+     "email_label": "likely",
+     "source": "Public search (LinkedIn-first) 2026-12-31: 3Core Systems, Inc. is a small ERP/SAP SuccessFactors consulting and staffing firm (about 11-50 people in public sources) with no named internal HR/people leader found; named advisers covered client-facing HR transformation, not internal HR. CEO fallback used: company team page lists Navin Kandula as President & CEO, and a May 2026 company post names him in its SAP leadership team. No published personal work email or exact LinkedIn profile evidenced.; likely: firstname pattern (small company/founder, not confirmed); likely: firstname pattern (small company/founder, not confirmed)"
     }
    ],
    "hiring_managers": [],
@@ -37008,7 +37260,329 @@
    ],
    "source": "wikidata+company website",
    "enriched_at": "2026-12-31T16:24:16.658Z"
+  },
+  "staffing-data-services-agency": {
+   "company": "Staffing Data Services Agency",
+   "website_url": "https://staffing-data-services-agency.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:11:40.415Z"
+  },
+  "leo-2": {
+   "company": "Leo 2",
+   "website_url": "https://leo-.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:11:45.697Z"
+  },
+  "tenthpin": {
+   "company": "Tenthpin",
+   "website_url": "https://tenthpin.com/",
+   "linkedin_url": "https://www.linkedin.com/company/tenthpin",
+   "careers_url": "https://tenthpin.com/en/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:11:47.322Z"
+  },
+  "xideral": {
+   "company": "Xideral",
+   "website_url": "https://xideral.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:11:47.572Z"
+  },
+  "the-joblink": {
+   "company": "The Joblink",
+   "website_url": "https://the-joblink.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:11:49.147Z"
+  },
+  "beovexis": {
+   "company": "Beovexis",
+   "website_url": "https://beovexis.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:11:59.329Z"
+  },
+  "hbtravels": {
+   "company": "Hbtravels",
+   "website_url": "https://hbtravels.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:12:00.814Z"
+  },
+  "madiffpl": {
+   "company": "Madiffpl",
+   "website_url": "https://madiffpl.zohorecruit.com/",
+   "linkedin_url": null,
+   "careers_url": "https://madiffpl.zohorecruit.com/recruit/PortalDetail.na?iframe=true&digest=ZRQE5D8wLcdAMaAg8E793zgjwjkyaz8ZkMQbQdbLaAs-&jobid=300725000053789001&widgetid=300725000000072311&embedsource=CareerSite",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:12:10.832Z"
+  },
+  "codeait": {
+   "company": "Codeait",
+   "website_url": "https://codeait.com/",
+   "linkedin_url": "https://www.linkedin.com/company/codeait",
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:12:11.747Z"
+  },
+  "gentask-virtual-assistance-services": {
+   "company": "Gentask Virtual Assistance Services",
+   "website_url": "https://gentask-virtual-assistance-services.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:21:40.658Z"
+  },
+  "brixio": {
+   "company": "Brixio",
+   "website_url": "https://brixio.com/",
+   "linkedin_url": null,
+   "careers_url": "https://brixio.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Deborah Morgan de Rivery",
+     "title": "Chief Administrative & People Officer",
+     "linkedin_url": null,
+     "email": "deborah.rivery@brixio.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Brixio public LinkedIn post snippet 2026-03-12 calls Deborah Morgan de Rivery 'our Chief Administrative & People Officer'; Brixio people page says Deborah Morgan oversees HR, finance, administration and compliance. No published personal email or exact LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:22:06.041Z"
+  },
+  "current-advisors": {
+   "company": "Current Advisors",
+   "website_url": "https://current-advisors.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [
+    {
+     "name": "Kim Kilkenney",
+     "title": "Chief Human Resources Officer",
+     "linkedin_url": null,
+     "email": "kim.kilkenney@current-advisors.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: Current (accounting-firm platform, current-advisors job board) public LinkedIn post 2026-09-21 welcomes Kim Kilkenney as Chief Human Resources Officer leading people strategy; Dec 2026 Current Advisors postings confirm the same entity. No published personal email or exact LinkedIn /in/ URL found.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:22:14.129Z"
+  },
+  "its-caliber-staffing": {
+   "company": "Its Caliber Staffing",
+   "website_url": "https://its-caliber-staffing.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:22:21.687Z"
+  },
+  "irishealthclinical": {
+   "company": "Irishealthclinical",
+   "website_url": "https://irishealthclinical.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:23:46.946Z"
+  },
+  "qdsg": {
+   "company": "Qdsg",
+   "website_url": "https://qdsg.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:24:03.988Z"
+  },
+  "confident-staff-solutions": {
+   "company": "Confident Staff Solutions",
+   "website_url": "https://confident-staff-solutions.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:24:46.095Z"
+  },
+  "lumimeds": {
+   "company": "Lumimeds",
+   "website_url": "https://lumimeds.com/",
+   "linkedin_url": "https://www.linkedin.com/company/lumimeds",
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:26:08.014Z"
+  },
+  "maleda-tech": {
+   "company": "Maleda Tech",
+   "website_url": "https://maleda-tech.com/",
+   "linkedin_url": "https://www.linkedin.com/company/maleda-tech",
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:26:10.382Z"
+  },
+  "langchain": {
+   "company": "Langchain",
+   "website_url": "https://langchain.com/",
+   "linkedin_url": "https://www.linkedin.com/company/langchain",
+   "careers_url": "https://www.langchain.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [
+    {
+     "name": "Harrison Chase",
+     "title": "Founder",
+     "source": "wikidata; likely: firstname pattern (small company/founder, not confirmed)",
+     "linkedin_url": null,
+     "email": "harrison@langchain.com",
+     "email_label": "likely"
+    }
+   ],
+   "hiring_managers": [
+    {
+     "name": "McElla Pappas Weber",
+     "title": "Head of Talent",
+     "linkedin_url": null,
+     "email": "mcella.weber@langchain.com",
+     "email_label": "likely",
+     "source": "public search 2027-01-01: LinkedIn post snippet published 2026-09-14: she announced joining LangChain as Head of Talent; no exact /in/ URL or published work email in snippets.; likely: firstname.lastname pattern for mid-size company (not confirmed)"
+    }
+   ],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:26:14.591Z"
+  },
+  "thesemleragency": {
+   "company": "Thesemleragency",
+   "website_url": "https://thesemleragency.com/",
+   "linkedin_url": null,
+   "careers_url": "https://thesemleragency.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:26:44.812Z"
+  },
+  "strategic-growth-partners": {
+   "company": "Strategic Growth Partners",
+   "website_url": "https://strategic-growth-partners.com/",
+   "linkedin_url": null,
+   "careers_url": null,
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:26:46.393Z"
+  },
+  "usenourish": {
+   "company": "Usenourish",
+   "website_url": "https://usenourish.com/",
+   "linkedin_url": "https://www.linkedin.com/company/nourish",
+   "careers_url": "https://www.nourish.com/careers",
+   "office_address": null,
+   "city": null,
+   "country": null,
+   "founders": [],
+   "hiring_managers": [],
+   "source": "wikidata+company website",
+   "enriched_at": "2027-01-01T16:27:05.259Z"
   }
  },
- "generatedAt": "2026-12-31T16:27:46.730Z"
+ "generatedAt": "2027-01-01T16:28:19.446Z"
 }
