@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 // @ts-expect-error plain JS shared module
-import { jobFilterFields, normalizeEmployment, maintainJobFilters } from "../../functions/_shared/job-filters.js";
+import { jobFilterFields, normalizeEmployment, maintainJobFilters, capPostedAt } from "../../functions/_shared/job-filters.js";
 // @ts-expect-error plain JS shared module
 import { parseUsdAmounts } from "../../functions/_shared/salary-benchmarks.js";
 import { readFileSync } from "node:fs";
@@ -71,7 +71,8 @@ describe("deep filters materialisation", () => {
     expect(api).toContain("__v','cost4'");
     expect(api).toContain("agg_cache");
     expect(api).toContain("companies-directory-v2");
-    expect(api).toContain("stats-v2");
+    expect(api).toContain("stats-v3");
+    expect(api).toContain("MAX(created_at) last_checked");
     expect(api).not.toContain("like(['title','company','description']");
     const jf = readFileSync("functions/_shared/job-filters.js", "utf8");
     expect(jf).toContain("schema_state");
@@ -79,6 +80,23 @@ describe("deep filters materialisation", () => {
     expect(jf).toContain("DROP INDEX IF EXISTS jobs_filter_unparsed");
     const browser = readFileSync("src/components/JobBrowser.tsx", "utf8");
     expect(browser).toContain("Pays $");
+  });
+});
+
+describe("posted_at freshness cap", () => {
+  it("caps date-only/future posted_at at first-seen, keeps older dates", () => {
+    // Zoho date-only 2 Jan first seen 1 Jan 19:00 UTC (Isaac 2027-01-02)
+    expect(capPostedAt("2027-01-02T00:00:00.000Z", "2027-01-01T19:00:59.186Z"))
+      .toBe("2027-01-01T19:00:59.186Z");
+    // Same-day midnight first seen that morning
+    expect(capPostedAt("2027-01-02T00:00:00.000Z", "2027-01-02T06:01:14.978Z"))
+      .toBe("2027-01-02T06:01:14.978Z");
+    // Older stated day and real timestamps unchanged
+    expect(capPostedAt("2026-12-30T00:00:00.000Z", "2027-01-02T06:01:14.978Z"))
+      .toBe("2026-12-30T00:00:00.000Z");
+    expect(capPostedAt("2027-01-01T21:24:02.724Z", "2027-01-02T06:01:14.978Z"))
+      .toBe("2027-01-01T21:24:02.724Z");
+    expect(capPostedAt(null, "2027-01-02T06:01:14.978Z")).toBeNull();
   });
 });
 

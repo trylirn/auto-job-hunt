@@ -38,7 +38,7 @@ import {
 import { postNextJobToBuffer } from "./buffer.js";
 import { resolveJobSlugs } from "../../functions/_shared/job-slug.js";
 import { maintainPrimaryFlags } from "../../functions/_shared/primary-flag.js";
-import { jobFilterFields, maintainJobFilters } from "../../functions/_shared/job-filters.js";
+import { jobFilterFields, maintainJobFilters, capPostedAt } from "../../functions/_shared/job-filters.js";
 import { runDailyDigest } from "./daily-digest.js";
 import { NEW_ATS_FETCHERS } from "./ats-adapters.js";
 import {
@@ -696,7 +696,7 @@ function insertStatement(db, job, nowIso, slug) {
     job.url,
     job.source,
     job.external_id,
-    job.posted_at || null,
+    capPostedAt(job.posted_at, nowIso),
     job.salary || null,
     Array.isArray(job.tags) && job.tags.length ? JSON.stringify(job.tags) : null,
     job.company_logo || null,

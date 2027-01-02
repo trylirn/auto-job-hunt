@@ -47,6 +47,21 @@ export function normalizeEmployment(...values) {
 }
 
 /** {salary_min_usd, salary_max_usd, seniority, employment_norm}; 0 = parsed, no USD annual figure. */
+/** Cap a feed posted_at at first-seen time. Date-only feeds (Zoho,
+ * Workday...) publish "2027-01-02" which parses to midnight UTC: a job
+ * first seen 19:00 UTC on 1 Jan then sorts/displays as posted 00:00 on
+ * 2 Jan ("12 hours ago" at noon, ahead of real 21:24 postings ingested
+ * that morning — Isaac, 2027-01-02). Future-dated and same-day
+ * midnight posted_at become the first-seen instant; older dates keep
+ * their stated day. */
+export function capPostedAt(postedAt, nowIso) {
+  if (!postedAt) return null;
+  if (postedAt > nowIso) return nowIso;
+  if (postedAt.slice(11) === "00:00:00.000Z" && postedAt.slice(0, 10) === nowIso.slice(0, 10))
+    return nowIso;
+  return postedAt;
+}
+
 export function jobFilterFields(job = {}) {
   const amounts = job.salary ? parseUsdAmounts(String(job.salary)) : [];
   return {
@@ -148,6 +163,23 @@ async function writeChanged(db, rows, subBatch) {
  *    diff-only writes.
  * Each phase persists its cursor; a phase with a short chunk is done. */
 async function maintainChunk(db, batch, subBatch) {
+  // Phase 0: cap date-only/future posted_at at first-seen (created_at)
+  // for rows inserted before capPostedAt existed. Capped UPDATE via
+  // id IN (SELECT ... LIMIT); marker when a chunk changes nothing.
+  if (!(await getState(db, "posted_cap_done"))) {
+    const res = await db.prepare(
+      `UPDATE jobs SET posted_at=created_at WHERE id IN (
+         SELECT id FROM jobs WHERE archived_at IS NULL AND posted_at IS NOT NULL
+         AND created_at IS NOT NULL AND (posted_at>created_at
+           OR (substr(posted_at,12)='00:00:00.000Z'
+               AND substr(posted_at,1,10)=substr(created_at,1,10)
+               AND posted_at<created_at))
+         LIMIT ?)`)
+      .bind(Math.max(batch, 1000)).run().catch(() => null);
+    const changed = res?.meta?.changes ?? 0;
+    if (!changed) await setState(db, "posted_cap_done", "done");
+    return { written: changed, errors: res ? 0 : 1, phase: "posted-cap", complete: false };
+  }
   // Phase 1: salary reparse.
   if (!(await getState(db, "jf_v3_salary_done"))) {
     const cursor = await getState(db, "jf_v3_salary_cursor");

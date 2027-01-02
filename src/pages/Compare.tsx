@@ -403,15 +403,20 @@ export const STATISTICS_FAQS: BuyerFaq[] = [
 
 export function StatisticsPage() {
   const { data: stats, isLoading: statsLoading } = useListingStats();
-  const [hubs, setHubs] = React.useState<Record<string, number>>({});
-  const [cats, setCats] = React.useState<Record<string, number>>({});
+  const [hubs, setHubs] = React.useState<Record<string, number> | null>(null);
+  const [cats, setCats] = React.useState<Record<string, number> | null>(null);
+  const [countsFailed, setCountsFailed] = React.useState(false);
   React.useEffect(() => {
     // api() retries past a snapshot response; a snapshot payload that
     // still arrives is a stale sample, never published as live counts.
+    // Loaded-but-missing slug = 0; failed/snapshot = "—", never a
+    // permanent "…" placeholder (2027-01-02 live test).
     api<{ counts?: Record<string, number>; snapshot?: boolean }>("/api/hub-counts")
-      .then((j) => { if (!j.snapshot) setHubs(j.counts ?? {}); }).catch(() => {});
+      .then((j) => { if (!j.snapshot) setHubs(j.counts ?? {}); else setCountsFailed(true); })
+      .catch(() => setCountsFailed(true));
     api<{ categories?: Record<string, number>; snapshot?: boolean }>("/api/combo-counts")
-      .then((j) => { if (!j.snapshot) setCats(j.categories ?? {}); }).catch(() => {});
+      .then((j) => { if (!j.snapshot) setCats(j.categories ?? {}); else setCountsFailed(true); })
+      .catch(() => setCountsFailed(true));
   }, []);
   const today = new Date().toISOString().slice(0, 10);
   const year = today.slice(0, 4);
@@ -420,7 +425,9 @@ export function StatisticsPage() {
   const liveStats = stats && !stats.snapshot ? stats : undefined;
   const jobs = liveStats?.jobs ?? 0;
   const worldwide = liveStats?.worldwide ?? 0;
-  const num = (v?: number) => (statsLoading || !liveStats || v == null ? "…" : v.toLocaleString());
+  const num = (v?: number) => (statsLoading || !liveStats ? "…" : v == null ? (countsFailed ? "—" : "…") : v.toLocaleString());
+  const hubNum = (slug: string) => num(hubs ? hubs[slug] ?? 0 : undefined);
+  const catNum = (slug: string) => num(cats ? cats[slug] ?? 0 : undefined);
   const pct = (n: number, d: number) => (d > 0 ? `${((n / d) * 100).toFixed(2)}%` : "—");
   const src = (href: string, label: string) => (
     <> — Source: Eplicant live listings, {year} — <Link className="font-medium text-primary hover:underline" to={href}>{label}</Link></>
@@ -452,20 +459,20 @@ export function StatisticsPage() {
         <li><strong className="text-ink">{num(liveStats?.jobs)} live fully remote jobs</strong> listed right now{src("/", "all live remote jobs")}.</li>
         <li><strong className="text-ink">{num(liveStats?.worldwide)} jobs explicitly open worldwide ({pct(worldwide, jobs)} of live listings)</strong>{src("/jobs/in/usa-global", "remote jobs open worldwide")}.</li>
         <li><strong className="text-ink">{liveStats ? (jobs - worldwide).toLocaleString() : "…"} jobs not labelled worldwide ({pct(jobs - worldwide, jobs)})</strong> — restricted to a region or named countries, or eligibility not stated{src("/jobs/in", "remote jobs by country")}.</li>
-        <li><strong className="text-ink">{num(hubs["united-states"])} jobs explicitly open to people in the United States</strong>, the largest single-country label{src("/jobs/in/united-states", "remote jobs in the United States")}.</li>
+        <li><strong className="text-ink">{hubNum("united-states")} jobs explicitly open to people in the United States</strong>, the largest single-country label{src("/jobs/in/united-states", "remote jobs in the United States")}.</li>
         <li><strong className="text-ink">{num(liveStats?.hiring_companies)} companies hiring remotely right now</strong>{src("/companies", "companies hiring remotely")}.</li>
         <li><strong className="text-ink">{num(liveStats?.companies)} companies in the permanent directory</strong>, including companies not hiring today{src("/companies", "company directory")}.</li>
       </ol>
       <h2 className="mt-8 text-xl font-bold text-ink">Which countries can apply to the most remote jobs?</h2>
       <ul className="mt-3 space-y-1 text-[15px] leading-relaxed text-muted-foreground">
         {STAT_COUNTRIES.map(([slug, name]) => (
-          <li key={slug}><strong className="text-ink">{num(hubs[slug])} live jobs explicitly open to {name}</strong>{src(`/jobs/in/${slug}`, `remote jobs for ${name}`)}.</li>
+          <li key={slug}><strong className="text-ink">{hubNum(slug)} live jobs explicitly open to {name}</strong>{src(`/jobs/in/${slug}`, `remote jobs for ${name}`)}.</li>
         ))}
       </ul>
       <h2 className="mt-8 text-xl font-bold text-ink">Which fields hire the most remotely?</h2>
       <ul className="mt-3 space-y-1 text-[15px] leading-relaxed text-muted-foreground">
         {STAT_CATEGORIES.map(([slug, name]) => (
-          <li key={slug}><strong className="text-ink">{num(cats[slug])} live remote {name.toLowerCase()} jobs</strong> (matched from job titles; a role can match more than one field){src(`/remote-jobs/${slug}`, `remote ${name.toLowerCase()} jobs`)}.</li>
+          <li key={slug}><strong className="text-ink">{catNum(slug)} live remote {name.toLowerCase()} jobs</strong> (matched from job titles; a role can match more than one field){src(`/remote-jobs/${slug}`, `remote ${name.toLowerCase()} jobs`)}.</li>
         ))}
       </ul>
       <h2 className="mt-8 text-xl font-bold text-ink">How many companies are hiring remotely?</h2>

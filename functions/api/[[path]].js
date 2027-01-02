@@ -303,7 +303,7 @@ async function handler({request,env,params,waitUntil}){
   const agg=q.get('count')==='0'?null:await withD1Retry(()=>env.DB.prepare(`SELECT COUNT(*) n,MAX(updated_at) count_updated_at,MAX(created_at) count_created_at FROM jobs WHERE ${w.join(' AND ')}`).bind(...a).first(),{attempts:3,baseMs:400});
   const total=agg?agg.n:null,countUpdatedAt=agg?(agg.count_updated_at||agg.count_created_at||null):null;
   if(q.get('countOnly')==='1')return J({jobs:[],totalCount:total,totalPages:Math.ceil(total/size),countUpdatedAt});
-  const {results}=await withD1Retry(()=>env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort==='salary_max_usd'?'salary_max_usd DESC,posted_at DESC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all(),{attempts:3,baseMs:400});
+  const {results}=await withD1Retry(()=>env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort==='salary_max_usd'?'salary_max_usd DESC,posted_at DESC,created_at DESC':sort==='posted_at'?'posted_at DESC,created_at DESC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all(),{attempts:3,baseMs:400});
   const mem=await membership(request,env);const gated=results.map(r=>gateJob(job(r),mem.member));return J({jobs:gated,member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size),countUpdatedAt},200,gated.some(j=>j.free_for_all)?{'X-Eplicant-No-Cache':'1'}:{})}
  if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r||r.source==='himalayas'||r.source==='seed'||r.listing_type==='opportunity')return J({error:'Job not found'},404);
   // Closed jobs stay readable for 20 days (Closed banner, noindex, no
@@ -429,8 +429,8 @@ async function handler({request,env,params,waitUntil}){
   // stale-while-refresh; companies = directory agg length, agreeing
   // with /api/companies total by construction. Placeholder-sized
   // payloads (jobs<=2000, the snapshot sample size) are never stored.
-  const r=await materialised(env,'stats-v2',1800,async()=>{
-   const c=await env.DB.prepare("SELECT COUNT(*) jobs,MAX(posted_at) last_checked FROM jobs WHERE "+LIVE_WHERE+" AND "+PRIMARY_SQL).first();
+  const r=await materialised(env,'stats-v3',1800,async()=>{
+   const c=await env.DB.prepare("SELECT COUNT(*) jobs,MAX(created_at) last_checked FROM jobs WHERE "+LIVE_WHERE+" AND "+PRIMARY_SQL).first();
    const live=await companiesLive(env,waitUntil);
    const directory=await companiesDirectory(env,waitUntil);
    return{jobs:c.jobs,worldwide:live.reduce((n,x)=>n+(x.worldwide||0),0),companies:directory.length,hiring_companies:live.length,last_checked:c.last_checked}},

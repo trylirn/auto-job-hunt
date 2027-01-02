@@ -59,7 +59,7 @@ const Index = () => {
   if (!stats?.snapshot && stats?.lastChecked) {
     const d = new Date(stats.lastChecked.replace(" ", "T") + (stats.lastChecked.endsWith("Z") ? "" : "Z"));
     if (!isNaN(d.getTime()))
-      freshness.push(`last checked ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`);
+      freshness.push(`feeds checked hourly · latest job added ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`);
   }
 
 
