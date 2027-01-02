@@ -211,7 +211,7 @@ async function listJobs(env, { page = 1, location, titleAny, salaryStated = fals
   const rowsStmt = db(env)
     .prepare(
       `SELECT ${light ? LIST_COLS_LIGHT : LIST_COLS} FROM jobs WHERE ${whereSql}
-       ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC, created_at DESC, posted_at DESC, id ASC
+       ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC, posted_at DESC, created_at DESC, id ASC
        LIMIT ? OFFSET ?`
     )
     .bind(...args, limit, (page - 1) * limit);
@@ -236,7 +236,7 @@ async function listJobs(env, { page = 1, location, titleAny, salaryStated = fals
               MAX(updated_at) OVER() AS _count_updated_at,
               MAX(created_at) OVER() AS _count_created_at
        FROM jobs WHERE ${whereSql}
-       ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC, created_at DESC, posted_at DESC, id ASC
+       ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC, posted_at DESC, created_at DESC, id ASC
        LIMIT ? OFFSET ?`
     )
     .bind(...args, limit, (page - 1) * limit);
@@ -892,7 +892,7 @@ async function listCompanyJobs(env, company, page) {
   const rowsStmt = db(env)
     .prepare(
       `SELECT ${LIST_COLS} FROM jobs WHERE ${where}
-       ORDER BY created_at DESC, posted_at DESC, id ASC LIMIT ? OFFSET ?`
+       ORDER BY posted_at DESC, created_at DESC, id ASC LIMIT ? OFFSET ?`
     )
     .bind(company, PAGE_SIZE, (page - 1) * PAGE_SIZE);
   const [countRes, rowsRes] = await db(env).batch([countStmt, rowsStmt]);
@@ -3846,7 +3846,7 @@ export async function onRequest(context) {
     : isBot(request.headers.get("user-agent")) ? "bot" : "web";
   const page = url.searchParams.get("page");
   const cacheKey = new Request(
-    `https://cache.eplicant.internal/v44-sort-added-2027-01-02/${variant}${path}${page ? `?page=${page}` : ""}`
+    `https://cache.eplicant.internal/v45-sort-posted-2027-01-02/${variant}${path}${page ? `?page=${page}` : ""}`
   );
   // Stale-if-error copy (24h): parallel ChatGPT-User fetches still 503ed
   // ~27% of llms hub links at 16-parallel on 2026-12-31 when D1 saturated,

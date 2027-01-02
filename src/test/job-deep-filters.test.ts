@@ -68,24 +68,24 @@ describe("deep filters materialisation", () => {
     const api = readFileSync("functions/api/[[path]].js", "utf8");
     expect(api).toContain("await awaitJobFilterBackfill(env.DB,800)");
     expect(api).toContain('"totalCount":0');
-    expect(api).toContain("__v','cost5'");
+    expect(api).toContain("__v','cost6'");
     const mw = readFileSync("functions/_middleware.js", "utf8");
     // Deploy must bust fixed edge-cache keys or old hero/API ordering sticks
     // for the TTL; featured pin only while unexpired (align API).
-    expect(mw).toContain("v44-sort-added-2027-01-02");
-    expect(mw).toContain("(is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC, created_at DESC");
+    expect(mw).toContain("v45-sort-posted-2027-01-02");
+    expect(mw).toContain("(is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC, posted_at DESC");
     expect(api).toContain("agg_cache");
     expect(api).toContain("companies-directory-v2");
-    expect(api).toContain("stats-v3");
-    expect(api).toContain("MAX(created_at) last_checked");
-    // Newest aligns hero latest-added: default sort first-seen/created,
-    // employer posted date is explicit secondary sort/label.
-    expect(api).toContain("'created_at DESC,posted_at DESC'");
+    expect(api).toContain("stats-v4");
+    expect(api).toContain("MAX(CASE WHEN posted_at<=CURRENT_TIMESTAMP THEN posted_at END) last_checked");
+    // Posted only (Isaac 2027-01-02): default sort employer posted date,
+    // hero latest job posted aligns top card; no Added label anywhere.
+    expect(api).toContain("'posted_at DESC,created_at DESC'");
     const row = readFileSync("src/components/JobRow.tsx", "utf8");
-    expect(row).toContain("Added {added}");
+    expect(row).not.toContain("Added");
     expect(row).toContain("Posted {posted}");
     const detail = readFileSync("src/pages/JobDetail.tsx", "utf8");
-    expect(detail).toContain('"Added to Eplicant"');
+    expect(detail).not.toContain("Added");
     expect(detail).toContain('"Posted by employer"');
     expect(api).not.toContain("like(['title','company','description']");
     const jf = readFileSync("functions/_shared/job-filters.js", "utf8");

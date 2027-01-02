@@ -25,7 +25,7 @@ export const HOME_FAQS: { question: string; answer: string }[] = [
   {
     question: "How fresh are the listings?",
     answer:
-      "Each listing shows when it was added, and the board regularly checks employer feeds. When a role vanishes from the employer's feed, it leaves live lists immediately and its page is marked Closed before removal.",
+      "Each listing shows when it was posted by the employer, and the board regularly checks employer feeds. When a role vanishes from the employer's feed, it leaves live lists immediately and its page is marked Closed before removal.",
   },
   {
     question: "Can I post a job?",

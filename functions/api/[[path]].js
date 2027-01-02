@@ -297,13 +297,13 @@ async function handler({request,env,params,waitUntil}){
   if(q.get('worldwide')==='1')w.push(WORLDWIDE_SQL);
   if(q.get('region')==='us')w.push(US_SQL);
   if(q.get('region')==='non-us')w.push("(location IS NULL OR NOT "+US_SQL+")");
-  const page=Math.max(1,+q.get('page')||1),size=Math.min(50,Math.max(1,+q.get('pageSize')||12)),sort=q.get('sortBy')==='posted_at'?'posted_at':q.get('sortBy')==='closing'?'apply_before_date':q.get('sortBy')==='salary'?'salary_max_usd':'created_at';
+  const page=Math.max(1,+q.get('page')||1),size=Math.min(50,Math.max(1,+q.get('pageSize')||12)),sort=q.get('sortBy')==='closing'?'apply_before_date':q.get('sortBy')==='salary'?'salary_max_usd':'posted_at';
   // countOnly=1: total without the row query; count=0: rows without the
   // COUNT(*) scan (similar-jobs). Both halve the D1 rows read per call.
   const agg=q.get('count')==='0'?null:await withD1Retry(()=>env.DB.prepare(`SELECT COUNT(*) n,MAX(updated_at) count_updated_at,MAX(created_at) count_created_at FROM jobs WHERE ${w.join(' AND ')}`).bind(...a).first(),{attempts:3,baseMs:400});
   const total=agg?agg.n:null,countUpdatedAt=agg?(agg.count_updated_at||agg.count_created_at||null):null;
   if(q.get('countOnly')==='1')return J({jobs:[],totalCount:total,totalPages:Math.ceil(total/size),countUpdatedAt});
-  const {results}=await withD1Retry(()=>env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort==='salary_max_usd'?'salary_max_usd DESC,posted_at DESC,created_at DESC':sort==='posted_at'?'posted_at DESC,created_at DESC':'created_at DESC,posted_at DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all(),{attempts:3,baseMs:400});
+  const {results}=await withD1Retry(()=>env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort==='salary_max_usd'?'salary_max_usd DESC,posted_at DESC,created_at DESC':'posted_at DESC,created_at DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all(),{attempts:3,baseMs:400});
   const mem=await membership(request,env);const gated=results.map(r=>gateJob(job(r),mem.member));return J({jobs:gated,member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size),countUpdatedAt},200,gated.some(j=>j.free_for_all)?{'X-Eplicant-No-Cache':'1'}:{})}
  if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r||r.source==='himalayas'||r.source==='seed'||r.listing_type==='opportunity')return J({error:'Job not found'},404);
   // Closed jobs stay readable for 20 days (Closed banner, noindex, no
@@ -429,8 +429,8 @@ async function handler({request,env,params,waitUntil}){
   // stale-while-refresh; companies = directory agg length, agreeing
   // with /api/companies total by construction. Placeholder-sized
   // payloads (jobs<=2000, the snapshot sample size) are never stored.
-  const r=await materialised(env,'stats-v3',1800,async()=>{
-   const c=await env.DB.prepare("SELECT COUNT(*) jobs,MAX(created_at) last_checked FROM jobs WHERE "+LIVE_WHERE+" AND "+PRIMARY_SQL).first();
+  const r=await materialised(env,'stats-v4',1800,async()=>{
+   const c=await env.DB.prepare("SELECT COUNT(*) jobs,MAX(CASE WHEN posted_at<=CURRENT_TIMESTAMP THEN posted_at END) last_checked FROM jobs WHERE "+LIVE_WHERE+" AND "+PRIMARY_SQL).first();
    const live=await companiesLive(env,waitUntil);
    const directory=await companiesDirectory(env,waitUntil);
    return{jobs:c.jobs,worldwide:live.reduce((n,x)=>n+(x.worldwide||0),0),companies:directory.length,hiring_companies:live.length,last_checked:c.last_checked}},
@@ -1054,7 +1054,7 @@ export async function onRequest(context) {
     // params cannot force repeated full D1 scans.
     if(['categories','hub-counts','combo-counts','stats','locations','salary','sponsored','posts','newsletter'].includes(p))url.search='';
     url.searchParams.sort();
-    if(['jobs','companies','stats','categories','hub-counts','combo-counts'].includes(p))url.searchParams.set('__v','cost5');for(const k of [...url.searchParams.keys()])if(k.startsWith('utm_')||k==='fbclid'||k==='gclid')url.searchParams.delete(k);
+    if(['jobs','companies','stats','categories','hub-counts','combo-counts'].includes(p))url.searchParams.set('__v','cost6');for(const k of [...url.searchParams.keys()])if(k.startsWith('utm_')||k==='fbclid'||k==='gclid')url.searchParams.delete(k);
     cacheKey = new Request(url.toString());
   }
   const cache = caches.default;

@@ -45,7 +45,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
   const salaryMin = [50000,75000,100000,125000,150000,200000].includes(+(params.get("salaryMin")||0)) ? +(params.get("salaryMin")||0) : 0;
   const level = params.get("level") ?? "";
   const posted = ["24h","week","month"].includes(params.get("posted")||"") ? params.get("posted")! : "";
-  const sort = ["closing","salary","posted_at"].includes(params.get("sort")||"") ? params.get("sort")! : "created_at";
+  const sort = ["closing","salary"].includes(params.get("sort")||"") ? params.get("sort")! : "posted_at";
   const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
 
   const [searchInput, setSearchInput] = useState(q);
@@ -89,7 +89,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
   const total = data?.totalCount ?? 0;
   const totalPages = data?.totalPages ?? 1;
   const worldwideCount = worldwide ? total : worldwideData?.totalCount;
-  const anyFilter = !!(q || cat || type || whereHub || salary || salaryMin || level || posted || sort !== "created_at");
+  const anyFilter = !!(q || cat || type || whereHub || salary || salaryMin || level || posted || sort !== "posted_at");
   const listTop = useRef<HTMLDivElement>(null);
 
   const goPage = (p: number) => {
@@ -198,8 +198,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
             <option value="month">Last 30 days</option>
           </select>
           <label htmlFor="filter-sort" className="sr-only">Sort</label>
-          <select id="filter-sort" value={sort} onChange={(e) => setParam("sort", e.target.value === "created_at" ? "" : e.target.value)} className={selectCls}>
-            <option value="created_at">Recently added</option>
+          <select id="filter-sort" value={sort} onChange={(e) => setParam("sort", e.target.value === "posted_at" ? "" : e.target.value)} className={selectCls}>
             <option value="posted_at">Recently posted</option>
             <option value="closing">Closing soon</option>
             <option value="salary">Highest salary</option>

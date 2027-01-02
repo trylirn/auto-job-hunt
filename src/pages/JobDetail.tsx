@@ -169,7 +169,6 @@ const JobDetail = () => {
 
   const jobPath = job.slug || job.id;
   const jobUrl = `https://eplicant.com/job/${jobPath}`;
-  const added = relativePosted(job.created_at);
   const posted = relativePosted(job.posted_at);
   const applyUrl =
     job.apply_url ||
@@ -212,9 +211,6 @@ const JobDetail = () => {
     { label: "Salary", value: shownSalary
       ? <span className="tabular-nums">{shownSalary} <span className="text-muted-foreground">(stated by employer)</span></span>
       : "Not stated" },
-    ...(added && job.created_at ? [{ label: "Added to Eplicant", value: (
-      <time dateTime={job.created_at} title={new Date(job.created_at).toLocaleString()}>{added}</time>
-    ) }] : []),
     ...(postedDay ? [{ label: "Posted by employer", value: (
       <time dateTime={postedDay}>{postedDay}</time>
     ) }] : []),
@@ -329,12 +325,9 @@ const JobDetail = () => {
                 {job.job_type && <span className="chip">{humanizeJobType(job.job_type)}</span>}
                 {categoryLabel && <span className="chip">{categoryLabel}</span>}
                 {shownSalary && <span className="chip tabular-nums">{shownSalary}</span>}
-                {added && job.created_at && (
-                  <time dateTime={job.created_at} title={`Added to Eplicant ${new Date(job.created_at).toLocaleString()}`}>
-                    Added {added}
-                  </time>
-                )}
-                {postedDay && <span>Posted {postedDay}</span>}
+                {posted && job.posted_at
+                  ? <time dateTime={job.posted_at} title={`Posted by employer ${new Date(job.posted_at).toLocaleString()}`}>Posted {posted}</time>
+                  : postedDay && <span>Posted {postedDay}</span>}
                 {source && <span className="font-mono text-[11px]">{source}</span>}
                 {!closed && (
                 <span

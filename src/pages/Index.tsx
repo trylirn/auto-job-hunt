@@ -61,7 +61,7 @@ const Index = () => {
     if (!isNaN(d.getTime())) {
       const mins = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
       const ago = mins < 2 ? "just now" : mins < 60 ? `${mins} min ago` : mins < 2880 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;
-      freshness.push(`feeds checked hourly · latest job added ${ago}`);
+      freshness.push(`feeds checked hourly · latest job posted ${ago}`);
     }
   }
 
