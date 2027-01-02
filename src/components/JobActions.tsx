@@ -32,7 +32,7 @@ export function HideToastHost() {
   if (!toast) return null;
   return (
     <div role="status"
-      className="fixed inset-x-4 bottom-4 z-[70] mx-auto flex max-w-md flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-ink px-4 py-3 text-sm text-white shadow-xl sm:inset-x-auto sm:right-6 sm:mx-0">
+      className="fixed inset-x-4 bottom-4 z-[70] mx-auto flex max-w-md flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-white shadow-xl sm:inset-x-auto sm:right-6 sm:mx-0">
       <span className="min-w-0 flex-1 truncate">{toast.message}</span>
       <button type="button" onClick={() => { toast.undo(); setToast(null); }}
         className="min-h-9 shrink-0 font-semibold text-orange-300 underline-offset-2 hover:underline">

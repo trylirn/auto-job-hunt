@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_STATE, addBoardToTracker, boardPath, decodeBoard, encodeBoard, freshnessLabel,
@@ -75,5 +76,13 @@ describe("local jobs (D1-safe: localStorage only)", () => {
     // adding again does not overwrite an advanced stage
     const s2 = addBoardToTracker(setTrackedStage(s, "engineer-acme", "Offer"), board.items);
     expect(s2.tracked["engineer-acme"].stage).toBe("Offer");
+  });
+
+  it("hide Undo toast is dark with light text in both themes (Isaac 2027-01-02)", () => {
+    // bg-ink flips near-white in dark mode, which made white toast text unreadable.
+    const actions = readFileSync("src/components/JobActions.tsx", "utf8");
+    expect(actions).toContain("bg-slate-900");
+    expect(actions).not.toContain("bg-ink");
+    expect(actions).toContain("text-orange-300"); // Undo visible on dark
   });
 });
