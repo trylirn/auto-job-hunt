@@ -25,7 +25,7 @@ class Stmt {
 }
 const env = { DB: { prepare: (sql) => new Stmt(sql),
     batch: async (s) => { for (const x of s) await x.run(); } },
-  GUMROAD_SELLER_ID: "seller-1", OWNER_ACCESS_EMAILS: "nokunato@gmail.com",
+  GUMROAD_SELLER_ID: "seller-1", GUMROAD_PING_SECRET: "test-ping-secret", OWNER_ACCESS_EMAILS: "nokunato@gmail.com",
   GUMROAD_JOB_POSTING_URL: "https://nokunato.gumroad.com/l/eplicant-job-posting" };
 const call = async (path, init = {}) => {
   const request = new Request(`https://eplicant.com/api/${path}`, init);
@@ -177,10 +177,10 @@ describe("validation + image gate", () => {
     expect(LISTINGS.event.usd).toBe(25);
     const url = gumroadListingCheckoutUrl(env, "event", "EVT-1", "a@b.com");
     expect(url).toContain("nokunato.gumroad.com"); expect(url).toContain("listing_type=event");
-    const ev = gumroadListingEvent({ seller_id: "seller-1", price: 2500, sale_id: "s1",
+    const ev = gumroadListingEvent({ seller_id: "seller-1", price: 2500, sale_id: "s1", product_id: "jdxvwz",
       url_params: { listing_type: "event", listing_id: "EVT-1" } }, env);
     expect(ev.action).toBe("grant");
-    expect(gumroadListingEvent({ seller_id: "seller-1", price: 100,
+    expect(gumroadListingEvent({ seller_id: "seller-1", price: 100, product_id: "jdxvwz",
       url_params: { listing_type: "event", listing_id: "EVT-1" } }, env).action).toBe("ignore");
   });
 });
@@ -215,10 +215,10 @@ describe("submit -> pay $25 -> auto live pinned; unpaid never listed; refund unl
     expect((await call(`events/image/${eventId}`)).status).toBe(404);
   });
   it("gumroad ping auto-publishes pinned, no approval step", async () => {
-    const body = new URLSearchParams({ seller_id: "seller-1", price: "2500", sale_id: "sale-1",
+    const body = new URLSearchParams({ seller_id: "seller-1", price: "2500", sale_id: "sale-1", product_id: "jdxvwz",
       email: "test@example.com", "url_params[listing_type]": "event",
       "url_params[listing_id]": eventId }).toString();
-    const r = await call("gumroad/ping", { method: "POST",
+    const r = await call("gumroad/ping?secret=test-ping-secret", { method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
     expect(r.body).toMatchObject({ ok: true, granted: "event", published: true });
     const pub = await call("events");
@@ -241,10 +241,10 @@ describe("submit -> pay $25 -> auto live pinned; unpaid never listed; refund unl
     expect(pub.body.events.find((e) => e.id === eventId)?.featured).toBe(true);
   });
   it("refund unlists the event entirely; admin cannot resurrect it unpaid", async () => {
-    const body = new URLSearchParams({ seller_id: "seller-1", price: "2500", sale_id: "sale-1",
+    const body = new URLSearchParams({ seller_id: "seller-1", price: "2500", sale_id: "sale-1", product_id: "jdxvwz",
       resource_name: "refund", email: "test@example.com",
       "url_params[listing_type]": "event", "url_params[listing_id]": eventId }).toString();
-    const r = await call("gumroad/ping", { method: "POST",
+    const r = await call("gumroad/ping?secret=test-ping-secret", { method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
     expect(r.body.revoked).toBe("event");
     let pub = await call("events");

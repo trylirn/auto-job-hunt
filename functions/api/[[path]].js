@@ -4,7 +4,7 @@ import { REGION_HUB_SLUGS } from '../_shared/seo.js';
 import { snapshotFallback } from '../_shared/snapshot-fallback.js';
 import { staticPost } from '../_shared/posts-fallback.js';
 import enrichment from '../_shared/company-enrichment.json';
-import { gateJob, gateFounders, gateContacts, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, LISTINGS, gumroadListingEnabled, gumroadListingCheckoutUrl, gumroadListingEvent, isPaidFeaturedFree, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from '../_shared/membership.js';
+import { gateJob, gateFounders, gateContacts, contactSummary, PLANS, SPONSORED, paystackCharge, paystackEnabled, paystackGrant, verifyPaystackSignature, gumroadEnabled, gumroadCheckoutUrl, LISTINGS, gumroadListingEnabled, gumroadListingCheckoutUrl, gumroadListingEvent, isPaidFeaturedFree, parseGumroadPing, gumroadEvent, membershipSummary, gumroadCancel, gumroadManageUrl, isOwnerAccess, ownerAccessSummary } from '../_shared/membership.js';
 import { googleEnabled, googleAuthUrl, verifyGoogleIdToken, exchangeGoogleCode } from '../_shared/google-auth.js';
 import { clerkEnabled, clerkRequestUser } from '../_shared/clerk-auth.js';
 import { validateInput, aiCheck, heuristicCheck, stripHtml } from '../_shared/resume-check.js';
@@ -16,6 +16,7 @@ import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-
 import { FREE_RESUME_CHECKS, resumeAllowance } from '../_shared/free-hooks.js';
 import { handlePitchRequest } from '../_shared/write-for-us-pitch.js';
 import { companySlug, countDirectoryCompanies, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
+import { safeEqual } from '../_shared/html.js';
 import { validateEventSubmission, decodeEventImage, publicEvent, EVENT_TICKET_COSTS, normalizeTicketCost } from '../_shared/events.js';
 import { companyEvidenceFromRows, isJunkCompanyName } from '../_shared/company-evidence.js';
 import { createPrimarySqlResolver, maybeMaintainPrimaryFlags } from '../_shared/primary-flag.js';
@@ -37,6 +38,32 @@ const esc=s=>String(s).replace(/[%_\\]/g,'\\$&');
 async function hash(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
 const b64=a=>btoa(String.fromCharCode(...a)); const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+// In-isolate TTL memo for expensive aggregations (companies-live,
+// categories, stats). The cost-fix commit called materialised() without
+// defining it, so those endpoints threw ReferenceError into the
+// snapshot fallback / 500. Promise-deduped; errors are evicted.
+const materialisedCache=new Map();
+async function materialised(env,key,ttlSec,fn){
+ const hit=materialisedCache.get(key);
+ if(hit&&Date.now()-hit.at<ttlSec*1000)return hit.promise;
+ const promise=Promise.resolve().then(fn);
+ materialisedCache.set(key,{at:Date.now(),promise});
+ promise.catch(()=>{if(materialisedCache.get(key)?.promise===promise)materialisedCache.delete(key)});
+ return promise}
+// D1 fixed-window rate limit (hashed bucket keys, no raw IP/email
+// stored). Fails open on D1 errors so an overload cannot lock out
+// legitimate users; Cloudflare WAF rules remain the outer layer.
+let rateLimitTableReady=null;
+async function rateLimitOk(env,bucket,limit,windowSec){
+ try{
+  if(!rateLimitTableReady)rateLimitTableReady=env.DB.prepare("CREATE TABLE IF NOT EXISTS security_rate_limits(bucket TEXT PRIMARY KEY,count INTEGER NOT NULL DEFAULT 0,window_start INTEGER NOT NULL)").run().catch(e=>{rateLimitTableReady=null;throw e});
+  await rateLimitTableReady;
+  const now=Math.floor(Date.now()/1000),ws=now-(now%windowSec),key=await sha(bucket+':'+ws);
+  const row=await env.DB.prepare("INSERT INTO security_rate_limits(bucket,count,window_start) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count").bind(key,ws).first();
+  if(Math.random()<0.01)env.DB.prepare("DELETE FROM security_rate_limits WHERE window_start<?").bind(now-7*86400).run().catch(()=>{});
+  return (row?.count||1)<=limit;
+ }catch{return true}}
+const clientIp=req=>req.headers.get('cf-connecting-ip')||'unknown';
 async function user(req,env){
  // Clerk first (once keys are set): verify the session JWT, resolve
  // the user by email so Gumroad memberships match, link/create the
@@ -129,7 +156,7 @@ function ensureEventSchema(env){
 // HTTP status, so every owner load threw before D1 even mattered).
 const d1Retry=fn=>withD1Retry(fn,{attempts:5,baseMs:800});
 async function membership(req,env){const u=await user(req,env);if(!u)return{user:null,member:false,owner_access:false};
- if(isOwnerAccess(u.email,env))return{user:u,...ownerAccessSummary(env),gumroad_subscription_id:null};
+ if(isOwnerAccess(u.email,env)&&(!clerkEnabled(env)||u.clerk_id))return{user:u,...ownerAccessSummary(env),gumroad_subscription_id:null};
  try{await ensureMembershipSchema(env);const r=await env.DB.prepare("SELECT * FROM memberships WHERE (user_id=? OR email=?) ORDER BY current_period_end DESC").bind(u.id,u.email).first();
  return{user:u,...membershipSummary(r,env),gumroad_subscription_id:r?.gumroad_subscription_id||null}}catch{return{user:u,member:false,owner_access:false,manage_url:gumroadManageUrl(env)}}}
 async function session(env,uid){const t=crypto.randomUUID()+crypto.randomUUID();await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+30 days'))").bind(await sha(t),uid).run();return `eplicant_session=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`}
@@ -145,6 +172,14 @@ function ensureVariantsColumn(env){
   .catch(()=>{})}catch{variantsReady=Promise.resolve()}}return variantsReady}
 async function handler({request,env,params,waitUntil}){
  const url=new URL(request.url),p=(params.path||[]).join('/'),q=url.searchParams,m=request.method;
+ // CSRF defence-in-depth for cookie-authenticated mutations (legacy
+ // session + Clerk __session fallback): browsers always send Origin on
+ // POST/DELETE; a cross-site Origin is never legitimate here. Webhooks
+ // authenticate with their own secret/signature and are exempt.
+ if((m==='POST'||m==='DELETE'||m==='PUT'||m==='PATCH')&&!['gumroad/ping','paystack/webhook','newsletter/plunk-webhook'].includes(p)){
+  const origin=request.headers.get('Origin');
+  if(origin){let oh=null;try{oh=new URL(origin).host}catch{}
+   if(oh!==url.host)return J({error:'Bad origin'},403,{'Cache-Control':'no-store'})}}
  // Guest-post pitch form: email via Plunk, D1 only for rate limiting, so
  // it runs before (and independently of) the database gate below.
  if(p==='write-for-us/pitch'&&m==='POST')return handlePitchRequest(request,env);
@@ -193,7 +228,15 @@ async function handler({request,env,params,waitUntil}){
   const closedAt=r.payment_status==='pending'?null:r.archived_at?(r.closed_at||r.archived_at):(r.apply_before_date&&String(r.apply_before_date).slice(0,10)<new Date().toISOString().slice(0,10)?r.apply_before_date:null);
   if(closedAt&&Date.parse(closedAt)<Date.now()-20*24*60*60*1000)return J({error:'Job closed and removed'},410,{'X-Robots-Tag':'noindex'});
   const mem=await membership(request,env);const gated=gateJob(job(r),mem.member);return J(gated,200,gated.free_for_all||gated.is_closed?{'X-Eplicant-No-Cache':'1'}:{})}
- if(p==='jobs'&&m==='POST'){const d=await request.json();for(const f of['title','company','location','job_type','description','submitter_email'])if(!d[f])return J({error:`Missing ${f}`},400);
+ if(p==='jobs'&&m==='POST'){if(!await rateLimitOk(env,'job-submit:'+clientIp(request),10,86400))return J({error:'Too many submissions today'},429);
+  const d=await request.json().catch(()=>({}));
+  for(const f of['title','company','location','job_type','description','submitter_email'])if(!d[f]||typeof d[f]!=='string')return J({error:`Missing ${f}`},400);
+  const caps={title:200,company:200,location:200,job_type:80,category:120,description:30000,apply_url:2000,salary:200,submitter_email:254};
+  for(const[f,max]of Object.entries(caps))if(d[f]&&String(d[f]).length>max)return J({error:`${f} is too long`},400);
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.submitter_email.trim()))return J({error:'Valid submitter email required'},400);
+  if(d.apply_url&&!/^(https:\/\/|mailto:)/i.test(d.apply_url.trim()))return J({error:'Apply URL must be https or mailto'},400);
+  if(d.listing_type&&!['job','opportunity'].includes(d.listing_type))return J({error:'Bad listing type'},400);
+  d.submitter_email=d.submitter_email.trim().toLowerCase();if(d.apply_url)d.apply_url=d.apply_url.trim();
   if(!gumroadListingEnabled(env,'job'))return J({error:'Job posting checkout is not configured yet'},503);
   const sc=normalizeSubmissionContacts(d.contacts);if(sc.error)return J({error:sc.error},400);
   await ensureListingSchema(env);
@@ -267,7 +310,7 @@ async function handler({request,env,params,waitUntil}){
    const hiring=isCtx&&unlock?mergeSub(e.hiring_managers,'hr'):e.hiring_managers;
    return{...r,slug:r.slug||slugify(r.company),
    website_url:e.website_url||null,linkedin_url:e.linkedin_url||null,careers_url:e.careers_url||null,
-   office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:gateFounders(founders,unlock),hiring_managers:gateContacts(hiring,unlock),member:mem.member,free_for_all:isCtx&&freeCtx}});
+   office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:p.startsWith('companies/')?gateFounders(founders,unlock):contactSummary(founders),hiring_managers:p.startsWith('companies/')?gateContacts(hiring,unlock):contactSummary(hiring),member:mem.member,free_for_all:isCtx&&freeCtx}});
   if(p.startsWith('companies/')){const slug=decodeURIComponent(p.slice(10));const co=out.find(c=>c.slug===slug);
    if(!co)return J({error:'Company not found'},404);
    // Live-listing evidence for the company page (same computation as the
@@ -337,6 +380,7 @@ async function handler({request,env,params,waitUntil}){
  if(p==='newsletter/subscribe'&&m==='POST'){
   const origin=request.headers.get('Origin');
   if(origin&&new URL(origin).host!==url.host)return J({error:'Bad origin'},403,{'Cache-Control':'no-store'});
+  if(!await rateLimitOk(env,'newsletter:'+clientIp(request),10,3600))return J({error:'Too many signups, try again later'},429,{'Cache-Control':'no-store'});
   const d=await request.json().catch(()=>({}));
   if(d.website||d.company_url)return J({ok:true,subscribed:true},200,{'Cache-Control':'no-store'}); // honeypot
   const email=normalizeEmail(d.email);
@@ -379,7 +423,7 @@ async function handler({request,env,params,waitUntil}){
   if(row)await env.DB.prepare("UPDATE newsletter_subscribers SET daily_digest=0,updated_at=CURRENT_TIMESTAMP WHERE email=?").bind(email).run();
   return new Response(`<!doctype html><title>Daily email</title><p>${row?'You are unsubscribed from the Eplicant daily new-jobs email. The weekly newsletter is separate.':'That unsubscribe link is not valid.'}</p><p><a href="/">Back to Eplicant</a></p>`,{status:row?200:400,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})}
  if(p==='newsletter/plunk-webhook'&&m==='POST'){
-  if(!env.PLUNK_WEBHOOK_SECRET||request.headers.get('x-plunk-webhook-secret')!==env.PLUNK_WEBHOOK_SECRET)
+  if(!env.PLUNK_WEBHOOK_SECRET||!safeEqual(request.headers.get('x-plunk-webhook-secret')||'',env.PLUNK_WEBHOOK_SECRET))
    return J({error:'Bad secret'},401,{'Cache-Control':'no-store'});
   const d=await request.json().catch(()=>({}));
   const email=normalizeEmail(d.email||d.contact?.email);
@@ -408,23 +452,31 @@ async function handler({request,env,params,waitUntil}){
     await env.DB.prepare("UPDATE newsletter_subscribers SET plunk_sync_status='synced',plunk_contact_id=COALESCE(?,plunk_contact_id),plunk_synced_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE email=?").bind(out.contactId,r.email).run();synced++}
    catch{failed++}}
   return J({ok:true,attempted:results.length,synced,failed},200,{'Cache-Control':'no-store'})}
- if(p==='auth/register'&&m==='POST'){const d=await request.json();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email||'')||(d.password||'').length<8)return J({error:'Valid email and 8+ character password required'},400);
+ if((p==='auth/register'||p==='auth/login')&&m==='POST'&&clerkEnabled(env))
+  return J({error:'Use the Clerk sign-in on /login'},403,{'Cache-Control':'no-store'});
+ if(p==='auth/register'&&m==='POST'){
+  if(!await rateLimitOk(env,'auth:'+clientIp(request),20,3600))return J({error:'Too many attempts, try again later'},429,{'Cache-Control':'no-store'});
+  const d=await request.json().catch(()=>({}));if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email||'')||(d.password||'').length<8)return J({error:'Valid email and 8+ character password required'},400);
   const salt=crypto.getRandomValues(new Uint8Array(16)),id=crypto.randomUUID();
-  try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,display_name) VALUES(?,?,?,?)").bind(id,d.email.toLowerCase(),b64(salt)+':'+await hash(d.password,salt),d.display_name||null).run()}catch{return J({error:'Email already registered'},409)}
+  try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,display_name) VALUES(?,?,?,?)").bind(id,d.email.toLowerCase(),b64(salt)+':'+await hash(d.password,salt),d.display_name||null).run()}catch{return J({error:'Could not create that account. If you already have one, sign in instead.'},409)}
   return J({id,email:d.email.toLowerCase()},201,{'Set-Cookie':await session(env,id)})}
- if(p==='auth/login'&&m==='POST'){const d=await request.json(),u=await env.DB.prepare("SELECT * FROM users WHERE email=?").bind((d.email||'').toLowerCase()).first();
-  if(!u)return J({error:'Invalid email or password'},401);const[s,h]=u.password_hash.split(':');if(await hash(d.password||'',ub64(s))!==h)return J({error:'Invalid email or password'},401);
+ if(p==='auth/login'&&m==='POST'){
+  if(!await rateLimitOk(env,'auth:'+clientIp(request),20,3600))return J({error:'Too many attempts, try again later'},429,{'Cache-Control':'no-store'});
+  const d=await request.json().catch(()=>({})),u=await env.DB.prepare("SELECT * FROM users WHERE email=?").bind(String(d.email||'').trim().toLowerCase()).first();
+  // Dummy hash for unknown emails so timing does not enumerate accounts.
+  if(!u){await hash(String(d.password||''),new Uint8Array(16));return J({error:'Invalid email or password'},401)}
+  const[s,h]=u.password_hash.split(':');if(await hash(d.password||'',ub64(s))!==h)return J({error:'Invalid email or password'},401);
   return J({id:u.id,email:u.email,display_name:u.display_name,role:u.role},200,{'Set-Cookie':await session(env,u.id)})}
  if(p==='auth/logout'){const c=(request.headers.get('Cookie')||'').match(/eplicant_session=([^;]+)/);if(c)await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha(c[1])).run();return J({ok:true},200,{'Set-Cookie':'eplicant_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'})}
- if(p==='auth/providers')return J({clerk:clerkEnabled(env),clerk_publishable_key:clerkEnabled(env)?env.CLERK_PUBLISHABLE_KEY:null,google:googleEnabled(env),password:true,ai_resume:!!env.DEEPSEEK_API_KEY,monid:!!env.MONID_API_KEY});
+ if(p==='auth/providers')return J({clerk:clerkEnabled(env),clerk_publishable_key:clerkEnabled(env)?env.CLERK_PUBLISHABLE_KEY:null,google:!clerkEnabled(env)&&googleEnabled(env),password:!clerkEnabled(env),ai_resume:!!env.DEEPSEEK_API_KEY,monid:!!env.MONID_API_KEY});
  if(p==='auth/google'&&m==='GET'){
-  if(!googleEnabled(env))return Response.redirect(url.origin+'/login?error=google_not_configured',302);
+  if(clerkEnabled(env)||!googleEnabled(env))return Response.redirect(url.origin+'/login?error=google_not_configured',302);
   const state=crypto.randomUUID(),nonce=crypto.randomUUID();
   return new Response(null,{status:302,headers:{Location:googleAuthUrl(env,url.origin,state,nonce),
    'Set-Cookie':`eplicant_oauth=${state}.${nonce}; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`}})}
  if(p==='auth/google/callback'&&m==='GET'){
   const fail=()=>Response.redirect(url.origin+'/login?error=google_failed',302);
-  if(!googleEnabled(env)||!q.get('code'))return fail();
+  if(clerkEnabled(env)||!googleEnabled(env)||!q.get('code'))return fail();
   const c=(request.headers.get('Cookie')||'').match(/eplicant_oauth=([^;]+)/);
   const [state,nonce]=(c?.[1]||'').split('.');
   if(!state||state!==q.get('state'))return fail();
@@ -620,6 +672,12 @@ async function handler({request,env,params,waitUntil}){
    allowance=resumeAllowance(row?.used||0,false);
    if(allowance.remaining<=0)return J({error:`You have used your ${FREE_RESUME_CHECKS} free resume checks. A one-time $6 pass gives unlimited checks for 30 days.`,upgrade:'/pricing',...allowance},403,{'Cache-Control':'no-store'});
   }
+  // Cost-abuse ceilings: anonymous paid-job checks and member checks
+  // both call DeepSeek; without a cap either is a free LLM proxy.
+  if(access==='paid_job'&&!mem.user&&!await rateLimitOk(env,'resume-paidjob:'+clientIp(request),10,86400))
+   return J({error:'Daily free-check limit reached for this job. Create a free account for 2 more checks.'},429,{'Cache-Control':'no-store'});
+  if(mem.member&&!await rateLimitOk(env,'resume-member:'+mem.user.email,200,86400))
+   return J({error:'Daily resume-check ceiling reached, try again tomorrow.'},429,{'Cache-Control':'no-store'});
   let result;try{result=await aiCheck(env,v.resume,v.jd,v.jobTitle)}
   catch{result=heuristicCheck(v.resume,v.jd)}
   if(!mem.member&&access!=='paid_job'){
@@ -638,7 +696,9 @@ async function handler({request,env,params,waitUntil}){
  if(p==='events'&&m==='GET'){await d1Retry(()=>ensureEventSchema(env));
   const{results}=await d1Retry(()=>env.DB.prepare(`SELECT id,title,organizer,category,format,start_date,end_date,venue,city,state,country,url,description,audience,ticket_cost,ticket_cost_basis,image_url,(image_blob IS NOT NULL) has_image,payment_status,featured_until FROM event_submissions WHERE status='approved' AND payment_status='paid' AND end_date>=date('now') ORDER BY start_date ASC LIMIT 200`).all());
   return J({events:results.map(r=>publicEvent(r)),featured:{usd:LISTINGS.event.usd,days:LISTINGS.event.days,enabled:gumroadListingEnabled(env,'event')}})}
- if(p==='events/submit'&&m==='POST'){const d=await request.json().catch(()=>({}));
+ if(p==='events/submit'&&m==='POST'){
+  if(!await rateLimitOk(env,'event-submit:'+clientIp(request),10,86400))return J({error:'Too many event submissions today'},429);
+  const d=await request.json().catch(()=>({}));
   const v=validateEventSubmission(d);if(v.error)return J({error:v.error},400);
   const img=d.image_data_url?decodeEventImage(d.image_data_url):null;
   if(img?.error)return J({error:img.error},400);
@@ -708,7 +768,9 @@ async function handler({request,env,params,waitUntil}){
     callback_url:new URL(callbackPath,url.origin).toString(),metadata:{...metadata,email}})});
   const d=await r.json().catch(()=>({}));
   return r.ok&&d.data?.authorization_url?{authorization_url:d.data.authorization_url,reference,...charge}:null};
- if(p==='checkout/sponsored'&&m==='POST'){const d=await request.json().catch(()=>({}));
+ if(p==='checkout/sponsored'&&m==='POST'){
+  if(!await rateLimitOk(env,'sponsored:'+clientIp(request),10,86400))return J({error:'Too many submissions today'},429);
+  const d=await request.json().catch(()=>({}));
   const kind='product',name=String(d.name||'').trim().slice(0,80),
    email=String(d.email||'').trim().toLowerCase(),tagline=String(d.tagline||'').trim().slice(0,140);
   const okUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'?u.toString():null}catch{return null}};
@@ -763,11 +825,16 @@ async function handler({request,env,params,waitUntil}){
   const d=await r.json().catch(()=>({}));
   if(!r.ok||!d.data)return J({error:'Verification failed'},502);
   return J({ok:true,status:d.data.status,...await applyPayment(d.data)})}
- // Gumroad membership ping (sale/refund/cancellation/...). Unsigned, so
- // seller_id is verified against env; set GUMROAD_PING_SECRET and put
- // ?secret=... on the ping URL for a shared-secret check as well.
+ // Gumroad membership ping (sale/refund/cancellation/...). Pings are
+ // UNSIGNED and seller_id is public (wrangler.toml), so without the
+ // shared secret anyone could forge a sale (free featured listings /
+ // membership) or a refund (revoke a victim). Fail closed: set
+ // GUMROAD_PING_SECRET as a Pages secret and point every Gumroad ping
+ // URL at /api/gumroad/ping?secret=<that secret>.
  if(p==='gumroad/ping'&&m==='POST'){
-  if(env.GUMROAD_PING_SECRET&&q.get('secret')!==env.GUMROAD_PING_SECRET)
+  if(!env.GUMROAD_PING_SECRET)
+   return J({error:'Gumroad ping secret not configured'},503);
+  if(!safeEqual(q.get('secret')||'',env.GUMROAD_PING_SECRET))
    return J({error:'Bad secret'},401);
   if(!env.GUMROAD_SELLER_ID)return J({error:'Gumroad not configured'},503);
   const data=parseGumroadPing(await request.text(),request.headers.get('Content-Type')||'');
@@ -873,7 +940,7 @@ export async function onRequest(context) {
   const rule = CACHE_TTL.find(([re]) => re.test(p));
   // ?job= company reads are payment-state dependent (paid featured job
   // unlocks contacts): never serve/store them from edge cache.
-  const cacheable = rule && !new URL(request.url).searchParams.get('job') && !request.headers.get('Authorization') && !/eplicant_session=/.test(request.headers.get('Cookie')||'') && (request.method === 'GET' ||
+  const cacheable = rule && !new URL(request.url).searchParams.get('job') && !request.headers.get('Authorization') && !/(eplicant_session|__session)=/.test(request.headers.get('Cookie')||'') && (request.method === 'GET' ||
     (request.method === 'POST' && p === 'category-counts'));
   if (!cacheable || typeof caches === 'undefined') return handler(context);
 
@@ -884,6 +951,9 @@ export async function onRequest(context) {
     cacheKey = new Request(`https://cache.eplicant.internal/api/${p}/${await sha(body)}`);
   } else {
     const url = new URL(request.url);
+    // Parameterless aggregates: ignore query entirely so cache-busting
+    // params cannot force repeated full D1 scans.
+    if(['categories','hub-counts','combo-counts','stats','locations','salary','sponsored','posts','newsletter'].includes(p))url.search='';
     url.searchParams.sort();
     if(p==='jobs')url.searchParams.set('__v','cost3');for(const k of [...url.searchParams.keys()])if(k.startsWith('utm_')||k==='fbclid'||k==='gclid')url.searchParams.delete(k);
     cacheKey = new Request(url.toString());

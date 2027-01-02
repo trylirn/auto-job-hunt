@@ -62,7 +62,7 @@ describe("clerk auth", () => {
       : { ok: true, json: async () => ({
           id: "user_123", first_name: "Isaac", last_name: "Okunato",
           image_url: "https://img.example/a.png", primary_email_address_id: "e1",
-          email_addresses: [{ id: "e1", email_address: "Isaac@Example.com" }],
+          email_addresses: [{ id: "e1", email_address: "Isaac@Example.com", verification: { status: "verified" } }],
         }) };
     const req = new Request("https://eplicant.com/api/auth/me",
       { headers: { Authorization: `Bearer ${token}` } });

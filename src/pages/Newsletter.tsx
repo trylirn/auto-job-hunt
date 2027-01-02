@@ -70,7 +70,7 @@ const Newsletter = () => {
     if (!newsletter) return;
     try {
       const div = document.createElement("div");
-      div.innerHTML = newsletter.content;
+      div.innerHTML = sanitizeHtml(newsletter.content);
       await navigator.clipboard.writeText(`${newsletter.title}\n\n${div.textContent || div.innerText || ""}`);
       setCopied(true);
       toast({ title: "Newsletter copied to clipboard" });

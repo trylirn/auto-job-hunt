@@ -40,9 +40,10 @@ CREATE POLICY "app_secrets_service_role_only"
   TO service_role
   USING (true) WITH CHECK (true);
 
-INSERT INTO public.app_secrets (key, value)
-VALUES ('social_webhook_token', '9a752f15253ed735eb09aeb0b04ab61a640f2a20f24f7bd21721eb17f5079eb9')
-ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();
+-- SECURITY (2027-01-02 audit): the social_webhook_token value was
+-- previously committed here in plaintext and must be treated as
+-- compromised: rotate it in Supabase app_secrets + the sender, and
+-- insert the new value out-of-band (SQL editor / vault), never in git.
 
 -- 5. Trigger now reads the token from app_secrets (as SECURITY DEFINER,
 --    running as owner it can read the table) and re-sends only the job id.

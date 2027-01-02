@@ -28,3 +28,9 @@ dist-ssr
 .wrangler
 deploy-package/
 *.zip
+
+# Secrets / local env (only .env.example is tracked)
+.env
+.env.*
+!.env.example
+.dev.vars*

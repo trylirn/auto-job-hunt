@@ -19,6 +19,21 @@ export function clerkIssuer(env = {}) {
   } catch { return null; }
 }
 
+// JWKS cache: fetching it on every authenticated request made each
+// /api call depend on (and hammer) Clerk's frontend API. Cache per
+// issuer for an hour; an unknown kid forces one refetch (key rotation).
+const jwksCache = new Map();
+async function clerkJwk(issuer, kid, fetchImpl, force = false) {
+  const hit = jwksCache.get(issuer);
+  let keys = !force && hit && Date.now() - hit.at < 3600_000 ? hit.keys : null;
+  if (!keys || !keys.some((k) => k.kid === kid)) {
+    const jwks = await (await fetchImpl(`${issuer}/.well-known/jwks.json`)).json();
+    keys = jwks.keys || [];
+    jwksCache.set(issuer, { at: Date.now(), keys });
+  }
+  return keys.find((k) => k.kid === kid);
+}
+
 const b64url = (s) => Uint8Array.from(
   atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")),
   (c) => c.charCodeAt(0));
@@ -37,13 +52,20 @@ export async function verifyClerkToken(token, env = {}, { fetchImpl = fetch, now
   if (!h || !p || !sig) throw new Error("Malformed token");
   const header = jsonPart(h), claims = jsonPart(p);
   if (header.alg !== "RS256") throw new Error("Unexpected alg");
-  const jwks = await (await fetchImpl(`${issuer}/.well-known/jwks.json`)).json();
-  const jwk = (jwks.keys || []).find((k) => k.kid === header.kid);
+  const verifyWith = async (jwk) => {
+    const key = await crypto.subtle.importKey("jwk", jwk,
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    return crypto.subtle.verify("RSASSA-PKCS1-v1_5", key,
+      b64url(sig), new TextEncoder().encode(`${h}.${p}`));
+  };
+  let jwk = await clerkJwk(issuer, header.kid, fetchImpl);
   if (!jwk) throw new Error("Unknown signing key");
-  const key = await crypto.subtle.importKey("jwk", jwk,
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key,
-    b64url(sig), new TextEncoder().encode(`${h}.${p}`));
+  let ok = await verifyWith(jwk);
+  if (!ok) {
+    // Cached key may be stale (rotation reusing a kid): refetch once.
+    const fresh = await clerkJwk(issuer, header.kid, fetchImpl, true);
+    if (fresh && fresh !== jwk) ok = await verifyWith(fresh);
+  }
   if (!ok) throw new Error("Bad signature");
   if (claims.iss !== issuer) throw new Error("Bad issuer");
   if (!claims.exp || claims.exp * 1000 <= now) throw new Error("Token expired");
@@ -62,6 +84,12 @@ export async function clerkUser(env = {}, userId, { fetchImpl = fetch } = {}) {
     || (u.email_addresses || [])[0];
   const email = String(primary?.email_address || "").toLowerCase();
   if (!email) throw new Error("Clerk user has no email");
+  // Identity is keyed by email (memberships, owner whitelist), so an
+  // unverified address must never resolve to an account: registering
+  // someone else's email in Clerk would otherwise impersonate them
+  // (incl. the owner). Google SSO addresses arrive verified.
+  if (primary?.verification?.status !== "verified")
+    throw new Error("Clerk email not verified");
   return {
     clerk_id: u.id,
     email,
@@ -84,8 +112,9 @@ export async function clerkRequestUser(request, env = {}, opts = {}) {
   const token = m ? m[1] : (cookie ? decodeURIComponent(cookie[1]) : null);
   if (!token) return null;
   const claims = await verifyClerkToken(token, env, opts);
-  // A JWT template may include email; trust it only post-verification.
-  if (claims.email) return {
+  // A JWT template may include email; trust it only post-verification
+  // AND when the template asserts the address is verified.
+  if (claims.email && claims.email_verified === true) return {
     clerk_id: claims.sub, email: String(claims.email).toLowerCase(),
     display_name: claims.name || null, avatar_url: claims.image_url || null,
   };

@@ -112,14 +112,14 @@ describe("paywall removed 2026-12-31: jobs and contacts free for everyone", () =
   });
   it("verifies seller_id and classifies grant/refund/cancel", () => {
     const env = { GUMROAD_SELLER_ID: "s1" };
-    const sale = { seller_id: "s1", email: "A@B.com", price: "2000", sale_id: "x1", resource_name: "sale" };
+    const sale = { seller_id: "s1", email: "A@B.com", price: "2000", sale_id: "x1", resource_name: "sale", product_id: "kjepoi" };
     expect(gumroadEvent(sale, env)).toMatchObject({ action: "grant", plan: "month", email: "a@b.com" });
     expect(gumroadEvent({ ...sale, seller_id: "nope" }, env).action).toBe("reject");
     expect(gumroadEvent({ ...sale, resource_name: "refund", refunded: "true" }, env))
       .toMatchObject({ action: "revoke", reason: "refund" });
-    expect(gumroadEvent({ seller_id: "s1", user_email: "a@b.com", subscription_id: "sub1", resource_name: "cancellation", cancelled: "true" }, env))
+    expect(gumroadEvent({ seller_id: "s1", user_email: "a@b.com", subscription_id: "sub1", resource_name: "cancellation", cancelled: "true", product_id: "kjepoi" }, env))
       .toMatchObject({ action: "ignore", reason: "cancel_pending_period_end", email: "a@b.com" });
-    expect(gumroadEvent({ seller_id: "s1", user_email: "a@b.com", subscription_id: "sub1", resource_name: "subscription_ended" }, env).action).toBe("revoke");
+    expect(gumroadEvent({ seller_id: "s1", user_email: "a@b.com", subscription_id: "sub1", resource_name: "subscription_ended", product_id: "kjepoi" }, env).action).toBe("revoke");
     expect(gumroadEvent({ ...sale, test: "true" }, env)).toMatchObject({ action: "ignore", reason: "test" });
     expect(gumroadEvent({ ...sale, price: "999" }, env)).toMatchObject({ action: "ignore", reason: "unknown_plan" });
     expect(gumroadEvent({ ...sale, price: "600", product_name: "Eplicant 7-Day Pass" }, env))
@@ -181,7 +181,7 @@ describe("account / unsubscribe", () => {
   });
   it("cancellation ping keeps access to period end; ended revokes", () => {
     const env={GUMROAD_SELLER_ID:"s"};
-    const base={seller_id:"s",email:"a@b.com",sale_id:"1",subscription_id:"sub1"};
+    const base={seller_id:"s",email:"a@b.com",sale_id:"1",subscription_id:"sub1",product_id:"kjepoi"};
     expect(gumroadEvent({...base,resource_name:"cancellation",cancelled:"true"},env).action).toBe("ignore");
     expect(gumroadEvent({...base,resource_name:"subscription_ended"},env).action).toBe("revoke");
   });
@@ -199,7 +199,7 @@ describe("gumroad featured listings", () => {
   });
   it("grants only exact-price sales and revokes refunds", () => {
     const sale = { seller_id: "s1", email: "a@b.com", price: "2500", sale_id: "x1",
-      resource_name: "sale", url_params: { listing_type: "job", listing_id: "job1" } };
+      resource_name: "sale", product_id: "jobprod1", url_params: { listing_type: "job", listing_id: "job1" } };
     expect(gumroadListingEvent(sale, env)).toMatchObject({ action: "grant", type: "job", id: "job1" });
     expect(gumroadListingEvent({ ...sale, price: "2400" }, env).action).toBe("ignore");
     expect(gumroadListingEvent({ ...sale, price: "2750" }, env).action).toBe("grant"); // tax on top

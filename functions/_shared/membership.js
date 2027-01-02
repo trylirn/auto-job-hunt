@@ -70,9 +70,22 @@ export function isPaidFeaturedFree(job, now = Date.now()) {
  * employer paid to feature it (then it is free for all, see above).
  * payment_status is an internal gating input, never sent to clients;
  * free_for_all is the public flag. */
+/** Only http(s)/mailto apply targets may reach the client: a stored
+ * javascript:/data: apply_url (user submission or feed) would execute
+ * in the eplicant.com origin on click. */
+export function safeApplyUrl(v) {
+  if (typeof v !== "string") return null;
+  const s = v.trim();
+  return /^(https?:\/\/|mailto:)/i.test(s) ? s : null;
+}
+
 export function gateJob(job, isMember, now = Date.now()) {
   if (!job) return job;
-  const { payment_status: _paymentStatus, ...rest } = job;
+  const { payment_status: _paymentStatus, ...rest0 } = job;
+  const rest = { ...rest0, apply_url: safeApplyUrl(job.apply_url), url: safeApplyUrl(job.url),
+    apply_variants: Array.isArray(job.apply_variants)
+      ? job.apply_variants.map((v) => ({ ...v, url: safeApplyUrl(v?.url) }))
+      : job.apply_variants ?? null };
   const closed = job.payment_status !== "pending" &&
     (!!job.archived_at ||
       (!!job.apply_before_date &&
@@ -100,6 +113,17 @@ export function gateFounders(founders, isMember) {
   return (founders || []).map((f) => ({ ...f, contact_locked: false }));
 }
 export const gateContacts = gateFounders;
+
+/** Directory LIST shape: names/titles only. The list endpoint returns
+ * up to 45,000 companies in one unauthenticated response, so including
+ * email/LinkedIn there is a one-request bulk harvest of every founder
+ * and HR contact. Full contacts stay on the single-company page. */
+export function contactSummary(list) {
+  return (list || []).map((f) => ({
+    name: f?.name || null, title: f?.title || null,
+    email_label: f?.email_label || null, contact_locked: false,
+  }));
+}
 
 /**
  * Resolve the charge for an item key ('pass'|'month'|'quarter'|'sponsored').
@@ -235,7 +259,9 @@ export function gumroadListingEvent(data = {}, env = {}) {
   if (!env.GUMROAD_SELLER_ID || String(data.seller_id || "") !== String(env.GUMROAD_SELLER_ID))
     return { ...base, action: "reject", reason: "seller_mismatch" };
   const expectedId = env[LISTINGS[type].idEnv];
-  if (expectedId && data.product_id && String(data.product_id) !== String(expectedId))
+  if (!data.product_id)
+    return { ...base, action: "ignore", reason: "no_product" };
+  if (expectedId && String(data.product_id) !== String(expectedId))
     return { ...base, action: "ignore", reason: "other_product" };
   if (truthy(data.test)) return { ...base, action: "ignore", reason: "test" };
   // >=, not ==: Gumroad may add VAT/tax on top of the product price
@@ -311,7 +337,7 @@ export function gumroadEvent(data = {}, env = {}) {
     env.GUMROAD_JOB_POSTING_PRODUCT_ID, env.GUMROAD_COMPANY_LISTING_PRODUCT_ID,
     env.GUMROAD_EVENT_LISTING_PRODUCT_ID,
     "kjepoi", "ykfcvy"].filter(Boolean).map(String))];
-  if (data.product_id && !productIds.includes(String(data.product_id)))
+  if (!data.product_id || !productIds.includes(String(data.product_id)))
     return { ...base, action: "ignore", reason: "other_product" };
   if (truthy(data.test)) return { ...base, action: "ignore", reason: "test" };
   if (!email) return { ...base, action: "ignore", reason: "no_email" };

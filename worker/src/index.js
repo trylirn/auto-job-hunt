@@ -1445,16 +1445,8 @@ export default {
           db = "error";
         }
       }
-      let buffer = null;
-      if (env.DB && db === "ok") {
-        try {
-          const lastRun = await env.DB.prepare("SELECT status, started_at, finished_at, error, summary FROM automation_runs WHERE task='buffer' ORDER BY started_at DESC LIMIT 1").first();
-          const lastSent = await env.DB.prepare("SELECT posted_at, external_post_id FROM job_social_posts WHERE platform='linkedin' AND status='sent' ORDER BY posted_at DESC LIMIT 1").first();
-          const lastFailed = await env.DB.prepare("SELECT updated_at, attempts, error FROM job_social_posts WHERE platform='linkedin' AND status='failed' ORDER BY updated_at DESC LIMIT 1").first();
-          const counts = await env.DB.prepare("SELECT status, COUNT(*) c FROM job_social_posts WHERE platform='linkedin' AND updated_at >= datetime('now','-1 day') GROUP BY status").all();
-          buffer = { token_configured: !!env.BUFFER_ACCESS_TOKEN, last_run: lastRun, last_sent: lastSent, last_failed: lastFailed, last_24h: counts.results };
-        } catch(e) { buffer = { error: String(e?.message||e).slice(0,300) }; }
-      }
+      // Buffer run detail (errors, summaries, post ids) is operational
+      // internals: not served on this unauthenticated endpoint.
       const ok = db === "ok";
       return json(
         {
@@ -1467,7 +1459,6 @@ export default {
           // Deploy marker: bump when Buffer behaviour changes so the
           // live Worker version can be verified from /health.
           buffer_version: "2026-12-30-buffer-candidate-cache-d1-retry",
-          buffer,
         },
         ok ? 200 : 503
       );

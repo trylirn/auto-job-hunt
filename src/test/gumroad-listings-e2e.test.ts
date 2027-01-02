@@ -31,6 +31,7 @@ const env = {
     batch: async (stmts) => { for (const s of stmts) await s.run(); },
   },
   GUMROAD_SELLER_ID: "seller-1",
+  GUMROAD_PING_SECRET: "test-ping-secret",
   GUMROAD_PRODUCT_URL: "https://nokunato.gumroad.com/l/eplicant",
   GUMROAD_JOB_POSTING_URL: "https://nokunato.gumroad.com/l/eplicant-job-posting",
   GUMROAD_COMPANY_LISTING_URL: "https://nokunato.gumroad.com/l/eplicant-company-listing",
@@ -41,11 +42,11 @@ const call = async (path, init = {}) => {
   return { status: res.status, body: await res.json().catch(() => ({})) };
 };
 const ping = (fields) =>
-  call("gumroad/ping", {
+  call("gumroad/ping?secret=test-ping-secret", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      seller_id: "seller-1", email: "boss@acme.com", test: "false",
+      seller_id: "seller-1", email: "boss@acme.com", test: "false", product_id: "jobprod1",
       resource_name: "sale", ...fields,
     }).toString(),
   });

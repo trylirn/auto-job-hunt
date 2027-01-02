@@ -7,7 +7,12 @@
 // remains as a fallback. The file never leaves the browser until
 // the member runs a check.
 
+export const MAX_RESUME_FILE_BYTES = 5 * 1024 * 1024;
+
 export async function readResumeFile(file: File): Promise<string> {
+  if (file.size > MAX_RESUME_FILE_BYTES) {
+    throw new Error("That file is over 5 MB. Upload a smaller PDF or .txt CV.");
+  }
   if (/\.txt$/i.test(file.name) || file.type.startsWith("text/")) {
     return (await file.text()).trim();
   }
