@@ -24,13 +24,25 @@ export interface TrackedJob {
   updatedAt: string;
 }
 
+export interface HiddenJobDetail {
+  slug: string;
+  title: string;
+  company: string;
+  location: string | null;
+  salary: string | null;
+}
+
 export interface LocalJobsState {
   hiddenJobs: string[];
   hiddenCompanies: string[];
+  /** Snapshots so Tracker can list hidden jobs by title (older saves may lack these). */
+  hiddenJobDetails: Record<string, HiddenJobDetail>;
+  /** Display names for hidden companies, keyed by companyKey (older saves may lack these). */
+  hiddenCompanyNames: Record<string, string>;
   tracked: Record<string, TrackedJob>;
 }
 
-export const EMPTY_STATE: LocalJobsState = { hiddenJobs: [], hiddenCompanies: [], tracked: {} };
+export const EMPTY_STATE: LocalJobsState = { hiddenJobs: [], hiddenCompanies: [], hiddenJobDetails: {}, hiddenCompanyNames: {}, tracked: {} };
 const STORAGE_KEY = "eplicant.localJobs.v1";
 const EVENT = "eplicant:local-jobs";
 
@@ -66,17 +78,39 @@ export function freshnessLabel(lastSeenAt: string | null | undefined, now = Date
 
 /* ---------- pure state transitions (unit-tested) ---------- */
 
-export const hideJob = (s: LocalJobsState, job: Job): LocalJobsState =>
-  s.hiddenJobs.includes(jobKey(job)) ? s : { ...s, hiddenJobs: [...s.hiddenJobs, jobKey(job)] };
-export const hideCompany = (s: LocalJobsState, job: Job): LocalJobsState =>
-  s.hiddenCompanies.includes(companyKey(job.company))
-    ? s
-    : { ...s, hiddenCompanies: [...s.hiddenCompanies, companyKey(job.company)] };
-export const unhideJob = (s: LocalJobsState, job: Pick<Job, "slug" | "id" | "company">): LocalJobsState => ({
-  ...s,
-  hiddenJobs: s.hiddenJobs.filter((k) => k !== jobKey(job)),
-  hiddenCompanies: s.hiddenCompanies.filter((k) => k !== companyKey(job.company)),
+export function hideJob(s: LocalJobsState, job: Job): LocalJobsState {
+  const key = jobKey(job);
+  const { slug, title, company, location, salary } = snapshotJob(job);
+  return {
+    ...s,
+    hiddenJobs: s.hiddenJobs.includes(key) ? s.hiddenJobs : [...s.hiddenJobs, key],
+    hiddenJobDetails: { ...(s.hiddenJobDetails ?? {}), [key]: { slug, title, company, location, salary } },
+  };
+}
+export function hideCompany(s: LocalJobsState, job: Job): LocalJobsState {
+  const key = companyKey(job.company);
+  return {
+    ...s,
+    hiddenCompanies: s.hiddenCompanies.includes(key) ? s.hiddenCompanies : [...s.hiddenCompanies, key],
+    hiddenCompanyNames: { ...(s.hiddenCompanyNames ?? {}), [key]: job.company },
+  };
+}
+export const unhideJobKey = (s: LocalJobsState, key: string): LocalJobsState => {
+  const hiddenJobDetails = { ...(s.hiddenJobDetails ?? {}) };
+  delete hiddenJobDetails[key];
+  return { ...s, hiddenJobs: s.hiddenJobs.filter((k) => k !== key), hiddenJobDetails };
+};
+export const unhideCompanyKey = (s: LocalJobsState, key: string): LocalJobsState => {
+  const hiddenCompanyNames = { ...(s.hiddenCompanyNames ?? {}) };
+  delete hiddenCompanyNames[key];
+  return { ...s, hiddenCompanies: s.hiddenCompanies.filter((k) => k !== key), hiddenCompanyNames };
+};
+export const unhideJob = (s: LocalJobsState, job: Pick<Job, "slug" | "id" | "company">): LocalJobsState =>
+  unhideCompanyKey(unhideJobKey(s, jobKey(job)), companyKey(job.company));
+export const unhideAll = (s: LocalJobsState): LocalJobsState => ({
+  ...s, hiddenJobs: [], hiddenCompanies: [], hiddenJobDetails: {}, hiddenCompanyNames: {},
 });
+export const hiddenCount = (s: LocalJobsState): number => s.hiddenJobs.length + s.hiddenCompanies.length;
 
 export function setStage(s: LocalJobsState, job: Job, stage: Stage | null): LocalJobsState {
   const key = jobKey(job);
@@ -175,7 +209,12 @@ function load(): LocalJobsState {
     const parsed = raw ? JSON.parse(raw) : null;
     cache =
       parsed && Array.isArray(parsed.hiddenJobs) && Array.isArray(parsed.hiddenCompanies) && parsed.tracked
-        ? parsed
+        ? {
+            ...EMPTY_STATE,
+            ...parsed,
+            hiddenJobDetails: parsed.hiddenJobDetails ?? {},
+            hiddenCompanyNames: parsed.hiddenCompanyNames ?? {},
+          }
         : EMPTY_STATE;
   } catch {
     cache = EMPTY_STATE;

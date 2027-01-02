@@ -4,6 +4,8 @@ import { Globe2, Search, X } from "lucide-react";
 import { useJobs } from "@/hooks/useJobs";
 import { useDebounce } from "@/hooks/useDebounce";
 import { JobRow, JobRowSkeleton } from "@/components/JobRow";
+import { HiddenBanner } from "@/components/JobActions";
+import { isHidden, useLocalJobs } from "@/lib/localJobs";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { Button } from "@/components/ui/button";
 import { REMOTE_CATEGORIES } from "@/data/remoteCategories";
@@ -79,6 +81,9 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
   const { data: worldwideData } = useJobs({ ...query, page: 1, pageSize: 1, location: "", worldwide: true, countOnly: true });
 
   const jobs = data?.jobs ?? [];
+  const local = useLocalJobs();
+  const visibleJobs = jobs.filter((j) => !isHidden(j, local));
+  const hiddenOnPage = jobs.length - visibleJobs.length;
   const total = data?.totalCount ?? 0;
   const totalPages = data?.totalPages ?? 1;
   const worldwideCount = worldwide ? total : worldwideData?.totalCount;
@@ -204,6 +209,8 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
         </p>
       )}
 
+      {!isLoading && !isError && <HiddenBanner hiddenOnPage={hiddenOnPage} className="mt-2" />}
+
       <div className="mt-3" aria-busy={isLoading}>
         {isLoading ? (
           <div className="job-list">{Array.from({ length: 6 }).map((_, i) => <JobRowSkeleton key={i} />)}</div>
@@ -252,9 +259,17 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
               </div>
             </div>
           )
+        ) : visibleJobs.length === 0 ? (
+          <div className="rounded-[10px] border border-border bg-card px-5 py-10 text-center sm:px-6">
+            <h3 className="text-xl">Every job on this page is hidden</h3>
+            <p className="mx-auto mt-2 max-w-md text-[15px] text-muted-foreground">
+              You hid these roles or their companies on this browser. Unhide them any time in your tracker.
+            </p>
+            <Button asChild className="mt-5 rounded-lg"><Link to="/tracker#hidden">Manage hidden jobs</Link></Button>
+          </div>
         ) : (
           <div className="job-list">
-            {jobs.map((job) => <JobRow key={job.id} job={job} hideCategory={!!fixedTitleAny} />)}
+            {visibleJobs.map((job) => <JobRow key={job.id} job={job} hideCategory={!!fixedTitleAny} />)}
           </div>
         )}
       </div>

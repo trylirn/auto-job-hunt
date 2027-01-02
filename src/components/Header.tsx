@@ -17,7 +17,7 @@ const NAV = [
   { to: "/pricing", label: "Pricing", end: false },
 ];
 const MOBILE_EXTRA = [
-  { to: "/tracker", label: "Job tracker" },
+  { to: "/submit", label: "Post job / List company" },
   { to: "/resume-check", label: "AI resume check" },
   { to: "/faq", label: "FAQ" },
   { to: "/about", label: "About" },
@@ -69,9 +69,9 @@ export function Header() {
   }, [open]);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    cn("relative inline-flex min-h-11 items-center rounded-lg px-3 text-[15px] xl:px-3.5 font-medium transition-colors duration-150 hover:bg-muted/70",
+    cn("relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 hover:bg-muted/70 2xl:px-3.5 2xl:text-[15px]",
       isActive
-        ? "text-ink after:absolute after:inset-x-3.5 after:bottom-1 after:h-[3px] after:rounded-full after:bg-accent"
+        ? "text-ink after:absolute after:inset-x-2.5 after:bottom-1 after:h-[3px] after:rounded-full after:bg-accent 2xl:after:inset-x-3.5"
         : "text-muted-foreground hover:text-ink");
 
   const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -82,18 +82,18 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
-      <div className="relative mx-auto flex h-14 w-full max-w-[1320px] items-center justify-between gap-3 px-4 sm:h-16 sm:gap-4 sm:px-6 lg:px-8 xl:gap-6">
-        <div className="flex min-w-0 items-center gap-5 xl:gap-8">
+      <div className="relative mx-auto flex h-14 w-full max-w-[1440px] flex-nowrap items-center justify-between gap-2 px-4 sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3 xl:gap-4 2xl:gap-8">
           <Logo />
-          <nav aria-label="Primary" className="hidden items-center gap-1 xl:flex xl:gap-2">
+          <nav aria-label="Primary" className="hidden min-w-0 items-center gap-0.5 xl:flex 2xl:gap-1.5">
             {NAV.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={(s) => cn(linkClass(s), "desktopClass" in item && item.desktopClass)}>{item.label}</NavLink>
             ))}
           </nav>
         </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3 xl:gap-3.5">
-          <Button asChild className="hidden h-11 whitespace-nowrap rounded-lg px-4 text-sm font-semibold sm:inline-flex sm:px-5 sm:text-[15px] xl:px-6">
-            <Link to="/submit">Post job / List company</Link>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <Button asChild className="hidden h-10 whitespace-nowrap rounded-lg px-3.5 text-sm font-semibold md:inline-flex 2xl:h-11 2xl:px-5">
+            <Link to="/submit"><span className="2xl:hidden">Post a job</span><span className="hidden 2xl:inline">Post job / List company</span></Link>
           </Button>
           <ThemeMenu />
           {clerk ? <ClerkProfileMenu /> : <LegacyProfileMenu />}

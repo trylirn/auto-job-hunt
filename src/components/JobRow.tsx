@@ -8,8 +8,8 @@ import { isWorldwideLocation } from "@/lib/locationMatch";
 import { displaySalary, jobEligibilityLabel } from "@/lib/seo";
 import { jobCategoryLabel } from "@/lib/jobCategory";
 import { humanizeJobType } from "@/lib/jobType";
-import { JobActions, HiddenJobStrip } from "@/components/JobActions";
-import { freshnessLabel, isHidden, unhideJob, updateLocalJobs, useLocalJobs } from "@/lib/localJobs";
+import { JobActions } from "@/components/JobActions";
+import { freshnessLabel, isHidden, useLocalJobs } from "@/lib/localJobs";
 
 export const isWorldwide = isWorldwideLocation;
 
@@ -97,8 +97,8 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
   const source = sourceLabel(job.source);
   const shownSalary = displaySalary(job);
   const local = useLocalJobs();
-  if (isHidden(job, local))
-    return <article><HiddenJobStrip job={job} onUndo={() => updateLocalJobs((st) => unhideJob(st, job))} /></article>;
+  // Hidden jobs/companies are removed from results entirely (manage in Tracker → Hidden).
+  if (isHidden(job, local)) return null;
 
   return (
     <article className={cn("job-row group flex-col !items-stretch", job.is_featured && "job-row-featured")}>

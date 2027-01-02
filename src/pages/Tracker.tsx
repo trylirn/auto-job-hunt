@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { Button } from "@/components/ui/button";
 import {
-  STAGES, addBoardToTracker, boardPath, decodeBoard, removeTracked,
-  setNotes, setTrackedStage, updateLocalJobs, useLocalJobs, type Stage, type TrackedJob,
+  STAGES, addBoardToTracker, boardPath, decodeBoard, hiddenCount, removeTracked,
+  setNotes, setTrackedStage, unhideAll, unhideCompanyKey, unhideJobKey,
+  updateLocalJobs, useLocalJobs, type Stage, type TrackedJob,
 } from "@/lib/localJobs";
 
 /**
@@ -21,7 +22,12 @@ export function Tracker() {
     () => Object.values(state.tracked).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [state.tracked],
   );
-  const hiddenCount = state.hiddenJobs.length + state.hiddenCompanies.length;
+  const hiddenTotal = hiddenCount(state);
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === "#hidden")
+      document.getElementById("hidden")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hash, hiddenTotal]);
 
   const shareBoard = async () => {
     const path = boardPath({
@@ -45,7 +51,7 @@ export function Tracker() {
         <p className="mt-2 max-w-2xl text-[15px] text-muted-foreground">
           Saved on this browser only — no account needed. Use Save / Applied / Hide on any job,
           then move roles through the stages here and add your own notes.
-          {hiddenCount > 0 && <> You have {hiddenCount} hidden {hiddenCount === 1 ? "item" : "items"} (undo from the job list).</>}
+          {hiddenTotal > 0 && <> You have {hiddenTotal} hidden {hiddenTotal === 1 ? "item" : "items"} — manage them in the <a href="#hidden" className="font-medium text-primary underline-offset-2 hover:underline">Hidden section</a> below.</>}
         </p>
 
         {tracked.length === 0 ? (
@@ -89,8 +95,81 @@ export function Tracker() {
             })}
           </>
         )}
+
+        <HiddenSection />
       </div>
     </Layout>
+  );
+}
+
+/** Where hidden jobs/companies live: find and unhide them here. */
+function HiddenSection() {
+  const state = useLocalJobs();
+  const total = hiddenCount(state);
+  const prettify = (slug: string) =>
+    slug.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return (
+    <section id="hidden" aria-labelledby="hidden-heading" className="mt-12 scroll-mt-24">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="hidden-heading" className="text-lg font-semibold text-ink">
+          Hidden <span className="text-sm font-normal text-muted-foreground">({total})</span>
+        </h2>
+        {total > 0 && (
+          <button type="button" onClick={() => updateLocalJobs(unhideAll)}
+            className="inline-flex min-h-10 items-center px-2 text-sm font-medium text-primary underline-offset-2 hover:underline">
+            Unhide all
+          </button>
+        )}
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Hidden jobs and companies never appear in your results on this browser. Unhide one to see it again.
+      </p>
+      {total === 0 ? (
+        <p className="mt-3 rounded-[10px] border border-border bg-card px-5 py-6 text-sm text-muted-foreground">
+          Nothing hidden. Use <strong>Hide</strong> or <strong>Hide company</strong> on any job and it will be listed here.
+        </p>
+      ) : (
+        <div className="job-list mt-3">
+          {state.hiddenJobs.map((key) => {
+            const d = state.hiddenJobDetails?.[key];
+            return (
+              <article key={key} className="flex flex-wrap items-center justify-between gap-3 bg-card p-4 sm:px-5">
+                <div className="min-w-0">
+                  <h3 className="break-words text-[1.0625rem] leading-snug">
+                    <Link to={`/job/${d?.slug ?? key}`} className="text-ink hover:text-primary">
+                      {d?.title ?? prettify(key)}
+                    </Link>
+                  </h3>
+                  <p className="mt-1 text-[13px] text-muted-foreground">
+                    Hidden job{d?.company && <> · {d.company}</>}
+                    {d?.location && <> · {d.location}</>}
+                    {d?.salary && <> · <span className="font-medium tabular-nums text-ink-2">{d.salary}</span></>}
+                  </p>
+                </div>
+                <button type="button" onClick={() => updateLocalJobs((s) => unhideJobKey(s, key))}
+                  className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-border px-3.5 text-sm font-medium text-ink-2 hover:border-primary/50 hover:text-ink">
+                  Unhide
+                </button>
+              </article>
+            );
+          })}
+          {state.hiddenCompanies.map((key) => (
+            <article key={key} className="flex flex-wrap items-center justify-between gap-3 bg-card p-4 sm:px-5">
+              <div className="min-w-0">
+                <h3 className="break-words text-[1.0625rem] leading-snug text-ink">
+                  {state.hiddenCompanyNames?.[key] ?? prettify(key)}
+                </h3>
+                <p className="mt-1 text-[13px] text-muted-foreground">Hidden company — all its jobs are removed from your results</p>
+              </div>
+              <button type="button" onClick={() => updateLocalJobs((s) => unhideCompanyKey(s, key))}
+                className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-border px-3.5 text-sm font-medium text-ink-2 hover:border-primary/50 hover:text-ink">
+                Unhide
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 

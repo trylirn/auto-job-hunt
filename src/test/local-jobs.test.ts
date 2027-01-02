@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_STATE, addBoardToTracker, boardPath, decodeBoard, encodeBoard, freshnessLabel,
-  hideCompany, hideJob, isHidden, setNotes, setStage, setTrackedStage, unhideJob,
+  hideCompany, hideJob, hiddenCount, isHidden, setNotes, setStage, setTrackedStage,
+  unhideAll, unhideCompanyKey, unhideJob, unhideJobKey,
 } from "@/lib/localJobs";
 import type { Job } from "@/types/job";
 
@@ -19,6 +20,22 @@ describe("local jobs (D1-safe: localStorage only)", () => {
     s = hideCompany(s, job);
     expect(isHidden({ ...job, slug: "other-acme" }, s)).toBe(true);
     expect(isHidden({ ...job, company: "Other Co" }, s)).toBe(false);
+  });
+
+  it("stores hidden snapshots for Tracker and unhides by key/company/all", () => {
+    let s = hideCompany(hideJob(EMPTY_STATE, job), { ...job, slug: "pm-acme", company: "Beta Co" });
+    expect(hiddenCount(s)).toBe(2);
+    expect(s.hiddenJobDetails["engineer-acme"]).toMatchObject({ title: "Engineer", company: "Acme Inc" });
+    expect(s.hiddenCompanyNames["beta co"]).toBe("Beta Co");
+    s = unhideJobKey(s, "engineer-acme");
+    expect(s.hiddenJobs).toEqual([]);
+    expect(s.hiddenJobDetails["engineer-acme"]).toBeUndefined();
+    expect(isHidden({ ...job, company: "Beta Co" }, s)).toBe(true); // company hide untouched
+    s = unhideCompanyKey(s, "beta co");
+    expect(hiddenCount(s)).toBe(0);
+    s = unhideAll(hideJob(EMPTY_STATE, job));
+    expect(hiddenCount(s)).toBe(0);
+    expect(s.hiddenJobDetails).toEqual({});
   });
 
   it("tracks stages and notes, preserving notes across stage changes", () => {

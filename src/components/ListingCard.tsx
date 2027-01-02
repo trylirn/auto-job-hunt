@@ -10,9 +10,9 @@ import { CompanyLogo } from "@/components/CompanyLogo";
 import { displaySalary, jobEligibilityLabel } from "@/lib/seo";
 import { jobCategoryLabel } from "@/lib/jobCategory";
 import { humanizeJobType } from "@/lib/jobType";
-import { JobActions, HiddenJobStrip } from "@/components/JobActions";
+import { JobActions } from "@/components/JobActions";
 import { FreshnessBadge } from "@/components/JobRow";
-import { freshnessLabel, isHidden, unhideJob, updateLocalJobs, useLocalJobs } from "@/lib/localJobs";
+import { freshnessLabel, isHidden, useLocalJobs } from "@/lib/localJobs";
 
 
 /** Strip markup and residual promo boilerplate from preview text. */
@@ -50,8 +50,8 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
   const salary = displaySalary(job);
   const to = `/job/${job.slug || job.id}`;
   const local = useLocalJobs();
-  if (isHidden(job, local))
-    return <article><HiddenJobStrip job={job} onUndo={() => updateLocalJobs((st) => unhideJob(st, job))} /></article>;
+  // Hidden jobs/companies are removed from results entirely (manage in Tracker → Hidden).
+  if (isHidden(job, local)) return null;
 
   const logo = (
     <CompanyLogo

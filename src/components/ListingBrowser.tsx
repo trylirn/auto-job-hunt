@@ -5,6 +5,8 @@ import { useJobs } from "@/hooks/useJobs";
 import { useFilterOptions } from "@/hooks/useFilterOptions";
 import { countriesFromLocations } from "@/lib/countries";
 import { ListingCard, ListingCardSkeleton } from "@/components/ListingCard";
+import { HiddenBanner } from "@/components/JobActions";
+import { isHidden, useLocalJobs } from "@/lib/localJobs";
 import { ListingToolbar, ALL_COUNTRIES } from "@/components/ListingToolbar";
 import { Pager } from "@/components/Pager";
 import { Compass } from "lucide-react";
@@ -108,6 +110,9 @@ export function ListingBrowser({
   });
 
   const jobs = data?.jobs ?? [];
+  const local = useLocalJobs();
+  const visibleJobs = jobs.filter((j) => !isHidden(j, local));
+  const hiddenOnPage = jobs.length - visibleJobs.length;
   if (onResults && jobs.length) onResults(jobs);
 
   return (
@@ -126,6 +131,7 @@ export function ListingBrowser({
       />
 
 
+      {!isLoading && <HiddenBanner hiddenOnPage={hiddenOnPage} className="mt-4" />}
       <section aria-label={heading} className="mt-8">
         <h2 className="sr-only">{heading}</h2>
 
@@ -135,11 +141,20 @@ export function ListingBrowser({
               <ListingCardSkeleton key={i} />
             ))}
           </div>
+        ) : jobs.length && visibleJobs.length === 0 ? (
+          <div className="border border-rule bg-card px-6 py-20 text-center">
+            <Compass className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            <h3 className="mt-4 font-display text-2xl">Every job on this page is hidden</h3>
+            <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+              Unhide roles or companies any time in your{" "}
+              <a href="/tracker#hidden" className="font-medium text-primary underline-offset-2 hover:underline">tracker</a>.
+            </p>
+          </div>
         ) : jobs.length ? (
           <>
             {view === "grid" ? (
               <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {jobs.map((job, index) => (
+                {visibleJobs.map((job, index) => (
                   <Fragment key={job.id}>
                     <ListingCard job={job} />
                   </Fragment>
@@ -147,7 +162,7 @@ export function ListingBrowser({
               </div>
             ) : (
               <div className="border-t border-rule">
-                {jobs.map((job, index) => (
+                {visibleJobs.map((job, index) => (
                   <Fragment key={job.id}>
                     <ListingCard job={job} variant="row" />
                   </Fragment>

@@ -49,10 +49,10 @@ function Menu({ name, email, avatar, member, onManage, onSignOut }: {
 
   const item = "flex min-h-12 w-full items-center gap-3 rounded-xl px-3.5 text-left text-[15px] font-medium text-ink transition-colors hover:bg-muted/70";
   return (
-    <div className="flex shrink-0 items-center gap-2.5 xl:gap-3.5">
+    <div className="flex shrink-0 items-center gap-2">
       {!member && (
         <Link to="/pricing"
-          className="hidden h-10 items-center whitespace-nowrap rounded-full bg-[#F17821] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#d96a1a] xl:inline-flex xl:px-5">
+          className="hidden h-10 items-center whitespace-nowrap rounded-full bg-[#F17821] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#d96a1a] 2xl:inline-flex 2xl:px-5">
           Unlock from $6
         </Link>
       )}
@@ -99,13 +99,13 @@ function Menu({ name, email, avatar, member, onManage, onSignOut }: {
 
 function SignedOut() {
   return (
-    <div className="flex shrink-0 items-center gap-2.5 xl:gap-3.5">
+    <div className="flex shrink-0 items-center gap-2">
       <Link to="/pricing"
-        className="hidden h-10 items-center whitespace-nowrap rounded-full bg-[#F17821] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#d96a1a] xl:inline-flex xl:px-5">
+        className="hidden h-10 items-center whitespace-nowrap rounded-full bg-[#F17821] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#d96a1a] 2xl:inline-flex 2xl:px-5">
         Unlock from $6
       </Link>
       <Link to="/login" aria-label="Sign in"
-        className="inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-card px-4 xl:px-5 text-[13px] font-semibold text-ink transition-colors hover:bg-muted/70">
+        className="inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-card px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-muted/70 2xl:px-5">
         Sign in
       </Link>
     </div>
