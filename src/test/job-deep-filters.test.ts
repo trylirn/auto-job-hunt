@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS shared module
-import { jobFilterFields, normalizeEmployment } from "../../functions/_shared/job-filters.js";
+import { jobFilterFields, normalizeEmployment, maintainJobFilters } from "../../functions/_shared/job-filters.js";
 import { readFileSync } from "node:fs";
 
 describe("deep filters materialisation", () => {
@@ -25,5 +25,37 @@ describe("deep filters materialisation", () => {
     expect(api).toContain("salary_max_usd DESC,posted_at DESC");
     const mig = readFileSync("migrations/0023_job_deep_filters.sql", "utf8");
     expect(mig).toContain("jobs_salary_max_live");
+  });
+  it("deep-filter request awaits a backfill chunk; zero counts never cached", () => {
+    const api = readFileSync("functions/api/[[path]].js", "utf8");
+    expect(api).toContain("await maybeMaintainJobFilters(env.DB)");
+    expect(api).toContain('"totalCount":0');
+    expect(api).toContain("__v','deep2'");
+    const jf = readFileSync("functions/_shared/job-filters.js", "utf8");
+    expect(jf).not.toContain("job_filter_state");
+  });
+  it("backfill prioritises salary rows and sub-batches updates at 50", async () => {
+    const batches: number[] = [];
+    const salaryRows = Array.from({ length: 120 }, (_, i) => ({
+      id: `s${i}`, title: "Senior Engineer", salary: "$120k - $160k", job_type: "FullTime", employment_type: null,
+    }));
+    const generalRows = Array.from({ length: 30 }, (_, i) => ({
+      id: `g${i}`, title: "Designer", salary: null, job_type: "Full-time", employment_type: null,
+    }));
+    const db = {
+      prepare(sql: string) {
+        return {
+          bind: (..._a: unknown[]) => ({
+            all: async () => ({ results: sql.includes("salary IS NOT NULL") ? salaryRows : generalRows }),
+            run: async () => ({}),
+          }),
+          run: async () => ({}),
+        };
+      },
+      batch: async (stmts: unknown[]) => { batches.push(stmts.length); },
+    };
+    const res = await maintainJobFilters(db as never, { batch: 200 });
+    expect(res.written).toBe(150);
+    expect(Math.max(...batches)).toBeLessThanOrEqual(50);
   });
 });

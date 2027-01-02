@@ -138,12 +138,12 @@ async function session(env,uid){const t=crypto.randomUUID()+crypto.randomUUID();
 function fallback(p,m,q){const fb=snapshotFallback(p,m,q);
  return fb?J(fb.body,fb.status,{'X-Eplicant-Fallback':'snapshot','Cache-Control':'no-store'}):null}
 let filterSchemaReady=null;
-function ensureFilterSchema(env){if(!filterSchemaReady)filterSchemaReady=ensureJobFilterSchema(env.DB).then(()=>{maybeMaintainJobFilters(env.DB)}).catch(()=>{filterSchemaReady=null});return filterSchemaReady}
+function ensureFilterSchema(env){if(!filterSchemaReady)filterSchemaReady=ensureJobFilterSchema(env.DB).catch(()=>{filterSchemaReady=null});return filterSchemaReady}
 let variantsReady=null;
 function ensureVariantsColumn(env){
  if(!variantsReady){try{variantsReady=env.DB.prepare("ALTER TABLE jobs ADD COLUMN apply_variants TEXT").run()
   .catch(()=>{})}catch{variantsReady=Promise.resolve()}}return variantsReady}
-async function handler({request,env,params}){
+async function handler({request,env,params,waitUntil}){
  const url=new URL(request.url),p=(params.path||[]).join('/'),q=url.searchParams,m=request.method;
  // Guest-post pitch form: email via Plunk, D1 only for rate limiting, so
  // it runs before (and independently of) the database gate below.
@@ -153,9 +153,15 @@ async function handler({request,env,params}){
  if(p==='jobs'||p.startsWith('jobs/')||p==='companies'||p.startsWith('companies/')){await ensureVariantsColumn(env);
   // Best-effort only: a D1 quota failure here must not block the
   // snapshot fallback inside handler's try/catch.
-  await ensureListingSchema(env).catch(()=>{});await ensureFilterSchema(env).catch(()=>{})}
+  await ensureListingSchema(env).catch(()=>{});await ensureFilterSchema(env).catch(()=>{});const bf=maybeMaintainJobFilters(env.DB);if(waitUntil)waitUntil(bf)}
  try{
- if(p==='jobs'&&m==='GET'){const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))",PRIMARY_SQL],a=[];
+ if(p==='jobs'&&m==='GET'){
+  // Deep filters read materialised columns; await one capped backfill
+  // chunk first so counts are >0 from the first request after deploy
+  // instead of 0 until a background trigger happens to finish.
+  if(q.get('salaryMin')||q.get('level')||q.get('sortBy')==='salary'||EMPLOYMENT_TYPES.includes(q.get('jobType')))
+    await maybeMaintainJobFilters(env.DB).catch(()=>{});
+  const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))",PRIMARY_SQL],a=[];
   const like=(cols,v)=>{w.push('('+cols.map(c=>`${c} LIKE ? ESCAPE '\\'`).join(' OR ')+')');cols.forEach(()=>a.push('%'+esc(v)+'%'))};
   if(q.get('search'))like(['title','company','description'],q.get('search'));
   if(q.get('titleAny')){const ts=q.get('titleAny').split('|').filter(Boolean);w.push('('+ts.map(()=>`title LIKE ? ESCAPE '\\'`).join(' OR ')+')');ts.forEach(t=>a.push('%'+esc(t)+'%'))}
@@ -879,6 +885,7 @@ export async function onRequest(context) {
   } else {
     const url = new URL(request.url);
     url.searchParams.sort();
+    if(p==='jobs')url.searchParams.set('__v','deep2');
     cacheKey = new Request(url.toString());
   }
   const cache = caches.default;
@@ -887,6 +894,12 @@ export async function onRequest(context) {
 
   const res = await handler(context);
   if (res.status !== 200 || res.headers.get('X-Eplicant-Fallback') || res.headers.get('X-Eplicant-No-Cache')) return res;
+  // Never edge-cache an empty jobs list: a transient 0 (e.g. deep-filter
+  // backfill not yet populated) would otherwise stick for the TTL+SWR.
+  if (p === 'jobs') {
+    const peek = await res.clone().text().catch(() => '');
+    if (peek.includes('"totalCount":0')) return res;
+  }
   const headers = new Headers(res.headers);
   headers.set('Cache-Control',
     `public, max-age=60, s-maxage=${ttl}, stale-while-revalidate=${ttl * 2}`);

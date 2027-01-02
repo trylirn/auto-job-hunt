@@ -39,51 +39,67 @@ export async function ensureJobFilterSchema(db) {
     "CREATE INDEX IF NOT EXISTS jobs_seniority_live ON jobs (seniority, posted_at DESC) WHERE archived_at IS NULL",
     "CREATE INDEX IF NOT EXISTS jobs_employment_live ON jobs (employment_norm, posted_at DESC) WHERE archived_at IS NULL",
     "CREATE INDEX IF NOT EXISTS jobs_posted_live ON jobs (posted_at DESC) WHERE archived_at IS NULL",
+    "CREATE INDEX IF NOT EXISTS jobs_filter_unparsed ON jobs (created_at DESC) WHERE salary_min_usd IS NULL",
   ]) { try { await db.prepare(sql).run(); } catch { /* table absent in tests */ } }
 }
 
-/** Capped backfill: reads only title/salary/type of unparsed rows. */
-export async function maintainJobFilters(db, { batch = 2000, maxBatches = 5 } = {}) {
+/** Capped backfill: reads only title/salary/type of unparsed rows.
+ * Salary-stated rows first (salary floor/sort work from the first chunk),
+ * then newest general rows (level/type). Updates are sub-batched at 50
+ * statements: the original single db.batch of 2,000 updates never landed
+ * live (all deep filters returned 0), and its DB lock then blocked retries. */
+export async function maintainJobFilters(db, { batch = 1000, maxBatches = 1, subBatch = 50 } = {}) {
   await ensureJobFilterSchema(db);
-  let written = 0;
+  let written = 0, errors = 0;
   for (let i = 0; i < maxBatches; i++) {
-    const { results } = await db.prepare(
+    const salaryQuota = Math.ceil(batch * 0.7);
+    const { results: salaryRows } = await db.prepare(
       `SELECT id,title,salary,job_type,employment_type FROM jobs
-       WHERE salary_min_usd IS NULL ORDER BY created_at DESC LIMIT ?`
-    ).bind(batch).all();
-    if (!results?.length) return { written, complete: true };
-    const stmts = results.map((r) => {
-      const f = jobFilterFields(r);
-      return db.prepare(
-        "UPDATE jobs SET salary_min_usd=?,salary_max_usd=?,seniority=?,employment_norm=? WHERE id=?"
-      ).bind(f.salary_min_usd, f.salary_max_usd, f.seniority, f.employment_norm, r.id);
-    });
-    await db.batch(stmts);
-    written += results.length;
-    if (results.length < batch) return { written, complete: true };
+       WHERE salary_min_usd IS NULL AND salary IS NOT NULL AND salary<>''
+       ORDER BY created_at DESC LIMIT ?`
+    ).bind(salaryQuota).all();
+    const generalQuota = batch - (salaryRows?.length || 0);
+    const { results: generalRows } = generalQuota > 0 ? await db.prepare(
+      `SELECT id,title,salary,job_type,employment_type FROM jobs
+       WHERE salary_min_usd IS NULL AND (salary IS NULL OR salary='')
+       ORDER BY created_at DESC LIMIT ?`
+    ).bind(generalQuota).all() : { results: [] };
+    const rows = [...(salaryRows || []), ...(generalRows || [])];
+    if (!rows.length) return { written, errors, complete: true };
+    for (let j = 0; j < rows.length; j += subBatch) {
+      const stmts = rows.slice(j, j + subBatch).map((r) => {
+        const f = jobFilterFields(r);
+        return db.prepare(
+          "UPDATE jobs SET salary_min_usd=?,salary_max_usd=?,seniority=?,employment_norm=? WHERE id=? AND salary_min_usd IS NULL"
+        ).bind(f.salary_min_usd, f.salary_max_usd, f.seniority, f.employment_norm, r.id);
+      });
+      try { await db.batch(stmts); written += stmts.length; }
+      catch { errors += stmts.length; }
+    }
+    const exhausted = (salaryRows?.length || 0) < salaryQuota &&
+      (generalRows?.length || 0) < generalQuota;
+    if (exhausted) return { written, errors, complete: errors === 0 };
+    if (errors && written === 0) return { written, errors, complete: false };
   }
-  return { written, complete: false };
+  return { written, errors, complete: false };
 }
 
 let trigger = null;
-/** Locked/throttled Pages-side trigger (worker hourly is primary). */
+let lastCompleteAt = 0;
+/** In-isolate capped trigger. No DB lock: chunks are idempotent
+ * (WHERE salary_min_usd IS NULL), so concurrent isolates only duplicate
+ * a little work, never block each other for 30 minutes like the old lock.
+ * Deep-filter requests await this so the first such request after deploy
+ * populates a chunk before its query runs; other requests fire-and-forget
+ * via waitUntil. After completion, recheck at most every 6h per isolate
+ * for rows inserted by a not-yet-redeployed worker. */
 export function maybeMaintainJobFilters(db) {
   if (trigger) return trigger;
-  trigger = (async () => {
-    await db.prepare(`CREATE TABLE IF NOT EXISTS job_filter_state(
-      id INTEGER PRIMARY KEY, started_at TEXT, completed_at TEXT)`).run();
-    const claim = await db.prepare(
-      `INSERT INTO job_filter_state(id, started_at) VALUES(1, CURRENT_TIMESTAMP)
-       ON CONFLICT(id) DO UPDATE SET started_at=CURRENT_TIMESTAMP
-       WHERE (completed_at IS NULL OR completed_at < datetime('now','-6 hours'))
-         AND (started_at IS NULL OR started_at < datetime('now','-30 minutes'))`
-    ).run();
-    if (!(claim?.meta?.changes > 0)) return { skipped: true, written: 0 };
-    const res = await maintainJobFilters(db, { batch: 2000, maxBatches: 10 });
-    await db.prepare(res.complete
-      ? "UPDATE job_filter_state SET completed_at=CURRENT_TIMESTAMP WHERE id=1"
-      : "UPDATE job_filter_state SET started_at=NULL WHERE id=1").run();
-    return { skipped: false, ...res };
-  })().catch(() => ({ skipped: true, written: 0 })).finally(() => { trigger = null; });
+  if (Date.now() - lastCompleteAt < 6 * 60 * 60 * 1000)
+    return Promise.resolve({ skipped: true, written: 0, complete: true });
+  trigger = maintainJobFilters(db, { batch: 1000, maxBatches: 1 })
+    .then((res) => { if (res.complete) lastCompleteAt = Date.now(); return res; })
+    .catch(() => ({ skipped: true, written: 0, complete: false }))
+    .finally(() => { trigger = null; });
   return trigger;
 }

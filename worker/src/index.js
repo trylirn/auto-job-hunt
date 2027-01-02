@@ -1588,7 +1588,7 @@ export default {
           console.log(`Primary-flag maintenance: demoted=${pf.demoted} promoted=${pf.promoted} written=${pf.written}`);
         } catch (e) { console.error("Primary-flag maintenance failed (non-fatal):", e?.message || e); }
         try {
-          const jf = await maintainJobFilters(env.DB, { batch: 2000, maxBatches: 10 });
+          const jf = await maintainJobFilters(env.DB, { batch: 1000, maxBatches: 20 });
           console.log(`Job-filter maintenance: written=${jf.written} complete=${jf.complete}`);
         } catch (e) { console.error("Job-filter maintenance failed (non-fatal):", e?.message || e); }
       }
