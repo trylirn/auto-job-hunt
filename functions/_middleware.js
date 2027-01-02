@@ -1597,7 +1597,7 @@ async function resolve(env, url, bot) {
     return { kind: "redirect", to: `${path.toLowerCase()}${pageQs}` };
   }
   // Case-normalise known hub prefixes (/Remote-Jobs/… -> /remote-jobs/…).
-  if (path !== path.toLowerCase() && ["remote-jobs", "jobs", "companies", "categories", "faq", "blog", "guides", "tools", "about", "contact", "terms", "privacy", "newsletter", "submit", "pricing", "resume-check", "answers", "alternatives", "vs", "sponsored", "events", "account", "profile", "login", "write-for-us", "statistics", "remote-jobs-for-africans", "remote-jobs-worldwide", "remote-jobs-with-salary", "opportunities", "post-a-job", "employers", "help", "faqs"].includes(parts[0]?.toLowerCase())) {
+  if (path !== path.toLowerCase() && ["remote-jobs", "jobs", "companies", "categories", "faq", "blog", "guides", "tools", "about", "contact", "terms", "privacy", "newsletter", "submit", "pricing", "resume-check", "answers", "alternatives", "vs", "sponsored", "events", "account", "profile", "login", "tracker", "saved", "board", "write-for-us", "statistics", "remote-jobs-for-africans", "remote-jobs-worldwide", "remote-jobs-with-salary", "opportunities", "post-a-job", "employers", "help", "faqs"].includes(parts[0]?.toLowerCase())) {
     return { kind: "redirect", to: `${path.toLowerCase()}${pageQs}` };
   }
 
