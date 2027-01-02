@@ -370,6 +370,30 @@ export const STATIC_ROUTES: StaticRoute[] = [
     changefreq: "yearly",
     priority: 0.2,
   },
+  {
+    path: "/admin/newsletter",
+    title: "Admin — Newsletter",
+    description: "Owner-only newsletter and daily email controls.",
+    indexable: false,
+    changefreq: "monthly",
+    priority: 0.1,
+  },
+  {
+    path: "/admin/events",
+    title: "Admin — Events",
+    description: "Owner-only event controls.",
+    indexable: false,
+    changefreq: "monthly",
+    priority: 0.1,
+  },
+  {
+    path: "/admin/enrich-emails",
+    title: "Admin — Email Enrichment",
+    description: "Owner-only email enrichment controls.",
+    indexable: false,
+    changefreq: "monthly",
+    priority: 0.1,
+  },
 ];
 
 export function getStaticRoute(path: string): StaticRoute | undefined {
