@@ -1054,7 +1054,7 @@ export async function onRequest(context) {
     // params cannot force repeated full D1 scans.
     if(['categories','hub-counts','combo-counts','stats','locations','salary','sponsored','posts','newsletter'].includes(p))url.search='';
     url.searchParams.sort();
-    if(['jobs','companies','stats','categories','hub-counts','combo-counts'].includes(p))url.searchParams.set('__v','cost4');for(const k of [...url.searchParams.keys()])if(k.startsWith('utm_')||k==='fbclid'||k==='gclid')url.searchParams.delete(k);
+    if(['jobs','companies','stats','categories','hub-counts','combo-counts'].includes(p))url.searchParams.set('__v','cost5');for(const k of [...url.searchParams.keys()])if(k.startsWith('utm_')||k==='fbclid'||k==='gclid')url.searchParams.delete(k);
     cacheKey = new Request(url.toString());
   }
   const cache = caches.default;

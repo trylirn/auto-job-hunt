@@ -68,7 +68,12 @@ describe("deep filters materialisation", () => {
     const api = readFileSync("functions/api/[[path]].js", "utf8");
     expect(api).toContain("await awaitJobFilterBackfill(env.DB,800)");
     expect(api).toContain('"totalCount":0');
-    expect(api).toContain("__v','cost4'");
+    expect(api).toContain("__v','cost5'");
+    const mw = readFileSync("functions/_middleware.js", "utf8");
+    // Deploy must bust fixed edge-cache keys or old hero/API ordering sticks
+    // for the TTL; featured pin only while unexpired (align API).
+    expect(mw).toContain("v44-sort-added-2027-01-02");
+    expect(mw).toContain("(is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC, created_at DESC");
     expect(api).toContain("agg_cache");
     expect(api).toContain("companies-directory-v2");
     expect(api).toContain("stats-v3");
