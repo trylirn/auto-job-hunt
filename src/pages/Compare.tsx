@@ -9,6 +9,7 @@ import {
 } from "@/data/comparisons";
 import NotFound from "./NotFound";
 import { useListingStats } from "@/hooks/useListingStats";
+import { api } from "@/lib/api";
 import { useJobs } from "@/hooks/useJobs";
 import { JobRow } from "@/components/JobRow";
 import { CONTINENTS, continentBySlug } from "@/data/continents";
@@ -405,14 +406,21 @@ export function StatisticsPage() {
   const [hubs, setHubs] = React.useState<Record<string, number>>({});
   const [cats, setCats] = React.useState<Record<string, number>>({});
   React.useEffect(() => {
-    fetch("/api/hub-counts").then((r) => r.json()).then((j) => setHubs(j.counts ?? {})).catch(() => {});
-    fetch("/api/combo-counts").then((r) => r.json()).then((j) => setCats(j.categories ?? {})).catch(() => {});
+    // api() retries past a snapshot response; a snapshot payload that
+    // still arrives is a stale sample, never published as live counts.
+    api<{ counts?: Record<string, number>; snapshot?: boolean }>("/api/hub-counts")
+      .then((j) => { if (!j.snapshot) setHubs(j.counts ?? {}); }).catch(() => {});
+    api<{ categories?: Record<string, number>; snapshot?: boolean }>("/api/combo-counts")
+      .then((j) => { if (!j.snapshot) setCats(j.categories ?? {}); }).catch(() => {});
   }, []);
   const today = new Date().toISOString().slice(0, 10);
   const year = today.slice(0, 4);
-  const jobs = stats?.jobs ?? 0;
-  const worldwide = stats?.worldwide ?? 0;
-  const num = (v?: number) => (statsLoading || v == null ? "…" : v.toLocaleString());
+  // Snapshot stats are the 2,000-job sample placeholder: show "…"
+  // (refreshing) rather than publishing sample counts as live.
+  const liveStats = stats && !stats.snapshot ? stats : undefined;
+  const jobs = liveStats?.jobs ?? 0;
+  const worldwide = liveStats?.worldwide ?? 0;
+  const num = (v?: number) => (statsLoading || !liveStats || v == null ? "…" : v.toLocaleString());
   const pct = (n: number, d: number) => (d > 0 ? `${((n / d) * 100).toFixed(2)}%` : "—");
   const src = (href: string, label: string) => (
     <> — Source: Eplicant live listings, {year} — <Link className="font-medium text-primary hover:underline" to={href}>{label}</Link></>
@@ -434,14 +442,19 @@ export function StatisticsPage() {
       <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
         Every figure below is counted from Eplicant's own live fully remote listings on <time dateTime={today}>{today}</time>. A role counts as open worldwide only when the employer explicitly said so — most remote jobs are restricted to a region or named countries, and Eplicant never relabels them as work-from-anywhere.
       </p>
+      {stats?.snapshot && (
+        <p className="mt-3 text-[15px] text-muted-foreground" role="status">
+          Live counts are refreshing — figures appear here as soon as the live count loads, rather than showing a cached sample.
+        </p>
+      )}
       <h2 className="mt-8 text-xl font-bold text-ink">The top 6 numbers</h2>
       <ol className="mt-3 list-decimal space-y-2 pl-5 text-[15px] leading-relaxed text-muted-foreground">
-        <li><strong className="text-ink">{num(stats?.jobs)} live fully remote jobs</strong> listed right now{src("/", "all live remote jobs")}.</li>
-        <li><strong className="text-ink">{num(stats?.worldwide)} jobs explicitly open worldwide ({pct(worldwide, jobs)} of live listings)</strong>{src("/jobs/in/usa-global", "remote jobs open worldwide")}.</li>
-        <li><strong className="text-ink">{stats ? (jobs - worldwide).toLocaleString() : "…"} jobs not labelled worldwide ({pct(jobs - worldwide, jobs)})</strong> — restricted to a region or named countries, or eligibility not stated{src("/jobs/in", "remote jobs by country")}.</li>
+        <li><strong className="text-ink">{num(liveStats?.jobs)} live fully remote jobs</strong> listed right now{src("/", "all live remote jobs")}.</li>
+        <li><strong className="text-ink">{num(liveStats?.worldwide)} jobs explicitly open worldwide ({pct(worldwide, jobs)} of live listings)</strong>{src("/jobs/in/usa-global", "remote jobs open worldwide")}.</li>
+        <li><strong className="text-ink">{liveStats ? (jobs - worldwide).toLocaleString() : "…"} jobs not labelled worldwide ({pct(jobs - worldwide, jobs)})</strong> — restricted to a region or named countries, or eligibility not stated{src("/jobs/in", "remote jobs by country")}.</li>
         <li><strong className="text-ink">{num(hubs["united-states"])} jobs explicitly open to people in the United States</strong>, the largest single-country label{src("/jobs/in/united-states", "remote jobs in the United States")}.</li>
-        <li><strong className="text-ink">{num(stats?.hiring_companies)} companies hiring remotely right now</strong>{src("/companies", "companies hiring remotely")}.</li>
-        <li><strong className="text-ink">{num(stats?.companies)} companies in the permanent directory</strong>, including companies not hiring today{src("/companies", "company directory")}.</li>
+        <li><strong className="text-ink">{num(liveStats?.hiring_companies)} companies hiring remotely right now</strong>{src("/companies", "companies hiring remotely")}.</li>
+        <li><strong className="text-ink">{num(liveStats?.companies)} companies in the permanent directory</strong>, including companies not hiring today{src("/companies", "company directory")}.</li>
       </ol>
       <h2 className="mt-8 text-xl font-bold text-ink">Which countries can apply to the most remote jobs?</h2>
       <ul className="mt-3 space-y-1 text-[15px] leading-relaxed text-muted-foreground">
@@ -457,8 +470,8 @@ export function StatisticsPage() {
       </ul>
       <h2 className="mt-8 text-xl font-bold text-ink">How many companies are hiring remotely?</h2>
       <ul className="mt-3 space-y-1 text-[15px] leading-relaxed text-muted-foreground">
-        <li><strong className="text-ink">{num(stats?.hiring_companies)} of {num(stats?.companies)} directory companies ({stats ? pct(stats.hiring_companies ?? 0, stats.companies ?? 0) : "…"}) have at least one live remote role</strong>{src("/companies", "companies hiring remotely")}.</li>
-        <li><strong className="text-ink">{stats?.jobs && stats?.hiring_companies ? (stats.jobs / stats.hiring_companies).toFixed(1) : "…"} live roles per hiring company on average</strong> (mean; a few large employers post hundreds of roles, most post a handful){src("/companies", "companies hiring remotely")}.</li>
+        <li><strong className="text-ink">{num(liveStats?.hiring_companies)} of {num(liveStats?.companies)} directory companies ({stats ? pct(stats.hiring_companies ?? 0, stats.companies ?? 0) : "…"}) have at least one live remote role</strong>{src("/companies", "companies hiring remotely")}.</li>
+        <li><strong className="text-ink">{liveStats?.jobs && liveStats?.hiring_companies ? (liveStats.jobs / liveStats.hiring_companies).toFixed(1) : "…"} live roles per hiring company on average</strong> (mean; a few large employers post hundreds of roles, most post a handful){src("/companies", "companies hiring remotely")}.</li>
       </ul>
       <h2 className="mt-8 text-xl font-bold text-ink">How are these numbers counted?</h2>
       <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">

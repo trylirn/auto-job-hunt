@@ -15,12 +15,12 @@ import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQ
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
 import { FREE_RESUME_CHECKS, resumeAllowance } from '../_shared/free-hooks.js';
 import { handlePitchRequest } from '../_shared/write-for-us-pitch.js';
-import { companySlug, countDirectoryCompanies, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
+import { companySlug, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
 import { safeEqual } from '../_shared/html.js';
 import { validateEventSubmission, decodeEventImage, publicEvent, EVENT_TICKET_COSTS, normalizeTicketCost } from '../_shared/events.js';
 import { companyEvidenceFromRows, isJunkCompanyName } from '../_shared/company-evidence.js';
 import { createPrimarySqlResolver, maybeMaintainPrimaryFlags } from '../_shared/primary-flag.js';
-import { SALARY_FLOORS, SENIORITIES, EMPLOYMENT_TYPES, ensureJobFilterSchema, jobFilterFields, maybeMaintainJobFilters } from '../_shared/job-filters.js';
+import { SALARY_FLOORS, SENIORITIES, EMPLOYMENT_TYPES, ensureJobFilterSchema, jobFilterFields, maybeMaintainJobFilters, awaitJobFilterBackfill, normalizeEmployment } from '../_shared/job-filters.js';
 const seedCompanies=()=>Object.values(enrichment.companies||{}).map(c=>({company:c.company}));
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -38,18 +38,85 @@ const esc=s=>String(s).replace(/[%_\\]/g,'\\$&');
 async function hash(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
 const b64=a=>btoa(String.fromCharCode(...a)); const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-// In-isolate TTL memo for expensive aggregations (companies-live,
-// categories, stats). The cost-fix commit called materialised() without
-// defining it, so those endpoints threw ReferenceError into the
-// snapshot fallback / 500. Promise-deduped; errors are evicted.
+// Materialised aggregations (companies directory/live, stats,
+// categories, hub/combo counts): in-isolate memo + persistent agg_cache
+// row (migration 0024 created the table; it was never used, so every
+// cold isolate re-ran the full GROUP BY / directory merge, D1
+// overloaded, and endpoints fell back to the 2,000-job snapshot —
+// companies capped sample, stats placeholder 2,000, "cached sample"
+// slowness, 2027-01-02 live test). Now: fresh agg row = 1 PK read;
+// stale agg row = serve stale immediately, refresh in background via
+// waitUntil; only a missing agg row computes inline. Payloads that
+// fail validation (e.g. a placeholder-sized stats count) are returned
+// to the caller but never stored, so they cannot poison the cache.
 const materialisedCache=new Map();
-async function materialised(env,key,ttlSec,fn){
+let aggTableReady=null;
+function ensureAggTable(env){
+ if(!aggTableReady)aggTableReady=env.DB.prepare("CREATE TABLE IF NOT EXISTS agg_cache(key TEXT PRIMARY KEY,payload TEXT,updated_at TEXT)").run()
+  .catch(e=>{aggTableReady=null;throw e});
+ return aggTableReady}
+async function aggRead(env,key){
+ const read=()=>env.DB.prepare("SELECT payload,updated_at FROM agg_cache WHERE key=?").bind(key).first();
+ let row=null;
+ try{row=await read()}catch{await ensureAggTable(env).catch(()=>{});row=await read().catch(()=>null)}
+ if(!row?.payload)return null;
+ try{const at=Date.parse(/T/.test(row.updated_at||'')?row.updated_at:String(row.updated_at||'').replace(' ','T')+'Z');
+  return{payload:JSON.parse(row.payload),at:Number.isFinite(at)?at:0}}catch{return null}}
+async function aggWrite(env,key,value){
+ await ensureAggTable(env);
+ await env.DB.prepare("INSERT INTO agg_cache(key,payload,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at")
+  .bind(key,JSON.stringify(value),new Date().toISOString()).run()}
+async function materialised(env,key,ttlSec,fn,{waitUntil,validate}={}){
  const hit=materialisedCache.get(key);
  if(hit&&Date.now()-hit.at<ttlSec*1000)return hit.promise;
- const promise=Promise.resolve().then(fn);
- materialisedCache.set(key,{at:Date.now(),promise});
- promise.catch(()=>{if(materialisedCache.get(key)?.promise===promise)materialisedCache.delete(key)});
- return promise}
+ if(hit&&!hit.settled)return hit.promise; // compute already in flight
+ const refresh=(staleEntry)=>{
+  const entry={at:Date.now(),settled:false,value:null,promise:null};
+  entry.promise=Promise.resolve().then(fn).then(async value=>{
+   entry.settled=true;entry.value=value;
+   if(validate&&!validate(value)){if(materialisedCache.get(key)===entry)materialisedCache.delete(key);return value}
+   await aggWrite(env,key,value).catch(()=>{});
+   return value});
+  entry.promise.catch(()=>{ // refresh failed: keep serving stale, retry in ~60s
+   if(materialisedCache.get(key)===entry){
+    if(staleEntry){staleEntry.at=Date.now()-Math.max(0,ttlSec-60)*1000;materialisedCache.set(key,staleEntry)}
+    else materialisedCache.delete(key)}});
+  materialisedCache.set(key,entry);
+  return entry.promise};
+ if(hit?.settled){const p=refresh(hit);if(waitUntil)waitUntil(p.catch(()=>{}));return hit.value}
+ const agg=await aggRead(env,key).catch(()=>null);
+ if(agg){
+  const entry={at:agg.at,settled:true,value:agg.payload,promise:Promise.resolve(agg.payload)};
+  materialisedCache.set(key,entry);
+  if(Date.now()-agg.at>=ttlSec*1000){const p=refresh(entry);if(waitUntil)waitUntil(p.catch(()=>{}))}
+  return agg.payload}
+ return refresh(null)}
+// Shared companies aggregations: live hiring counts + permanent
+// directory merged with them (junk-filtered, hiring first).
+const LIVE_WHERE="archived_at IS NULL AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity')";
+function companiesLive(env,waitUntil){
+ return materialised(env,'companies-live-v2',3600,async()=>(await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${LIVE_WHERE} AND ${PRIMARY_SQL} GROUP BY company`).all()).results||[],
+  {waitUntil,validate:v=>Array.isArray(v)&&v.length>0})}
+function companiesDirectory(env,waitUntil){
+ return materialised(env,'companies-directory-v2',3600,async()=>{
+  await ensureCompanies(env.DB,seedCompanies()).catch(()=>{});
+  const{results:dir}=await env.DB.prepare("SELECT slug,name company,company_logo,last_seen_at FROM companies").all();
+  const live=await companiesLive(env,waitUntil);
+  const liveBySlug=new Map();
+  for(const r of live){const k=companySlug(r.company),e=liveBySlug.get(k);
+   if(!e)liveBySlug.set(k,{...r});
+   else{e.jobs+=r.jobs;e.worldwide+=r.worldwide;e.company_logo=e.company_logo||r.company_logo;
+    e.latest_posted_at=[e.latest_posted_at,r.latest_posted_at].filter(Boolean).sort().at(-1)||null;
+    e.categories=[...new Set([e.categories,r.categories].filter(Boolean).join(',').split(','))].join(',')}}
+  const dirSlugs=new Set(dir.map(c=>c.slug));
+  return [...dir.map(c=>{const l=liveBySlug.get(c.slug);
+     return{company:c.company,slug:c.slug,company_logo:l?.company_logo||c.company_logo||null,
+      jobs:l?.jobs||0,worldwide:l?.worldwide||0,latest_posted_at:l?.latest_posted_at||null,
+      categories:l?.categories||null,last_seen_at:c.last_seen_at}}),
+    ...[...liveBySlug.entries()].filter(([k])=>!dirSlugs.has(k)).map(([slug,l])=>({...l,slug,last_seen_at:null}))]
+   .filter(c=>!isJunkCompanyName(c.company))
+   .sort((x,y)=>y.jobs-x.jobs||x.company.localeCompare(y.company))},
+  {waitUntil,validate:v=>Array.isArray(v)&&v.length>100})}
 // D1 fixed-window rate limit (hashed bucket keys, no raw IP/email
 // stored). Fails open on D1 errors so an overload cannot lock out
 // legitimate users; Cloudflare WAF rules remain the outer layer.
@@ -118,9 +185,21 @@ function ensureMembershipSchema(env){
  })().catch(e=>{schemaReady=null;throw e});
  return schemaReady}
 
-let listingSchemaReady=null;
+// One-time DDL gated by a schema_state marker: cold isolates used to
+// re-run CREATE TABLE + a dozen ALTERs on the jobs/companies preamble
+// before every first response. Marker hit = one PK read.
+const ensureOnceCache=new Map();
+function ensureOnce(env,key,fn){
+ if(!ensureOnceCache.has(key))ensureOnceCache.set(key,(async()=>{
+  const marker=await env.DB.prepare("SELECT value FROM schema_state WHERE key=?").bind(key).first().catch(()=>null);
+  if(marker)return;
+  await fn();
+  try{await env.DB.prepare("CREATE TABLE IF NOT EXISTS schema_state(key TEXT PRIMARY KEY,value TEXT,updated_at TEXT)").run();
+   await env.DB.prepare("INSERT OR IGNORE INTO schema_state(key,value,updated_at) VALUES(?,'done',CURRENT_TIMESTAMP)").bind(key).run()}catch{}
+ })().catch(e=>{ensureOnceCache.delete(key);throw e}));
+ return ensureOnceCache.get(key)}
 function ensureListingSchema(env){
- if(!listingSchemaReady)listingSchemaReady=(async()=>{
+ return ensureOnce(env,'listing_schema_v1',async()=>{
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS sponsored_listings(
    id TEXT PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN ('hiring','product')),name TEXT NOT NULL,
    website_url TEXT NOT NULL,target_url TEXT,tagline TEXT,email TEXT NOT NULL,
@@ -131,8 +210,7 @@ function ensureListingSchema(env){
    try{await env.DB.prepare(`ALTER TABLE sponsored_listings ADD COLUMN ${c} TEXT`).run()}catch{}
   for(const [c,t] of [['is_featured','INTEGER DEFAULT 0'],['featured_until','TEXT'],['payment_status','TEXT'],['gumroad_sale_id','TEXT'],['closed_at','TEXT'],['last_seen_at','TEXT']])
    try{await env.DB.prepare(`ALTER TABLE jobs ADD COLUMN ${c} ${t}`).run()}catch{}
- })().catch(e=>{listingSchemaReady=null;throw e});
- return listingSchemaReady}
+ })}
 let eventSchemaReady=null;
 function ensureEventSchema(env){
  if(!eventSchemaReady)eventSchemaReady=(async()=>{
@@ -166,10 +244,9 @@ function fallback(p,m,q){const fb=snapshotFallback(p,m,q);
  return fb?J(fb.body,fb.status,{'X-Eplicant-Fallback':'snapshot','Cache-Control':'no-store'}):null}
 let filterSchemaReady=null;
 function ensureFilterSchema(env){if(!filterSchemaReady)filterSchemaReady=ensureJobFilterSchema(env.DB).catch(()=>{filterSchemaReady=null});return filterSchemaReady}
-let variantsReady=null;
 function ensureVariantsColumn(env){
- if(!variantsReady){try{variantsReady=env.DB.prepare("ALTER TABLE jobs ADD COLUMN apply_variants TEXT").run()
-  .catch(()=>{})}catch{variantsReady=Promise.resolve()}}return variantsReady}
+ return ensureOnce(env,'apply_variants_v1',async()=>{
+  try{await env.DB.prepare("ALTER TABLE jobs ADD COLUMN apply_variants TEXT").run()}catch{/* exists */}}).catch(()=>{})}
 async function handler({request,env,params,waitUntil}){
  const url=new URL(request.url),p=(params.path||[]).join('/'),q=url.searchParams,m=request.method;
  // CSRF defence-in-depth for cookie-authenticated mutations (legacy
@@ -185,22 +262,24 @@ async function handler({request,env,params,waitUntil}){
  if(p==='write-for-us/pitch'&&m==='POST')return handlePitchRequest(request,env);
  if(!env.DB)return fallback(p,m,q)||J({error:'Database not configured'},503);
  await ensurePrimarySql(env);
- if(p==='jobs'||p.startsWith('jobs/')||p==='companies'||p.startsWith('companies/')){await ensureVariantsColumn(env);
-  // Best-effort only: a D1 quota failure here must not block the
-  // snapshot fallback inside handler's try/catch.
-  await ensureListingSchema(env).catch(()=>{});await ensureFilterSchema(env).catch(()=>{});const bf=maybeMaintainJobFilters(env.DB);if(waitUntil)waitUntil(bf)}
+ if(p==='jobs'||p.startsWith('jobs/')||p==='companies'||p.startsWith('companies/')){
+  // Best-effort only, in parallel: a D1 quota failure here must not
+  // block the snapshot fallback inside handler's try/catch.
+  await Promise.all([ensureVariantsColumn(env),ensureListingSchema(env).catch(()=>{}),ensureFilterSchema(env).catch(()=>{})]);
+  const bf=maybeMaintainJobFilters(env.DB);if(waitUntil)waitUntil(bf)}
  try{
  if(p==='jobs'&&m==='GET'){
   // Deep filters read materialised columns; await one capped backfill
   // chunk first so counts are >0 from the first request after deploy
   // instead of 0 until a background trigger happens to finish.
-  if(q.get('salaryMin')||q.get('level')||q.get('sortBy')==='salary'||EMPLOYMENT_TYPES.includes(q.get('jobType')))
-    await maybeMaintainJobFilters(env.DB).catch(()=>{});
+  if(q.get('salaryMin')||q.get('level')||q.get('sortBy')==='salary'||normalizeEmployment(q.get('jobType')))
+    {const bf=await awaitJobFilterBackfill(env.DB,800);if(waitUntil)waitUntil(bf)}
   const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))",PRIMARY_SQL],a=[];
   const like=(cols,v)=>{w.push('('+cols.map(c=>`${c} LIKE ? ESCAPE '\\'`).join(' OR ')+')');cols.forEach(()=>a.push('%'+esc(v)+'%'))};
   if(q.get('search'))like(['title','company'],q.get('search')); // never description scan (cost)
   if(q.get('titleAny')){const ts=q.get('titleAny').split('|').filter(Boolean);w.push('('+ts.map(()=>`title LIKE ? ESCAPE '\\'`).join(' OR ')+')');ts.forEach(t=>a.push('%'+esc(t)+'%'))}
-  if(q.get('jobType')&&EMPLOYMENT_TYPES.includes(q.get('jobType'))){w.push('employment_norm=?');a.push(q.get('jobType'))}else if(q.get('jobType')){w.push('job_type=?');a.push(q.get('jobType'))}
+  const wantType=normalizeEmployment(q.get('jobType'));
+  if(wantType){w.push('employment_norm=?');a.push(wantType)}else if(q.get('jobType')){w.push('job_type=?');a.push(q.get('jobType'))}
   const loc=q.get('location');if(loc){if(loc.toLowerCase()==='remote')w.push("(is_remote=1 OR job_type='Remote' OR location LIKE '%remote%')");else{const sp=locationQuerySql(loc);if(sp)w.push(sp);else like(['location'],loc)}}
   if(q.get('dateRange')){const d={'24h':1,week:7,month:30}[q.get('dateRange')];if(d){w.push("posted_at>=datetime('now',?)");a.push(`-${d} days`)}}
   if(q.get('listingType')==='jobs')w.push("(listing_type IS NULL OR listing_type<>'opportunity')");if(q.get('listingType')==='opportunities')w.push("listing_type='opportunity'");
@@ -209,7 +288,11 @@ async function handler({request,env,params,waitUntil}){
   if(q.get('company')){w.push('company=?');a.push(q.get('company'))}
   if(q.get('title')){w.push('title=?');a.push(q.get('title'))}
   if(q.get('salary')==='1')w.push("(salary IS NOT NULL AND salary<>'')");
-  const salaryMin=SALARY_FLOORS.includes(+q.get('salaryMin'))?+q.get('salaryMin'):0;if(salaryMin){w.push('salary_max_usd>=?');a.push(salaryMin)}
+  // Minimum-salary semantics: the job pays at least $X, i.e. the stated
+  // USD range STARTS at or above X (salary_min_usd). Fallback to max
+  // only when no min was parsed. (Was salary_max_usd>=X: a $50k-$200k
+  // job passed a $150k "minimum" filter it does not meet.)
+  const salaryMin=SALARY_FLOORS.includes(+q.get('salaryMin'))?+q.get('salaryMin'):0;if(salaryMin){w.push('(salary_min_usd>=? OR ((salary_min_usd IS NULL OR salary_min_usd=0) AND salary_max_usd>=?))');a.push(salaryMin,salaryMin)}
   if(SENIORITIES.includes(q.get('level'))){w.push('seniority=?');a.push(q.get('level'))}
   if(q.get('worldwide')==='1')w.push(WORLDWIDE_SQL);
   if(q.get('region')==='us')w.push(US_SQL);
@@ -245,49 +328,68 @@ async function handler({request,env,params,waitUntil}){
   // site's favicon, same as paid company listings. Invalid/absent -> null
   // and the client falls back to initials; never guess from the name here.
   const companyLogo=websiteFaviconUrl(d.company_website);
-  await env.DB.prepare(`INSERT INTO jobs(id,title,company,company_logo,location,job_type,category,description,clean_description,apply_url,url,salary,submitter_email,is_remote,listing_type,source,payment_status,posted_at,slug,owner_id,archived_at,is_featured) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,'user_submission','pending',CURRENT_TIMESTAMP,?,?,CURRENT_TIMESTAMP,0)`).bind(id,d.title,d.company,companyLogo,d.location,d.job_type,d.category||null,d.description,d.description,d.apply_url,d.apply_url,d.salary||null,d.submitter_email,d.listing_type||'job',slug,u?.id||null).run();
+  const ff=jobFilterFields({title:d.title,salary:d.salary,job_type:d.job_type});
+  await env.DB.prepare(`INSERT INTO jobs(id,title,company,company_logo,location,job_type,category,description,clean_description,apply_url,url,salary,submitter_email,is_remote,listing_type,source,payment_status,posted_at,slug,owner_id,archived_at,is_featured,salary_min_usd,salary_max_usd,seniority,employment_norm) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,'user_submission','pending',CURRENT_TIMESTAMP,?,?,CURRENT_TIMESTAMP,0,?,?,?,?)`).bind(id,d.title,d.company,companyLogo,d.location,d.job_type,d.category||null,d.description,d.description,d.apply_url,d.apply_url,d.salary||null,d.submitter_email,d.listing_type||'job',slug,u?.id||null,ff.salary_min_usd,ff.salary_max_usd,ff.seniority,ff.employment_norm).run();
   const contacts_stored=await storeSubmissionContacts(env,id,d.company,sc.contacts);
   const checkout_url=gumroadListingCheckoutUrl(env,'job',id,d.submitter_email);
   return J({ok:true,id,slug,contacts_stored,checkout_url,authorization_url:checkout_url,price_usd:LISTINGS.job.usd,days:LISTINGS.job.days},201)}
- if(p==='companies'||p.startsWith('companies/')){const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))","(listing_type IS NULL OR listing_type<>'opportunity')",PRIMARY_SQL],a=[];
-  const slugify=companySlug;await ensureCompanies(env.DB,seedCompanies()).catch(()=>{});
-  let profiles={...(enrichment.companies||{})};for(const c of Object.values(profiles))if(c.company)profiles[companySlug(c.company)]??=c;
-  try{const{results:pr}=await env.DB.prepare("SELECT * FROM company_profiles").all();
-   const{results:fr}=await env.DB.prepare("SELECT * FROM company_founders").all();
-   let hr=[];try{hr=(await env.DB.prepare("SELECT * FROM company_hiring_managers").all()).results}catch{/* migration 0012 pending */}
-   const merge=(seedList,rows,company)=>{const by=new Map((seedList||[]).map(f=>[f.name.toLowerCase(),{...f}]));
-     for(const f of rows.filter(f=>f.company===company)){const k=f.name.toLowerCase();by.set(k,{...by.get(k),...Object.fromEntries(Object.entries(f).filter(([,v])=>v!=null))})}
-     return [...by.values()]};
-   for(const r of pr){profiles[r.slug]={...profiles[r.slug],...Object.fromEntries(Object.entries(r).filter(([,v])=>v!=null)),
-     founders:merge(profiles[r.slug]?.founders,fr,r.company),
-     hiring_managers:merge(profiles[r.slug]?.hiring_managers,hr,r.company)}}
-  }catch{/* migration 0005 not applied yet: seed data only */}
+ if(p==='companies'||p.startsWith('companies/')){
+  const slugify=companySlug;
+  const single=p.startsWith('companies/');
   const search=(q.get('search')||'').toLowerCase();
-  // Search in SQL before LIMIT so companies beyond the top 500 by job
-  // count stay findable as the board registry scales to thousands.
-  // Permanent directory: every company ever listed stays, with live job
-  // counts joined on (0 when not hiring right now). Hiring first.
-  // Cap matches the SSR/sitemap directory scan (45,000); `total` below is
-  // always the true filtered count, even when `limit` caps the page.
-  const pageLimit=p.startsWith('companies/')?45000:Math.min(45000,Math.max(1,parseInt(q.get('limit'),10)||1000));
-  const pageOffset=p.startsWith('companies/')?0:Math.max(0,parseInt(q.get('offset'),10)||0);
-  const{results:dir}=await env.DB.prepare("SELECT slug,name company,company_logo,last_seen_at FROM companies").all();
-  const live=await materialised(env,'companies-live-v1',3600,async()=>(await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company`).bind(...a).all()).results||[]);
-  const liveBySlug=new Map();
-  for(const r of live){const k=slugify(r.company),e=liveBySlug.get(k);
-   if(!e)liveBySlug.set(k,{...r});
-   else{e.jobs+=r.jobs;e.worldwide+=r.worldwide;e.company_logo=e.company_logo||r.company_logo;
-    e.latest_posted_at=[e.latest_posted_at,r.latest_posted_at].filter(Boolean).sort().at(-1)||null;
-    e.categories=[...new Set([e.categories,r.categories].filter(Boolean).join(',').split(','))].join(',')}}
-  const dirSlugs=new Set(dir.map(c=>c.slug));
-  const results=[...dir.map(c=>{const l=liveBySlug.get(c.slug);
-     return{company:c.company,slug:c.slug,company_logo:l?.company_logo||c.company_logo||null,
-      jobs:l?.jobs||0,worldwide:l?.worldwide||0,latest_posted_at:l?.latest_posted_at||null,
-      categories:l?.categories||null,last_seen_at:c.last_seen_at}}),
-    // Live company not yet synced (new isolate race): never hide it.
-    ...[...liveBySlug.entries()].filter(([k])=>!dirSlugs.has(k)).map(([slug,l])=>({...l,slug,last_seen_at:null}))]
-   .filter(c=>!isJunkCompanyName(c.company))
-   .sort((x,y)=>y.jobs-x.jobs||x.company.localeCompare(y.company));
+  // Permanent directory from the materialised agg (full ~14k list, true
+  // total): a cold isolate reads one agg_cache row instead of merging
+  // directory+live+profiles per request and falling back to the capped
+  // snapshot sample. Pagination slices BEFORE profile/contact
+  // enrichment, so limit=1 never enriches 14k companies.
+  const pageLimit=single?1:Math.min(45000,Math.max(1,parseInt(q.get('limit'),10)||1000));
+  const pageOffset=single?0:Math.max(0,parseInt(q.get('offset'),10)||0);
+  const directory=await companiesDirectory(env,waitUntil);
+  let filtered=directory;
+  if(single){const slug=decodeURIComponent(p.slice(10));
+   filtered=directory.filter(c=>c.slug===slug);
+   if(!filtered.length)return J({error:'Company not found'},404)}
+  else if(search){
+   // City/country matches come from seed profiles + a light profile
+   // query; name matches scan the in-memory directory only.
+   const placeSlugs=new Set();
+   for(const c of Object.values(enrichment.companies||{}))
+    if(c.company&&[c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)))placeSlugs.add(slugify(c.company));
+   try{const{results:pr}=await env.DB.prepare("SELECT slug FROM company_profiles WHERE instr(lower(COALESCE(city,'')),?)>0 OR instr(lower(COALESCE(country,'')),?)>0").bind(search,search).all();
+    for(const r of pr)placeSlugs.add(r.slug)}catch{/* seed only */}
+   filtered=directory.filter(c=>c.company.toLowerCase().includes(search)||placeSlugs.has(c.slug))}
+  const total=filtered.length;
+  const pageRows=filtered.slice(pageOffset,pageOffset+pageLimit);
+  // Enrich only the page: seed profiles from the bundle, DB profiles/
+  // founders/HR by slug/company IN-chunks for small pages, full tables
+  // (3 queries, indexed merge) only for directory-sized pages.
+  let profiles={...(enrichment.companies||{})};
+  for(const c of Object.values(profiles))if(c.company)profiles[slugify(c.company)]??=c;
+  const foundersByCompany=new Map(),hrByCompany=new Map();
+  const indexByCompany=(map,rows)=>{for(const f of rows){if(!map.has(f.company))map.set(f.company,[]);map.get(f.company).push(f)}};
+  try{
+   let pr=[],fr=[],hr=[];
+   if(pageRows.length>2000){
+    pr=(await env.DB.prepare("SELECT * FROM company_profiles").all()).results||[];
+    fr=(await env.DB.prepare("SELECT * FROM company_founders").all()).results||[];
+    try{hr=(await env.DB.prepare("SELECT * FROM company_hiring_managers").all()).results||[]}catch{/* migration 0012 pending */}
+   }else{
+    const chunked=async(sql,values)=>{const out=[];
+     for(let i=0;i<values.length;i+=90){const part=values.slice(i,i+90);
+      try{out.push(...((await env.DB.prepare(sql.replace('?',part.map(()=>'?').join(','))).bind(...part).all()).results||[]))}catch{/* table absent */}}
+     return out};
+    pr=await chunked("SELECT * FROM company_profiles WHERE slug IN (?)",pageRows.map(c=>c.slug));
+    fr=await chunked("SELECT * FROM company_founders WHERE company IN (?)",pageRows.map(c=>c.company));
+    hr=await chunked("SELECT * FROM company_hiring_managers WHERE company IN (?)",pageRows.map(c=>c.company));
+   }
+   indexByCompany(foundersByCompany,fr);indexByCompany(hrByCompany,hr);
+   for(const r of pr)profiles[r.slug]={...profiles[r.slug],
+    ...Object.fromEntries(Object.entries(r).filter(([,v])=>v!=null))};
+  }catch{/* migration 0005 not applied yet: seed data only */}
+  const mergeContacts=(seedList,rows)=>{const by=new Map((seedList||[]).map(f=>[String(f.name||'').toLowerCase(),{...f}]));
+   for(const f of rows||[]){const k=String(f.name||'').toLowerCase();
+    by.set(k,{...by.get(k),...Object.fromEntries(Object.entries(f).filter(([,v])=>v!=null))})}
+   return [...by.values()]};
   const mem=await membership(request,env);
   // Paid $25 featured job (?job=<slug|id> from its job page): founder/HR
   // contacts for that company are free for everyone for the 30 featured
@@ -303,40 +405,37 @@ async function handler({request,env,params,waitUntil}){
     .map(c=>({name:c.name||c.title||(role==='founder'?'Founder':'Hiring manager'),title:c.title||null,email:c.email||null,linkedin_url:c.linkedin_url||null}));
    const seen=new Set((list||[]).map(f=>String(f.name||'').toLowerCase()));
    return [...(list||[]),...extra.filter(f=>!seen.has(f.name.toLowerCase()))]};
-  let out=results.map(r=>{const e=profiles[slugify(r.company)]||{};
+  const out=pageRows.map(r=>{const e=profiles[r.slug]||profiles[slugify(r.company)]||{};
    const isCtx=!!jobCtx&&slugify(jobCtx.company)===slugify(r.company);
    const unlock=mem.member||(isCtx&&freeCtx);
-   const founders=isCtx&&unlock?mergeSub(e.founders,'founder'):e.founders;
-   const hiring=isCtx&&unlock?mergeSub(e.hiring_managers,'hr'):e.hiring_managers;
+   let founders=mergeContacts(e.founders,foundersByCompany.get(r.company));
+   let hiring=mergeContacts(e.hiring_managers,hrByCompany.get(r.company));
+   if(isCtx&&unlock){founders=mergeSub(founders,'founder');hiring=mergeSub(hiring,'hr')}
    return{...r,slug:r.slug||slugify(r.company),
    website_url:e.website_url||null,linkedin_url:e.linkedin_url||null,careers_url:e.careers_url||null,
-   office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:p.startsWith('companies/')?gateFounders(founders,unlock):contactSummary(founders),hiring_managers:p.startsWith('companies/')?gateContacts(hiring,unlock):contactSummary(hiring),member:mem.member,free_for_all:isCtx&&freeCtx}});
-  if(p.startsWith('companies/')){const slug=decodeURIComponent(p.slice(10));const co=out.find(c=>c.slug===slug);
-   if(!co)return J({error:'Company not found'},404);
+   office_address:e.office_address||null,city:e.city||null,country:e.country||null,founders:single?gateFounders(founders,unlock):contactSummary(founders),hiring_managers:single?gateContacts(hiring,unlock):contactSummary(hiring),member:mem.member,free_for_all:isCtx&&freeCtx}});
+  if(single){const co=out[0];
    // Live-listing evidence for the company page (same computation as the
-   // SSR page): salary-stated count, eligibility breakdown, newest
-   // posting, title-matched hiring areas. Single-company only, so the
-   // full-directory list never pays for it. Failure -> evidence:null and
-   // React hides the numbers rather than inventing them.
+   // SSR page). Failure -> evidence:null, React hides the numbers.
    let evidence=null;
-   try{const{results:rows}=await env.DB.prepare(`SELECT id,slug,title,location,salary,posted_at,created_at,updated_at FROM jobs WHERE ${w.join(' AND ')} AND company=?`).bind(co.company).all();
+   try{const{results:rows}=await env.DB.prepare(`SELECT id,slug,title,location,salary,posted_at,created_at,updated_at FROM jobs WHERE ${LIVE_WHERE} AND ${PRIMARY_SQL} AND company=?`).bind(co.company).all();
     evidence=companyEvidenceFromRows(rows)}catch{evidence=null}
    return J({company:{...co,evidence}},200,co.free_for_all?{'X-Eplicant-No-Cache':'1'}:{})}
-  if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
-  return J({companies:out.slice(pageOffset,pageOffset+pageLimit),total:out.length,limit:pageLimit,offset:pageOffset})}
- if(p==='categories'){const results=await materialised(env,'categories-v1',3600,async()=>(await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND "+PRIMARY_SQL+" GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all()).results||[]);return J({categories:results})}
- if(p==='stats'){await ensureCompanies(env.DB,seedCompanies()).catch(()=>{});
+  return J({companies:out,total,limit:pageLimit,offset:pageOffset})}
+ if(p==='categories'){const results=await materialised(env,'categories-v2',3600,async()=>(await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND "+PRIMARY_SQL+" GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all()).results||[],{waitUntil,validate:v=>Array.isArray(v)&&v.length>0});return J({categories:results})}
+ if(p==='stats'){
   // Canonical live count = primary copies only, same WHERE as the jobs
-  // list / SSR homepage. Raw COUNT(*) counted duplicate company+title
-  // copies (and opportunities), so during ingestion the hero could show
-  // far more "open roles" than the deduped list/llms actually list.
-  const liveWhere="archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity')";
-  const r=await materialised(env,'stats-v1',1800,async()=>{const c=await env.DB.prepare("SELECT COUNT(*) jobs,MAX(posted_at) last_checked FROM jobs WHERE "+liveWhere+" AND "+PRIMARY_SQL).first();const live=await materialised(env,'companies-live-v1',3600,async()=>(await env.DB.prepare("SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN "+WORLDWIDE_SQL+" THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE archived_at IS NULL AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND "+PRIMARY_SQL+" GROUP BY company").all()).results||[]);return{jobs:c.jobs,worldwide:live.reduce((n,x)=>n+(x.worldwide||0),0),hiring_companies:live.length,last_checked:c.last_checked}});
-  // True directory count: placeholder rows (Third-Party/UUID/test/
-  // MyWorkday) excluded, agreeing with /api/companies total — raw
-  // COUNT(*) over companies overstated it (9,972 vs 9,645 live).
-  const companies=await withD1Retry(()=>countDirectoryCompanies(env.DB),{attempts:3,baseMs:400});
-  return J({jobs:r.jobs,worldwide:r.worldwide||0,companies,hiring_companies:r.hiring_companies,lastChecked:r.last_checked})}
+  // list / SSR homepage. Whole payload materialised in agg_cache with
+  // stale-while-refresh; companies = directory agg length, agreeing
+  // with /api/companies total by construction. Placeholder-sized
+  // payloads (jobs<=2000, the snapshot sample size) are never stored.
+  const r=await materialised(env,'stats-v2',1800,async()=>{
+   const c=await env.DB.prepare("SELECT COUNT(*) jobs,MAX(posted_at) last_checked FROM jobs WHERE "+LIVE_WHERE+" AND "+PRIMARY_SQL).first();
+   const live=await companiesLive(env,waitUntil);
+   const directory=await companiesDirectory(env,waitUntil);
+   return{jobs:c.jobs,worldwide:live.reduce((n,x)=>n+(x.worldwide||0),0),companies:directory.length,hiring_companies:live.length,last_checked:c.last_checked}},
+   {waitUntil,validate:v=>v.jobs>2000&&v.companies>100});
+  return J({jobs:r.jobs,worldwide:r.worldwide||0,companies:r.companies,hiring_companies:r.hiring_companies,lastChecked:r.last_checked})}
  if(p==='category-counts'&&m==='POST'){const d=await request.json().catch(()=>({}));const cats=(Array.isArray(d.categories)?d.categories:[]).slice(0,32).filter(c=>c.slug&&(c.terms||[]).length);
   // One pass over live titles instead of one full scan per category.
   const {results:allRows}=await env.DB.prepare("SELECT company,title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed')) ORDER BY created_at ASC,id ASC").all();
@@ -345,11 +444,11 @@ async function handler({request,env,params,waitUntil}){
   const out={};for(const c of cats){const ts=c.terms.filter(Boolean).slice(0,12).map(t=>String(t).toLowerCase());let jobs=0,worldwide=0;
    for(const r of results){const t=(r.title||'').toLowerCase();if(ts.some(term=>t.includes(term))){jobs++;const l=(r.location||'').toLowerCase();if(isWorldwideLocation(r.location))worldwide++}}
    out[c.slug]={jobs,worldwide}}return J({counts:out})}
- if(p==='hub-counts'){const {results:allRows}=await env.DB.prepare("SELECT company,title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND location IS NOT NULL ORDER BY created_at ASC,id ASC").all();
+ if(p==='hub-counts'){const counts=await materialised(env,'hub-counts-v2',3600,async()=>{const {results:allRows}=await env.DB.prepare("SELECT company,title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND location IS NOT NULL ORDER BY created_at ASC,id ASC").all();
   const seenHub=new Set();const locs=allRows.filter(r=>{const k=r.company+'\n'+r.title;return seenHub.has(k)?false:(seenHub.add(k),true)}).map(r=>r.location);const counts={};
   for(const h of COUNTRY_HUBS){counts[h.slug]=locs.filter(l=>hubLocationMatches(h.locationQuery,l)).length}
-  return J({counts})}
- if(p==='combo-counts'){const {results:allRows}=await env.DB.prepare("SELECT company,title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed')) ORDER BY created_at ASC,id ASC").all();
+  return counts},{waitUntil,validate:v=>Object.values(v).some(n=>n>0)});return J({counts})}
+ if(p==='combo-counts'){const payload=await materialised(env,'combo-counts-v2',3600,async()=>{const {results:allRows}=await env.DB.prepare("SELECT company,title,location FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND (source IS NULL OR source NOT IN ('himalayas','seed')) ORDER BY created_at ASC,id ASC").all();
   // Primary copies only, same counting as the middleware combo/hub/category
   // gates, so React internal links match the prerender/sitemap thresholds.
   const seenCombo=new Set();const rows=allRows.filter(r=>{const k=r.company+'\n'+r.title;return seenCombo.has(k)?false:(seenCombo.add(k),true)});
@@ -360,7 +459,7 @@ async function handler({request,env,params,waitUntil}){
   for(const c of REMOTE_CATEGORIES)categories[c.slug]=0;
   for(const r of rows){const t=(r.title||'').toLowerCase();const cats=REMOTE_CATEGORIES.filter(c=>c.titleTerms.some(term=>t.includes(term.toLowerCase())));
    for(const c of cats){categories[c.slug]++;for(const hs of hubsFor(r.location)){const k=c.slug+'|'+hs;counts[k]=(counts[k]||0)+1}}}
-  return J({counts,hubs,categories})}
+  return{counts,hubs,categories}},{waitUntil,validate:v=>Object.values(v.hubs||{}).some(n=>n>0)});return J(payload)}
  if(p==='locations'){const {results}=await env.DB.prepare("SELECT location FROM jobs WHERE archived_at IS NULL AND location IS NOT NULL GROUP BY location ORDER BY location LIMIT 500").all();return J({jobLocations:results.map(r=>r.location)})}
  if(p==='salary'){const {results}=await env.DB.prepare("SELECT title,salary,created_at FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND salary IS NOT NULL AND salary<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) ORDER BY created_at DESC LIMIT 1000").all();const ds=results.map(r=>r.created_at).sort();return J({rows:results.map(({title,salary})=>({title,salary})),oldest:ds[0]||null,newest:ds.at(-1)||null})}
  if(p==='posts'){const {results}=await env.DB.prepare("SELECT id,slug,title,excerpt,content_markdown,content_html,seo_title,meta_description,cover_image_url,author,category,tags,citations,published_at FROM posts ORDER BY published_at DESC LIMIT 100").all();return J(results.map(post))}
@@ -955,7 +1054,7 @@ export async function onRequest(context) {
     // params cannot force repeated full D1 scans.
     if(['categories','hub-counts','combo-counts','stats','locations','salary','sponsored','posts','newsletter'].includes(p))url.search='';
     url.searchParams.sort();
-    if(p==='jobs')url.searchParams.set('__v','cost3');for(const k of [...url.searchParams.keys()])if(k.startsWith('utm_')||k==='fbclid'||k==='gclid')url.searchParams.delete(k);
+    if(['jobs','companies','stats','categories','hub-counts','combo-counts'].includes(p))url.searchParams.set('__v','cost4');for(const k of [...url.searchParams.keys()])if(k.startsWith('utm_')||k==='fbclid'||k==='gclid')url.searchParams.delete(k);
     cacheKey = new Request(url.toString());
   }
   const cache = caches.default;

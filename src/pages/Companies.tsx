@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Search, MapPin } from "lucide-react";
 import { Layout } from "@/components/Layout";
@@ -59,6 +59,11 @@ export const Companies = () => {
     (!q || [c.company, c.city, c.country].some((v) => (v ?? '').toLowerCase().includes(q.trim().toLowerCase()))) &&
     (!letter || c.company.trim().toUpperCase().startsWith(letter))
   );
+  // Render cap: the full directory (~14k) stays loaded/searchable and
+  // the total is the true count, but painting 14k tiles made the page
+  // crawl. Show a page at a time; search/letter reset it.
+  const [visible, setVisible] = useState(120);
+  useEffect(() => { setVisible(120); }, [q, letter]);
   const meta = buildMeta({
     title: data?.total ? `${data.total.toLocaleString("en-US")} Companies That Hire Remotely \u2014 ${monthYearLabel()}` : "Companies That Hire Remotely",
     description: "The permanent directory of companies that have hired remotely on Eplicant: hiring companies first, how many roles each has open right now, and which are open worldwide. Companies stay listed when they are not hiring. Search free.",
@@ -145,8 +150,16 @@ export const Companies = () => {
                 <strong className="font-semibold text-ink">{filtered.length.toLocaleString()}</strong> {filtered.length === 1 ? "company" : "companies"}
               </p>
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filtered.map((co) => <CompanyTile key={co.company} co={co} />)}
+                {filtered.slice(0, visible).map((co) => <CompanyTile key={co.company} co={co} />)}
               </ul>
+              {filtered.length > visible && (
+                <div className="mt-6 text-center">
+                  <Button type="button" variant="outline" className="rounded-lg"
+                    onClick={() => setVisible((v) => v + 240)}>
+                    Show more companies ({(filtered.length - visible).toLocaleString()} more)
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </div>

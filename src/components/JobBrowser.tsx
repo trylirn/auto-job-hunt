@@ -177,13 +177,13 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
             <option value="">All types</option>
             {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
-          <label htmlFor="filter-salary" className="sr-only">Minimum salary (USD)</label>
+          <label htmlFor="filter-salary" className="sr-only">Minimum salary (USD): stated range starts at or above</label>
           <select id="filter-salary" value={salaryMin ? String(salaryMin) : salary ? "stated" : ""}
             onChange={(e) => { const v=e.target.value; setParams((prev)=>{const n=new URLSearchParams(prev); n.delete("salary"); n.delete("salaryMin"); n.delete("page"); if(v==="stated")n.set("salary","1"); else if(v)n.set("salaryMin",v); return n;}); }}
             className={selectCls}>
             <option value="">Any salary</option>
             <option value="stated">Salary stated</option>
-            {[50000,75000,100000,125000,150000,200000].map((v)=><option key={v} value={v}>${v/1000}k+ USD</option>)}
+            {[50000,75000,100000,125000,150000,200000].map((v)=><option key={v} value={v}>Pays ${v/1000}k+ USD</option>)}
           </select>
           <label htmlFor="filter-level" className="sr-only">Seniority</label>
           <select id="filter-level" value={level} onChange={(e)=>setParam("level",e.target.value)} className={selectCls}>

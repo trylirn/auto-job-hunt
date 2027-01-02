@@ -91,3 +91,25 @@ describe("snapshot search/category/company", () => {
     expect(counts.counts["software-engineering"].jobs).toBeGreaterThan(50);
   });
 });
+
+describe("snapshot deep filters mean the same as live", () => {
+  it("Contract includes Contractor/Temporary, not exact-match 5", async () => {
+    const body = await (await call("jobs?jobType=Contract&pageSize=50")).json();
+    // Snapshot sample: 5 Contract + 4 Contractor + 1 Temporary.
+    expect(body.totalCount).toBe(10);
+  });
+  it("salaryMin is pays-at-least (range start) and salary sort is USD-only", async () => {
+    const body = await (await call("jobs?salaryMin=150000&pageSize=50")).json();
+    expect(body.totalCount).toBeGreaterThan(0);
+    for (const j of body.jobs) expect(j.salary).toMatch(/\$/);
+    const sorted = await (await call("jobs?sortBy=salary&pageSize=5")).json();
+    expect(sorted.jobs[0].salary).toMatch(/^\$/);
+    expect(sorted.jobs[0].salary).not.toMatch(/MXN|CA\$|£|€/);
+  });
+  it("companies snapshot honours limit/offset with true sample total", async () => {
+    const body = await (await call("companies?limit=10&offset=10")).json();
+    expect(body.companies).toHaveLength(10);
+    expect(body.total).toBe(JOBS_SNAPSHOT.companies.length);
+    expect(body.snapshot).toBe(true);
+  });
+});

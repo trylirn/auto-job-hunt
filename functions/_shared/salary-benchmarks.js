@@ -40,22 +40,53 @@ export function classifyLevel(title) {
   return "Mid";
 }
 
-/** Parse a USD salary string into numeric annual values. [] for non-USD. */
+/** Parse a USD salary string into numeric annual values. [] for non-USD.
+ * Currency-blind parsing ranked "MXN $1,500,000" above every USD salary
+ * (2027-01-02 live test): a bare $ is USD only when no other currency
+ * marker is present anywhere in the string. Explicit non-USD codes,
+ * prefixed-$ variants (MX$, CA$, R$...), symbols and currency words all
+ * reject. Hourly/monthly/weekly/daily USD figures are annualised;
+ * ranges may omit the second $ ("$120k - 160k") or carry a trailing
+ * USD ("120k-160k USD"). */
+const NON_USD_RE = /(?:(?<![A-Za-z])(?:MX\$|Mex\$|CA\$|C\$|AU?\$|NZ\$|S\$|HK\$|NT\$|R\$)|£|€|₹|¥|₦|₱|₺|₪|฿|₫|₩|₽|₴|₸|zł|Kč|\b(?:MXN|BRL|ARS|CLP|COP|PEN|UYU|GTQ|DOP|CRC|EUR|GBP|CAD|AUD|NZD|SGD|HKD|TWD|PHP|INR|PKR|BDT|LKR|NPR|ZAR|NGN|KES|GHS|EGP|MAD|PLN|CZK|HUF|RON|BGN|TRY|ILS|AED|SAR|QAR|KWD|BHD|OMR|JOD|THB|VND|IDR|MYR|JPY|CNY|RMB|KRW|RUB|UAH|KZT|GEL|MDL|RSD|BAM|MKD|ALL|ISK|CHF|SEK|NOK|DKK)\b|\b(?:pesos?|reais|rupees?|rand|lei|kr|Rs)\b)/i;
 export function parseUsdAmounts(salary) {
-  if (/(CA\$|AU?\$|NZ\$|S\$|R\$|HK\$|£|€|₹|¥|₦|zł|CHF|SEK|NOK|DKK)/i.test(salary)) return [];
-  if (!/\$/.test(salary)) return [];
-  const head = String(salary).split("•")[0];
+  const raw = String(salary ?? "");
+  if (NON_USD_RE.test(raw)) return [];
+  const head = raw.split(/[•|]/)[0];
+  if (!/\$|\bUSD\b/i.test(head)) return [];
+  const period = /\b(per hour|hourly|\/\s?hr|\/\s?hour)\b/i.test(head) ? 2080
+    : /\b(per month|monthly|\/\s?mo|\/\s?month)\b/i.test(head) ? 12
+    : /\b(per week|weekly|\/\s?wk|\/\s?week)\b/i.test(head) ? 52
+    : /\b(per day|daily|\/\s?day)\b/i.test(head) ? 260 : 1;
+  const num = "([\\d,]+(?:\\.\\d+)?)\\s*([kKmM])?";
   const out = [];
-  const re = /\$\s*([\d,]+(?:\.\d+)?)\s*([kKmM])?/g;
+  const push = (digits, suffix) => {
+    let value = parseFloat(String(digits).replace(/,/g, ""));
+    if (!Number.isFinite(value)) return;
+    const s = (suffix || "").toLowerCase();
+    if (s === "k") value *= 1_000;
+    else if (s === "m") value *= 1_000_000;
+    value *= period;
+    if (value < 10_000 || value > 2_000_000) return;
+    out.push(value);
+  };
+  // Range with trailing USD and no $ at all: "120k - 160k USD".
+  const trailing = head.match(new RegExp(`${num}\\s*(?:-|–|—|to)\\s*${num}\\s*USD\\b`, "i"));
+  if (trailing && !/\$/.test(head)) {
+    push(trailing[1], trailing[2]); push(trailing[3], trailing[4]);
+    return out;
+  }
+  const re = new RegExp(`(?:US\\$|\\$|USD)\\s*${num}|${num}\\s*USD\\b`, "gi");
   let m;
   while ((m = re.exec(head))) {
-    let value = parseFloat(m[1].replace(/,/g, ""));
-    if (!Number.isFinite(value)) continue;
-    const suffix = (m[2] || "").toLowerCase();
-    if (suffix === "k") value *= 1_000;
-    else if (suffix === "m") value *= 1_000_000;
-    if (value < 10_000 || value > 2_000_000) continue;
-    out.push(value);
+    push(m[1] ?? m[3], m[2] ?? m[4]);
+    // Bare range continuation: "$120k - 160k" (second figure has no $).
+    const rest = head.slice(re.lastIndex);
+    const cont = rest.match(new RegExp(`^\\s*(?:-|–|—|to)\\s*(?![\\$])${num}`, "i"));
+    if (cont && !/^\s*(?:-|–|—|to)\s*USD\b/i.test(rest)) {
+      push(cont[1], cont[2]);
+      re.lastIndex += cont[0].length;
+    }
   }
   return out;
 }

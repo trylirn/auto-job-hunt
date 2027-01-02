@@ -12,6 +12,8 @@ import { gateJob } from "./membership.js";
 import { hubLocationMatches, isWorldwideLocation } from "./location-match.js";
 import { COUNTRY_HUBS, REMOTE_CATEGORIES } from "./seo-data.js";
 import { REGION_HUB_SLUGS } from "./seo.js";
+import { normalizeEmployment } from "./job-filters.js";
+import { classifyLevel, parseUsdAmounts } from "./salary-benchmarks.js";
 
 const S = JOBS_SNAPSHOT;
 const lower = (v) => String(v ?? "").toLowerCase();
@@ -26,7 +28,20 @@ function filterJobs(q) {
   const titleAny = (q.get("titleAny") || "").split("|").filter(Boolean).map(lower);
   if (titleAny.length) jobs = jobs.filter((j) =>
     titleAny.some((t) => lower(j.title).includes(t)));
-  if (q.get("jobType")) jobs = jobs.filter((j) => j.job_type === q.get("jobType"));
+  // Deep filters must mean the same in the snapshot as live: normalised
+  // employment (Contract includes Contractor/Temporary — exact match
+  // returned only 5), minimum-salary semantics on the USD range start,
+  // seniority from title, salary sort currency-safe (MXN never ranks).
+  if (q.get("jobType")) {
+    const want = normalizeEmployment(q.get("jobType")) || q.get("jobType");
+    jobs = jobs.filter((j) => normalizeEmployment(j.employment_type, j.job_type) === want);
+  }
+  const salaryMin = +q.get("salaryMin") || 0;
+  if (salaryMin) jobs = jobs.filter((j) => {
+    const amounts = j.salary ? parseUsdAmounts(String(j.salary)) : [];
+    return amounts.length && Math.min(...amounts) >= salaryMin;
+  });
+  if (q.get("level")) jobs = jobs.filter((j) => classifyLevel(j.title || "") === q.get("level"));
   const loc = q.get("location");
   if (loc) {
     jobs = loc.toLowerCase() === "remote"
@@ -51,7 +66,14 @@ function filterJobs(q) {
     hubLocationMatches("United States", j.location));
   if (q.get("region") === "non-us") jobs = jobs.filter((j) =>
     !hubLocationMatches("United States", j.location));
-  if (q.get("sortBy") === "created_at")
+  if (q.get("sortBy") === "salary") {
+    const maxUsd = (j) => {
+      const amounts = j.salary ? parseUsdAmounts(String(j.salary)) : [];
+      return amounts.length ? Math.max(...amounts) : 0;
+    };
+    jobs.sort((a, b) => maxUsd(b) - maxUsd(a) ||
+      (b.posted_at || "").localeCompare(a.posted_at || ""));
+  } else if (q.get("sortBy") === "created_at")
     jobs.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
   else if (q.get("sortBy") !== "closing")
     jobs.sort((a, b) => (b.posted_at || "").localeCompare(a.posted_at || ""));
@@ -89,13 +111,16 @@ export function snapshotFallback(path, method, q) {
   }
   if (path === "companies" && method === "GET") {
     const search = lower(q.get("search"));
-    const companies = search
+    const all = search
       ? S.companies.filter((c) => lower(c.company).includes(search))
       : S.companies;
-    // total = companies actually returned by this fallback sample, so the
-    // page never presents a capped sample length as a live directory size
-    // without the snapshot flag alongside it.
-    return { status: 200, body: { companies, total: companies.length, ...meta } };
+    const limit = Math.min(45000, Math.max(1, parseInt(q.get("limit"), 10) || 1000));
+    const offset = Math.max(0, parseInt(q.get("offset"), 10) || 0);
+    // total = companies in this fallback sample, so the page never
+    // presents a capped sample length as a live directory size without
+    // the snapshot flag alongside it.
+    return { status: 200, body: { companies: all.slice(offset, offset + limit),
+      total: all.length, limit, offset, ...meta } };
   }
   if (path === "categories" && method === "GET")
     return { status: 200, body: { categories: [{ category: "jobs", jobs: S.counts.jobs }], ...meta } };

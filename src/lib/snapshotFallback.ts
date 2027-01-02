@@ -3,6 +3,7 @@ import { hubLocationMatches, isWorldwideLocation } from "./locationMatch";
 import { displaySalary, REGION_HUB_SLUGS } from "./seo";
 import { COUNTRY_HUBS } from "../data/countryHubs";
 import { REMOTE_CATEGORIES } from "../data/remoteCategories";
+import { classifyLevel, parseUsdAmounts } from "./salaryBenchmarks";
 
 // Emergency static fallback: if the API errors (e.g. D1 daily rows-read
 // quota exhausted), serve public/jobs-snapshot.json so homepage, search,
@@ -27,6 +28,26 @@ function load(): Promise<Snapshot> {
 }
 
 const lower = (v: unknown) => String(v ?? "").toLowerCase();
+// Mirror of functions/_shared/job-filters.js normalizeEmployment so the
+// snapshot means the same as live (Contract includes Contractor etc.).
+function normalizeEmployment(...values: unknown[]): string {
+  for (const value of values) {
+    if (!value) continue;
+    const s = String(value).toLowerCase().replace(/[_/]+/g, " ").replace(/-/g, " ")
+      .replace(/\b(remote|hybrid|on ?site|onsite)\b/g, " ").replace(/\s+/g, " ").trim();
+    if (!s) continue;
+    const compact = s.replace(/ /g, "");
+    if (/\b(intern|internship|internships|co ?op|apprentice|apprenticeship|trainee)\b/.test(s)) return "Internship";
+    if (/\b(volunteer|volunteering|voluntary)\b/.test(s)) return "Volunteer";
+    if (/\bindependent contractor\b/.test(s)) return "Contract";
+    if (/\b(freelance|freelancer|freelancing|self employed)\b/.test(s)) return "Freelance";
+    if (/\b(contract|contractor|contracting|contract to hire|fixed term|temporary|temp|temp to perm|seasonal|interim|locum|per diem|1099|c2c|corp to corp|w2 contract|consultant|consulting)\b/.test(s)) return "Contract";
+    if (/\bpart ?time\b/.test(s) || compact === "parttime" || s === "pt" || /\bjob ?share\b/.test(s)) return "Part-time";
+    if (/\bfull ?time\b/.test(s) || compact === "fulltime" || s === "ft" || /\b(permanent|regular)\b/.test(s)) return "Full-time";
+  }
+  return "";
+}
+
 const worldwideLoc = isWorldwideLocation;
 
 function filterJobs(s: Snapshot, q: URLSearchParams) {
@@ -42,7 +63,16 @@ function filterJobs(s: Snapshot, q: URLSearchParams) {
   const titleAny = (q.get("titleAny") || "").split("|").filter(Boolean).map(lower);
   if (titleAny.length)
     jobs = jobs.filter((j) => titleAny.some((t) => lower(j.title).includes(t)));
-  if (q.get("jobType")) jobs = jobs.filter((j) => j.job_type === q.get("jobType"));
+  if (q.get("jobType")) {
+    const want = normalizeEmployment(q.get("jobType")) || q.get("jobType");
+    jobs = jobs.filter((j) => normalizeEmployment(j.employment_type, j.job_type) === want);
+  }
+  const salaryMin = Number(q.get("salaryMin")) || 0;
+  if (salaryMin) jobs = jobs.filter((j) => {
+    const amounts = j.salary ? parseUsdAmounts(String(j.salary)) : [];
+    return amounts.length > 0 && Math.min(...amounts) >= salaryMin;
+  });
+  if (q.get("level")) jobs = jobs.filter((j) => classifyLevel(j.title || "") === q.get("level"));
   const loc = q.get("location");
   if (loc)
     jobs =
@@ -67,7 +97,14 @@ function filterJobs(s: Snapshot, q: URLSearchParams) {
     jobs = jobs.filter((j) => hubLocationMatches("United States", j.location));
   if (q.get("region") === "non-us")
     jobs = jobs.filter((j) => !hubLocationMatches("United States", j.location));
-  if (q.get("sortBy") === "created_at")
+  if (q.get("sortBy") === "salary") {
+    const maxUsd = (j: any) => {
+      const amounts = j.salary ? parseUsdAmounts(String(j.salary)) : [];
+      return amounts.length ? Math.max(...amounts) : 0;
+    };
+    jobs.sort((a, b) => maxUsd(b) - maxUsd(a) ||
+      (b.posted_at || "").localeCompare(a.posted_at || ""));
+  } else if (q.get("sortBy") === "created_at")
     jobs.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
   else if (q.get("sortBy") !== "closing")
     jobs.sort((a, b) => (b.posted_at || "").localeCompare(a.posted_at || ""));
@@ -151,10 +188,12 @@ export async function snapshotFallback<T>(path: string, init?: RequestInit): Pro
   }
   if (p === "companies") {
     const search = lower(q.get("search"));
-    const companies = search
+    const all = search
       ? s.companies.filter((c) => lower(c.company).includes(search))
       : s.companies;
-    return { companies, total: companies.length, ...meta } as T;
+    const limit = Math.min(45000, Math.max(1, parseInt(q.get("limit") || "", 10) || 1000));
+    const offset = Math.max(0, parseInt(q.get("offset") || "", 10) || 0);
+    return { companies: all.slice(offset, offset + limit), total: all.length, limit, offset, ...meta } as T;
   }
   if (p === "categories")
     return { categories: [{ category: "jobs", jobs: s.counts.jobs }], ...meta } as T;

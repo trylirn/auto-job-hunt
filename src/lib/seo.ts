@@ -423,13 +423,28 @@ function normalizeEmploymentType(value: string | null | undefined): string | nul
   const key = String(value).toLowerCase().replace(/[^a-z]/g, "")
     .replace(/remote/g, "").replace(/^(regular|modified)/, "").replace(/employee$/, "");
   const map: Record<string, string> = {
-    fulltime: "FULL_TIME", permanent: "FULL_TIME",
-    parttime: "PART_TIME", contract: "CONTRACTOR", contractor: "CONTRACTOR",
-    freelance: "CONTRACTOR", temporary: "TEMPORARY", temp: "TEMPORARY",
-    internship: "INTERN", intern: "INTERN", volunteer: "VOLUNTEER",
+    fulltime: "FULL_TIME", permanent: "FULL_TIME", regular: "FULL_TIME", ft: "FULL_TIME",
+    parttime: "PART_TIME", pt: "PART_TIME", jobshare: "PART_TIME",
+    contract: "CONTRACTOR", contractor: "CONTRACTOR", contracting: "CONTRACTOR",
+    contracttohire: "CONTRACTOR", independentcontractor: "CONTRACTOR",
+    fixedterm: "CONTRACTOR", seasonal: "CONTRACTOR", interim: "CONTRACTOR",
+    consultant: "CONTRACTOR", consulting: "CONTRACTOR",
+    freelance: "CONTRACTOR", freelancer: "CONTRACTOR", freelancing: "CONTRACTOR",
+    temporary: "TEMPORARY", temp: "TEMPORARY", temptoperm: "TEMPORARY",
+    internship: "INTERN", intern: "INTERN", coop: "INTERN",
+    volunteer: "VOLUNTEER", volunteering: "VOLUNTEER",
     perdiem: "PER_DIEM",
   };
-  return map[key] || null;
+  if (map[key]) return map[key];
+  // Decorated compounds ("Full-time contractor", "Part-time contract"):
+  // specific engagement kind wins over hours, matching job-filters.
+  if (/intern/.test(key)) return "INTERN";
+  if (/volunteer/.test(key)) return "VOLUNTEER";
+  if (/contract|freelanc|seasonal|fixedterm|consult/.test(key)) return "CONTRACTOR";
+  if (/temporary|temp/.test(key)) return "TEMPORARY";
+  if (/parttime/.test(key)) return "PART_TIME";
+  if (/fulltime|permanent/.test(key)) return "FULL_TIME";
+  return null;
 }
 
 function safeHostname(url: string | null | undefined): string | null {
@@ -825,12 +840,16 @@ export function parseSalary(raw: string): Record<string, unknown> | null {
   // must not fold the bonus range into baseSalary.
   const text = raw.split(/[\u2022|]/)[0].replace(/,/g, "");
   if (/\b(bonus|equity|commission|ote|on[- ]target)\b/i.test(text)) return null;
-  const currency =
-    /€|\bEUR\b/i.test(text) ? "EUR" :
-    /£|\bGBP\b/i.test(text) ? "GBP" :
-    /\bCAD\b|C\$/i.test(text) ? "CAD" :
-    /\bAUD\b|A\$/i.test(text) ? "AUD" :
-    /\$|\bUSD\b/i.test(text) ? "USD" : null;
+  // Explicit code wins over a bare $: "MXN $1,500,000" is pesos, not USD.
+  const code = text.match(/\b(MXN|BRL|ARS|CLP|COP|PEN|UYU|EUR|GBP|CAD|AUD|NZD|SGD|HKD|PHP|INR|ZAR|NGN|PLN|CHF|SEK|NOK|DKK|JPY|CNY|KRW|TRY|AED|USD)\b/i)?.[1]?.toUpperCase();
+  const currency = code ||
+    (/€/i.test(text) ? "EUR" :
+    /£/i.test(text) ? "GBP" :
+    /(?<![A-Za-z])(?:CA|C)\$/i.test(text) ? "CAD" :
+    /(?<![A-Za-z])(?:AU|A)\$/i.test(text) ? "AUD" :
+    /(?<![A-Za-z])(?:MX|Mex)\$/i.test(text) ? "MXN" :
+    /(?<![A-Za-z])R\$/i.test(text) ? "BRL" :
+    /\$|\bUSD\b/i.test(text) ? "USD" : null);
   if (!currency) return null;
   if (/\b(hour|hr|week|day)\b/i.test(text)) return null;
   const monthly = /\b(month|monthly|mo)\b/i.test(text);
