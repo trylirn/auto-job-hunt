@@ -10,6 +10,9 @@ import { CompanyLogo } from "@/components/CompanyLogo";
 import { displaySalary, jobEligibilityLabel } from "@/lib/seo";
 import { jobCategoryLabel } from "@/lib/jobCategory";
 import { humanizeJobType } from "@/lib/jobType";
+import { JobActions, HiddenJobStrip } from "@/components/JobActions";
+import { FreshnessBadge } from "@/components/JobRow";
+import { freshnessLabel, isHidden, unhideJob, updateLocalJobs, useLocalJobs } from "@/lib/localJobs";
 
 
 /** Strip markup and residual promo boilerplate from preview text. */
@@ -46,6 +49,9 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
   const category = jobCategoryLabel(job);
   const salary = displaySalary(job);
   const to = `/job/${job.slug || job.id}`;
+  const local = useLocalJobs();
+  if (isHidden(job, local))
+    return <article><HiddenJobStrip job={job} onUndo={() => updateLocalJobs((st) => unhideJob(st, job))} /></article>;
 
   const logo = (
     <CompanyLogo
@@ -81,20 +87,22 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
               </span>
             )}
             {job.is_remote && <span>Remote</span>}
+            <FreshnessBadge lastSeenAt={job.last_seen_at} />
             <span>{timeAgo}</span>
           </div>
         </Link>
+        <JobActions job={job} className="pb-4 pl-14" />
       </article>
     );
   }
 
   return (
-    <article className="h-full">
+    <article className="flex h-full flex-col border border-rule bg-card">
       <Link
         to={to}
         state={{ from }}
         className={cn(
-          "group flex h-full flex-col border border-rule bg-card p-5 transition-colors hover:border-primary/50",
+          "group flex flex-1 flex-col p-5 pb-3 transition-colors hover:border-primary/50",
           job.is_featured && "border-l-2 border-l-primary"
         )}
       >
@@ -143,7 +151,8 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
               </li>
             )}
             {category && <li className="border border-rule px-2 py-0.5 text-[11px] uppercase tracking-wide text-muted-foreground">{category}</li>}
-            {salary && <li className="border border-rule px-2 py-0.5 text-[11px] tracking-wide text-muted-foreground">{salary}</li>}
+            {salary && <li className="border border-rule px-2 py-0.5 text-[11px] font-semibold tracking-wide text-ink-2">{salary}</li>}
+            {freshnessLabel(job.last_seen_at) && <li><FreshnessBadge lastSeenAt={job.last_seen_at} /></li>}
           </ul>
         )}
 
@@ -151,6 +160,7 @@ export function ListingCard({ job, variant = "card" }: ListingCardProps) {
           {previewText(job)}
         </p>
       </Link>
+      <JobActions job={job} className="px-5 pb-5" />
     </article>
   );
 }

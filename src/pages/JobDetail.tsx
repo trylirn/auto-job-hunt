@@ -15,7 +15,8 @@ import { slugify } from "@/lib/locationLabel";
 import { ShareButtons } from "@/components/ShareButtons";
 import { SimilarJobs } from "@/components/SimilarJobs";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
-import { EligibilityBadge, eligibilityOfJob, relativePosted, sourceLabel } from "@/components/JobRow";
+import { EligibilityBadge, FreshnessBadge, eligibilityOfJob, relativePosted, sourceLabel } from "@/components/JobRow";
+import { JobActions } from "@/components/JobActions";
 import { jobCategory, jobCategoryLabel } from "@/lib/jobCategory";
 import { humanizeJobType } from "@/lib/jobType";
 import { renderDescriptionHtml } from "@/lib/sanitize";
@@ -320,6 +321,7 @@ const JobDetail = () => {
                   <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">Closed</span>
                 )}
                 <EligibilityBadge job={job} />
+                {!closed && <FreshnessBadge lastSeenAt={job.last_seen_at} />}
                 {job.job_type && <span className="chip">{humanizeJobType(job.job_type)}</span>}
                 {categoryLabel && <span className="chip">{categoryLabel}</span>}
                 {shownSalary && <span className="chip tabular-nums">{shownSalary}</span>}
@@ -359,6 +361,7 @@ const JobDetail = () => {
                       : "Apply on the employer's site"}
                   </p>
 
+                  <JobActions job={job} className="mt-3" />
                   {deadline && (
                     <p className={`mt-1 text-left text-xs ${deadline.urgent ? "font-semibold text-orange-700" : "text-muted-foreground"}`}>
                       {deadline.label}

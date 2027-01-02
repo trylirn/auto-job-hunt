@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Globe2, MapPin } from "lucide-react";
+import { Globe2, MapPin, BadgeCheck } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import type { Job } from "@/types/job";
 import { CompanyLogo } from "@/components/CompanyLogo";
@@ -8,6 +8,8 @@ import { isWorldwideLocation } from "@/lib/locationMatch";
 import { displaySalary, jobEligibilityLabel } from "@/lib/seo";
 import { jobCategoryLabel } from "@/lib/jobCategory";
 import { humanizeJobType } from "@/lib/jobType";
+import { JobActions, HiddenJobStrip } from "@/components/JobActions";
+import { freshnessLabel, isHidden, unhideJob, updateLocalJobs, useLocalJobs } from "@/lib/localJobs";
 
 export const isWorldwide = isWorldwideLocation;
 
@@ -75,6 +77,17 @@ export function relativePosted(iso: string | null | undefined): string | null {
     .replace("about ", "").replace("less than a minute ago", "just now");
 }
 
+export function FreshnessBadge({ lastSeenAt }: { lastSeenAt?: string | null }) {
+  const label = freshnessLabel(lastSeenAt);
+  if (!label) return null;
+  return (
+    <span title="Last time this role was seen live on the employer's own hiring board."
+      className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">
+      <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />{label}
+    </span>
+  );
+}
+
 /** Clean single-row job listing (design spec §6.2). Render inside .job-list. */
 export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?: boolean }) {
   const routerLocation = useLocation();
@@ -83,11 +96,14 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
   const isNew = !!job.posted_at && Date.now() - new Date(job.posted_at).getTime() < 24 * 3600 * 1000;
   const source = sourceLabel(job.source);
   const shownSalary = displaySalary(job);
+  const local = useLocalJobs();
+  if (isHidden(job, local))
+    return <article><HiddenJobStrip job={job} onUndo={() => updateLocalJobs((st) => unhideJob(st, job))} /></article>;
 
   return (
-    <article>
+    <article className={cn("job-row group flex-col !items-stretch", job.is_featured && "job-row-featured")}>
       <Link to={`/job/${job.slug || job.id}`} state={{ from }}
-        className={cn("job-row group", job.is_featured && "job-row-featured")}>
+        className="flex min-w-0 items-start gap-3.5 sm:items-center sm:gap-4">
         <CompanyLogo company={job.company} logo={job.company_logo}
           className="h-10 w-10 shrink-0 rounded-lg border border-border bg-white object-contain p-1 sm:h-11 sm:w-11" size={44} />
         <div className="min-w-0 flex-1">
@@ -107,6 +123,7 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted-foreground">
             <span className="break-words font-medium text-ink-2">{job.company}</span>
             <EligibilityBadge job={job} />
+            <FreshnessBadge lastSeenAt={job.last_seen_at} />
             {job.job_type && <span>{humanizeJobType(job.job_type)}</span>}
             {shownSalary && <span className="font-medium tabular-nums text-ink-2">{shownSalary}</span>}
             {posted && job.posted_at && (
@@ -127,6 +144,7 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
           {source && <span className="font-mono text-[11px] text-muted-foreground">{source}</span>}
         </div>
       </Link>
+      <JobActions job={job} className="mt-2.5 pl-[3.375rem] sm:pl-14" />
     </article>
   );
 }

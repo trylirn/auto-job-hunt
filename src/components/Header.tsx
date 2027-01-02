@@ -13,9 +13,11 @@ const NAV = [
   { to: "/companies", label: "Companies", end: false },
   { to: "/events", label: "Events", end: false },
   { to: "/blog", label: "Blog", end: false },
+  { to: "/tracker", label: "Tracker", end: false },
   { to: "/pricing", label: "Pricing", end: false },
 ];
 const MOBILE_EXTRA = [
+  { to: "/tracker", label: "Job tracker" },
   { to: "/resume-check", label: "AI resume check" },
   { to: "/faq", label: "FAQ" },
   { to: "/about", label: "About" },

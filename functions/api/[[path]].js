@@ -24,7 +24,7 @@ const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Conte
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
 const job=r=>r&&({...r,is_remote:!!r.is_remote,is_featured:!!r.is_featured,tags:parse(r.tags),skills:parse(r.skills),apply_variants:parse(r.apply_variants)});
 const post=r=>r&&({...r,tags:parse(r.tags),citations:parse(r.citations)});
-const COLS="id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,closed_at,skills,employment_type,is_featured,featured_until,apply_variants,payment_status";
+const COLS="id,title,company,location,job_type,category,description,clean_description,apply_url,url,source,external_id,posted_at,salary,tags,company_logo,is_remote,created_at,listing_type,slug,updated_at,apply_before,apply_before_date,archived_at,closed_at,last_seen_at,skills,employment_type,is_featured,featured_until,apply_variants,payment_status";
 const primaryResolver=createPrimarySqlResolver();
 let PRIMARY_SQL=primaryResolver.sql;
 let primaryMaintenanceStarted=false;
@@ -101,7 +101,7 @@ function ensureListingSchema(env){
    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
   for(const c of ['gumroad_sale_id','gumroad_product_id'])
    try{await env.DB.prepare(`ALTER TABLE sponsored_listings ADD COLUMN ${c} TEXT`).run()}catch{}
-  for(const [c,t] of [['is_featured','INTEGER DEFAULT 0'],['featured_until','TEXT'],['payment_status','TEXT'],['gumroad_sale_id','TEXT'],['closed_at','TEXT']])
+  for(const [c,t] of [['is_featured','INTEGER DEFAULT 0'],['featured_until','TEXT'],['payment_status','TEXT'],['gumroad_sale_id','TEXT'],['closed_at','TEXT'],['last_seen_at','TEXT']])
    try{await env.DB.prepare(`ALTER TABLE jobs ADD COLUMN ${c} ${t}`).run()}catch{}
  })().catch(e=>{listingSchemaReady=null;throw e});
  return listingSchemaReady}

@@ -34,6 +34,7 @@ import Events from "./pages/Events";
 import EventDetail from "./pages/EventDetail";
 import AdminEvents from "./pages/AdminEvents";
 import WriteForUs from "./pages/WriteForUs";
+import { Tracker, Board } from "./pages/Tracker";
 import { AfricaPage, AlternativesPage, AnswersPage, ContinentPage, SegmentPage, StatisticsPage, VsPage } from "./pages/Compare";
 
 import { GaPageview } from "./components/GaPageview";
@@ -109,6 +110,9 @@ const App = () => (
             <Route path="/admin/events" element={<AdminEvents />} />
             <Route path="/admin/enrich-emails" element={<AdminEnrich />} />
             <Route path="/resume-check" element={<ResumeCheck />} />
+            <Route path="/tracker" element={<Tracker />} />
+            <Route path="/saved" element={<Navigate to="/tracker" replace />} />
+            <Route path="/board" element={<Board />} />
             <Route path="/login" element={<Login />} />
             <Route path="/profile" element={<Account />} />
             <Route path="/account" element={<Account />} />

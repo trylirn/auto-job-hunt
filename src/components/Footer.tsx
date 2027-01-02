@@ -28,6 +28,7 @@ const COLS: { title: string; links: { to: string; label: string }[] }[] = [
     { to: "/events", label: "Remote work events" },
     { to: "/tools", label: "Salary tools" },
     { to: "/resume-check", label: "AI resume check" },
+    { to: "/tracker", label: "Job tracker" },
     { to: "/faq", label: "FAQ" },
     { to: "/answers", label: "Is Eplicant legit?" },
     { to: "/statistics", label: "Remote work statistics" },
