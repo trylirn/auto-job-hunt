@@ -30,9 +30,12 @@ describe("deep filters materialisation", () => {
     const api = readFileSync("functions/api/[[path]].js", "utf8");
     expect(api).toContain("await maybeMaintainJobFilters(env.DB)");
     expect(api).toContain('"totalCount":0');
-    expect(api).toContain("__v','deep2'");
+    expect(api).toContain("__v','cost3'");
+    expect(api).toContain("materialised(env,'companies-live-v1'");
+    expect(api).not.toContain("like(['title','company','description']");
     const jf = readFileSync("functions/_shared/job-filters.js", "utf8");
-    expect(jf).not.toContain("job_filter_state");
+    expect(jf).toContain("schema_state");
+    expect(jf).toContain("DROP INDEX IF EXISTS jobs_filter_unparsed");
   });
   it("backfill prioritises salary rows and sub-batches updates at 50", async () => {
     const batches: number[] = [];

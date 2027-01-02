@@ -30,17 +30,34 @@ export function jobFilterFields(job = {}) {
   };
 }
 
-export async function ensureJobFilterSchema(db) {
-  for (const c of ["salary_min_usd INTEGER", "salary_max_usd INTEGER", "seniority TEXT", "employment_norm TEXT"]) {
-    try { await db.prepare(`ALTER TABLE jobs ADD COLUMN ${c}`).run(); } catch { /* exists */ }
-  }
-  for (const sql of [
-    "CREATE INDEX IF NOT EXISTS jobs_salary_max_live ON jobs (salary_max_usd DESC, posted_at DESC) WHERE archived_at IS NULL",
-    "CREATE INDEX IF NOT EXISTS jobs_seniority_live ON jobs (seniority, posted_at DESC) WHERE archived_at IS NULL",
-    "CREATE INDEX IF NOT EXISTS jobs_employment_live ON jobs (employment_norm, posted_at DESC) WHERE archived_at IS NULL",
-    "CREATE INDEX IF NOT EXISTS jobs_posted_live ON jobs (posted_at DESC) WHERE archived_at IS NULL",
-    "CREATE INDEX IF NOT EXISTS jobs_filter_unparsed ON jobs (created_at DESC) WHERE salary_min_usd IS NULL",
-  ]) { try { await db.prepare(sql).run(); } catch { /* table absent in tests */ } }
+let schemaReady=null;
+/** Self-heal ONCE globally, not per isolate/request: 2027-01-02 billing
+ * showed CREATE INDEX jobs_filter_unparsed 140 executions / 9.72M writes
+ * (~$9.72/day) because every isolate re-ran ensure + the partial index
+ * rewrote on every backfill update. A DB marker row gates it; the
+ * unparsed partial index is dropped (backfill scans newest-first via
+ * jobs_created_at and is capped/throttled instead). */
+export function ensureJobFilterSchema(db){
+  if(schemaReady)return schemaReady;
+  schemaReady=(async()=>{
+    try{
+      const marker=await db.prepare("SELECT value FROM schema_state WHERE key='job_filters_v2'").first().catch(()=>null);
+      if(marker)return;
+      for(const c of ["salary_min_usd INTEGER","salary_max_usd INTEGER","seniority TEXT","employment_norm TEXT"]){
+        try{await db.prepare(`ALTER TABLE jobs ADD COLUMN ${c}`).run()}catch{/* exists */}
+      }
+      for(const sql of [
+        "CREATE INDEX IF NOT EXISTS jobs_salary_max_live ON jobs (salary_max_usd DESC, posted_at DESC) WHERE archived_at IS NULL",
+        "CREATE INDEX IF NOT EXISTS jobs_seniority_live ON jobs (seniority, posted_at DESC) WHERE archived_at IS NULL",
+        "CREATE INDEX IF NOT EXISTS jobs_employment_live ON jobs (employment_norm, posted_at DESC) WHERE archived_at IS NULL",
+        "CREATE INDEX IF NOT EXISTS jobs_posted_live ON jobs (posted_at DESC) WHERE archived_at IS NULL",
+        "DROP INDEX IF EXISTS jobs_filter_unparsed",
+        "CREATE TABLE IF NOT EXISTS schema_state(key TEXT PRIMARY KEY,value TEXT,updated_at TEXT)",
+        "INSERT OR IGNORE INTO schema_state(key,value,updated_at) VALUES('job_filters_v2','done',CURRENT_TIMESTAMP)",
+      ]){try{await db.prepare(sql).run()}catch{/* table absent in tests */}}
+    }catch{/* never block reads on schema self-heal */}
+  })();
+  return schemaReady;
 }
 
 /** Capped backfill: reads only title/salary/type of unparsed rows.

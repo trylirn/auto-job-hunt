@@ -163,7 +163,7 @@ async function handler({request,env,params,waitUntil}){
     await maybeMaintainJobFilters(env.DB).catch(()=>{});
   const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))",PRIMARY_SQL],a=[];
   const like=(cols,v)=>{w.push('('+cols.map(c=>`${c} LIKE ? ESCAPE '\\'`).join(' OR ')+')');cols.forEach(()=>a.push('%'+esc(v)+'%'))};
-  if(q.get('search'))like(['title','company','description'],q.get('search'));
+  if(q.get('search'))like(['title','company'],q.get('search')); // never description scan (cost)
   if(q.get('titleAny')){const ts=q.get('titleAny').split('|').filter(Boolean);w.push('('+ts.map(()=>`title LIKE ? ESCAPE '\\'`).join(' OR ')+')');ts.forEach(t=>a.push('%'+esc(t)+'%'))}
   if(q.get('jobType')&&EMPLOYMENT_TYPES.includes(q.get('jobType'))){w.push('employment_norm=?');a.push(q.get('jobType'))}else if(q.get('jobType')){w.push('job_type=?');a.push(q.get('jobType'))}
   const loc=q.get('location');if(loc){if(loc.toLowerCase()==='remote')w.push("(is_remote=1 OR job_type='Remote' OR location LIKE '%remote%')");else{const sp=locationQuerySql(loc);if(sp)w.push(sp);else like(['location'],loc)}}
@@ -229,7 +229,7 @@ async function handler({request,env,params,waitUntil}){
   const pageLimit=p.startsWith('companies/')?45000:Math.min(45000,Math.max(1,parseInt(q.get('limit'),10)||1000));
   const pageOffset=p.startsWith('companies/')?0:Math.max(0,parseInt(q.get('offset'),10)||0);
   const{results:dir}=await env.DB.prepare("SELECT slug,name company,company_logo,last_seen_at FROM companies").all();
-  const{results:live}=await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company`).bind(...a).all();
+  const live=await materialised(env,'companies-live-v1',3600,async()=>(await env.DB.prepare(`SELECT company,MAX(company_logo) company_logo,COUNT(*) jobs,SUM(CASE WHEN ${WORLDWIDE_SQL} THEN 1 ELSE 0 END) worldwide,MAX(posted_at) latest_posted_at,GROUP_CONCAT(DISTINCT category) categories FROM jobs WHERE ${w.join(' AND ')} GROUP BY company`).bind(...a).all()).results||[]);
   const liveBySlug=new Map();
   for(const r of live){const k=slugify(r.company),e=liveBySlug.get(k);
    if(!e)liveBySlug.set(k,{...r});
@@ -281,14 +281,14 @@ async function handler({request,env,params,waitUntil}){
    return J({company:{...co,evidence}},200,co.free_for_all?{'X-Eplicant-No-Cache':'1'}:{})}
   if(search)out=out.filter(c=>[c.company,c.city,c.country].some(v=>(v||'').toLowerCase().includes(search)));
   return J({companies:out.slice(pageOffset,pageOffset+pageLimit),total:out.length,limit:pageLimit,offset:pageOffset})}
- if(p==='categories'){const{results}=await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND "+PRIMARY_SQL+" GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all();return J({categories:results})}
+ if(p==='categories'){const results=await materialised(env,'categories-v1',3600,async()=>(await env.DB.prepare("SELECT category,COUNT(*) jobs FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND category IS NOT NULL AND category<>'' AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND "+PRIMARY_SQL+" GROUP BY category ORDER BY jobs DESC,category ASC LIMIT 200").all()).results||[]);return J({categories:results})}
  if(p==='stats'){await ensureCompanies(env.DB,seedCompanies()).catch(()=>{});
   // Canonical live count = primary copies only, same WHERE as the jobs
   // list / SSR homepage. Raw COUNT(*) counted duplicate company+title
   // copies (and opportunities), so during ingestion the hero could show
   // far more "open roles" than the deduped list/llms actually list.
   const liveWhere="archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity')";
-  const r=await withD1Retry(()=>env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,(SELECT MAX(updated_at) FROM jobs WHERE " + liveWhere + ") last_checked,(SELECT COUNT(DISTINCT company) FROM jobs WHERE " + liveWhere + " AND " + PRIMARY_SQL + ") hiring_companies FROM jobs WHERE " + liveWhere + " AND " + PRIMARY_SQL).first(),{attempts:3,baseMs:400});
+  const r=await materialised(env,'stats-v1',1800,()=>withD1Retry(()=>env.DB.prepare("SELECT COUNT(*) jobs,SUM(CASE WHEN " + WORLDWIDE_SQL + " THEN 1 ELSE 0 END) worldwide,(SELECT MAX(updated_at) FROM jobs WHERE " + liveWhere + ") last_checked,(SELECT COUNT(DISTINCT company) FROM jobs WHERE " + liveWhere + " AND " + PRIMARY_SQL + ") hiring_companies FROM jobs WHERE " + liveWhere + " AND " + PRIMARY_SQL).first(),{attempts:3,baseMs:400}));
   // True directory count: placeholder rows (Third-Party/UUID/test/
   // MyWorkday) excluded, agreeing with /api/companies total — raw
   // COUNT(*) over companies overstated it (9,972 vs 9,645 live).
@@ -862,9 +862,9 @@ async function handler({request,env,params,waitUntil}){
  * scans exhausted the free-tier 5M rows-read/day. Jobs refresh every 2h,
  * so 5-15 min TTLs lose nothing. Auth/application endpoints never cache. */
 const CACHE_TTL = [
-  [/^jobs$/, 900], [/^jobs\//, 1800], [/^companies$/, 1800], [/^companies\//, 1800],
-  [/^categories$/, 900], [/^category-counts$/, 900], [/^hub-counts$/, 900], [/^combo-counts$/, 900],
-  [/^stats$/, 900], [/^locations$/, 3600], [/^salary$/, 3600],
+  [/^jobs$/, 1800], [/^jobs\//, 3600], [/^companies$/, 7200], [/^companies\//, 7200],
+  [/^categories$/, 7200], [/^category-counts$/, 7200], [/^hub-counts$/, 7200], [/^combo-counts$/, 7200],
+  [/^stats$/, 3600], [/^locations$/, 7200], [/^salary$/, 7200],
   [/^sponsored$/, 300], [/^posts$/, 900], [/^posts\//, 1800], [/^newsletter$/, 900],
 ];
 export async function onRequest(context) {
@@ -885,7 +885,7 @@ export async function onRequest(context) {
   } else {
     const url = new URL(request.url);
     url.searchParams.sort();
-    if(p==='jobs')url.searchParams.set('__v','deep2');
+    if(p==='jobs')url.searchParams.set('__v','cost3');for(const k of [...url.searchParams.keys()])if(k.startsWith('utm_')||k==='fbclid'||k==='gclid')url.searchParams.delete(k);
     cacheKey = new Request(url.toString());
   }
   const cache = caches.default;

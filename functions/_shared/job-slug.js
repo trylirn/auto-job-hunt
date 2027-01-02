@@ -54,8 +54,10 @@ export async function resolveJobSlugs(db, jobs) {
     const colliding = distinct.filter((b) => taken.has(b));
     for (const base of colliding) {
       const { results } = await db
-        .prepare("SELECT slug FROM jobs WHERE slug LIKE ?")
-        .bind(`${base}-%`)
+        // Indexed range probe on jobs_slug, never LIKE (2027-01-02:
+        // slug LIKE = 391M rows read). '-'..'.' brackets base- variants.
+        .prepare("SELECT slug FROM jobs WHERE slug>=? AND slug<?")
+        .bind(`${base}-`, `${base}.`)
         .all();
       for (const r of results) {
         if (/^-\d+$/.test(r.slug.slice(base.length))) taken.add(r.slug);

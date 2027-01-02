@@ -9,9 +9,8 @@ function mockDb(existing: string[]) {
         bind(...args: string[]) {
           return {
             async all() {
-              if (sql.includes("LIKE")) {
-                const prefix = args[0].replace(/%$/, "");
-                return { results: existing.filter((s) => s.startsWith(prefix)).map((slug) => ({ slug })) };
+              if (sql.includes("slug>=")) {
+                return { results: existing.filter((s) => s >= args[0] && s < args[1]).map((slug) => ({ slug })) };
               }
               return { results: existing.filter((s) => args.includes(s)).map((slug) => ({ slug })) };
             },
