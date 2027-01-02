@@ -42,8 +42,10 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
   const worldwide = whereHub?.slug === "usa-global";
   const location = fixedLocation ?? whereHub?.locationQuery ?? "";
   const salary = params.get("salary") === "1";
-  const week = params.get("posted") === "week";
-  const sort = params.get("sort") === "closing" ? "closing" : "posted_at";
+  const salaryMin = [50000,75000,100000,125000,150000,200000].includes(+(params.get("salaryMin")||0)) ? +(params.get("salaryMin")||0) : 0;
+  const level = params.get("level") ?? "";
+  const posted = ["24h","week","month"].includes(params.get("posted")||"") ? params.get("posted")! : "";
+  const sort = ["closing","salary"].includes(params.get("sort")||"") ? params.get("sort")! : "posted_at";
   const page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
 
   const [searchInput, setSearchInput] = useState(q);
@@ -73,9 +75,9 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
   const titleAny = fixedTitleAny ?? REMOTE_CATEGORIES.find((c) => c.slug === cat)?.titleTerms ?? [];
   const query = {
     search: q, titleAny, jobType: type, page, pageSize: PAGE_SIZE,
-    sortBy: sort as "posted_at" | "closing", listingType: "jobs" as const,
-    dateRange: week ? ("week" as const) : ("" as const),
-    company: fixedCompany ?? "", location, worldwide: false, salaryStated: salary,
+    sortBy: sort as "posted_at" | "closing" | "salary", listingType: "jobs" as const,
+    dateRange: posted as "24h" | "week" | "month" | "",
+    company: fixedCompany ?? "", location, worldwide: false, salaryStated: salary, salaryMin, level,
   };
   const { data, isLoading, isError, refetch, isFetching } = useJobs(query);
   const { data: worldwideData } = useJobs({ ...query, page: 1, pageSize: 1, location: "", worldwide: true, countOnly: true });
@@ -87,7 +89,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
   const total = data?.totalCount ?? 0;
   const totalPages = data?.totalPages ?? 1;
   const worldwideCount = worldwide ? total : worldwideData?.totalCount;
-  const anyFilter = !!(q || cat || type || whereHub || salary || week || sort === "closing");
+  const anyFilter = !!(q || cat || type || whereHub || salary || salaryMin || level || posted || sort !== "posted_at");
   const listTop = useRef<HTMLDivElement>(null);
 
   const goPage = (p: number) => {
@@ -96,7 +98,7 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
   };
   const clearAll = () => setParams((prev) => {
     const n = new URLSearchParams(prev);
-    ["q", "cat", "type", "where", "location", "country", "salary", "posted", "sort", "page"].forEach((k) => n.delete(k));
+    ["q", "cat", "type", "where", "location", "country", "salary", "salaryMin", "level", "posted", "sort", "page"].forEach((k) => n.delete(k));
     return n;
   });
 
@@ -175,16 +177,31 @@ export function JobBrowser({ fixedTitleAny, fixedCompany, fixedLocation, heading
             <option value="">All types</option>
             {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
-          <button type="button" aria-pressed={salary} onClick={() => setParam("salary", salary ? "" : "1")} className={chip(salary)}>
-            Salary stated
-          </button>
-          <button type="button" aria-pressed={week} onClick={() => setParam("posted", week ? "" : "week")} className={chip(week)}>
-            Added in last 7 days
-          </button>
+          <label htmlFor="filter-salary" className="sr-only">Minimum salary (USD)</label>
+          <select id="filter-salary" value={salaryMin ? String(salaryMin) : salary ? "stated" : ""}
+            onChange={(e) => { const v=e.target.value; setParams((prev)=>{const n=new URLSearchParams(prev); n.delete("salary"); n.delete("salaryMin"); n.delete("page"); if(v==="stated")n.set("salary","1"); else if(v)n.set("salaryMin",v); return n;}); }}
+            className={selectCls}>
+            <option value="">Any salary</option>
+            <option value="stated">Salary stated</option>
+            {[50000,75000,100000,125000,150000,200000].map((v)=><option key={v} value={v}>${v/1000}k+ USD</option>)}
+          </select>
+          <label htmlFor="filter-level" className="sr-only">Seniority</label>
+          <select id="filter-level" value={level} onChange={(e)=>setParam("level",e.target.value)} className={selectCls}>
+            <option value="">All levels</option>
+            {["Entry / Junior","Mid","Senior","Lead / Staff","Director+"].map((v)=><option key={v} value={v}>{v}</option>)}
+          </select>
+          <label htmlFor="filter-posted" className="sr-only">Posted</label>
+          <select id="filter-posted" value={posted} onChange={(e)=>setParam("posted",e.target.value)} className={selectCls}>
+            <option value="">Any time</option>
+            <option value="24h">Last 24 hours</option>
+            <option value="week">Last 7 days</option>
+            <option value="month">Last 30 days</option>
+          </select>
           <label htmlFor="filter-sort" className="sr-only">Sort</label>
-          <select id="filter-sort" value={sort} onChange={(e) => setParam("sort", e.target.value === "closing" ? "closing" : "")} className={selectCls}>
+          <select id="filter-sort" value={sort} onChange={(e) => setParam("sort", e.target.value === "posted_at" ? "" : e.target.value)} className={selectCls}>
             <option value="posted_at">Newest first</option>
             <option value="closing">Closing soon</option>
+            <option value="salary">Highest salary</option>
           </select>
           {anyFilter && (
             <button type="button" onClick={clearAll}

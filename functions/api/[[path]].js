@@ -19,6 +19,7 @@ import { companySlug, countDirectoryCompanies, ensureCompanies, rememberCompany,
 import { validateEventSubmission, decodeEventImage, publicEvent, EVENT_TICKET_COSTS, normalizeTicketCost } from '../_shared/events.js';
 import { companyEvidenceFromRows, isJunkCompanyName } from '../_shared/company-evidence.js';
 import { createPrimarySqlResolver, maybeMaintainPrimaryFlags } from '../_shared/primary-flag.js';
+import { SALARY_FLOORS, SENIORITIES, EMPLOYMENT_TYPES, ensureJobFilterSchema, jobFilterFields, maybeMaintainJobFilters } from '../_shared/job-filters.js';
 const seedCompanies=()=>Object.values(enrichment.companies||{}).map(c=>({company:c.company}));
 const J=(d,s=200,h={})=>new Response(JSON.stringify(d),{status:s,headers:{'Content-Type':'application/json',...h}});
 const parse=v=>{try{return v?JSON.parse(v):null}catch{return null}};
@@ -136,6 +137,8 @@ async function session(env,uid){const t=crypto.randomUUID()+crypto.randomUUID();
 // snapshot for public reads instead of a 500. Never edge-cached (below).
 function fallback(p,m,q){const fb=snapshotFallback(p,m,q);
  return fb?J(fb.body,fb.status,{'X-Eplicant-Fallback':'snapshot','Cache-Control':'no-store'}):null}
+let filterSchemaReady=null;
+function ensureFilterSchema(env){if(!filterSchemaReady)filterSchemaReady=ensureJobFilterSchema(env.DB).then(()=>{maybeMaintainJobFilters(env.DB)}).catch(()=>{filterSchemaReady=null});return filterSchemaReady}
 let variantsReady=null;
 function ensureVariantsColumn(env){
  if(!variantsReady){try{variantsReady=env.DB.prepare("ALTER TABLE jobs ADD COLUMN apply_variants TEXT").run()
@@ -150,13 +153,13 @@ async function handler({request,env,params}){
  if(p==='jobs'||p.startsWith('jobs/')||p==='companies'||p.startsWith('companies/')){await ensureVariantsColumn(env);
   // Best-effort only: a D1 quota failure here must not block the
   // snapshot fallback inside handler's try/catch.
-  await ensureListingSchema(env).catch(()=>{})}
+  await ensureListingSchema(env).catch(()=>{});await ensureFilterSchema(env).catch(()=>{})}
  try{
  if(p==='jobs'&&m==='GET'){const w=["archived_at IS NULL","(source IS NULL OR source NOT IN ('himalayas','seed'))","(apply_before_date IS NULL OR apply_before_date>=date('now'))",PRIMARY_SQL],a=[];
   const like=(cols,v)=>{w.push('('+cols.map(c=>`${c} LIKE ? ESCAPE '\\'`).join(' OR ')+')');cols.forEach(()=>a.push('%'+esc(v)+'%'))};
   if(q.get('search'))like(['title','company','description'],q.get('search'));
   if(q.get('titleAny')){const ts=q.get('titleAny').split('|').filter(Boolean);w.push('('+ts.map(()=>`title LIKE ? ESCAPE '\\'`).join(' OR ')+')');ts.forEach(t=>a.push('%'+esc(t)+'%'))}
-  if(q.get('jobType')){w.push('job_type=?');a.push(q.get('jobType'))}
+  if(q.get('jobType')&&EMPLOYMENT_TYPES.includes(q.get('jobType'))){w.push('employment_norm=?');a.push(q.get('jobType'))}else if(q.get('jobType')){w.push('job_type=?');a.push(q.get('jobType'))}
   const loc=q.get('location');if(loc){if(loc.toLowerCase()==='remote')w.push("(is_remote=1 OR job_type='Remote' OR location LIKE '%remote%')");else{const sp=locationQuerySql(loc);if(sp)w.push(sp);else like(['location'],loc)}}
   if(q.get('dateRange')){const d={'24h':1,week:7,month:30}[q.get('dateRange')];if(d){w.push("posted_at>=datetime('now',?)");a.push(`-${d} days`)}}
   if(q.get('listingType')==='jobs')w.push("(listing_type IS NULL OR listing_type<>'opportunity')");if(q.get('listingType')==='opportunities')w.push("listing_type='opportunity'");
@@ -165,16 +168,18 @@ async function handler({request,env,params}){
   if(q.get('company')){w.push('company=?');a.push(q.get('company'))}
   if(q.get('title')){w.push('title=?');a.push(q.get('title'))}
   if(q.get('salary')==='1')w.push("(salary IS NOT NULL AND salary<>'')");
+  const salaryMin=SALARY_FLOORS.includes(+q.get('salaryMin'))?+q.get('salaryMin'):0;if(salaryMin){w.push('salary_max_usd>=?');a.push(salaryMin)}
+  if(SENIORITIES.includes(q.get('level'))){w.push('seniority=?');a.push(q.get('level'))}
   if(q.get('worldwide')==='1')w.push(WORLDWIDE_SQL);
   if(q.get('region')==='us')w.push(US_SQL);
   if(q.get('region')==='non-us')w.push("(location IS NULL OR NOT "+US_SQL+")");
-  const page=Math.max(1,+q.get('page')||1),size=Math.min(50,Math.max(1,+q.get('pageSize')||12)),sort=q.get('sortBy')==='created_at'?'created_at':q.get('sortBy')==='closing'?'apply_before_date':'posted_at';
+  const page=Math.max(1,+q.get('page')||1),size=Math.min(50,Math.max(1,+q.get('pageSize')||12)),sort=q.get('sortBy')==='created_at'?'created_at':q.get('sortBy')==='closing'?'apply_before_date':q.get('sortBy')==='salary'?'salary_max_usd':'posted_at';
   // countOnly=1: total without the row query; count=0: rows without the
   // COUNT(*) scan (similar-jobs). Both halve the D1 rows read per call.
   const agg=q.get('count')==='0'?null:await withD1Retry(()=>env.DB.prepare(`SELECT COUNT(*) n,MAX(updated_at) count_updated_at,MAX(created_at) count_created_at FROM jobs WHERE ${w.join(' AND ')}`).bind(...a).first(),{attempts:3,baseMs:400});
   const total=agg?agg.n:null,countUpdatedAt=agg?(agg.count_updated_at||agg.count_created_at||null):null;
   if(q.get('countOnly')==='1')return J({jobs:[],totalCount:total,totalPages:Math.ceil(total/size),countUpdatedAt});
-  const {results}=await withD1Retry(()=>env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all(),{attempts:3,baseMs:400});
+  const {results}=await withD1Retry(()=>env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort==='salary_max_usd'?'salary_max_usd DESC,posted_at DESC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all(),{attempts:3,baseMs:400});
   const mem=await membership(request,env);const gated=results.map(r=>gateJob(job(r),mem.member));return J({jobs:gated,member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size),countUpdatedAt},200,gated.some(j=>j.free_for_all)?{'X-Eplicant-No-Cache':'1'}:{})}
  if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r||r.source==='himalayas'||r.source==='seed'||r.listing_type==='opportunity')return J({error:'Job not found'},404);
   // Closed jobs stay readable for 20 days (Closed banner, noindex, no

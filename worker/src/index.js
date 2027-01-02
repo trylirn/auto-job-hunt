@@ -38,6 +38,7 @@ import {
 import { postNextJobToBuffer } from "./buffer.js";
 import { resolveJobSlugs } from "../../functions/_shared/job-slug.js";
 import { maintainPrimaryFlags } from "../../functions/_shared/primary-flag.js";
+import { jobFilterFields, maintainJobFilters } from "../../functions/_shared/job-filters.js";
 import { runDailyDigest } from "./daily-digest.js";
 import { NEW_ATS_FETCHERS } from "./ats-adapters.js";
 import {
@@ -675,11 +676,12 @@ const INSERT_SQL = `INSERT OR IGNORE INTO jobs
    clean_description, apply_url, url, source, external_id, posted_at, salary,
    tags, company_logo, is_remote, listing_type, slug, created_at, updated_at,
    board_id, canonical_url, canonical_url_hash, fingerprint, last_seen_at,
-   apply_variants)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'job', ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+   apply_variants, salary_min_usd, salary_max_usd, seniority, employment_norm)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'job', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 function insertStatement(db, job, nowIso, slug) {
   const id = crypto.randomUUID();
+  const ff = jobFilterFields(job);
   const stmt = db.prepare(INSERT_SQL).bind(
     id,
     String(job.title).trim(),
@@ -706,7 +708,8 @@ function insertStatement(db, job, nowIso, slug) {
     job.canonical_url_hash || null,
     job.fingerprint || null,
     nowIso,
-    job.apply_variants?.length ? JSON.stringify(job.apply_variants) : null
+    job.apply_variants?.length ? JSON.stringify(job.apply_variants) : null,
+    ff.salary_min_usd, ff.salary_max_usd, ff.seniority, ff.employment_norm
   );
   return { stmt, id, slug };
 }
@@ -751,7 +754,7 @@ async function ensureRegistrySchemaOnce(db) {
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (source, slug))`).run();
   await db.prepare("CREATE INDEX IF NOT EXISTS ats_boards_due ON ats_boards (status, next_fetch_at, tier)").run();
-  for (const col of ["board_id TEXT", "canonical_url TEXT", "canonical_url_hash TEXT", "fingerprint TEXT", "last_seen_at TEXT", "apply_variants TEXT"]) {
+  for (const col of ["board_id TEXT", "canonical_url TEXT", "canonical_url_hash TEXT", "fingerprint TEXT", "last_seen_at TEXT", "apply_variants TEXT", "salary_min_usd INTEGER", "salary_max_usd INTEGER", "seniority TEXT", "employment_norm TEXT"]) {
     try { await db.prepare(`ALTER TABLE jobs ADD COLUMN ${col}`).run(); } catch { /* exists */ }
   }
   await db.prepare("CREATE INDEX IF NOT EXISTS jobs_board_last_seen ON jobs (board_id, archived_at, last_seen_at)").run();
@@ -1584,6 +1587,10 @@ export default {
           const pf = await maintainPrimaryFlags(env.DB);
           console.log(`Primary-flag maintenance: demoted=${pf.demoted} promoted=${pf.promoted} written=${pf.written}`);
         } catch (e) { console.error("Primary-flag maintenance failed (non-fatal):", e?.message || e); }
+        try {
+          const jf = await maintainJobFilters(env.DB, { batch: 2000, maxBatches: 10 });
+          console.log(`Job-filter maintenance: written=${jf.written} complete=${jf.complete}`);
+        } catch (e) { console.error("Job-filter maintenance failed (non-fatal):", e?.message || e); }
       }
     } catch (e) {
       console.error(`Scheduled ${event.cron} failed:`, e?.message || e);
