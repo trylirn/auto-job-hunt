@@ -20,7 +20,7 @@ export function normalizeEmail(value) {
 }
 
 export function plunkConfig(env = {}) {
-  const apiUrl = String(env.PLUNK_API_URL || '').trim().replace(/\/+$/, '');
+  const apiUrl = String(env.PLUNK_API_URL || '').trim().replace(/\/+$/, '').replace(/\/v1$/i, ''); // contacts/segments are root routes; only send/track are /v1
   const secretKey = String(env.PLUNK_SECRET_KEY || env.PLUNK_API_KEY || '').trim();
   const segmentId = String(env.PLUNK_SEGMENT_ID || '').trim() || null;
   let validUrl = false;

@@ -97,7 +97,7 @@ describe("dashboard zip worker entry routing", () => {
     expect(sent.reply).toBe("ada@example.com");
     expect(sent.subject).toContain("Free guest post");
     expect(sent.body).toContain("Reciprocal link page");
-    expect(sent.text).toContain("https://example.com/remote-resources");
+    expect(sent).not.toHaveProperty("text");
   });
 
   it("passes static assets through with _headers applied", async () => {

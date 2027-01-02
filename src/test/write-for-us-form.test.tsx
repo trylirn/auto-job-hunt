@@ -69,14 +69,14 @@ describe("write-for-us pitch endpoint", () => {
     expect(sent.body).toContain("Free guest post");
     expect(sent.body).toContain('<a href="https://example.com/remote-resources">Reciprocal link page</a>');
     expect(sent.body).not.toContain(">https://example.com/remote-resources<");
-    expect(sent.text).toContain("Submission type: Free guest post");
-    expect(sent.text).toContain("Reciprocal link URL: https://example.com/remote-resources");
+    expect(sent).not.toHaveProperty("text");
+    expect(sent).not.toHaveProperty("text");
     expect(sent.subscribed).toBe(false);
     // Anchors only in the HTML body: no raw sample/website URLs as text.
     expect(sent.body).toContain('<a href="https://example.com/sample-one">Writing sample 1</a>');
     expect(sent.body).not.toContain(">https://example.com/sample-one<");
     expect(sent.body).toContain("Ada Writer");
-    expect(sent.text).toContain("https://example.com/sample-one");
+    expect(sent).not.toHaveProperty("text");
   });
 
   it("sends to a single /v1/send when PLUNK_API_URL already ends in /v1 (live env form)", async () => {
@@ -115,8 +115,8 @@ describe("write-for-us pitch endpoint", () => {
     expect(sent.subject).toContain("Sponsored article / paid link placement");
     expect(sent.body).toContain("Sponsored article / paid link placement");
     expect(sent.body).toContain("not required for sponsored");
-    expect(sent.text).toContain("Submission type: Sponsored article / paid link placement");
-    expect(sent.text).toContain("Reciprocal link URL: — (not required for sponsored)");
+    expect(sent).not.toHaveProperty("text");
+    expect(sent).not.toHaveProperty("text");
   });
 
   it("honeypot and too-fast submissions never reach Plunk", async () => {

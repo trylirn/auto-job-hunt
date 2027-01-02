@@ -13,7 +13,7 @@ import { cleanTregCompanies, tregSeedCompanies, tregHrEnrich, withD1Retry, isD1O
 import { normalizeSubmissionContacts, storeSubmissionContacts } from '../_shared/submission-contacts.js';
 import { hubLocationMatches, isWorldwideLocation, locationQuerySql, WORLDWIDE_SQL, US_SQL } from '../_shared/location-match.js';
 import { normalizeEmail, plunkConfig, subscribeToPlunk } from '../_shared/plunk-newsletter.js';
-import { FREE_RESUME_CHECKS, resumeAllowance } from '../_shared/free-hooks.js';
+import { FREE_RESUME_CHECKS, resumeAllowance, buildDailyDigest, sendViaPlunk } from '../_shared/free-hooks.js';
 import { handlePitchRequest } from '../_shared/write-for-us-pitch.js';
 import { companySlug, ensureCompanies, rememberCompany, websiteFaviconUrl } from '../_shared/companies.js';
 import { safeEqual } from '../_shared/html.js';
@@ -551,6 +551,25 @@ async function handler({request,env,params,waitUntil}){
     await env.DB.prepare("UPDATE newsletter_subscribers SET plunk_sync_status='synced',plunk_contact_id=COALESCE(?,plunk_contact_id),plunk_synced_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE email=?").bind(out.contactId,r.email).run();synced++}
    catch{failed++}}
   return J({ok:true,attempted:results.length,synced,failed},200,{'Cache-Control':'no-store'})}
+ if(p==='admin/newsletter/daily-send'&&m==='POST'){const mem=await membership(request,env);
+  if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
+  const d=await request.json().catch(()=>({}));await ensureNewsletterSchema();
+  try{await env.DB.prepare("ALTER TABLE daily_digest_sends ADD COLUMN error TEXT").run()}catch{}
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS daily_digest_sends(email TEXT NOT NULL,send_date TEXT NOT NULL,status TEXT NOT NULL,job_count INTEGER NOT NULL DEFAULT 0,error TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(email,send_date))").run();
+  const sendDate=new Date().toISOString().slice(0,10);
+  const {results:jobs}=await env.DB.prepare(`SELECT id,slug,title,company,location,salary FROM jobs WHERE archived_at IS NULL AND (apply_before_date IS NULL OR apply_before_date>=date('now')) AND (source IS NULL OR source NOT IN ('himalayas','seed')) AND (listing_type IS NULL OR listing_type<>'opportunity') AND COALESCE(posted_at,created_at)>=datetime('now','-1 day') ORDER BY COALESCE(posted_at,created_at) DESC LIMIT 10`).all();
+  if(!jobs.length)return J({ok:true,jobs:0,sent:0,note:'no new jobs'},200,{'Cache-Control':'no-store'});
+  const testEmail=normalizeEmail(d.test_email||'');
+  const subs=testEmail?[{email:testEmail,daily_unsubscribe_token:''}]:(await env.DB.prepare("SELECT email,daily_unsubscribe_token FROM newsletter_subscribers WHERE daily_digest=1 AND status='subscribed' ORDER BY email LIMIT 200").all()).results;
+  let sent=0,failed=0,skipped=0;const errors=[];
+  for(const sub of subs){if(!testEmail){const claim=await env.DB.prepare("INSERT OR IGNORE INTO daily_digest_sends(email,send_date,status,job_count) VALUES(?,?,'claimed',?)").bind(sub.email,sendDate,jobs.length).run();
+    if(!claim.meta?.changes){const retry=await env.DB.prepare("UPDATE daily_digest_sends SET status='claimed',job_count=?,error=NULL WHERE email=? AND send_date=? AND status IN ('failed','queued_no_provider')").bind(jobs.length,sub.email,sendDate).run();if(!retry.meta?.changes){skipped++;continue}}}
+   const msg=buildDailyDigest(jobs,{unsubscribeUrl:`https://eplicant.com/api/newsletter/daily/unsubscribe?email=${encodeURIComponent(sub.email)}&token=${encodeURIComponent(sub.daily_unsubscribe_token||'')}`,dateLabel:sendDate});
+   try{const out=await sendViaPlunk(env,{to:sub.email,...msg});if(!out.sent)throw new Error('Plunk not configured');sent++;
+    if(!testEmail)await env.DB.prepare("UPDATE daily_digest_sends SET status='sent',error=NULL WHERE email=? AND send_date=?").bind(sub.email,sendDate).run()}
+   catch(e){failed++;const detail=`${e?.message||e}${e?.detail?`: ${e.detail}`:''}`.slice(0,500);errors.push({email:sub.email,error:detail});
+    if(!testEmail)await env.DB.prepare("UPDATE daily_digest_sends SET status='failed',error=? WHERE email=? AND send_date=?").bind(detail,sub.email,sendDate).run().catch(()=>{})}}
+  return J({ok:failed===0,sendDate,jobs:jobs.length,subscribers:subs.length,sent,failed,skipped,errors,test:!!testEmail},200,{'Cache-Control':'no-store'})}
  if((p==='auth/register'||p==='auth/login')&&m==='POST'&&clerkEnabled(env))
   return J({error:'Use the Clerk sign-in on /login'},403,{'Cache-Control':'no-store'});
  if(p==='auth/register'&&m==='POST'){

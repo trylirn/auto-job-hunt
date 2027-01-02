@@ -16,9 +16,10 @@ export async function ensureDailyDigestSchema(db) {
   for (const c of ["daily_digest INTEGER NOT NULL DEFAULT 0", "daily_consent_at TEXT", "daily_unsubscribe_token TEXT"]) {
     try { await db.prepare(`ALTER TABLE newsletter_subscribers ADD COLUMN ${c}`).run(); } catch { /* exists */ }
   }
+  try { await db.prepare("ALTER TABLE daily_digest_sends ADD COLUMN error TEXT").run(); } catch {}
   await db.prepare(`CREATE TABLE IF NOT EXISTS daily_digest_sends(
     email TEXT NOT NULL,send_date TEXT NOT NULL,status TEXT NOT NULL,
-    job_count INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    job_count INTEGER NOT NULL DEFAULT 0,error TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY(email,send_date))`).run();
 }
 
@@ -42,7 +43,11 @@ export async function runDailyDigest(env, { now = new Date(), fetchImpl = fetch,
     const claim = await db.prepare(
       `INSERT OR IGNORE INTO daily_digest_sends(email,send_date,status,job_count) VALUES(?,?,'claimed',?)`)
       .bind(sub.email, sendDate, jobs.length).run();
-    if (!claim.meta?.changes) { skipped++; continue; } // already sent/queued today
+    if (!claim.meta?.changes) {
+      const retry = await db.prepare("UPDATE daily_digest_sends SET status='claimed',job_count=?,error=NULL WHERE email=? AND send_date=? AND status IN ('failed','queued_no_provider')")
+        .bind(jobs.length, sub.email, sendDate).run();
+      if (!retry.meta?.changes) { skipped++; continue; } // already sent today
+    }
     const unsubscribeUrl = `https://eplicant.com/api/newsletter/daily/unsubscribe?email=${encodeURIComponent(sub.email)}&token=${encodeURIComponent(sub.daily_unsubscribe_token || "")}`;
     const msg = buildDailyDigest(jobs, { unsubscribeUrl, dateLabel: sendDate });
     try {
@@ -53,9 +58,10 @@ export async function runDailyDigest(env, { now = new Date(), fetchImpl = fetch,
       if (out.sent) sent++; else queued++;
     } catch (e) {
       failed++;
-      await db.prepare("UPDATE daily_digest_sends SET status='failed' WHERE email=? AND send_date=?")
-        .bind(sub.email, sendDate).run().catch(() => {});
-      console.error("daily digest send failed", e?.message || e);
+      const detail = `${e?.message || e}${e?.detail ? `: ${e.detail}` : ""}`.slice(0, 500);
+      await db.prepare("UPDATE daily_digest_sends SET status='failed',error=? WHERE email=? AND send_date=?")
+        .bind(detail, sub.email, sendDate).run().catch(() => {});
+      console.error("daily digest send failed", detail);
     }
   }
   return { ok: true, sendDate, jobs: jobs.length, subscribers: (subs || []).length, sent, queued, skipped, failed };

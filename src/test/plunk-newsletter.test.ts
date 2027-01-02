@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 // @ts-ignore plain JS shared module
 import { normalizeEmail, parseSubscriberCsv, plunkConfig, subscribeToPlunk } from "../../functions/_shared/plunk-newsletter.js";
 
-const ENV = { PLUNK_API_URL: "https://plunk-api.eplicant.com/", PLUNK_SECRET_KEY: "sk_test" };
+const ENV = { PLUNK_API_URL: "https://plunk-api.eplicant.com/v1", PLUNK_SECRET_KEY: "sk_test" };
 
 describe("plunk newsletter", () => {
   it("normalizes and validates emails", () => {
