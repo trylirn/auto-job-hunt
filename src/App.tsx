@@ -33,6 +33,7 @@ import AdminEnrich from "./pages/AdminEnrich";
 import Events from "./pages/Events";
 import EventDetail from "./pages/EventDetail";
 import AdminEvents from "./pages/AdminEvents";
+import AdminNewsletter from "./pages/AdminNewsletter";
 import WriteForUs from "./pages/WriteForUs";
 import { Tracker, Board } from "./pages/Tracker";
 import { AfricaPage, AlternativesPage, AnswersPage, ContinentPage, SegmentPage, StatisticsPage, VsPage } from "./pages/Compare";
@@ -109,6 +110,7 @@ const App = () => (
             <Route path="/events/:slug" element={<EventDetail />} />
             <Route path="/admin/events" element={<AdminEvents />} />
             <Route path="/admin/enrich-emails" element={<AdminEnrich />} />
+            <Route path="/admin/newsletter" element={<AdminNewsletter />} />
             <Route path="/resume-check" element={<ResumeCheck />} />
             <Route path="/tracker" element={<Tracker />} />
             <Route path="/saved" element={<Navigate to="/tracker" replace />} />

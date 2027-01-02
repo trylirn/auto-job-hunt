@@ -539,8 +539,27 @@ async function handler({request,env,params,waitUntil}){
  if(p==='admin/newsletter/status'&&m==='GET'){const mem=await membership(request,env);
   if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
   await ensureNewsletterSchema();
+  try{await env.DB.prepare("CREATE TABLE IF NOT EXISTS daily_digest_sends(email TEXT NOT NULL,send_date TEXT NOT NULL,status TEXT NOT NULL,job_count INTEGER NOT NULL DEFAULT 0,error TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(email,send_date))").run()}catch{}
   const counts=await env.DB.prepare("SELECT status,plunk_sync_status,COUNT(*) n FROM newsletter_subscribers GROUP BY status,plunk_sync_status").all();
-  return J({plunk_configured:plunkConfig(env).configured,segment_configured:!!plunkConfig(env).segmentId,counts:counts.results},200,{'Cache-Control':'no-store'})}
+  const agg=await env.DB.prepare("SELECT SUM(status='subscribed') subscribed,SUM(status='subscribed' AND daily_digest=1) daily_opt_ins FROM newsletter_subscribers").first();
+  const sendDate=new Date().toISOString().slice(0,10);
+  const todayRows=await env.DB.prepare("SELECT status,COUNT(*) n FROM daily_digest_sends WHERE send_date=? GROUP BY status").bind(sendDate).all().catch(()=>({results:[]}));
+  const owner=await env.DB.prepare("SELECT status,daily_digest FROM newsletter_subscribers WHERE email=?").bind(mem.user.email).first();
+  return J({plunk_configured:plunkConfig(env).configured,segment_configured:!!plunkConfig(env).segmentId,counts:counts.results,
+   subscribed:agg?.subscribed||0,daily_opt_ins:agg?.daily_opt_ins||0,send_date:sendDate,
+   daily_today:Object.fromEntries((todayRows.results||[]).map(r=>[r.status,r.n])),
+   owner_email:mem.user.email,owner:owner||null},200,{'Cache-Control':'no-store'})}
+ if(p==='admin/newsletter/daily-optin-self'&&m==='POST'){const mem=await membership(request,env);
+  if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
+  await ensureNewsletterSchema();const now=new Date().toISOString();
+  await env.DB.prepare(`INSERT INTO newsletter_subscribers(email,status,source,consent_at,plunk_sync_status,daily_digest,daily_consent_at,daily_unsubscribe_token,updated_at)
+   VALUES(?,'subscribed','owner-admin',?,'pending',1,?,?,CURRENT_TIMESTAMP)
+   ON CONFLICT(email) DO UPDATE SET status='subscribed',daily_digest=1,daily_consent_at=excluded.daily_consent_at,
+   daily_unsubscribe_token=COALESCE(newsletter_subscribers.daily_unsubscribe_token,excluded.daily_unsubscribe_token),updated_at=CURRENT_TIMESTAMP`)
+   .bind(mem.user.email,now,now,crypto.randomUUID()).run();
+  let synced=false;try{const out=await subscribeToPlunk(env,{email:mem.user.email,source:'owner-admin',page:'/admin/newsletter',consentAt:now});synced=out.synced;
+   if(synced)await env.DB.prepare("UPDATE newsletter_subscribers SET plunk_sync_status='synced',plunk_contact_id=COALESCE(?,plunk_contact_id),plunk_synced_at=CURRENT_TIMESTAMP WHERE email=?").bind(out.contactId,mem.user.email).run()}catch{}
+  return J({ok:true,email:mem.user.email,daily_digest:true,plunk_synced:synced},200,{'Cache-Control':'no-store'})}
  if(p==='admin/newsletter/sync-pending'&&m==='POST'){const mem=await membership(request,env);
   if(!mem.owner_access)return J({error:'Owner only'},403,{'Cache-Control':'no-store'});
   if(!plunkConfig(env).configured)return J({error:'PLUNK_API_URL / PLUNK_SECRET_KEY not set'},503,{'Cache-Control':'no-store'});
