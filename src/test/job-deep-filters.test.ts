@@ -73,6 +73,15 @@ describe("deep filters materialisation", () => {
     expect(api).toContain("companies-directory-v2");
     expect(api).toContain("stats-v3");
     expect(api).toContain("MAX(created_at) last_checked");
+    // Newest aligns hero latest-added: default sort first-seen/created,
+    // employer posted date is explicit secondary sort/label.
+    expect(api).toContain("'created_at DESC,posted_at DESC'");
+    const row = readFileSync("src/components/JobRow.tsx", "utf8");
+    expect(row).toContain("Added {added}");
+    expect(row).toContain("Posted {posted}");
+    const detail = readFileSync("src/pages/JobDetail.tsx", "utf8");
+    expect(detail).toContain('"Added to Eplicant"');
+    expect(detail).toContain('"Posted by employer"');
     expect(api).not.toContain("like(['title','company','description']");
     const jf = readFileSync("functions/_shared/job-filters.js", "utf8");
     expect(jf).toContain("schema_state");

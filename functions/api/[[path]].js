@@ -297,13 +297,13 @@ async function handler({request,env,params,waitUntil}){
   if(q.get('worldwide')==='1')w.push(WORLDWIDE_SQL);
   if(q.get('region')==='us')w.push(US_SQL);
   if(q.get('region')==='non-us')w.push("(location IS NULL OR NOT "+US_SQL+")");
-  const page=Math.max(1,+q.get('page')||1),size=Math.min(50,Math.max(1,+q.get('pageSize')||12)),sort=q.get('sortBy')==='created_at'?'created_at':q.get('sortBy')==='closing'?'apply_before_date':q.get('sortBy')==='salary'?'salary_max_usd':'posted_at';
+  const page=Math.max(1,+q.get('page')||1),size=Math.min(50,Math.max(1,+q.get('pageSize')||12)),sort=q.get('sortBy')==='posted_at'?'posted_at':q.get('sortBy')==='closing'?'apply_before_date':q.get('sortBy')==='salary'?'salary_max_usd':'created_at';
   // countOnly=1: total without the row query; count=0: rows without the
   // COUNT(*) scan (similar-jobs). Both halve the D1 rows read per call.
   const agg=q.get('count')==='0'?null:await withD1Retry(()=>env.DB.prepare(`SELECT COUNT(*) n,MAX(updated_at) count_updated_at,MAX(created_at) count_created_at FROM jobs WHERE ${w.join(' AND ')}`).bind(...a).first(),{attempts:3,baseMs:400});
   const total=agg?agg.n:null,countUpdatedAt=agg?(agg.count_updated_at||agg.count_created_at||null):null;
   if(q.get('countOnly')==='1')return J({jobs:[],totalCount:total,totalPages:Math.ceil(total/size),countUpdatedAt});
-  const {results}=await withD1Retry(()=>env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort==='salary_max_usd'?'salary_max_usd DESC,posted_at DESC,created_at DESC':sort==='posted_at'?'posted_at DESC,created_at DESC':sort+' DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all(),{attempts:3,baseMs:400});
+  const {results}=await withD1Retry(()=>env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE ${w.join(' AND ')} ORDER BY (is_featured=1 AND featured_until>CURRENT_TIMESTAMP) DESC,${sort==='apply_before_date'?'apply_before_date IS NULL,apply_before_date ASC':sort==='salary_max_usd'?'salary_max_usd DESC,posted_at DESC,created_at DESC':sort==='posted_at'?'posted_at DESC,created_at DESC':'created_at DESC,posted_at DESC'} LIMIT ? OFFSET ?`).bind(...a,size,(page-1)*size).all(),{attempts:3,baseMs:400});
   const mem=await membership(request,env);const gated=results.map(r=>gateJob(job(r),mem.member));return J({jobs:gated,member:mem.member,totalCount:total,totalPages:total==null?null:Math.ceil(total/size),countUpdatedAt},200,gated.some(j=>j.free_for_all)?{'X-Eplicant-No-Cache':'1'}:{})}
  if(p.startsWith('jobs/')&&m==='GET'){const key=decodeURIComponent(p.slice(5));let r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE slug=?`).bind(key).first();if(!r)r=await env.DB.prepare(`SELECT ${COLS} FROM jobs WHERE id=?`).bind(key).first();if(!r||r.source==='himalayas'||r.source==='seed'||r.listing_type==='opportunity')return J({error:'Job not found'},404);
   // Closed jobs stay readable for 20 days (Closed banner, noindex, no

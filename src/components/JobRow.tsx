@@ -92,8 +92,11 @@ export function FreshnessBadge({ lastSeenAt }: { lastSeenAt?: string | null }) {
 export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?: boolean }) {
   const routerLocation = useLocation();
   const from = `${routerLocation.pathname}${routerLocation.search}`;
+  const added = relativePosted(job.created_at);
   const posted = relativePosted(job.posted_at);
-  const isNew = !!job.posted_at && Date.now() - new Date(job.posted_at).getTime() < 24 * 3600 * 1000;
+  const showPosted = !!posted && !!job.posted_at && !!job.created_at &&
+    Math.abs(new Date(job.created_at).getTime() - new Date(job.posted_at).getTime()) > 24 * 3600 * 1000;
+  const isNew = !!job.created_at && Date.now() - new Date(job.created_at).getTime() < 24 * 3600 * 1000;
   const source = sourceLabel(job.source);
   const shownSalary = displaySalary(job);
   const local = useLocalJobs();
@@ -126,9 +129,9 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
             <FreshnessBadge lastSeenAt={job.last_seen_at} />
             {job.job_type && <span>{humanizeJobType(job.job_type)}</span>}
             {shownSalary && <span className="font-medium tabular-nums text-ink-2">{shownSalary}</span>}
-            {posted && job.posted_at && (
-              <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()} className="sm:hidden">
-                · {posted}
+            {added && job.created_at && (
+              <time dateTime={job.created_at} title={`Added to Eplicant ${new Date(job.created_at).toLocaleString()}`} className="sm:hidden">
+                · Added {added}
               </time>
             )}
           </p>
@@ -137,9 +140,13 @@ export function JobRow({ job, hideCategory = false }: { job: Job; hideCategory?:
           )}
         </div>
         <div className="hidden shrink-0 flex-col items-end gap-0.5 self-center text-right sm:flex">
-          {posted && job.posted_at && (
-            <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()}
-              className="whitespace-nowrap text-[13px] tabular-nums text-muted-foreground">{posted}</time>
+          {added && job.created_at && (
+            <time dateTime={job.created_at} title={`Added to Eplicant ${new Date(job.created_at).toLocaleString()}`}
+              className="whitespace-nowrap text-[13px] tabular-nums text-muted-foreground">Added {added}</time>
+          )}
+          {showPosted && job.posted_at && (
+            <time dateTime={job.posted_at} title={`Posted by employer ${new Date(job.posted_at).toLocaleString()}`}
+              className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">Posted {posted}</time>
           )}
           {source && <span className="font-mono text-[11px] text-muted-foreground">{source}</span>}
         </div>

@@ -104,10 +104,11 @@ function filterJobs(s: Snapshot, q: URLSearchParams) {
     };
     jobs.sort((a, b) => maxUsd(b) - maxUsd(a) ||
       (b.posted_at || "").localeCompare(a.posted_at || ""));
-  } else if (q.get("sortBy") === "created_at")
-    jobs.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
-  else if (q.get("sortBy") !== "closing")
+  } else if (q.get("sortBy") === "posted_at")
     jobs.sort((a, b) => (b.posted_at || "").localeCompare(a.posted_at || ""));
+  else if (q.get("sortBy") !== "closing")
+    jobs.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || "") ||
+      (b.posted_at || "").localeCompare(a.posted_at || ""));
   return jobs;
 }
 

@@ -169,6 +169,7 @@ const JobDetail = () => {
 
   const jobPath = job.slug || job.id;
   const jobUrl = `https://eplicant.com/job/${jobPath}`;
+  const added = relativePosted(job.created_at);
   const posted = relativePosted(job.posted_at);
   const applyUrl =
     job.apply_url ||
@@ -199,6 +200,7 @@ const JobDetail = () => {
   const canonicalUrl = absoluteUrl(buildJobPath(closed ? job : (primaryJob ?? job)));
   const jobJsonLd = closed ? null : jobPostingJsonLd(job, { descriptionHtml: renderDescriptionHtml(displayDescription, { stripLinks: !!job.members_only }) });
 
+  const postedDay = job.posted_at && /^\d{4}-\d{2}-\d{2}/.test(job.posted_at) ? job.posted_at.slice(0, 10) : null;
   const glance: { label: string; value: React.ReactNode }[] = [
     ...(closed ? [{ label: "Status", value: `Closed${closedAt ? ` (${String(closedAt).slice(0, 10)})` : ""}` }] : []),
     { label: "Eligibility", value: <EligibilityBadge job={job} /> },
@@ -210,8 +212,11 @@ const JobDetail = () => {
     { label: "Salary", value: shownSalary
       ? <span className="tabular-nums">{shownSalary} <span className="text-muted-foreground">(stated by employer)</span></span>
       : "Not stated" },
-    ...(posted && job.posted_at ? [{ label: "Added", value: (
-      <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()}>{posted}</time>
+    ...(added && job.created_at ? [{ label: "Added to Eplicant", value: (
+      <time dateTime={job.created_at} title={new Date(job.created_at).toLocaleString()}>{added}</time>
+    ) }] : []),
+    ...(postedDay ? [{ label: "Posted by employer", value: (
+      <time dateTime={postedDay}>{postedDay}</time>
     ) }] : []),
     ...(source ? [{ label: "Source", value: source.replace(/^via /, "") }] : []),
     ...(!closed && deadline ? [{ label: "Deadline", value: (
@@ -223,7 +228,6 @@ const JobDetail = () => {
   // crawlers/AI — what is known and what is not, no pricing.
   const day = (v: string | null | undefined) =>
     v && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null;
-  const postedDay = day(job.posted_at);
   const checkedDay = day(job.updated_at);
   const takeaways: { label: string; value: React.ReactNode }[] = [
     { label: "Status", value: closed
@@ -325,11 +329,12 @@ const JobDetail = () => {
                 {job.job_type && <span className="chip">{humanizeJobType(job.job_type)}</span>}
                 {categoryLabel && <span className="chip">{categoryLabel}</span>}
                 {shownSalary && <span className="chip tabular-nums">{shownSalary}</span>}
-                {posted && job.posted_at && (
-                  <time dateTime={job.posted_at} title={new Date(job.posted_at).toLocaleString()}>
-                    Added {posted}
+                {added && job.created_at && (
+                  <time dateTime={job.created_at} title={`Added to Eplicant ${new Date(job.created_at).toLocaleString()}`}>
+                    Added {added}
                   </time>
                 )}
+                {postedDay && <span>Posted {postedDay}</span>}
                 {source && <span className="font-mono text-[11px]">{source}</span>}
                 {!closed && (
                 <span

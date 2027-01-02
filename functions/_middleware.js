@@ -211,7 +211,7 @@ async function listJobs(env, { page = 1, location, titleAny, salaryStated = fals
   const rowsStmt = db(env)
     .prepare(
       `SELECT ${light ? LIST_COLS_LIGHT : LIST_COLS} FROM jobs WHERE ${whereSql}
-       ORDER BY is_featured DESC, posted_at DESC, created_at DESC, id ASC
+       ORDER BY is_featured DESC, created_at DESC, posted_at DESC, id ASC
        LIMIT ? OFFSET ?`
     )
     .bind(...args, limit, (page - 1) * limit);
@@ -236,7 +236,7 @@ async function listJobs(env, { page = 1, location, titleAny, salaryStated = fals
               MAX(updated_at) OVER() AS _count_updated_at,
               MAX(created_at) OVER() AS _count_created_at
        FROM jobs WHERE ${whereSql}
-       ORDER BY is_featured DESC, posted_at DESC, created_at DESC, id ASC
+       ORDER BY is_featured DESC, created_at DESC, posted_at DESC, id ASC
        LIMIT ? OFFSET ?`
     )
     .bind(...args, limit, (page - 1) * limit);
@@ -892,7 +892,7 @@ async function listCompanyJobs(env, company, page) {
   const rowsStmt = db(env)
     .prepare(
       `SELECT ${LIST_COLS} FROM jobs WHERE ${where}
-       ORDER BY posted_at DESC, created_at DESC, id ASC LIMIT ? OFFSET ?`
+       ORDER BY created_at DESC, posted_at DESC, id ASC LIMIT ? OFFSET ?`
     )
     .bind(company, PAGE_SIZE, (page - 1) * PAGE_SIZE);
   const [countRes, rowsRes] = await db(env).batch([countStmt, rowsStmt]);
